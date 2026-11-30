@@ -8364,14 +8364,14 @@ tasks:
   session_count: 0
 - id: "T-293"
   title: "Free plan: 3 saved themes, Watched indexes tab Pro-only"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "billing"
   tier: null
   estimate_min: 120
   estimate_basis: "cli"
   issue: 647
-  pr: null
+  pr: 648
   internal: false
   milestone: null
   blocked_by: []
