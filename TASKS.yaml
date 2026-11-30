@@ -8053,7 +8053,7 @@ tasks:
   session_count: 0
 - id: "T-280"
   title: "Referral system: users generate a code, referees paste it at signup for pro access for x time, referrer earns y time per referee"
-  status: "in-progress"
+  status: "triaged"
   type: "feat"
   area: "growth"
   tier: 1
@@ -8066,19 +8066,19 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-25T11:36:39Z"
   notes: ["2026-11-25T11:36:40Z · Database: add referral_codes (code unique, owner user_id, expires_at, max_uses, used_count, pro_months_for_referee) and referral_usages (code, referee_user_id, created_at). Signup flow: add optional referral_code field to AuthDialog signup form, validate against active codes, apply pro for x months (TBD) on referee, and credit y months per successful referral to the referrer (count tracked in referral_codes.used_count). Gate on billing/plan tier (stripe_customer_id, plan) - design depends on the plan model, so spike first, implement after plan-table work settles.]", "2026-11-30T11:19:58Z · Grant model settled: profiles.pro_until (nullable, service-role-only) + dynamic effective plan; referee 1 month, referrer 1 month; redemption in one security-definer RPC."]
   sessions:
   - start: "2026-11-30T11:25:04Z"
-    end: null
+    end: "2026-11-30T11:33:53Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "referral program shipped: 0069_referrals (profiles.pro_until, referral_codes/usages, redeem_referral RPC validated with a rolled-back dev run), effectivePlan read path, /api/referral + /api/referral/redeem, signup field + ?ref= link + pending-code hook, Invite friends card, docs/changelog"
+    proof: ["2d484a5"]
+    effort: {commits: 1, files: 22, insertions: 1053, deletions: 20}
+  spent_min: 9
   session_count: 1
 - id: "T-281"
   title: "Ruling: fewer does not store user file bytes — ADR rejecting the FMS/storage-engine plan; blobs stay local or with the provider"
