@@ -34,6 +34,8 @@ export interface UsageCounts {
 
 export interface NormalizedProfile extends ProfileFields {
   plan: PlanId;
+  /** Referral-granted Pro expiry (ISO string), null = no expiry (0069). */
+  proUntil: string | null;
   usage: UsageCounts;
 }
 
@@ -55,6 +57,7 @@ export function normalizeProfileResponse(json: unknown): NormalizedProfile | nul
     last_name: str(raw.profile.last_name),
     username: str(raw.profile.username),
     plan: raw.profile.plan === "pro" || raw.profile.plan === "team" ? (raw.profile.plan as PlanId) : "free",
+    proUntil: str(raw.profile.pro_until) || null,
     usage: {
       savedGraphs: count(counts.savedGraphs),
       watchedIndexes: count(counts.watchedIndexes),

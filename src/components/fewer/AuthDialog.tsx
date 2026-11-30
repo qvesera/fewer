@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -21,6 +21,14 @@ import {
 } from "@/components/ui/tooltip";
 import { PASSWORD_HINTS } from "@/lib/fewer/passwordPolicy";
 import {
+  REFERRAL_CODE_LENGTH,
+  REFERRAL_REFEREE_MONTHS,
+  isValidReferralCode,
+  normalizeReferralCode,
+  writePendingReferral,
+} from "@/lib/fewer/referral";
+import { invalidateProfileCache } from "@/hooks/use-profile";
+import {
   errMessage,
   isValidEmail,
   validateAuthForm,
@@ -31,12 +39,25 @@ import {
 interface AuthDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Pre-fills the signup referral field (a `?ref=` link or a pasted code). */
+  initialReferralCode?: string;
+  /** Mode the dialog opens in — a `?ref=` landing opens straight on signup. */
+  initialMode?: AuthMode;
 }
 
-export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
+export function AuthDialog({ open, onOpenChange, initialReferralCode, initialMode }: AuthDialogProps) {
   const { toast } = useToast();
-  const [mode, setMode] = useState<AuthMode>("signin");
+  const [mode, setMode] = useState<AuthMode>(initialMode ?? "signin");
   const [email, setEmail] = useState("");
+  const [referralCode, setReferralCode] = useState(normalizeReferralCode(initialReferralCode));
+
+  // A ?ref= link can land after this dialog has mounted (the URL is read in an
+  // effect on the app shell), so adopt the code and open on the signup form.
+  useEffect(() => {
+    if (!initialReferralCode) return;
+    setReferralCode(normalizeReferralCode(initialReferralCode));
+    setMode("signup");
+  }, [initialReferralCode]);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -123,6 +144,48 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
       close();
     }, "Could not send reset link");
 
+  /**
+   * Spend the referral code the moment the account exists, or park it when the
+   * signup has no session yet (email confirmation) — usePendingReferral picks it
+   * up on the first signed-in load. OAuth signups never reach here, so the
+   * parked copy is what covers them.
+   */
+  const redeemOrPark = async (hasSession: boolean) => {
+    const code = normalizeReferralCode(referralCode);
+    if (!isValidReferralCode(code)) return;
+    if (!hasSession) {
+      writePendingReferral(code);
+      return;
+    }
+    try {
+      const res = await fetch("/api/referral/redeem", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const json = (await res.json().catch(() => null)) as
+        | { error?: string; months?: number }
+        | null;
+      if (res.ok) {
+        invalidateProfileCache();
+        const months = json?.months ?? 1;
+        toast({
+          title: "Referral applied",
+          description: `Pro is on for ${months} month${months === 1 ? "" : "s"}.`,
+        });
+      } else if (res.status !== 409) {
+        toast({
+          title: "Referral code not applied",
+          description: json?.error ?? "That code could not be redeemed.",
+          variant: "destructive",
+        });
+      }
+    } catch {
+      // Keep the code for the signed-in retry rather than losing the reward.
+      writePendingReferral(code);
+    }
+  };
+
   const submitSignup = () =>
     run(async () => {
       const { data, error } = await getBrowserSupabase().auth.signUp({ email, password });
@@ -138,6 +201,7 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
         switchMode("signin");
         return;
       }
+      await redeemOrPark(Boolean(data.session));
       toast({ title: "Check your email", description: "Confirm your email to finish signing up." });
       close();
     }, "Authentication failed");
@@ -370,6 +434,33 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
                   <p className="text-xs text-muted-foreground/70">Passwords do not match yet.</p>
                 )
               )}
+            </div>
+          )}
+
+          {mode === "signup" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="auth-referral" className="text-xs font-medium">
+                Referral code{" "}
+                <span className="font-normal text-muted-foreground/70">(optional)</span>
+              </Label>
+              <Input
+                id="auth-referral"
+                type="text"
+                value={referralCode}
+                onChange={(e) => setReferralCode(normalizeReferralCode(e.target.value))}
+                placeholder="ABCD2345"
+                maxLength={REFERRAL_CODE_LENGTH}
+                autoComplete="off"
+                spellCheck={false}
+                className="font-mono uppercase tracking-wider"
+              />
+              <p className="text-xs text-muted-foreground/70">
+                Invited by a friend? Paste their code for{" "}
+                {REFERRAL_REFEREE_MONTHS === 1
+                  ? "a month"
+                  : `${REFERRAL_REFEREE_MONTHS} months`}{" "}
+                of Pro.
+              </p>
             </div>
           )}
 

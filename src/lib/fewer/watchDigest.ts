@@ -5,6 +5,7 @@ import { crawlTree, MAX_DEPTH, MAX_PAGES } from "./crawl";
 import { diffTrees } from "./treeDiff";
 import type { TreeEntry } from "./types";
 import { emailShell, escapeHtml } from "./emailTemplate";
+import { effectivePlan, type Plan } from "./plans";
 
 /**
  * Watch-digest job — crawls every active watched index, diffs against the
@@ -74,12 +75,19 @@ export function watchAllowedFor(plan: string | null | undefined): boolean {
   return plan === "pro" || plan === "team";
 }
 
-/** Map user id → plan, for the rows this job is allowed to crawl. */
+/** Map user id → the plan in force now, for the rows this job may crawl. */
 async function buildPlanMap(supabase: SupabaseClient): Promise<Map<string, string>> {
   const planById = new Map<string, string>();
-  const { data } = await supabase.from("profiles").select("user_id, plan");
-  for (const row of (data ?? []) as { user_id: string; plan: string | null }[]) {
-    planById.set(row.user_id, row.plan ?? "free");
+  const { data } = await supabase.from("profiles").select("user_id, plan, pro_until");
+  const now = new Date();
+  for (const row of (data ?? []) as {
+    user_id: string;
+    plan: string | null;
+    pro_until: string | null;
+  }[]) {
+    // A lapsed referral grant (pro_until in the past) must stop the crawl the
+    // same way the metered API routes stop: one rule, effectivePlan (0069).
+    planById.set(row.user_id, effectivePlan(row.plan as Plan | null, row.pro_until, now));
   }
   return planById;
 }

@@ -34,6 +34,7 @@ describe("normalizeProfileResponse", () => {
       last_name: "Lovelace",
       username: "ada",
       plan: "pro",
+      proUntil: null,
       usage: { savedGraphs: 3, watchedIndexes: 1 },
     });
   });
@@ -54,6 +55,7 @@ describe("normalizeProfileResponse", () => {
       last_name: "",
       username: "",
       plan: "free",
+      proUntil: null,
       usage: { savedGraphs: -1, watchedIndexes: -1 },
     });
   });
@@ -61,7 +63,19 @@ describe("normalizeProfileResponse", () => {
   it("defaults missing counts to unknown (-1) and team plans pass through", () => {
     const out = normalizeProfileResponse({ profile: { username: "z", plan: "team" } });
     expect(out!.plan).toBe("team");
+    expect(out!.proUntil).toBeNull();
     expect(out!.usage).toEqual({ savedGraphs: -1, watchedIndexes: -1 });
+  });
+
+  it("carries the referral Pro expiry through for the account card", () => {
+    const out = normalizeProfileResponse({
+      profile: { plan: "pro", pro_until: "2026-12-30T12:00:00Z" },
+    });
+    expect(out!.proUntil).toBe("2026-12-30T12:00:00Z");
+    // A non-string is not an expiry: the card renders no date rather than "null".
+    expect(
+      normalizeProfileResponse({ profile: { plan: "pro", pro_until: 42 } })!.proUntil,
+    ).toBeNull();
   });
 });
 

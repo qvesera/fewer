@@ -27,6 +27,10 @@ Your avatar is the profile picture from Google or GitHub when you signed up with
 
 In **Settings → Account**, use the **Email** card to enter a new address and click **Change**. A confirmation link is emailed to the new address; your email (and login) only changes after you confirm it. The old address keeps working until then.
 
+## Referral Codes
+
+**Settings → Account → Invite friends** creates your code (one per account) and a shareable link. A friend who signs up with it gets a month of Pro, and so do you for each one who joins. A code can be pasted on the signup form, or an invite link fills it in for you; the upgrade lands as soon as the account exists, including after an email confirmation. See [Plans](/docs/plans#referrals) for the exact rules.
+
 ## Plan Change Emails
 
 Whenever your account's plan changes — an upgrade, a downgrade, or a change made by an operator — fewer emails your account address with what changed from and to, and a reminder that plan limits apply immediately. Review your current tier and its usage anytime in **Settings → Account**.

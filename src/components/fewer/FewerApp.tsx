@@ -18,6 +18,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useDevice } from "@/hooks/use-device";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
+import { usePendingReferral } from "@/hooks/use-pending-referral";
+import { normalizeReferralCode } from "@/lib/fewer/referral";
 import { useSettingsSync } from "@/hooks/use-settings";
 import { loadSettingsLocal, applyUserSettings, withSyncGuard, pinThemeLink } from "@/lib/fewer/userSettings";
 import { shouldDeferHashForAuth, PENDING_AUTH_HASH_KEY } from "@/lib/fewer/authGate";
@@ -69,12 +71,16 @@ export function FewerApp() {
   const device = useDevice();
   const { user } = useAuth();
   const profile = useProfile();
+  // Spends a referral code parked at signup (email confirmation / OAuth) once
+  // the account is signed in.
+  usePendingReferral();
 
   const [importFlowOrigin, setImportFlowOrigin] = useState<ImportOrigin>("folder");
   const [importFlowMounted, setImportFlowMounted] = useState(false);
   const [tutorialRestartKey, setTutorialRestartKey] = useState(0);
   const [hashLoaded, setHashLoaded] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(280);
+  const [referralCode, setReferralCode] = useState("");
   const resizingRef = useRef(false);
 
   const { importFlowOpen, setImportFlowOpen, addChildOpen, setAddChildOpen, addStandaloneOpen, setAddStandaloneOpen, addParentOpen, setAddParentOpen, notificationOpen, setNotificationOpen, authOpen, setAuthOpen, sidebarSide } = useDialogState();
@@ -102,6 +108,20 @@ export function FewerApp() {
 
     useGraphStore.setState({ searchHistory, tutorialBeginnerDone, tutorialDismissed });
   }, []);
+
+  // A ?ref=CODE link (settings → Invite friends) prefills the signup form and
+  // opens the auth dialog on it. The code is not redeemed here: redemption needs
+  // a session, so AuthDialog either spends it after signup or parks it for
+  // usePendingReferral. The param is stripped so closing the dialog sticks.
+  useEffect(() => {
+    const ref = normalizeReferralCode(new URLSearchParams(window.location.search).get("ref"));
+    if (!ref) return;
+    setReferralCode(ref);
+    setAuthOpen(true);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("ref");
+    window.history.replaceState(null, "", url.toString());
+  }, [setAuthOpen]);
 
   // Tier: who is the visitor? Derived from auth + profile, never persisted.
   // Panel layout hydration is keyed on tier — Pro gets their stored workspace,
@@ -612,7 +632,13 @@ export function FewerApp() {
         mode="parent"
       />
 
-      {cloudFeature("accounts") && <AuthDialog open={authOpen} onOpenChange={setAuthOpen} />}
+      {cloudFeature("accounts") && (
+        <AuthDialog
+          open={authOpen}
+          onOpenChange={setAuthOpen}
+          initialReferralCode={referralCode}
+        />
+      )}
     </div>
   );
 }
