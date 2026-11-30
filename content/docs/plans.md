@@ -104,7 +104,7 @@ Both sides get the ordinary **plan-change email** ("Your fewer plan is now Pro")
 - a referral that only **extends** an existing Pro account (the plan was already Pro, so nothing changed), and
 - the **lapse** at the end of the grant (the row is not rewritten; expiry is computed on read).
 
-The receipt carries no end date — **Settings → Account** shows "Pro from referrals runs until …", which is the authoritative place to look.
+The receipt carries no end date — **Settings → Account** shows it on the plan row ("Pro ends 30 Dec 2026", or "No expiry — nothing to renew" for a subscription), and the Invite friends card below it keeps the referral count.
 
 A paid subscription supersedes a referral grant: the checkout and subscription webhooks clear `pro_until`, so a paying account is never ended by a leftover referral timestamp. The cost is that cancelling the subscription drops any referral month you still had.
 

@@ -8053,7 +8053,7 @@ tasks:
   session_count: 0
 - id: "T-280"
   title: "Referral system: users generate a code, referees paste it at signup for pro access for x time, referrer earns y time per referee"
-  status: "review"
+  status: "in-progress"
   type: "feat"
   area: "growth"
   tier: 1
@@ -8084,8 +8084,14 @@ tasks:
     note: "fix: Stripe checkout/subscription writes clear profiles.pro_until so a paid account is never ended by a lapsed referral timestamp; documented what the referral emails do not say"
     proof: ["cc609ae"]
     effort: {commits: 1, files: 4, insertions: 40, deletions: 10}
+  - start: "2026-11-30T20:15:37Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 9
-  session_count: 2
+  session_count: 3
 - id: "T-281"
   title: "Ruling: fewer does not store user file bytes — ADR rejecting the FMS/storage-engine plan; blobs stay local or with the provider"
   status: "triaged"
