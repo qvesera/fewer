@@ -8053,7 +8053,7 @@ tasks:
   session_count: 0
 - id: "T-280"
   title: "Referral system: users generate a code, referees paste it at signup for pro access for x time, referrer earns y time per referee"
-  status: "in-progress"
+  status: "review"
   type: "feat"
   area: "growth"
   tier: 1
@@ -8085,11 +8085,11 @@ tasks:
     proof: ["cc609ae"]
     effort: {commits: 1, files: 4, insertions: 40, deletions: 10}
   - start: "2026-11-30T20:15:37Z"
-    end: null
+    end: "2026-11-30T20:15:41Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
+    note: "account card: plan row now states the renewal date (Pro ends / Pro ended / No expiry), from planRenewalLabel; invite card duplicate removed; docs updated"
+    proof: ["845c4ae"]
+    effort: {commits: 1, files: 6, insertions: 83, deletions: 15}
   spent_min: 9
   session_count: 3
 - id: "T-281"
