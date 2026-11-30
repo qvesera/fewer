@@ -8053,7 +8053,7 @@ tasks:
   session_count: 0
 - id: "T-280"
   title: "Referral system: users generate a code, referees paste it at signup for pro access for x time, referrer earns y time per referee"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "growth"
   tier: 1
