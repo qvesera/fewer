@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { serverError } from "@/lib/fewer/apiHelpers";
 import { getAuthedSupabase } from "@/lib/fewer/supabaseServer";
 import { isDangerousText } from "@/lib/fewer/textValidation";
-import { getUserPlan, limitsFor } from "@/lib/fewer/plans";
+import { countOwned, getUserPlan, limitsFor, overLimit } from "@/lib/fewer/plans";
 
 /**
  * Authed CRUD for a user's saved custom themes. Uses the session cookie so RLS
@@ -28,14 +28,6 @@ export async function POST(request: Request) {
   if (!authed) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const { supabase, user } = authed;
 
-  // Saved (cloud-synced) themes are a Pro feature (per-theme storage).
-  const limits = limitsFor(await getUserPlan(supabase, user.id));
-  if (limits.savedThemes === false) {
-    return NextResponse.json(
-      { error: "Saved themes are a Pro feature.", code: "plan_limit" },
-      { status: 403 },
-    );
-  }
   let body: { name?: string; theme?: unknown; id?: string };
   try {
     body = await request.json();
@@ -65,6 +57,23 @@ export async function POST(request: Request) {
     if (error) return serverError(error);
     if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
     return NextResponse.json({ theme: data });
+  }
+
+  // Plan cap: creating a new saved theme is metered (updating an existing one
+  // never is — renames, recolours and gallery re-publishes skip this branch).
+  // Free keeps 3, the same cap as saved graphs; Pro is unlimited.
+  const limits = limitsFor(await getUserPlan(supabase, user.id));
+  if (
+    limits.savedThemes !== Infinity &&
+    overLimit(await countOwned(supabase, "saved_themes", user.id), limits.savedThemes)
+  ) {
+    return NextResponse.json(
+      {
+        error: `Free plan saves up to ${limits.savedThemes} themes.`,
+        code: "plan_limit",
+      },
+      { status: 403 },
+    );
   }
 
   const { data, error } = await supabase

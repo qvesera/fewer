@@ -21,8 +21,8 @@ export interface PlanLimits {
   watchedIndexes: number;
   /** Version-history retention window in days (0 = no history). */
   historyDays: number;
-  /** Cloud-saved custom themes (Pro+). */
-  savedThemes: boolean;
+  /** Max cloud-saved custom themes (Infinity = unlimited). */
+  savedThemes: number;
   /** DB-backed short share links for large payloads (Pro+). */
   largeShareLinks: boolean;
   /** Cloud storage connectors (OAuth account linking). */
@@ -36,7 +36,7 @@ export const GUEST_LIMITS: PlanLimits = {
   savedGraphs: 0,
   watchedIndexes: 0,
   historyDays: 0,
-  savedThemes: false,
+  savedThemes: 0,
   largeShareLinks: false,
   cloudConnections: false,
   inviteSharing: false,
@@ -49,7 +49,10 @@ export const FREE_LIMITS: PlanLimits = {
   // gate holds for watches that already exist.
   watchedIndexes: 0,
   historyDays: 30,
-  savedThemes: false,
+  // Saved themes are metered, not gated: free keeps a small library (3, the
+  // same cap as saved graphs) and updates to an existing theme are never
+  // blocked. Pro is unlimited.
+  savedThemes: 3,
   largeShareLinks: false,
   cloudConnections: false,
   inviteSharing: false,
@@ -61,7 +64,7 @@ export const PRO_LIMITS: PlanLimits = {
   // (GH Actions minutes + digest email). Team raises this later.
   watchedIndexes: 10,
   historyDays: 365,
-  savedThemes: true,
+  savedThemes: Infinity,
   largeShareLinks: true,
   cloudConnections: true,
   inviteSharing: true,
@@ -118,7 +121,7 @@ export async function getUserPlan(supabase: SupabaseClient, userId: string): Pro
  */
 export async function countOwned(
   supabase: SupabaseClient,
-  table: "saved_graphs" | "watched_indexes",
+  table: "saved_graphs" | "saved_themes" | "watched_indexes",
   userId: string,
 ): Promise<number> {
   const { count, error } = await supabase

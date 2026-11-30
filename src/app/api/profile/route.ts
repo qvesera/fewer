@@ -31,12 +31,16 @@ export async function GET() {
     : null;
 
   // Usage counters for the Account-status card (head-count, fails -1 on error).
-  const [savedGraphs, watchedIndexes] = await Promise.all([
+  const [savedGraphs, savedThemes, watchedIndexes] = await Promise.all([
     countOwned(supabase, "saved_graphs", user.id),
+    countOwned(supabase, "saved_themes", user.id),
     countOwned(supabase, "watched_indexes", user.id),
   ]);
 
-  return NextResponse.json({ profile, counts: { savedGraphs, watchedIndexes } });
+  return NextResponse.json({
+    profile,
+    counts: { savedGraphs, savedThemes, watchedIndexes },
+  });
 }
 
 export async function PUT(request: Request) {
