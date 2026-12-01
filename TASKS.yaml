@@ -8403,3 +8403,26 @@ tasks:
     effort: {commits: 1, files: 16, insertions: 172, deletions: 98}
   spent_min: 16
   session_count: 1
+- id: "T-294"
+  title: "Upgrade Next.js 16.4.3 → 16.4.6 for published security advisory"
+  status: "review"
+  type: "fix"
+  area: "deps"
+  tier: 0
+  estimate_min: 60
+  estimate_basis: "cli"
+  issue: null
+  pr: 650
+  internal: true
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-01T09:00:42Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
