@@ -443,3 +443,18 @@ decisions:
   accepted_by: qvesera
   evidence:
   - 'Task row T-279 (issue #631, milestone v1.0.0); threat model and key-envelope spec in .agents/doc/2026-12-01-e2ee-design.md; e2ee.ts unit tests (8) pass; migration 0070_e2ee_keys.sql passes scripts/migrations.py verify.'
+- id: a29e5f85916a0964ee11aeeb53731fb1
+  title: 'Passkey unlock for E2EE graphs uses the WebAuthn PRF extension, not passkey login'
+  decision: 'An optional passkey unlock path wraps the account data key under a KEK expanded with HKDF-SHA256 from the WebAuthn PRF extension output of one credential, stored per credential in e2ee_passkey_keys with owner-only RLS (0071). Blob shape and AAD match the passphrase blob, so one unwrapAdk opens both. Enrollment requires an unlocked ADK (passphrase first) and evaluates PRF through credentials.get after create, because create-time PRF results are not universal. The passphrase plus recovery code remain the root of recovery: a lost passkey cannot reproduce its PRF output and only kills its own blob. Passkey as a login method and passkey-only accounts stay out of scope.'
+  reason: 'A passkey alone proves possession to the server and yields a signature, so it gives no secret the server lacks: wrapping with it would be encryption at rest in disguise. The PRF extension is the one part of WebAuthn whose output is computable only by the authenticator (deterministic 32 bytes per credential), which makes it real client-side key material. HKDF over that output reuses the existing AEAD and AAD contract instead of adding a second envelope format. Support is broad enough to ship behind feature detection (Chromium 133+, Firefox 139+, Safari 18+, with iCloud Keychain, Google Password Manager and Windows Hello returning PRF), but not universal, so passphrase unlock must stay first-class rather than becoming a fallback nobody exercises. Recovery cannot move to passkeys for the same reason they are secure: the PRF output dies with the credential.'
+  scope:
+  - .agents/doc/2026-12-01-e2ee-design.md
+  - src/lib/fewer/e2ee.ts
+  - src/lib/fewer/e2ee.test.ts
+  - supabase/migrations/0071_e2ee_passkey_keys.sql
+  currency: active
+  source: cli
+  accepted_at: '2026-12-01T13:10:00Z'
+  accepted_by: qvesera
+  evidence:
+  - 'Task row T-299 (issue #656) under umbrella T-279; section 9 of .agents/doc/2026-12-01-e2ee-design.md; e2ee.test.ts passkey cases (3) pass alongside the 8 envelope cases; 0071_e2ee_passkey_keys.sql passes scripts/migrations.py verify; PRF support matrix from corbado.com/blog/passkeys-prf-webauthn (2026-09-29) and shwcs.net/capability/webauthn-prf (2026-09-23).'

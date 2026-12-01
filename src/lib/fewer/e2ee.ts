@@ -46,9 +46,11 @@ export interface Envelope {
 
 export interface WrappedAdk {
   v: 1;
-  kdf: "PBKDF2-SHA256";
-  iter: 600_000;
-  /** PBKDF2 salt, base64url. */
+  /** PBKDF2 from a passphrase, or HKDF from a WebAuthn PRF secret. */
+  kdf: "PBKDF2-SHA256" | "HKDF-SHA256";
+  /** PBKDF2 iteration count; 0 for HKDF (salt + info carry the work factor). */
+  iter: number;
+  /** PBKDF2/HKDF salt, base64url. */
   salt: string;
   /** GCM IV, base64url. */
   iv: string;
@@ -192,6 +194,89 @@ export async function unwrapAdk(
   } catch {
     return null;
   }
+}
+
+// ── Passkey (WebAuthn PRF) unlock path ──────────────────────────────────────
+// The PRF extension returns a deterministic 32-byte secret bound to one
+// credential: the authenticator derives it, the server cannot (it never holds
+// the credential's internal key). HKDF expands that secret into the same
+// AES-GCM KEK shape the passphrase path produces, so the ADK blob format and
+// the ADK AAD stay identical — only the KDF label differs.
+
+/** PRF eval salt for a credential: SHA-256("fewer-adk-v1|" + credentialId).
+ *  Not secret (only the authenticator key is), but unique per credential so
+ *  two passkeys never share one PRF output. */
+export async function passkeyEvalSalt(
+  credentialId: string,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`fewer-adk-v1|${credentialId}`),
+  );
+  const out = new Uint8Array(digest.byteLength);
+  out.set(new Uint8Array(digest));
+  return out;
+}
+
+/** Expand a WebAuthn PRF secret into an AES-GCM KEK with HKDF-SHA256. */
+export async function deriveKekFromSecret(
+  secret: Uint8Array<ArrayBuffer>,
+  salt: Uint8Array<ArrayBuffer>,
+): Promise<CryptoKey> {
+  const ikm = await crypto.subtle.importKey("raw", secret, "HKDF", false, [
+    "deriveKey",
+  ]);
+  return crypto.subtle.deriveKey(
+    {
+      name: "HKDF",
+      hash: "SHA-256",
+      salt,
+      info: new TextEncoder().encode("fewer-adk-kek-v1"),
+    },
+    ikm,
+    { name: ALG, length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+}
+
+/** Seal the ADK under a PRF secret → blob stored against the credential id. */
+export async function sealAdkWithSecret(
+  adk: CryptoKey,
+  secret: Uint8Array<ArrayBuffer>,
+  salt: Uint8Array<ArrayBuffer>,
+  userId: string,
+): Promise<WrappedAdk> {
+  const kek = await deriveKekFromSecret(secret, salt);
+  const raw = new Uint8Array(await crypto.subtle.exportKey("raw", adk));
+  const iv = crypto.getRandomValues(new Uint8Array(IV_LEN));
+  const ct = new Uint8Array(
+    await crypto.subtle.encrypt(
+      { name: ALG, iv, additionalData: new TextEncoder().encode(adkAad(userId)) },
+      kek,
+      raw,
+    ),
+  );
+  return {
+    v: ADK_VERSION,
+    kdf: "HKDF-SHA256",
+    iter: 0,
+    salt: b64u(salt),
+    iv: b64u(iv),
+    ct: b64u(ct),
+  };
+}
+
+/** Open an ADK sealed under a PRF secret. Returns null on wrong secret,
+ *  tampered blob, wrong user, or a blob that isn't the HKDF variant. */
+export async function openAdkWithSecret(
+  secret: Uint8Array<ArrayBuffer>,
+  wrapped: WrappedAdk,
+  userId: string,
+): Promise<CryptoKey | null> {
+  if (wrapped.kdf !== "HKDF-SHA256") return null;
+  const kek = await deriveKekFromSecret(secret, decB64u(wrapped.salt));
+  return unwrapAdk(kek, wrapped, userId);
 }
 
 /** Encrypt a snapshot under the ADK. Caller supplies the envelope to the API. */

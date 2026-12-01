@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Free accounts can save up to 3 custom themes (updating an existing theme is never blocked); Pro is unlimited.
 - The Settings "Watched" tab is now Pro-only, and the Account card meters saved themes alongside saved graphs.
 - E2EE design ruling: threat model and passphrase-wrapped key envelope for saved graphs, versions and shares (no rollout yet)
+- E2EE passkey unlock design and spike: WebAuthn PRF secret expanded with HKDF to wrap the account key, per-credential e2ee_passkey_keys table
 
 ### Added
 

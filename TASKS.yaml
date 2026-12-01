@@ -8524,3 +8524,32 @@ tasks:
   sessions: []
   spent_min: 0
   session_count: 0
+- id: "T-299"
+  title: "E2EE passkey unlock via WebAuthn PRF: design section, HKDF secret-to-KEK ADK wrap, e2ee_passkey_keys table"
+  status: "in-progress"
+  type: "feat"
+  area: "security"
+  tier: 0
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 656
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-279"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-01T13:07:22Z"
+  notes: ["2026-12-01T13:08:04Z · Passkey unlock path: WebAuthn PRF secret -> HKDF -> ADK wrap; passphrase remains the recovery path"]
+  sessions:
+  - start: "2026-12-01T13:16:03Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
+  spent_min: 0
+  session_count: 1

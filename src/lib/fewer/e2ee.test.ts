@@ -8,6 +8,9 @@ import {
   wrapAdk,
   unwrapAdk,
   canonicalHash,
+  passkeyEvalSalt,
+  sealAdkWithSecret,
+  openAdkWithSecret,
   type Envelope,
   type E2eeSurface,
 } from "./e2ee";
@@ -98,4 +101,43 @@ test("canonical hash is stable under key reordering", async () => {
   const b = { a: { y: 1, z: 2 }, b: 1 };
   expect(await canonicalHash(a)).toBe(await canonicalHash(b));
   expect(await canonicalHash(a)).not.toBe(await canonicalHash({ b: 2, a: { z: 2, y: 1 } }));
+});
+
+// ── Passkey (WebAuthn PRF) path ────────────────────────────────────────────
+// A 32-byte PRF output is simulated here; the WebAuthn call itself is browser
+// I/O and cannot run in bun, but every step after it is pure WebCrypto.
+
+test("passkey path: PRF secret seals and opens the ADK", async () => {
+  const adk = await generateAdk();
+  const secret = crypto.getRandomValues(new Uint8Array(32));
+  const salt = await passkeyEvalSalt("cred-abc");
+  const wrapped = await sealAdkWithSecret(adk, secret, salt, USER);
+  expect(wrapped.kdf).toBe("HKDF-SHA256");
+
+  const opened = await openAdkWithSecret(secret, wrapped, USER);
+  expect(opened).not.toBeNull();
+  // The recovered ADK is the same key: it decrypts a payload sealed with it.
+  const env = await encryptEnvelope(adk, data, SURFACE, USER);
+  expect(await decryptEnvelope(opened!, env, SURFACE, USER)).toEqual(data);
+});
+
+test("passkey path: wrong secret, wrong user and wrong kdf are rejected", async () => {
+  const adk = await generateAdk();
+  const secret = crypto.getRandomValues(new Uint8Array(32));
+  const wrapped = await sealAdkWithSecret(adk, secret, await passkeyEvalSalt("c1"), USER);
+  const other = crypto.getRandomValues(new Uint8Array(32));
+  expect(await openAdkWithSecret(other, wrapped, USER)).toBeNull();
+  expect(await openAdkWithSecret(secret, wrapped, "u2")).toBeNull();
+  expect(
+    await openAdkWithSecret(secret, { ...wrapped, kdf: "PBKDF2-SHA256" }, USER),
+  ).toBeNull();
+});
+
+test("passkey eval salt is deterministic per credential, unique across credentials", async () => {
+  const a = await passkeyEvalSalt("cred-a");
+  const b = await passkeyEvalSalt("cred-a");
+  const c = await passkeyEvalSalt("cred-b");
+  expect(a.length).toBe(32);
+  expect(Array.from(a)).toEqual(Array.from(b));
+  expect(Array.from(a)).not.toEqual(Array.from(c));
 });
