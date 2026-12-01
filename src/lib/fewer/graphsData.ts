@@ -5,6 +5,7 @@
 import type { SavedGraph, SavedGraphData } from "./savedGraphs";
 import { buildGraphSaveBody } from "./savedGraphsModel";
 import { e2eeState, openGraphData, refreshE2ee, sealGraphData } from "./e2eeKeys";
+import { isEnvelope } from "./e2ee";
 
 export interface GraphSaveInput {
   /** Existing graph id to update in place, or null for a new save. */
@@ -63,8 +64,10 @@ export function cloudGraphsBackend(): GraphsBackend {
       }
       const payload = await sealGraphData(data);
       // Encrypted payloads have no readable nodes server-side, so the version
-      // row gets the count from here.
-      const nodeCount = Array.isArray(data.nodes) ? data.nodes.length : undefined;
+      // row gets the count from here. Plaintext stays byte-identical to before
+      // (the server counts those itself).
+      const nodeCount =
+        isEnvelope(payload) && Array.isArray(data.nodes) ? data.nodes.length : undefined;
       const res = await fetch("/api/graphs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
