@@ -8030,7 +8030,7 @@ tasks:
   session_count: 0
 - id: "T-279"
   title: "E2EE for saved graphs: threat model, key envelope and share/gallery/versions design"
-  status: "in-progress"
+  status: "triaged"
   type: "feat"
   area: "security"
   tier: 1
@@ -8043,19 +8043,19 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:42:27Z"
   notes: ["2026-12-01T12:20:12Z · E2EE design+spike: passphrase-wrapped ADK envelope, opt-in per account (approved policy)."]
   sessions:
   - start: "2026-12-01T12:26:14Z"
-    end: null
+    end: "2026-12-01T12:58:51Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "design+spike shipped: threat model + key-envelope spec, e2ee.ts WebCrypto module (8 tests), 0070_e2ee_keys migration, ADR ruling, changelog; rollout decomposed into T-295..T-298 (#651-#654)"
+    proof: ["c2a71f2"]
+    effort: {commits: 1, files: 7, insertions: 615, deletions: 4}
+  spent_min: 33
   session_count: 1
 - id: "T-280"
   title: "Referral system: users generate a code, referees paste it at signup for pro access for x time, referrer earns y time per referee"
