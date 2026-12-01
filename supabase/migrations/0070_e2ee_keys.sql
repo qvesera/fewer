@@ -11,9 +11,15 @@
 create table if not exists public.e2ee_keys (
   user_id uuid primary key references auth.users (id) on delete cascade,
   wrapped_adk jsonb not null,
+  -- Envelope of a known constant sealed under the ADK: lets a recovery code be
+  -- verified without the passphrase. Opaque to the server, like wrapped_adk.
+  adk_check jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Idempotent column add for databases created by an earlier run of this file.
+alter table public.e2ee_keys add column if not exists adk_check jsonb;
 
 alter table public.e2ee_keys enable row level security;
 

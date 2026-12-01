@@ -72,15 +72,46 @@ export function isEnvelope(value: unknown): value is Envelope {
   );
 }
 
+/** Shape check for a wrapped-ADK blob before the server stores it. RLS gates
+ *  the row; this gates the value, so a client cannot park arbitrary JSON in
+ *  `wrapped_adk` and later read it back as if it were a key blob. */
+export function isWrappedAdk(value: unknown): value is WrappedAdk {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    v.v === 1 &&
+    (v.kdf === "PBKDF2-SHA256" || v.kdf === "HKDF-SHA256") &&
+    typeof v.iter === "number" &&
+    v.iter >= 0 &&
+    typeof v.salt === "string" &&
+    /^[A-Za-z0-9_-]{16,128}$/.test(v.salt) &&
+    typeof v.iv === "string" &&
+    /^[A-Za-z0-9_-]{8,64}$/.test(v.iv) &&
+    typeof v.ct === "string" &&
+    v.ct.length > 0 &&
+    v.ct.length <= 1024
+  );
+}
+
 function b64u(bytes: Uint8Array): string {
-  return Buffer.from(bytes).toString("base64url");
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  // btoa/atob exist in browsers and in bun; Buffer does not ship to the browser bundle.
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 function decB64u(text: string): Uint8Array<ArrayBuffer> {
-  const src = Buffer.from(text, "base64url");
-  const out = new Uint8Array(src.byteLength);
-  out.set(src);
+  const b64 = text.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = b64.padEnd(Math.ceil(b64.length / 4) * 4, "=");
+  const bin = atob(padded);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
+}
+
+/** Decode a base64url string (exported for callers that hold a stored salt). */
+export function b64uToBytes(text: string): Uint8Array<ArrayBuffer> {
+  return decB64u(text);
 }
 
 function aad(surface: E2eeSurface, userId: string): string {

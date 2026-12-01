@@ -53,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The archive replay script no longer needs 7-Zip: when 7-Zip is missing it offers to install it (showing the exact command, and printing it again if the install fails so it can be run by hand), and otherwise falls back to a Python 3 program that travels inside the script and rebuilds the archive atomically with the standard library. The folder replay needs neither: it never looks for an archive engine.
 - Compress a folder card into a .zip and extract an archive back into a folder from the context menu; Export Changes replays both directions and moves entries across the archive boundary
 - Referral program: every account can create a code in Settings → Account and share it; a new account that signs up with the code gets a month of Pro, and the code's owner earns a month for each referral. The grant expires on its own (profiles.pro_until), so no cleanup is needed.
+- End-to-end encryption for saved graphs: passphrase setup with one-time recovery code, remember-on-device, passkey unlock (WebAuthn PRF), bulk encrypt/disable, and Settings -> Account panel
 
 ### Performance
 

@@ -30,6 +30,7 @@ export { VersionHistoryDialog } from "./VersionHistoryDialog";
 export { WatchedIndexesPanel } from "./WatchedIndexesPanel";
 export { AuthDialog } from "./AuthDialog";
 export { CloudPanel } from "./CloudPanel";
+export { E2eePanel } from "./E2eePanel";
 export { TagsPanel } from "./TagsPanel";
 export { DockArea } from "./DockArea";
 export { SectionDragLayer } from "./SectionDragLayer";

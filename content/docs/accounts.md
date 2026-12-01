@@ -91,6 +91,34 @@ Saved graphs can be shared as:
 
 See [Sharing Graphs](/docs/sharing) for details.
 
+## End-to-End Encryption
+
+Saved graphs can be encrypted in your browser before they are stored, so the
+graph contents are unreadable to everyone but you — including this server and
+its database administrators.
+
+Settings → Account → **End-to-end encryption**:
+
+1. **Turn on encryption** and choose a passphrase (12+ characters). The key is
+   created in your browser; only a locked copy is stored on the server.
+2. **Save your recovery code.** It is shown once and is the only way back in if
+   you forget the passphrase — there is no reset.
+3. **Encrypt existing graphs** rewrites everything you already saved. New saves
+   are encrypted automatically from then on.
+4. **Remember on this device** keeps the key in this browser profile so you are
+   not asked again; **Lock now** forgets it until you unlock again.
+5. **Add passkey** enrolls a passkey (Touch ID, Windows Hello, a security key).
+   A browser gesture then unlocks the graphs with no passphrase. Passkeys need a
+   browser with the WebAuthn PRF extension (Chrome/Edge 133+, Firefox 139+,
+   Safari 18+); the passphrase keeps working everywhere.
+
+Reality check: graph **names**, timestamps, card counts and share settings stay
+readable by the service — only the graph contents are sealed. Losing both the
+passphrase and the recovery code means the encrypted graphs are permanently
+unreadable, and a lost passkey only kills that passkey (the passphrase and
+recovery code still work). Sharing encrypted graphs is not end-to-end encrypted
+yet.
+
 ## Next Steps
 
 - [Sharing Graphs](/docs/sharing): share the current canvas or a saved graph

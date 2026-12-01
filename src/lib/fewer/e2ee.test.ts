@@ -3,6 +3,7 @@ import {
   encryptEnvelope,
   decryptEnvelope,
   isEnvelope,
+  isWrappedAdk,
   generateAdk,
   deriveKek,
   wrapAdk,
@@ -140,4 +141,16 @@ test("passkey eval salt is deterministic per credential, unique across credentia
   expect(a.length).toBe(32);
   expect(Array.from(a)).toEqual(Array.from(b));
   expect(Array.from(a)).not.toEqual(Array.from(c));
+});
+
+test("isWrappedAdk accepts real blobs and rejects junk", async () => {
+  const adk = await generateAdk();
+  const { kek, salt } = await deriveKek("a-passphrase-for-the-test");
+  const wrapped = await wrapAdk(adk, kek, salt, USER);
+  expect(isWrappedAdk(wrapped)).toBe(true);
+  expect(isWrappedAdk({ ...wrapped, ct: "" })).toBe(false);
+  expect(isWrappedAdk({ ...wrapped, kdf: "MD5" })).toBe(false);
+  expect(isWrappedAdk({ ...wrapped, salt: "not base64url!!" })).toBe(false);
+  expect(isWrappedAdk({ nodes: [], edges: [] })).toBe(false);
+  expect(isWrappedAdk(null)).toBe(false);
 });
