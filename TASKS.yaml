@@ -8469,7 +8469,7 @@ tasks:
   session_count: 2
 - id: "T-296"
   title: "E2EE read/write path for saved graphs and versions under the ADK envelope"
-  status: "in-progress"
+  status: "triaged"
   type: "feat"
   area: "security"
   tier: 0
@@ -8482,19 +8482,19 @@ tasks:
   blocked_by: []
   parent: "T-279"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-01T12:38:25Z"
   notes: ["2026-12-01T12:51:10Z · E2EE rollout: saved graphs + versions read/write under the ADK envelope"]
   sessions:
   - start: "2026-12-01T13:46:30Z"
-    end: null
+    end: "2026-12-01T13:52:15Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "version + saved-graph envelope read/write path: hash-based version dedupe, client node counts, locked rows instead of a failed list, version restore decrypts"
+    proof: ["d2b9862"]
+    effort: {commits: 1, files: 14, insertions: 167, deletions: 32}
+  spent_min: 6
   session_count: 1
 - id: "T-297"
   title: "E2EE share keys: fragment-carried per-share key, client strip + card meta, invite mail key"
