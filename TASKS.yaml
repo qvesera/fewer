@@ -8469,7 +8469,7 @@ tasks:
   session_count: 2
 - id: "T-296"
   title: "E2EE read/write path for saved graphs and versions under the ADK envelope"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "security"
   tier: 0
