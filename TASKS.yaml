@@ -8469,7 +8469,7 @@ tasks:
   session_count: 2
 - id: "T-296"
   title: "E2EE read/write path for saved graphs and versions under the ADK envelope"
-  status: "in-progress"
+  status: "triaged"
   type: "feat"
   area: "security"
   tier: 0
@@ -8495,12 +8495,12 @@ tasks:
     proof: ["d2b9862"]
     effort: {commits: 1, files: 14, insertions: 167, deletions: 32}
   - start: "2026-12-01T13:59:07Z"
-    end: null
+    end: "2026-12-01T14:00:35Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 6
+    note: "follow-up: nodeCount only for encrypted saves (component suite asserts the plaintext body); full bun run test verified"
+    proof: ["b7652d0"]
+    effort: {commits: 1, files: 2, insertions: 13, deletions: 4}
+  spent_min: 7
   session_count: 2
 - id: "T-297"
   title: "E2EE share keys: fragment-carried per-share key, client strip + card meta, invite mail key"
