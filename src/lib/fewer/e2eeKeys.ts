@@ -288,8 +288,11 @@ export async function disableE2ee(): Promise<void> {
 
 // ── Graph payload helpers (used by the saved-graphs data layer) ────────────
 
-/** Encrypt a snapshot when unlocked; passthrough when E2EE is off. */
+/** Encrypt a snapshot when unlocked; passthrough when E2EE is off, and when the
+ *  payload is already an envelope (double-wrapping would make it unreadable to
+ *  every future reader, including us). */
 export async function sealGraphData(data: unknown): Promise<unknown> {
+  if (isEnvelope(data)) return data;
   const { adk, userId } = state;
   if (!adk || !userId) return data;
   return encryptEnvelope(adk, data, "saved_graphs", userId);

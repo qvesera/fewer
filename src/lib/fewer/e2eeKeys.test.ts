@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { decodeRecoveryCode, encodeRecoveryCode, passphraseProblem } from "./e2eeKeys";
+import { decodeRecoveryCode, encodeRecoveryCode, openGraphData, passphraseProblem, sealGraphData } from "./e2eeKeys";
 
 test("recovery code round trips 32 random bytes", () => {
   const raw = crypto.getRandomValues(new Uint8Array(32));
@@ -30,4 +30,13 @@ test("passphrase rules: length, confirmation, repetition", () => {
   expect(passphraseProblem("correct horse battery", "different horse battery")).toContain("match");
   expect(passphraseProblem("aaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaa")).toContain("repetitive");
   expect(passphraseProblem("correct horse battery", "correct horse battery")).toBeNull();
+});
+
+test("seal/open pass payloads through when no key is loaded", async () => {
+  const plaintext = { nodes: [], edges: [] };
+  expect(await sealGraphData(plaintext)).toBe(plaintext); // no ADK → nothing to encrypt with
+  expect(await openGraphData(plaintext)).toBe(plaintext); // legacy row → unchanged
+  const envelope = { e2ee: 1, alg: "A256GCM", dv: 2, h: "h", iv: "iv", ct: "ct" };
+  expect(await sealGraphData(envelope)).toBe(envelope); // already sealed → never double-wrapped
+  expect(await openGraphData(envelope)).toBeNull(); // locked → caller must unlock
 });

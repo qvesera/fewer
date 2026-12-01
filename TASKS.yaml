@@ -8434,7 +8434,7 @@ tasks:
   session_count: 0
 - id: "T-295"
   title: "E2EE unlock UI: passphrase setup, recovery code, lock, bulk encrypt/disable"
-  status: "review"
+  status: "in-progress"
   type: "feat"
   area: "security"
   tier: 1
@@ -8459,8 +8459,14 @@ tasks:
     note: "E2EE unlock UI shipped: Settings panel (setup/unlock/lock/remember/passkeys/seal-all/disable), key manager + recovery code, WebAuthn PRF adapter, /api/e2ee routes, encrypted saved-graph data path, docs + 20 tests"
     proof: ["b67afd4"]
     effort: {commits: 1, files: 18, insertions: 1370, deletions: 9}
+  - start: "2026-12-01T13:36:32Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 7
-  session_count: 1
+  session_count: 2
 - id: "T-296"
   title: "E2EE read/write path for saved graphs and versions under the ADK envelope"
   status: "triaged"
