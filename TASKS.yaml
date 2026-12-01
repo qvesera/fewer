@@ -8504,14 +8504,14 @@ tasks:
   session_count: 2
 - id: "T-297"
   title: "E2EE share keys: fragment-carried per-share key, client strip + card meta, invite mail key"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "security"
   tier: 1
   estimate_min: 480
   estimate_basis: "cli"
   issue: 653
-  pr: null
+  pr: 655
   internal: false
   milestone: null
   blocked_by: []
