@@ -8434,7 +8434,7 @@ tasks:
   session_count: 0
 - id: "T-295"
   title: "E2EE unlock UI: passphrase setup, recovery code, lock, bulk encrypt/disable"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "security"
   tier: 1
