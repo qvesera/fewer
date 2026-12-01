@@ -35,15 +35,14 @@ async function cloudList(): Promise<SavedGraph[]> {
   if (!res.ok) throw new Error(json.error || `Failed to load (${res.status})`);
   const graphs = Array.isArray(json.graphs) ? (json.graphs as SavedGraph[]) : [];
   // Encrypted rows are opened here (owner-only, in-browser). A locked session
-  // cannot read them — fail loudly instead of handing the panel empty graphs,
-  // which would look like data loss and could be saved over.
+  // cannot read them: the row keeps its metadata but is flagged so the panel
+  // refuses to load or share it instead of showing an empty graph.
   const out: SavedGraph[] = [];
   for (const graph of graphs) {
     const data = await openGraphData(graph.data);
     if (data == null) {
-      throw new Error(
-        "Saved graphs are encrypted. Unlock end-to-end encryption in Settings → Account to view them.",
-      );
+      out.push({ ...graph, data: { nodes: [], edges: [] }, locked: true });
+      continue;
     }
     out.push({ ...graph, data: data as SavedGraphData });
   }
@@ -63,10 +62,13 @@ export function cloudGraphsBackend(): GraphsBackend {
         );
       }
       const payload = await sealGraphData(data);
+      // Encrypted payloads have no readable nodes server-side, so the version
+      // row gets the count from here.
+      const nodeCount = Array.isArray(data.nodes) ? data.nodes.length : undefined;
       const res = await fetch("/api/graphs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildGraphSaveBody(name, payload, id)),
+        body: JSON.stringify(buildGraphSaveBody(name, payload, id, nodeCount)),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || `Save failed (${res.status})`);

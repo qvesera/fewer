@@ -170,6 +170,14 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
   }, [tier, nodes.length, onRequireAuth, toast]);
 
   const handleLoad = (graph: SavedGraph) => {
+    if (graph.locked) {
+      toast({
+        title: "Graph is encrypted",
+        description: "Unlock end-to-end encryption in Settings → Account to open it.",
+        variant: "destructive",
+      });
+      return;
+    }
     try {
       applySnapshot(graph.data);
       toast({ title: "Loaded", description: `"${graph.name}" loaded.` });
@@ -211,7 +219,19 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     }
   };
 
-  const nodeCount = (g: SavedGraph) => g.data?.nodes?.length ?? 0;
+  const openShare = (graph: SavedGraph) => {
+    if (graph.locked) {
+      toast({
+        title: "Unlock first",
+        description: "Encrypted graphs cannot be shared until you unlock them in Settings → Account.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setSharing(graph);
+  };
+
+  const nodeCount = (g: SavedGraph) => (g.locked ? 0 : g.data?.nodes?.length ?? 0);
 
   const handleFavorite = async (graph: SavedGraph) => {
     if (tier === "guest") return;
@@ -304,7 +324,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
                     )}
                     {g.name}
                     <span className="ml-1 text-2xs text-muted-foreground/60">
-                      {nodeCount(g)} cards · {timeAgo(g.updated_at)}
+                      {g.locked ? "Encrypted · unlock to open" : `${nodeCount(g)} cards`} · {timeAgo(g.updated_at)}
                     </span>
                   </span>
                 )}
@@ -362,7 +382,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
                     </button>
                   <button
                       type="button"
-                      onClick={() => setSharing(g)}
+                      onClick={() => openShare(g)}
                       className="h-5 w-5 shrink-0 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-foreground/10 cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
                       title="Share"
                     >

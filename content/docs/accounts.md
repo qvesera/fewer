@@ -116,8 +116,10 @@ Reality check: graph **names**, timestamps, card counts and share settings stay
 readable by the service — only the graph contents are sealed. Losing both the
 passphrase and the recovery code means the encrypted graphs are permanently
 unreadable, and a lost passkey only kills that passkey (the passphrase and
-recovery code still work). Sharing encrypted graphs is not end-to-end encrypted
-yet.
+recovery code still work). While the account is locked, **Your Directories**
+still lists your graphs by name and date, but opening, sharing or restoring a
+version waits for an unlock. Sharing encrypted graphs is not end-to-end
+encrypted yet.
 
 ## Next Steps
 

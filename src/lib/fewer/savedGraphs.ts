@@ -49,6 +49,10 @@ export interface SavedGraph {
   is_favorite?: boolean;
   /** Active share for this graph (owner only), if any. */
   share?: { access: "public" | "invite" } | null;
+  /** True when the row is end-to-end encrypted and this session has no key:
+   *  the metadata is readable but `data` is empty and must not be applied or
+   *  re-shared until the account is unlocked. */
+  locked?: boolean;
 }
 
 export interface ShareInfo {

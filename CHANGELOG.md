@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Archive deletes now target the entry's post-rename path: renaming a folder inside a zip and deleting one of its children deletes the child at its new location instead of missing silently.
 - Dry-run inside an archive no longer renames or deletes entries: the embedded archive engine ignored the dry-run flag entirely.
 - Export Changes: moves between two archives are replayed, compresses run after folder renames, and archive edits are applied in two passes (edits/exports, then imports)
+- E2EE: version history dedupes encrypted snapshots by content hash instead of ciphertext (no more a new version on every save), keeps real card counts, and the saved-graphs list marks encrypted rows as locked instead of failing to load
 
 ### Changed
 

@@ -18,6 +18,7 @@ import {
   unwrapAdk,
   wrapAdk,
   b64uToBytes,
+  type E2eeSurface,
   type Envelope,
   type WrappedAdk,
 } from "./e2ee";
@@ -291,20 +292,26 @@ export async function disableE2ee(): Promise<void> {
 /** Encrypt a snapshot when unlocked; passthrough when E2EE is off, and when the
  *  payload is already an envelope (double-wrapping would make it unreadable to
  *  every future reader, including us). */
-export async function sealGraphData(data: unknown): Promise<unknown> {
+export async function sealGraphData(
+  data: unknown,
+  surface: E2eeSurface = "saved_graphs",
+): Promise<unknown> {
   if (isEnvelope(data)) return data;
   const { adk, userId } = state;
   if (!adk || !userId) return data;
-  return encryptEnvelope(adk, data, "saved_graphs", userId);
+  return encryptEnvelope(adk, data, surface, userId);
 }
 
 /** Decrypt an envelope; passthrough legacy plaintext. Null means "locked, ask
  *  the user to unlock" — the payload exists but this session cannot read it. */
-export async function openGraphData(data: unknown): Promise<unknown | null> {
+export async function openGraphData(
+  data: unknown,
+  surface: E2eeSurface = "saved_graphs",
+): Promise<unknown | null> {
   if (!isEnvelope(data)) return data;
   const { adk, userId } = state;
   if (!adk || !userId) return null;
-  return decryptEnvelope(adk, data, "saved_graphs", userId);
+  return decryptEnvelope(adk, data, surface, userId);
 }
 
 /** Adopt an ADK obtained out-of-band (passkey unlock) after checking it against
