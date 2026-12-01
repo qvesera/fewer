@@ -8030,14 +8030,14 @@ tasks:
   session_count: 0
 - id: "T-279"
   title: "E2EE for saved graphs: threat model, key envelope and share/gallery/versions design"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "security"
   tier: 1
   estimate_min: 960
   estimate_basis: "cli"
   issue: 631
-  pr: null
+  pr: 655
   internal: false
   milestone: null
   blocked_by: []
