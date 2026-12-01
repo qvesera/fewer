@@ -93,6 +93,13 @@ The **Your Directories** section lists your saved graphs. Each row lets you:
 
 Saving is always user-initiated. Fewer never auto-uploads your graph.
 
+### End-to-end encryption
+
+The **Account** tab also carries **End-to-end encryption**: a passphrase, a
+one-time recovery code, remember-on-this-device, passkey unlock, and a button to
+encrypt graphs you already saved. Encrypted graphs are unreadable to the server;
+see [End-to-End Encryption](/docs/encryption).
+
 ## Notifications
 
 The bell icon in the navbar opens the **notification history** panel. Every major action posts a toast:

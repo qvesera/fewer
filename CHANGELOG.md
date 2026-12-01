@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Settings "Watched" tab is now Pro-only, and the Account card meters saved themes alongside saved graphs.
 - E2EE design ruling: threat model and passphrase-wrapped key envelope for saved graphs, versions and shares (no rollout yet)
 - E2EE passkey unlock design and spike: WebAuthn PRF secret expanded with HKDF to wrap the account key, per-credential e2ee_passkey_keys table
+- End-to-end encryption docs: a dedicated /docs/encryption page, pointers from accounts/sharing/settings/privacy, a README feature summary, and a downloadable recovery-code file
 
 ### Added
 

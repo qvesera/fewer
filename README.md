@@ -191,6 +191,17 @@ docker run -p 3000:3000 fewer
 </details>
 
 <details>
+<summary><b>Accounts & End-to-End Encryption</b></summary>
+
+- **Accounts (optional)**: saved graphs, version history, share links and synced settings follow you across devices
+- **End-to-end encryption (opt-in)**: saved graphs are encrypted in the browser (PBKDF2-SHA256 600k → AES-256-GCM) before they are stored; the key never reaches the server, so a database dump or operator read cannot decrypt a graph
+- **Unlock your way**: passphrase, one-time recovery code (downloadable), or a passkey via the WebAuthn PRF extension (Chrome/Edge 133+, Firefox 139+, Safari 18+); **remember on this device** keeps a non-extractable key in this browser profile
+- **Encrypted shares**: a share link carries its own per-link key in the URL fragment (`#s:<id>:<key>`), which browsers never send to a server; invite emails include it, and encrypted graphs cannot be listed in the community gallery
+- **Honest limits**: graph names, timestamps and card counts stay readable by the service; losing both the passphrase and the recovery code means the encrypted graphs are unrecoverable
+
+</details>
+
+<details>
 <summary><b>Theming</b></summary>
 
 - **Light / Dark / Custom** modes

@@ -23,6 +23,7 @@ import {
   adoptAdk,
   currentAdk,
   disableE2ee,
+  downloadRecoveryCode,
   enableE2ee,
   forgetDevice,
   lockE2ee,
@@ -473,12 +474,20 @@ export function E2eePanel() {
               Copy
             </Button>
             <Button
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1.5 text-xs"
+              onClick={() => downloadRecoveryCode(recoveryCode)}
+            >
+              <Download className="h-3 w-3" />
+              Download
+            </Button>
+            <Button
               variant="ghost"
               size="sm"
               className="h-7 gap-1.5 text-xs"
               onClick={() => setRecoveryCode(null)}
             >
-              <Download className="h-3 w-3" />
               I saved it
             </Button>
           </div>

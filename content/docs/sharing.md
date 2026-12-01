@@ -45,7 +45,8 @@ Invite-only links require the recipient to sign in with an invited email address
 ## Encrypted Shares
 
 If end-to-end encryption is on for your account (Settings → Account), share
-links are encrypted too:
+links are encrypted too — see [End-to-End Encryption](/docs/encryption) for the
+setup and recovery rules:
 
 - The link carries a **per-share key in the fragment** — `#s:<id>:<key>`. The
   fragment is never sent to a server, so the key stays between you and whoever

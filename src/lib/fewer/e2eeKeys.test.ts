@@ -1,5 +1,12 @@
 import { test, expect } from "bun:test";
-import { decodeRecoveryCode, encodeRecoveryCode, openGraphData, passphraseProblem, sealGraphData } from "./e2eeKeys";
+import {
+  decodeRecoveryCode,
+  encodeRecoveryCode,
+  openGraphData,
+  passphraseProblem,
+  recoveryCodeFile,
+  sealGraphData,
+} from "./e2eeKeys";
 
 test("recovery code round trips 32 random bytes", () => {
   const raw = crypto.getRandomValues(new Uint8Array(32));
@@ -30,6 +37,17 @@ test("passphrase rules: length, confirmation, repetition", () => {
   expect(passphraseProblem("correct horse battery", "different horse battery")).toContain("match");
   expect(passphraseProblem("aaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaa")).toContain("repetitive");
   expect(passphraseProblem("correct horse battery", "correct horse battery")).toBeNull();
+});
+
+test("recovery file names the code and repeats the no-reset warning", () => {
+  const code = "ABCD-EFGH-IJKL-MNOP";
+  const { filename, text } = recoveryCodeFile(code);
+  expect(filename).toBe("fewer-recovery-code.txt");
+  expect(text).toContain(code);
+  expect(text).toContain("cannot reset");
+  expect(text).toContain("Use a recovery code");
+  // The code sits on its own line so a copied file pastes back cleanly.
+  expect(text.split("\n")).toContain(code);
 });
 
 test("seal/open pass payloads through when no key is loaded", async () => {

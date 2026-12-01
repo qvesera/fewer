@@ -8533,7 +8533,7 @@ tasks:
   session_count: 1
 - id: "T-298"
   title: "E2EE docs, settings copy, privacy/sharing page updates, recovery-code flow"
-  status: "triaged"
+  status: "in-progress"
   type: "feat"
   area: "security"
   tier: 0
@@ -8551,9 +8551,15 @@ tasks:
   assignee: "qvesera"
   created_at: "2026-12-01T12:42:38Z"
   notes: ["2026-12-01T12:51:11Z · E2EE rollout: docs, settings copy, privacy/sharing pages, recovery-code flow"]
-  sessions: []
+  sessions:
+  - start: "2026-12-01T14:26:26Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-299"
   title: "E2EE passkey unlock via WebAuthn PRF: design section, HKDF secret-to-KEK ADK wrap, e2ee_passkey_keys table"
   status: "review"

@@ -97,29 +97,23 @@ Saved graphs can be encrypted in your browser before they are stored, so the
 graph contents are unreadable to everyone but you — including this server and
 its database administrators.
 
-Settings → Account → **End-to-end encryption**:
+Settings → Account → **End-to-end encryption** gives you:
 
-1. **Turn on encryption** and choose a passphrase (12+ characters). The key is
-   created in your browser; only a locked copy is stored on the server.
-2. **Save your recovery code.** It is shown once and is the only way back in if
-   you forget the passphrase — there is no reset.
-3. **Encrypt existing graphs** rewrites everything you already saved. New saves
-   are encrypted automatically from then on.
-4. **Remember on this device** keeps the key in this browser profile so you are
-   not asked again; **Lock now** forgets it until you unlock again.
-5. **Add passkey** enrolls a passkey (Touch ID, Windows Hello, a security key).
-   A browser gesture then unlocks the graphs with no passphrase. Passkeys need a
-   browser with the WebAuthn PRF extension (Chrome/Edge 133+, Firefox 139+,
-   Safari 18+); the passphrase keeps working everywhere.
+- a passphrase (12+ characters) plus a **one-time recovery code** — there is no
+  reset, so store the code somewhere safe
+- **Remember on this device** so you are not asked again, and **Lock now** when
+  you want the key gone from this browser
+- **Add passkey** to unlock with Touch ID, Windows Hello or a security key
+  instead of the passphrase
+- **Encrypt existing graphs** to convert what you already saved
 
-Reality check: graph **names**, timestamps, card counts and share settings stay
-readable by the service — only the graph contents are sealed. Losing both the
-passphrase and the recovery code means the encrypted graphs are permanently
-unreadable, and a lost passkey only kills that passkey (the passphrase and
-recovery code still work). While the account is locked, **Your Directories**
-still lists your graphs by name and date, but opening, sharing or restoring a
-version waits for an unlock. Sharing encrypted graphs is not end-to-end
-encrypted yet.
+Graph **names**, timestamps and card counts stay readable by the service; only
+the graph contents are sealed. While an account is locked, **Your Directories**
+still lists graphs by name and date, but opening, sharing or restoring a version
+waits for an unlock. Sharing encrypted graphs uses a per-link key, and encrypted
+graphs cannot be listed in the community gallery.
+
+Full details: [End-to-End Encryption](/docs/encryption).
 
 ## Next Steps
 

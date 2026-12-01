@@ -78,6 +78,38 @@ export function passphraseProblem(passphrase: string, confirm: string): string |
   return null;
 }
 
+/** Filename and body for a downloaded recovery code. Pure, so the file the
+ *  user is told to keep is pinned by a test. */
+export function recoveryCodeFile(code: string): { filename: string; text: string } {
+  return {
+    filename: "fewer-recovery-code.txt",
+    text: [
+      "fewer — end-to-end encryption recovery code",
+      "",
+      code,
+      "",
+      "Keep this file somewhere it cannot be lost with the device that holds your",
+      "passphrase. It is the only way back into your encrypted saved graphs if you",
+      "forget the passphrase, and fewer cannot reset either one.",
+      "",
+      "Enter it in Settings → Account → End-to-end encryption → Use a recovery code.",
+      "",
+    ].join("\n"),
+  };
+}
+
+/** Save the recovery code as a .txt file (browser only). */
+export function downloadRecoveryCode(code: string): void {
+  if (typeof document === "undefined") return;
+  const { filename, text } = recoveryCodeFile(code);
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
 // ── Session state (tiny external store; useSyncExternalStore subscribes) ────
 export type E2eeStatus = "unknown" | "disabled" | "locked" | "unlocked";
 
