@@ -8562,7 +8562,7 @@ tasks:
   session_count: 1
 - id: "T-299"
   title: "E2EE passkey unlock via WebAuthn PRF: design section, HKDF secret-to-KEK ADK wrap, e2ee_passkey_keys table"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "security"
   tier: 0
