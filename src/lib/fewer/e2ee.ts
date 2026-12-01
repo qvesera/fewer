@@ -1,0 +1,249 @@
+/**
+ * Client-side envelope for end-to-end encrypted saved graphs, versions and shares.
+ *
+ * The server never sees keys or passphrases: it only stores and serves ciphertext.
+ * WebCrypto only — zero new dependencies, runs in bun and in the browser.
+ *
+ * Payload envelope (stored as `data jsonb`, no payload migration needed):
+ *   { e2ee:1, alg:"A256GCM", dv, h, iv, ct }
+ *   - h  = SHA-256(canonical plaintext) → server dedups versions without decrypting
+ *   - iv = 96-bit random IV per encryption
+ *   - ct = AES-256-GCM(account data key, iv, JSON plaintext,
+ *       AAD = "v1|<surface>|<userId>") → binds ciphertext to surface + account
+ *   - dv = snapshot schema version at encrypt time; plaintext legacy rows lack `e2ee`
+ *
+ * Account data key (ADK) envelope (stored server-blind in e2ee_keys.wrapped_adk):
+ *   { v:1, kdf:"PBKDF2-SHA256", iter:600000, salt, iv, ct }
+ *   - KEK = PBKDF2-SHA256(passphrase, salt, 600k)
+ *   - ct  = AES-256-GCM(KEK, iv, ADK raw bytes, AAD = "adk|v1|<userId>")
+ */
+
+import { SNAPSHOT_VERSION } from "./savedGraphs";
+
+const ALG = "AES-GCM";
+const IV_LEN = 12; // 96-bit GCM IV
+const PBKDF2_ITERS = 600_000;
+const SALT_LEN = 16;
+const E2EE_VERSION = 1;
+const ADK_VERSION = 1;
+
+/** Surfaces that carry encrypted payloads. AAD separates them so ciphertext
+ *  cannot be copied from one row or surface to another. */
+export type E2eeSurface = "saved_graphs" | "graph_versions" | "shared_graphs";
+
+export interface Envelope {
+  e2ee: 1;
+  alg: "A256GCM";
+  /** Snapshot schema version stamped at encrypt time. */
+  dv: number;
+  /** SHA-256 of canonical plaintext, base64url. */
+  h: string;
+  /** GCM IV, base64url. */
+  iv: string;
+  /** Ciphertext, base64url. */
+  ct: string;
+}
+
+export interface WrappedAdk {
+  v: 1;
+  kdf: "PBKDF2-SHA256";
+  iter: 600_000;
+  /** PBKDF2 salt, base64url. */
+  salt: string;
+  /** GCM IV, base64url. */
+  iv: string;
+  /** AES-GCM(KEK, ADK raw bytes), base64url. */
+  ct: string;
+}
+
+/** True when a stored `data` value is an E2EE envelope (not legacy plaintext). */
+export function isEnvelope(value: unknown): value is Envelope {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as { e2ee?: unknown }).e2ee === 1 &&
+    (value as { alg?: unknown }).alg === "A256GCM" &&
+    typeof (value as { dv?: unknown }).dv === "number" &&
+    typeof (value as { h?: unknown }).h === "string" &&
+    typeof (value as { iv?: unknown }).iv === "string" &&
+    typeof (value as { ct?: unknown }).ct === "string"
+  );
+}
+
+function b64u(bytes: Uint8Array): string {
+  return Buffer.from(bytes).toString("base64url");
+}
+
+function decB64u(text: string): Uint8Array<ArrayBuffer> {
+  const src = Buffer.from(text, "base64url");
+  const out = new Uint8Array(src.byteLength);
+  out.set(src);
+  return out;
+}
+
+function aad(surface: E2eeSurface, userId: string): string {
+  return `v1|${surface}|${userId}`;
+}
+
+function adkAad(userId: string): string {
+  return `adk|v1|${userId}`;
+}
+
+/** Canonicalize so key order does not affect the hash (jsonb normalizes it too). */
+function canonicalize(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalize);
+  if (value !== null && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(value as Record<string, unknown>).sort()) {
+      out[k] = canonicalize((value as Record<string, unknown>)[k]);
+    }
+    return out;
+  }
+  return value;
+}
+
+/** SHA-256 of canonical plaintext, base64url — stable across key reordering. */
+export async function canonicalHash(value: unknown): Promise<string> {
+  const canon = JSON.stringify(canonicalize(value));
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(canon),
+  );
+  return b64u(new Uint8Array(digest));
+}
+
+/** Fresh 256-bit account data key. Extractable once so it can be wrapped. */
+export async function generateAdk(): Promise<CryptoKey> {
+  return crypto.subtle.generateKey({ name: ALG, length: 256 }, true, [
+    "encrypt",
+    "decrypt",
+  ]);
+}
+
+/** KEK from a user passphrase. Never exported; memory-only. */
+export async function deriveKek(
+  passphrase: string,
+  salt?: Uint8Array<ArrayBuffer>,
+): Promise<{ kek: CryptoKey; salt: Uint8Array<ArrayBuffer> }> {
+  const s = salt ?? crypto.getRandomValues(new Uint8Array(SALT_LEN));
+  const base = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(passphrase),
+    "PBKDF2",
+    false,
+    ["deriveKey"],
+  );
+  const kek = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", hash: "SHA-256", iterations: PBKDF2_ITERS, salt: s },
+    base,
+    { name: ALG, length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+  return { kek, salt: s };
+}
+
+/** Wrap ADK raw bytes under the KEK → blob the server may store blindly. */
+export async function wrapAdk(
+  adk: CryptoKey,
+  kek: CryptoKey,
+  salt: Uint8Array,
+  userId: string,
+): Promise<WrappedAdk> {
+  const raw = new Uint8Array(await crypto.subtle.exportKey("raw", adk));
+  const iv = crypto.getRandomValues(new Uint8Array(IV_LEN));
+  const ct = new Uint8Array(
+    await crypto.subtle.encrypt(
+      { name: ALG, iv, additionalData: new TextEncoder().encode(adkAad(userId)) },
+      kek,
+      raw,
+    ),
+  );
+  return {
+    v: ADK_VERSION,
+    kdf: "PBKDF2-SHA256",
+    iter: PBKDF2_ITERS,
+    salt: b64u(salt),
+    iv: b64u(iv),
+    ct: b64u(ct),
+  };
+}
+
+/** Unwrap ADK from its server-stored blob. Returns null on wrong passphrase
+ *  or tampered blob. */
+export async function unwrapAdk(
+  kek: CryptoKey,
+  wrapped: WrappedAdk,
+  userId: string,
+): Promise<CryptoKey | null> {
+  try {
+    const pt = new Uint8Array(
+      await crypto.subtle.decrypt(
+        {
+          name: ALG,
+          iv: decB64u(wrapped.iv),
+          additionalData: new TextEncoder().encode(adkAad(userId)),
+        },
+        kek,
+        decB64u(wrapped.ct),
+      ),
+    );
+    return crypto.subtle.importKey("raw", pt, ALG, false, ["encrypt", "decrypt"]);
+  } catch {
+    return null;
+  }
+}
+
+/** Encrypt a snapshot under the ADK. Caller supplies the envelope to the API. */
+export async function encryptEnvelope(
+  adk: CryptoKey,
+  data: unknown,
+  surface: E2eeSurface,
+  userId: string,
+  snapshotVersion: number = SNAPSHOT_VERSION,
+): Promise<Envelope> {
+  const iv = crypto.getRandomValues(new Uint8Array(IV_LEN));
+  const pt = new TextEncoder().encode(JSON.stringify(data));
+  const ct = new Uint8Array(
+    await crypto.subtle.encrypt(
+      { name: ALG, iv, additionalData: new TextEncoder().encode(aad(surface, userId)) },
+      adk,
+      pt,
+    ),
+  );
+  return {
+    e2ee: E2EE_VERSION,
+    alg: "A256GCM",
+    dv: snapshotVersion,
+    h: await canonicalHash(data),
+    iv: b64u(iv),
+    ct: b64u(ct),
+  };
+}
+
+/** Decrypt + authenticate an envelope under the ADK. Returns null on any
+ *  tampering, wrong key, or unknown envelope version. */
+export async function decryptEnvelope(
+  adk: CryptoKey,
+  env: Envelope,
+  surface: E2eeSurface,
+  userId: string,
+): Promise<unknown | null> {
+  if (!isEnvelope(env) || env.e2ee !== E2EE_VERSION) return null;
+  try {
+    const pt = new Uint8Array(
+      await crypto.subtle.decrypt(
+        {
+          name: ALG,
+          iv: decB64u(env.iv),
+          additionalData: new TextEncoder().encode(aad(surface, userId)),
+        },
+        adk,
+        decB64u(env.ct),
+      ),
+    );
+    return JSON.parse(new TextDecoder().decode(pt));
+  } catch {
+    return null;
+  }
+}

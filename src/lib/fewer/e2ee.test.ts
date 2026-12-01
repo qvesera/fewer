@@ -1,0 +1,101 @@
+import { test, expect } from "bun:test";
+import {
+  encryptEnvelope,
+  decryptEnvelope,
+  isEnvelope,
+  generateAdk,
+  deriveKek,
+  wrapAdk,
+  unwrapAdk,
+  canonicalHash,
+  type Envelope,
+  type E2eeSurface,
+} from "./e2ee";
+import { SNAPSHOT_VERSION } from "./savedGraphs";
+
+const PASS = "correct-horse-battery-staple";
+const USER = "u1";
+const SURFACE: E2eeSurface = "saved_graphs";
+
+const data = {
+  dataVersion: SNAPSHOT_VERSION,
+  nodes: [{ id: "n1", type: "folder", position: { x: 1, y: 2 }, data: { label: "x" } }],
+  edges: [],
+  tags: [{ id: "t1", label: "tag", color: "#ff0000" }],
+};
+
+let kekAwaited: Awaited<ReturnType<typeof deriveKek>>;
+deriveKek(PASS).then((k) => (kekAwaited = k));
+
+async function kek(): Promise<CryptoKey> {
+  if (!kekAwaited) kekAwaited = await deriveKek(PASS);
+  return kekAwaited.kek;
+}
+
+async function sealed(): Promise<{ adk: CryptoKey; env: Envelope }> {
+  const adk = await generateAdk();
+  const env = await encryptEnvelope(adk, data, SURFACE, USER);
+  return { adk, env };
+}
+
+test("isEnvelope accepts envelopes and rejects legacy plaintext", () => {
+  expect(isEnvelope({ e2ee: 1, alg: "A256GCM", dv: 2, h: "h", iv: "i", ct: "c" })).toBe(true);
+  expect(isEnvelope({ nodes: [], edges: [] })).toBe(false);
+  expect(isEnvelope(null)).toBe(false);
+});
+
+test("encrypt/decrypt round trip", async () => {
+  const { adk, env } = await sealed();
+  expect(env.dv).toBe(SNAPSHOT_VERSION);
+  expect(env.alg).toBe("A256GCM");
+  const out = await decryptEnvelope(adk, env, SURFACE, USER);
+  expect(out).toEqual(data);
+});
+
+test("wrong user cannot decrypt (AAD binds surface + account)", async () => {
+  const { adk, env } = await sealed();
+  expect(await decryptEnvelope(adk, env, SURFACE, "u2")).toBeNull();
+  expect(await decryptEnvelope(adk, env, "graph_versions", USER)).toBeNull();
+});
+
+test("tampered ciphertext is rejected", async () => {
+  const { adk, env } = await sealed();
+  const tampered: Envelope = { ...env, ct: env.ct === "a" ? "b" : "a" };
+  expect(await decryptEnvelope(adk, tampered, SURFACE, USER)).toBeNull();
+  const flipped: Envelope = {
+    ...env,
+    ct: String.fromCharCode(env.ct.charCodeAt(0) ^ 1) + env.ct.slice(1),
+  };
+  expect(await decryptEnvelope(adk, flipped, SURFACE, USER)).toBeNull();
+});
+
+test("unknown envelope version is rejected", async () => {
+  const { adk, env } = await sealed();
+  expect(await decryptEnvelope(adk, { ...env, e2ee: 2 } as unknown as Envelope, SURFACE, USER)).toBeNull();
+  expect(await decryptEnvelope(adk, { ...env, alg: "A256CBC" } as unknown as Envelope, SURFACE, USER)).toBeNull();
+});
+
+test("wrong passphrase cannot unwrap ADK", async () => {
+  const adk = await generateAdk();
+  const wrapped = await wrapAdk(adk, await kek(), new Uint8Array(16), USER);
+  const wrong = (await deriveKek("wrong-passphrase")).kek;
+  expect(await unwrapAdk(wrong, wrapped, USER)).toBeNull();
+  expect(await unwrapAdk(await kek(), wrapped, "u2")).toBeNull();
+});
+
+test("wrap/unwrap round trip then decrypt works", async () => {
+  const { adk: adk1, env } = await sealed();
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const wrapped = await wrapAdk(adk1, await kek(), salt, USER);
+  const adk2 = await unwrapAdk(await kek(), wrapped, USER);
+  expect(adk2).not.toBeNull();
+  const out = await decryptEnvelope(adk2!, env, SURFACE, USER);
+  expect(out).toEqual(data);
+});
+
+test("canonical hash is stable under key reordering", async () => {
+  const a = { b: 1, a: { z: 2, y: 1 } };
+  const b = { a: { y: 1, z: 2 }, b: 1 };
+  expect(await canonicalHash(a)).toBe(await canonicalHash(b));
+  expect(await canonicalHash(a)).not.toBe(await canonicalHash({ b: 2, a: { z: 2, y: 1 } }));
+});

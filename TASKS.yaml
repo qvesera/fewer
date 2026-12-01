@@ -8030,7 +8030,7 @@ tasks:
   session_count: 0
 - id: "T-279"
   title: "E2EE for saved graphs: threat model, key envelope and share/gallery/versions design"
-  status: "backlog"
+  status: "in-progress"
   type: "feat"
   area: "security"
   tier: 1
@@ -8047,10 +8047,16 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:42:27Z"
-  notes: []
-  sessions: []
+  notes: ["2026-12-01T12:20:12Z · E2EE design+spike: passphrase-wrapped ADK envelope, opt-in per account (approved policy)."]
+  sessions:
+  - start: "2026-12-01T12:26:14Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-280"
   title: "Referral system: users generate a code, referees paste it at signup for pro access for x time, referrer earns y time per referee"
   status: "review"
@@ -8423,6 +8429,98 @@ tasks:
   assignee: "qvesera"
   created_at: "2026-12-01T09:00:42Z"
   notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-295"
+  title: "E2EE unlock UI: passphrase setup, recovery code, lock, bulk encrypt/disable"
+  status: "triaged"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 600
+  estimate_basis: "cli"
+  issue: 651
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-279"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-01T12:33:38Z"
+  notes: ["2026-12-01T12:42:45Z · E2EE rollout: unlock UI, passphrase, recovery code, lock, bulk encrypt/disable", "2026-12-01T12:51:10Z · E2EE rollout: unlock UI, passphrase, recovery code, lock, bulk encrypt/disable"]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-296"
+  title: "E2EE read/write path for saved graphs and versions under the ADK envelope"
+  status: "triaged"
+  type: "feat"
+  area: "security"
+  tier: 0
+  estimate_min: 360
+  estimate_basis: "cli"
+  issue: 652
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-279"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-01T12:38:25Z"
+  notes: ["2026-12-01T12:51:10Z · E2EE rollout: saved graphs + versions read/write under the ADK envelope"]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-297"
+  title: "E2EE share keys: fragment-carried per-share key, client strip + card meta, invite mail key"
+  status: "triaged"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 653
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-279"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-01T12:42:38Z"
+  notes: ["2026-12-01T12:51:10Z · E2EE rollout: per-share fragment key, client strip + card meta, invite mail key"]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-298"
+  title: "E2EE docs, settings copy, privacy/sharing page updates, recovery-code flow"
+  status: "triaged"
+  type: "feat"
+  area: "security"
+  tier: 0
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 654
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-279"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-01T12:42:38Z"
+  notes: ["2026-12-01T12:51:11Z · E2EE rollout: docs, settings copy, privacy/sharing pages, recovery-code flow"]
   sessions: []
   spent_min: 0
   session_count: 0
