@@ -72,7 +72,43 @@ update profiles set plan = 'team' where user_id = '<uuid>';
 update profiles set plan = 'free' where user_id = '<uuid>';
 ```
 
+A grant can also be time-bounded: `pro_until` holds the expiry, and `NULL` means “no expiry” (every Stripe and operator grant). The plan in force is computed on read, so a past timestamp reads as Free with nothing to run:
+
+```sql
+-- Pro for a month, then back to Free on its own
+update profiles set plan = 'pro', pro_until = now() + interval '1 month' where user_id = '<uuid>';
+
+-- clear the expiry to make the grant permanent again
+update profiles set pro_until = null where user_id = '<uuid>';
+```
+
 Any metered API route re-reads the plan on every request, so a plan change takes effect immediately and requires no deploy (only service-role SQL via Studio: never the anon/authenticated roles).
+
+## Referrals
+
+Every account can create **one code** in **Settings → Account → Invite friends**. The card shows the code, a shareable link (`/app?ref=CODE`) and how many people have joined with it.
+
+- A new account that pastes the code on the signup form gets **Pro for 1 month**.
+- The code's owner gets **1 month of Pro** for each account that joins with it.
+- One referral per account, ever: a code can be used once by an account, and nobody can redeem their own.
+- Referral Pro **stacks with itself** — a second referral extends the current end date — and never downgrades a Team account.
+- The grant **lapses on its own**: when the month is up the account is Free again, with nothing to do. Unlike an operator-granted plan, a lapse sends no email; a grant does (see below).
+- While it lasts, referral Pro is ordinary Pro: every limit and client feature on this page applies.
+
+Codes are 8 characters from an alphabet without `0`/`O` and `1`/`I`, so they survive being read aloud. Redemption runs server-side in a single database transaction (`redeem_referral`), so two people cannot both spend the last use of a limited code and a retry cannot grant twice.
+
+### What you are told
+
+Both sides get the ordinary **plan-change email** ("Your fewer plan is now Pro") — the grant writes `profiles.plan`, and that outbox takes no shortcuts (see *Plan change emails* below). Two cases are silent, by design:
+
+- a referral that only **extends** an existing Pro account (the plan was already Pro, so nothing changed), and
+- the **lapse** at the end of the grant (the row is not rewritten; expiry is computed on read).
+
+The receipt carries no end date — **Settings → Account** shows it on the plan row ("Pro ends 30 Dec 2026", or "No expiry — nothing to renew" for a subscription), and the Invite friends card below it keeps the referral count.
+
+A paid subscription supersedes a referral grant: the checkout and subscription webhooks clear `pro_until`, so a paying account is never ended by a leftover referral timestamp. The cost is that cancelling the subscription drops any referral month you still had.
+
+Self-hosted installs need migration `0069_referrals.sql`, which carries the tables, the `profiles.pro_until` column and the function; without it the card reports that referrals are not configured.
 
 ## Plan change emails
 

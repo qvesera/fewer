@@ -55,6 +55,8 @@ import {
   KeyRound,
   Download,
   Type,
+  Gift,
+  Copy,
 } from "lucide-react";
 import type { ThemeMode, EdgeStyle, EdgeStrokeStyle } from "@/lib/fewer/types";
 import type { SortKey, SortDir } from "@/lib/fewer/sorting";
@@ -97,6 +99,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { limitsFor, formatUsage } from "@/lib/fewer/plans";
+import {
+  REFERRAL_REFEREE_MONTHS,
+  REFERRAL_REFERRER_MONTHS,
+  referralInviteUrl,
+} from "@/lib/fewer/referral";
 import { useAuth } from "@/hooks/use-auth";
 import { useBilling } from "@/hooks/use-billing";
 import { getBrowserSupabase } from "@/lib/supabase";
@@ -108,6 +115,7 @@ import {
   classifyAccountDelete,
   minimapBounds,
   normalizeProfileResponse,
+  planRenewalLabel,
   profileIsDirty,
   runProfileSave,
   strokeStyleOptions,
@@ -163,10 +171,24 @@ function AccountTab() {
     last_name: "",
     username: "",
   });
+  // Referral card: the code is minted on demand, so this starts as null and is
+  // filled by GET /api/referral (null code = "you have not created one yet").
+  const [referral, setReferral] = useState<{ code: string | null; usedCount: number } | null>(
+    null,
+  );
+  const [creatingCode, setCreatingCode] = useState(false);
+  // Referral-granted Pro expiry, shown next to the plan badge (null = no expiry).
+  const [proUntil, setProUntil] = useState<string | null>(null);
   // Derived after the state declarations: plan is a hook state above.
   const billingEnabledUi = BILLING_UI;
   const planLabel =
     plan === "pro" ? "Pro plan" : plan === "team" ? "Team plan" : "Free plan";
+  const monthsLabel = (n: number) => `${n} month${n === 1 ? "" : "s"}`;
+  // When Pro runs out — the referral grant's pro_until, or "nothing to renew"
+  // for a subscription / operator grant (no expiry stored).
+  const renewalLabel = planRenewalLabel(plan, proUntil, (date) =>
+    date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }),
+  );
   const limits = limitsFor(plan);
   const savedMeter = usage === null ? null : usageMeter(usage.savedGraphs, limits.savedGraphs);
   const watchedMeter = usage === null ? null : usageMeter(usage.watchedIndexes, limits.watchedIndexes);
@@ -175,6 +197,7 @@ function AccountTab() {
   useEffect(() => {
     if (tier === "guest") {
       setPlan("free");
+      setProUntil(null);
       setUsage(null);
       return;
     }
@@ -189,6 +212,7 @@ function AccountTab() {
           setLastName(normalized.last_name);
           setUsername(normalized.username);
           setPlan(normalized.plan);
+          setProUntil(normalized.proUntil);
           setUsage(normalized.usage);
           setSavedProfile({
             first_name: normalized.first_name,
@@ -206,6 +230,61 @@ function AccountTab() {
   }, [user?.id]);
 
   const profileUnchanged = !profileIsDirty({ firstName, lastName, username }, savedProfile);
+
+  // Referral card: read the caller's own code + how many people joined with it.
+  useEffect(() => {
+    if (tier === "guest") {
+      setReferral(null);
+      return;
+    }
+    let mounted = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/referral");
+        const json = (await res.json()) as { code?: string | null; usedCount?: number };
+        if (mounted && res.ok) {
+          setReferral({ code: json.code ?? null, usedCount: json.usedCount ?? 0 });
+        }
+      } catch {
+        /* ignore — the card falls back to "create my code" */
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [tier, user?.id]);
+
+  /** Mint the caller's code (idempotent server-side: an existing code returns). */
+  const handleCreateCode = async () => {
+    if (creatingCode) return;
+    setCreatingCode(true);
+    try {
+      const res = await fetch("/api/referral", { method: "POST" });
+      const json = (await res.json().catch(() => null)) as
+        | { code?: string | null; usedCount?: number; error?: string }
+        | null;
+      if (!res.ok || !json?.code) throw new Error(json?.error ?? "Could not create a code");
+      setReferral({ code: json.code, usedCount: json.usedCount ?? 0 });
+    } catch (err) {
+      toast({
+        title: "Could not create a referral code",
+        description: errMessage(err, "Try again in a moment."),
+        variant: "destructive",
+      });
+    } finally {
+      setCreatingCode(false);
+    }
+  };
+
+  const copyToClipboard = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ title: `${label} copied`, description: text });
+    } catch {
+      // Clipboard API can be blocked by permissions; show the value instead.
+      toast({ title: "Copy failed", description: text, variant: "destructive" });
+    }
+  };
 
   // Fetch the live profile from the server; used to re-sync state after a
   // failed save. Returns null on network failure — the caller keeps its
@@ -428,6 +507,11 @@ function AccountTab() {
                       : "Tier limits apply to saved graphs, history, watches, and sharing"}
                   </Hint>
                 </div>
+                {/* Renewal / expiry: the date a referral grant lapses, or that
+                    there is nothing to renew on a permanent plan. */}
+                {renewalLabel && (
+                  <span className="text-xs text-muted-foreground/80">{renewalLabel}</span>
+                )}
               </div>
             </div>
             {billingEnabledUi ? (
@@ -539,6 +623,75 @@ function AccountTab() {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Referral card — Pro months for the referee and the referrer (T-280) */}
+      {!loading && user && (
+        <div className="rounded-2xl border border-border/50 bg-card/40 p-3.5 space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 border border-primary/20 text-primary">
+              <Gift className="h-4 w-4" />
+            </div>
+            <div className="flex flex-col">
+              <span className="text-xs font-medium text-foreground">Invite friends</span>
+              <span className="text-xs text-muted-foreground/80">
+                They get {monthsLabel(REFERRAL_REFEREE_MONTHS)} of Pro; you get{" "}
+                {monthsLabel(REFERRAL_REFERRER_MONTHS)} for each one who joins.
+              </span>
+            </div>
+          </div>
+
+          {referral?.code ? (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <code className="flex-1 min-w-[9rem] rounded-lg border border-border/50 bg-background/60 px-2.5 py-1.5 font-mono text-sm tracking-wider">
+                  {referral.code}
+                </code>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={() => copyToClipboard(referral.code ?? "", "Code")}
+                >
+                  <Copy className="h-3.5 w-3.5" /> Code
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={() =>
+                    copyToClipboard(
+                      referralInviteUrl(window.location.origin, referral.code ?? ""),
+                      "Link",
+                    )
+                  }
+                >
+                  <ExternalLink className="h-3.5 w-3.5" /> Link
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground/70">
+                {referral.usedCount === 0
+                  ? "No one has used it yet."
+                  : `${referral.usedCount} friend${referral.usedCount === 1 ? "" : "s"} joined with it.`}
+              </p>
+            </>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 text-xs"
+              disabled={creatingCode}
+              onClick={handleCreateCode}
+            >
+              {creatingCode ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Gift className="h-3.5 w-3.5" />
+              )}
+              Create my code
+            </Button>
+          )}
         </div>
       )}
 

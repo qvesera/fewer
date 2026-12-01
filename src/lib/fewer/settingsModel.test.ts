@@ -5,6 +5,7 @@ import {
   classifyProfileSave,
   minimapBounds,
   normalizeProfileResponse,
+  planRenewalLabel,
   profileIsDirty,
   profileNeedsSave,
   strokeStyleOptions,
@@ -34,6 +35,7 @@ describe("normalizeProfileResponse", () => {
       last_name: "Lovelace",
       username: "ada",
       plan: "pro",
+      proUntil: null,
       usage: { savedGraphs: 3, watchedIndexes: 1 },
     });
   });
@@ -54,6 +56,7 @@ describe("normalizeProfileResponse", () => {
       last_name: "",
       username: "",
       plan: "free",
+      proUntil: null,
       usage: { savedGraphs: -1, watchedIndexes: -1 },
     });
   });
@@ -61,7 +64,45 @@ describe("normalizeProfileResponse", () => {
   it("defaults missing counts to unknown (-1) and team plans pass through", () => {
     const out = normalizeProfileResponse({ profile: { username: "z", plan: "team" } });
     expect(out!.plan).toBe("team");
+    expect(out!.proUntil).toBeNull();
     expect(out!.usage).toEqual({ savedGraphs: -1, watchedIndexes: -1 });
+  });
+
+  it("carries the referral Pro expiry through for the account card", () => {
+    const out = normalizeProfileResponse({
+      profile: { plan: "pro", pro_until: "2026-12-30T12:00:00Z" },
+    });
+    expect(out!.proUntil).toBe("2026-12-30T12:00:00Z");
+    // A non-string is not an expiry: the card renders no date rather than "null".
+    expect(
+      normalizeProfileResponse({ profile: { plan: "pro", pro_until: 42 } })!.proUntil,
+    ).toBeNull();
+  });
+});
+
+// ─── plan renewal line ───────────────────────────────────────────
+
+describe("planRenewalLabel", () => {
+  const now = new Date("2026-11-30T12:00:00Z");
+  const fmt = (d: Date) => d.toISOString().slice(0, 10);
+
+  it("shows when a live referral grant ends", () => {
+    expect(planRenewalLabel("pro", "2026-12-30T12:00:00Z", fmt, now)).toBe("Pro ends 2026-12-30");
+  });
+
+  it("says when a lapsed grant ended, on a now-free account", () => {
+    expect(planRenewalLabel("free", "2026-11-01T00:00:00Z", fmt, now)).toBe("Pro ended 2026-11-01");
+    // Exactly at the boundary the grant is over.
+    expect(planRenewalLabel("pro", "2026-11-30T12:00:00Z", fmt, now)).toBe("Pro ended 2026-11-30");
+  });
+
+  it("a permanent plan has no date to show", () => {
+    expect(planRenewalLabel("pro", null, fmt, now)).toBe("No expiry — nothing to renew");
+    expect(planRenewalLabel("pro", "not-a-date", fmt, now)).toBe("No expiry — nothing to renew");
+    // Team is set by an organization: no renewal line at all.
+    expect(planRenewalLabel("team", "2026-12-30T12:00:00Z", fmt, now)).toBeNull();
+    // Free that never had a grant has nothing to report.
+    expect(planRenewalLabel("free", null, fmt, now)).toBeNull();
   });
 });
 

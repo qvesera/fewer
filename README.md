@@ -389,7 +389,7 @@ src/
 
 **Q: Is fewer free?**
 
-A: The core is free and needs no account: open a folder, an archive, a link or a repo, search it, arrange it and export it. A free account adds saved graphs, version history and share links. A few power features are Pro: the panel workspace, tags, exports without the fewer credit and watch digests. There is no checkout yet, so Pro is set up by hand. The [pricing page](/pricing) has the numbers.
+A: The core is free and needs no account: open a folder, an archive, a link or a repo, search it, arrange it and export it. A free account adds saved graphs, version history and share links. A few power features are Pro: the panel workspace, tags, exports without the fewer credit and watch digests. There is no checkout yet, so Pro is set up by hand — or earned: every account can invite friends from **Settings → Account**, which gives both sides a month of Pro ([how it works](/docs/plans#referrals)). The [pricing page](/pricing) has the numbers.
 
 **Q: Why does my export carry a fewer watermark?**
 

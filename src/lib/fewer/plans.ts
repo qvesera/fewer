@@ -79,14 +79,36 @@ export function limitsFor(plan: Plan | null | undefined): PlanLimits {
   return FREE_LIMITS;
 }
 
-/** Read the user's plan. Missing row / read error → free (fail-safe). */
+/**
+ * Fold the stored plan and its optional expiry into the plan in force now.
+ *
+ * `pro_until` is the referral grant's expiry (migration 0069); NULL means "no
+ * expiry", which is what every Stripe subscription and every operator-granted
+ * plan carries, so those rows are unchanged. A lapsed timestamp reads as free
+ * without anyone rewriting the row — which is why expiry needs no cron.
+ */
+export function effectivePlan(
+  plan: Plan | null | undefined,
+  proUntil: string | Date | null | undefined,
+  now: Date = new Date(),
+): Plan {
+  if (plan === "team") return "team";
+  if (plan !== "pro") return "free";
+  if (!proUntil) return "pro";
+  const until = proUntil instanceof Date ? proUntil : new Date(proUntil);
+  // An unparsable timestamp must not grant pro forever: fail closed.
+  if (Number.isNaN(until.getTime())) return "free";
+  return until > now ? "pro" : "free";
+}
+
+/** Read the user's plan (expiry folded in). Missing row / read error → free. */
 export async function getUserPlan(supabase: SupabaseClient, userId: string): Promise<Plan> {
   const { data } = await supabase
     .from("profiles")
-    .select("plan")
+    .select("plan, pro_until")
     .eq("user_id", userId)
     .maybeSingle();
-  return data?.plan === "pro" || data?.plan === "team" ? data.plan : "free";
+  return effectivePlan(data?.plan, data?.pro_until);
 }
 
 /**
