@@ -8533,7 +8533,7 @@ tasks:
   session_count: 1
 - id: "T-298"
   title: "E2EE docs, settings copy, privacy/sharing page updates, recovery-code flow"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "security"
   tier: 0
