@@ -8282,3 +8282,124 @@ tasks:
     effort: {commits: 1, files: 1, insertions: 97, deletions: 16}
   spent_min: 8
   session_count: 1
+- id: "T-289"
+  title: "Dual-pane view: per-pane graph state + cross-pane drag"
+  status: "triaged"
+  type: "feat"
+  area: "layout"
+  tier: null
+  estimate_min: 480
+  estimate_basis: "type-default"
+  issue: 645
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#645"
+  time_source: null
+  reporter: "qvesera"
+  assignee: "qvesera"
+  created_at: "2026-11-27T10:50:05Z"
+  notes: ["2026-11-30T15:53:39Z · adopted at intake from GitHub (open)"]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-290"
+  title: "Directory compare: 8-state CompareState model in treeDiff"
+  status: "triaged"
+  type: "feat"
+  area: "import"
+  tier: null
+  estimate_min: 480
+  estimate_basis: "type-default"
+  issue: 644
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#644"
+  time_source: null
+  reporter: "qvesera"
+  assignee: "qvesera"
+  created_at: "2026-11-27T10:45:06Z"
+  notes: ["2026-11-30T15:53:42Z · adopted at intake from GitHub (open)"]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-291"
+  title: "Disk usage overlay: per-folder size rollup + proportional card sizing"
+  status: "triaged"
+  type: "feat"
+  area: "layout"
+  tier: null
+  estimate_min: 480
+  estimate_basis: "type-default"
+  issue: 643
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#643"
+  time_source: null
+  reporter: "qvesera"
+  assignee: "qvesera"
+  created_at: "2026-11-27T10:40:13Z"
+  notes: ["2026-11-30T15:53:44Z · adopted at intake from GitHub (open)"]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-292"
+  title: "Command palette (Ctrl+K): fuzzy launcher over existing action registries"
+  status: "triaged"
+  type: "feat"
+  area: "ux"
+  tier: null
+  estimate_min: 480
+  estimate_basis: "type-default"
+  issue: 642
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#642"
+  time_source: null
+  reporter: "qvesera"
+  assignee: "qvesera"
+  created_at: "2026-11-27T10:35:49Z"
+  notes: ["2026-11-30T15:53:47Z · adopted at intake from GitHub (open)"]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-293"
+  title: "Free plan: 3 saved themes, Watched indexes tab Pro-only"
+  status: "review"
+  type: "feat"
+  area: "billing"
+  tier: null
+  estimate_min: 120
+  estimate_basis: "cli"
+  issue: 647
+  pr: 648
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-30T15:54:03Z"
+  notes: ["2026-11-30T16:00:37Z · Free keeps saved themes capped at 3 (server-metered, like saved graphs); Watched indexes tab becomes Pro-only."]
+  sessions:
+  - start: "2026-11-30T16:05:50Z"
+    end: "2026-11-30T16:21:41Z"
+    measured: true
+    note: "Free plan keeps saved themes capped at 3 (server-metered in /api/themes, updates never capped); Watched tab is Pro-only; Account card meters saved themes; docs/changelog/test parity."
+    proof: ["648e58d"]
+    effort: {commits: 1, files: 16, insertions: 172, deletions: 98}
+  spent_min: 16
+  session_count: 1

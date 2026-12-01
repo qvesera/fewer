@@ -15,16 +15,18 @@ describe("plans", () => {
     expect(GUEST_LIMITS.savedGraphs).toBe(0);
     expect(GUEST_LIMITS.watchedIndexes).toBe(0);
     expect(GUEST_LIMITS.historyDays).toBe(0);
-    expect(GUEST_LIMITS.savedThemes).toBe(false);
+    expect(GUEST_LIMITS.savedThemes).toBe(0);
     expect(GUEST_LIMITS.largeShareLinks).toBe(false);
     expect(GUEST_LIMITS.cloudConnections).toBe(false);
     expect(GUEST_LIMITS.inviteSharing).toBe(false);
   });
 
-  test("free = 3 saved graphs, 30-day history; pro/team = unlimited, 1-year", () => {
+  test("free = 3 saved graphs, 3 saved themes, 30-day history; pro/team = unlimited, 1-year", () => {
     expect(FREE_LIMITS.savedGraphs).toBe(3);
+    expect(FREE_LIMITS.savedThemes).toBe(3);
     expect(FREE_LIMITS.historyDays).toBe(30);
     expect(PRO_LIMITS.savedGraphs).toBe(Infinity);
+    expect(PRO_LIMITS.savedThemes).toBe(Infinity);
     expect(PRO_LIMITS.historyDays).toBe(365);
     expect(TEAM_LIMITS.historyDays).toBe(365);
   });
@@ -37,12 +39,17 @@ describe("plans", () => {
     expect(PRO_LIMITS.watchedIndexes).toBe(10);
   });
 
-  test("saved themes and large-payload share links are pro+", () => {
-    expect(FREE_LIMITS.savedThemes).toBe(false);
+  test("saved themes are metered like graphs; large-payload share links are pro+", () => {
+    // Free keeps a small library (3, the graph cap); Pro is unlimited. Updates
+    // to an existing theme are never counted, only new saves.
+    expect(FREE_LIMITS.savedThemes).toBe(3);
+    expect(overLimit(3, FREE_LIMITS.savedThemes)).toBe(true);
+    expect(overLimit(2, FREE_LIMITS.savedThemes)).toBe(false);
+    expect(PRO_LIMITS.savedThemes).toBe(Infinity);
+    expect(overLimit(1000, PRO_LIMITS.savedThemes)).toBe(false);
+    expect(TEAM_LIMITS.savedThemes).toBe(Infinity);
     expect(FREE_LIMITS.largeShareLinks).toBe(false);
-    expect(PRO_LIMITS.savedThemes).toBe(true);
     expect(PRO_LIMITS.largeShareLinks).toBe(true);
-    expect(TEAM_LIMITS.savedThemes).toBe(true);
   });
 
   test("overLimit respects the exact boundary and ignores failed counts", () => {

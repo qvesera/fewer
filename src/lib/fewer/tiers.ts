@@ -68,7 +68,10 @@ export const MIN_TIER: Record<Feature, Tier> = {
   panelWorkspace: "pro",
   tags: "pro",
   largeShareLinks: "pro",  // server: SHARE_FREE_MAX_CHARS threshold + planLimits.largeShareLinks
-  savedThemes: "pro",
+  // Saved themes are metered, not gated: free saves up to 3 (server-enforced in
+  // /api/themes, the same cap as saved graphs), Pro is unlimited. This tier gate
+  // only reveals the saved-theme list; the cap lives in plans.ts.
+  savedThemes: "free",
   // The watermark stays on every tier below Pro: exports carry a smaller fewer
   // credit (a linked logo on PNG/SVG, a line on the other formats) until the
   // account is Pro (T-256). Nobody below Pro can turn it off.

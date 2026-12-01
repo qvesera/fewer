@@ -84,7 +84,7 @@ describe("Settings dialog interactions", () => {
     expect(useGraphStore.getState().settingsOpen).toBe(false);
   });
 
-  test("mobile signed-out tabs hide Advanced; signed-in tabs include Cloud", () => {
+  test("mobile signed-out tabs hide Advanced; Cloud is sign-in, Watched is Pro", () => {
     mobile = true;
     const mounted = render(<SettingsDialog />);
     expect(screen.queryByRole("tab", { name: "Advanced" })).toBeNull();
@@ -93,6 +93,10 @@ describe("Settings dialog interactions", () => {
     useGraphStore.setState({ tier: "free" });
     mounted.rerender(<SettingsDialog />);
     expect(screen.getByRole("tab", { name: "Cloud" })).toBeTruthy();
+    // Watch digests are Pro-only, so the tab is not offered on Free.
+    expect(screen.queryByRole("tab", { name: "Watched" })).toBeNull();
+    useGraphStore.setState({ tier: "pro" });
+    mounted.rerender(<SettingsDialog />);
     expect(screen.getByRole("tab", { name: "Watched" })).toBeTruthy();
   });
 

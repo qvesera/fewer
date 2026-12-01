@@ -29,6 +29,7 @@ export interface ProfileFields {
 
 export interface UsageCounts {
   savedGraphs: number;
+  savedThemes: number;
   watchedIndexes: number;
 }
 
@@ -60,6 +61,7 @@ export function normalizeProfileResponse(json: unknown): NormalizedProfile | nul
     proUntil: str(raw.profile.pro_until) || null,
     usage: {
       savedGraphs: count(counts.savedGraphs),
+      savedThemes: count(counts.savedThemes),
       watchedIndexes: count(counts.watchedIndexes),
     },
   };
@@ -245,7 +247,7 @@ export interface UsageMeter {
   over: boolean;
 }
 
-/** One usage meter (saved graphs / watched indexes). */
+/** One usage meter (saved graphs / saved themes / watched indexes). */
 export function usageMeter(used: number, limit: number): UsageMeter {
   const visible = limit !== Infinity;
   return {
@@ -256,8 +258,9 @@ export function usageMeter(used: number, limit: number): UsageMeter {
 }
 
 /**
- * Which settings tabs exist for the current viewer, in tab-strip order. The
- * Watched and Cloud exist only for signed-in users (tier !== "guest").
+ * Which settings tabs exist for the current viewer, in tab-strip order. Cloud
+ * exists for signed-in users; Watched is Pro-only (watch digests cost a nightly
+ * crawl per index, T-256).
  */
 export function visibleTabs(opts: {
   tier: string;
@@ -265,7 +268,8 @@ export function visibleTabs(opts: {
   advancedMode: boolean;
 }): SettingsTabId[] {
   const tabs: SettingsTabId[] = ["account", "about", "appearance", "accessibility"];
-  if (opts.tier !== "guest") tabs.push("watched", "cloud");
+  if (opts.tier === "pro") tabs.push("watched");
+  if (opts.tier !== "guest") tabs.push("cloud");
   if (opts.advancedMode || !opts.isMobile) tabs.push("advanced");
   tabs.push("help");
   return tabs;

@@ -3,7 +3,7 @@ title: Settings, Power User Mode & Notifications
 description: Configure Fewer via the Settings dialog: theme, minimap, card dimensions, power user mode, notifications, and the About/Help tabs.
 ---
 
-The gear icon in the top navbar opens **Settings**, a dialog with tabs for **Account**, **About**, **Appearance**, **Accessibility**, **Watched** (Power User), **Cloud** (Power User), **Advanced** and **Help**.
+The gear icon in the top navbar opens **Settings**, a dialog with tabs for **Account**, **About**, **Appearance**, **Accessibility**, **Watched** (Pro only), **Cloud** (Power User), **Advanced** and **Help**.
 
 ## About
 

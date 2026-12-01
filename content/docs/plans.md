@@ -10,8 +10,8 @@ Fewer's core runs entirely in the browser. Account tiers unlock two things: clie
 | Tier         | Price                | Included                                                                                                                                                     |
 | ------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Guest        | Free                 | Single-canvas layout, all exports (watermarked), hash sharing < 2,000 chars                                                                                  |
-| Free account | $0                   | ~3 saved graphs, 30-day history, public sharing, watermarked exports                                                                                         |
-| Pro          | See the pricing page | Panel workspace (multi-view dock), tags, unlimited saves, 1-yr history, saved themes, unwatermarked exports, 5–10 watched indexes, large-payload short links |
+| Free account | $0                   | ~3 saved graphs, up to 3 saved themes, 30-day history, public sharing, watermarked exports                                                                   |
+| Pro          | See the pricing page | Panel workspace (multi-view dock), tags, unlimited saves, unlimited saved themes, 1-yr history, unwatermarked exports, 5–10 watched indexes, large-payload short links |
 | Team         | Ask                  | Org workspaces, private sharing/gallery, shared theme libraries, admin controls                                                                              |
 
 ## Client features by tier
@@ -26,6 +26,7 @@ Some client-side features require sign-in or a Pro plan. These are cosmetic gate
 | Graph Analytics                                              | ✗     | ✓    | ✓   |
 | Connection motion (animated connections)                     | ✗     | ✓    | ✓   |
 | Custom theme editor                                          | ✗     | ✓    | ✓   |
+| Saved themes (cloud library, 3 on Free)                      | ✗     | ✓    | ✓   |
 | Advanced import formats (JSON, script)                       | ✗     | ✓    | ✓   |
 | Export without watermark                                     | ✗     | ✗    | ✓   |
 | Watch digests (nightly crawl + email)                        | ✗     | ✗    | ✓   |
@@ -37,11 +38,11 @@ No account needed. Everything runs locally: disk import, public URLs, all editin
 
 ### Free account
 
-A signed-in account with no recurring price. Around 3 saved graphs (updating an existing one is never blocked), a 30-day automatic version history per graph, public "anyone with the link" sharing, the public gallery, and hash/`#s:` short links for moderate payloads. Exports still carry the fewer watermark, and watch digests are Pro. Server quotas are enforced in the API routes themselves: the UI just surfaces the error.
+A signed-in account with no recurring price. Around 3 saved graphs and up to 3 saved themes (updating an existing one is never blocked, in either case), a 30-day automatic version history per graph, public "anyone with the link" sharing, the public gallery, and hash/`#s:` short links for moderate payloads. Exports still carry the fewer watermark, and watch digests (and the Watched tab) are Pro. Server quotas are enforced in the API routes themselves: the UI just surfaces the error.
 
 ### Pro
 
-For power users: the panel workspace (multi-view dock with split views), tags, unlimited saved graphs, a full year of version history, cloud-saved custom themes, exports without the fewer watermark, up to 10 watched indexes with the nightly change digest, a crawl quota for large imports, and DB-backed short links for large payloads. Private cloud connectors (GitHub, Drive, OneDrive, SharePoint, Azure) and invite-only sharing are also Pro. **The current prices, in four currencies and with the yearly discount, are on the [pricing page](/pricing)**; there is no checkout yet, so a plan is set up by hand.
+For power users: the panel workspace (multi-view dock with split views), tags, unlimited saved graphs, a full year of version history, unlimited cloud-saved custom themes, exports without the fewer watermark, up to 10 watched indexes with the nightly change digest, a crawl quota for large imports, and DB-backed short links for large payloads. Private cloud connectors (GitHub, Drive, OneDrive, SharePoint, Azure) and invite-only sharing are also Pro. **The current prices, in four currencies and with the yearly discount, are on the [pricing page](/pricing)**; there is no checkout yet, so a plan is set up by hand.
 
 ### Team
 
@@ -118,7 +119,7 @@ Only real transitions are emailed: a change that leaves your plan exactly as it 
 
 ## How limits work
 
-Limits are enforced server-side in the API routes (403 `plan_limit`). Nothing local ever stops working: when you hit a cap you can still edit, export, and use everything in the browser: you just can't add new saved rows until you upgrade or remove some. Existing graphs and watches are never deleted when a limit applies.
+Limits are enforced server-side in the API routes (403 `plan_limit`). Nothing local ever stops working: when you hit a cap you can still edit, export, and use everything in the browser: you just can't add new saved rows until you upgrade or remove some. Existing graphs, themes and watches are never deleted when a limit applies.
 
 ## Why this split?
 

@@ -28,7 +28,7 @@ describe("normalizeProfileResponse", () => {
   it("keeps the happy path untouched", () => {
     const out = normalizeProfileResponse({
       profile: { first_name: "Ada", last_name: "Lovelace", username: "ada", plan: "pro" },
-      counts: { savedGraphs: 3, watchedIndexes: 1 },
+      counts: { savedGraphs: 3, savedThemes: 1, watchedIndexes: 1 },
     });
     expect(out).toEqual({
       first_name: "Ada",
@@ -36,7 +36,7 @@ describe("normalizeProfileResponse", () => {
       username: "ada",
       plan: "pro",
       proUntil: null,
-      usage: { savedGraphs: 3, watchedIndexes: 1 },
+      usage: { savedGraphs: 3, savedThemes: 1, watchedIndexes: 1 },
     });
   });
 
@@ -49,7 +49,7 @@ describe("normalizeProfileResponse", () => {
   it("coerces wrong-typed fields instead of trusting the API", () => {
     const out = normalizeProfileResponse({
       profile: { first_name: 42, last_name: null, username: {}, plan: "enterprise" },
-      counts: { savedGraphs: "many", watchedIndexes: true },
+      counts: { savedGraphs: "many", savedThemes: null, watchedIndexes: true },
     });
     expect(out).toEqual({
       first_name: "",
@@ -57,7 +57,7 @@ describe("normalizeProfileResponse", () => {
       username: "",
       plan: "free",
       proUntil: null,
-      usage: { savedGraphs: -1, watchedIndexes: -1 },
+      usage: { savedGraphs: -1, savedThemes: -1, watchedIndexes: -1 },
     });
   });
 
@@ -65,7 +65,7 @@ describe("normalizeProfileResponse", () => {
     const out = normalizeProfileResponse({ profile: { username: "z", plan: "team" } });
     expect(out!.plan).toBe("team");
     expect(out!.proUntil).toBeNull();
-    expect(out!.usage).toEqual({ savedGraphs: -1, watchedIndexes: -1 });
+    expect(out!.usage).toEqual({ savedGraphs: -1, savedThemes: -1, watchedIndexes: -1 });
   });
 
   it("carries the referral Pro expiry through for the account card", () => {
@@ -320,6 +320,17 @@ describe("visibleTabs", () => {
     expect(tabs).toContain("advanced");
     expect(tabs).not.toContain("watched");
     expect(tabs).not.toContain("cloud");
+  });
+
+  it("the Watched tab is Pro-only; a free account keeps Cloud", () => {
+    const free = visibleTabs({ tier: "free", isMobile: false, advancedMode: false });
+    expect(free).toContain("cloud");
+    expect(free).not.toContain("watched");
+    const pro = visibleTabs({ tier: "pro", isMobile: false, advancedMode: false });
+    expect(pro).toContain("watched");
+    // Tab-strip order stays account · about · appearance · accessibility ·
+    // watched · cloud · advanced · help.
+    expect(pro.indexOf("watched")).toBeLessThan(pro.indexOf("cloud"));
   });
 
   it("web tabs carry account and never a License tab", () => {

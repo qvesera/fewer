@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Exports keep the fewer watermark on the free plan (a linked logo on SVG and PNG, a credit line elsewhere); only Pro removes it
 - Watch digests are a Pro feature: a nightly crawl per watched index. Watches already on a free account stay saved and start again if the account becomes Pro
 - The export panel's "Shell Script" format is now "Export Folders", next to the new "Export Changes".
+- Free accounts can save up to 3 custom themes (updating an existing theme is never blocked); Pro is unlimited.
+- The Settings "Watched" tab is now Pro-only, and the Account card meters saved themes alongside saved graphs.
 
 ### Added
 

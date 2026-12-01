@@ -161,7 +161,11 @@ function AccountTab() {
   const [newEmail, setNewEmail] = useState("");
   const [changingEmail, setChangingEmail] = useState(false);
   const [plan, setPlan] = useState<"free" | "pro" | "team">("free");
-  const [usage, setUsage] = useState<{ savedGraphs: number; watchedIndexes: number } | null>(null);
+  const [usage, setUsage] = useState<{
+    savedGraphs: number;
+    savedThemes: number;
+    watchedIndexes: number;
+  } | null>(null);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [username, setUsername] = useState("");
@@ -191,6 +195,7 @@ function AccountTab() {
   );
   const limits = limitsFor(plan);
   const savedMeter = usage === null ? null : usageMeter(usage.savedGraphs, limits.savedGraphs);
+  const themesMeter = usage === null ? null : usageMeter(usage.savedThemes, limits.savedThemes);
   const watchedMeter = usage === null ? null : usageMeter(usage.watchedIndexes, limits.watchedIndexes);
 
   // Load the stored profile for the signed-in user, if any.
@@ -504,7 +509,7 @@ function AccountTab() {
                   <Hint id="hint-plan" label={planLabel}>
                     {billingEnabledUi && plan !== "free"
                       ? "Update card, view invoices, or cancel anytime"
-                      : "Tier limits apply to saved graphs, history, watches, and sharing"}
+                      : "Tier limits apply to saved graphs, saved themes, history, watches, and sharing"}
                   </Hint>
                 </div>
                 {/* Renewal / expiry: the date a referral grant lapses, or that
@@ -577,23 +582,48 @@ function AccountTab() {
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground/80">Watched indexes</span>
+                <span className="text-muted-foreground/80">Saved themes</span>
                 <span className="font-medium text-foreground/80">
-                  {usage === null ? "…" : formatUsage(usage.watchedIndexes, limits.watchedIndexes)}
+                  {usage === null ? "…" : formatUsage(usage.savedThemes, limits.savedThemes)}
                 </span>
               </div>
-              {watchedMeter?.visible && (
+              {themesMeter?.visible && (
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted/60">
                   <div
                     className={cn(
                       "h-full rounded-full transition-all",
-                      watchedMeter.over ? "bg-destructive" : "bg-primary/70",
+                      themesMeter.over ? "bg-destructive" : "bg-primary/70",
                     )}
-                    style={{ width: `${watchedMeter.pct}%` }}
+                    style={{ width: `${themesMeter.pct}%` }}
                   />
                 </div>
               )}
             </div>
+
+            {/* Watch digests are Pro-only, and the Watched tab is hidden below
+                Pro — a "0 of 0" meter for a tab that isn't there would just
+                read as a broken quota. */}
+            {limits.watchedIndexes > 0 && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground/80">Watched indexes</span>
+                  <span className="font-medium text-foreground/80">
+                    {usage === null ? "…" : formatUsage(usage.watchedIndexes, limits.watchedIndexes)}
+                  </span>
+                </div>
+                {watchedMeter?.visible && (
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted/60">
+                    <div
+                      className={cn(
+                        "h-full rounded-full transition-all",
+                        watchedMeter.over ? "bg-destructive" : "bg-primary/70",
+                      )}
+                      style={{ width: `${watchedMeter.pct}%` }}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground/80">Version history</span>
