@@ -8562,7 +8562,7 @@ tasks:
   session_count: 1
 - id: "T-299"
   title: "E2EE passkey unlock via WebAuthn PRF: design section, HKDF secret-to-KEK ADK wrap, e2ee_passkey_keys table"
-  status: "in-progress"
+  status: "triaged"
   type: "feat"
   area: "security"
   tier: 0
@@ -8588,10 +8588,10 @@ tasks:
     proof: ["ac27eef"]
     effort: {commits: 1, files: 7, insertions: 246, deletions: 5}
   - start: "2026-12-01T15:10:52Z"
-    end: null
+    end: "2026-12-01T15:14:30Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 1
+    note: "follow-up: purgeE2eeKeys revokes passkey blobs on disable (passkeys first, account key last) + 3 fake-client tests; docs + reseed"
+    proof: ["55b110d"]
+    effort: {commits: 1, files: 7, insertions: 99, deletions: 10}
+  spent_min: 5
   session_count: 2
