@@ -115,6 +115,7 @@ import {
   classifyAccountDelete,
   minimapBounds,
   normalizeProfileResponse,
+  planRenewalLabel,
   profileIsDirty,
   runProfileSave,
   strokeStyleOptions,
@@ -187,6 +188,11 @@ function AccountTab() {
   const planLabel =
     plan === "pro" ? "Pro plan" : plan === "team" ? "Team plan" : "Free plan";
   const monthsLabel = (n: number) => `${n} month${n === 1 ? "" : "s"}`;
+  // When Pro runs out — the referral grant's pro_until, or "nothing to renew"
+  // for a subscription / operator grant (no expiry stored).
+  const renewalLabel = planRenewalLabel(plan, proUntil, (date) =>
+    date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }),
+  );
   const limits = limitsFor(plan);
   const savedMeter = usage === null ? null : usageMeter(usage.savedGraphs, limits.savedGraphs);
   const themesMeter = usage === null ? null : usageMeter(usage.savedThemes, limits.savedThemes);
@@ -506,6 +512,11 @@ function AccountTab() {
                       : "Tier limits apply to saved graphs, saved themes, history, watches, and sharing"}
                   </Hint>
                 </div>
+                {/* Renewal / expiry: the date a referral grant lapses, or that
+                    there is nothing to renew on a permanent plan. */}
+                {renewalLabel && (
+                  <span className="text-xs text-muted-foreground/80">{renewalLabel}</span>
+                )}
               </div>
             </div>
             {billingEnabledUi ? (
@@ -660,18 +671,6 @@ function AccountTab() {
               </span>
             </div>
           </div>
-
-          {plan !== "free" && proUntil && (
-            <p className="text-xs text-muted-foreground/80">
-              Pro from referrals runs until{" "}
-              {new Date(proUntil).toLocaleDateString(undefined, {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-              })}
-              .
-            </p>
-          )}
 
           {referral?.code ? (
             <>

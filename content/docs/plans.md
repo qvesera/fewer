@@ -98,6 +98,17 @@ Every account can create **one code** in **Settings → Account → Invite frien
 
 Codes are 8 characters from an alphabet without `0`/`O` and `1`/`I`, so they survive being read aloud. Redemption runs server-side in a single database transaction (`redeem_referral`), so two people cannot both spend the last use of a limited code and a retry cannot grant twice.
 
+### What you are told
+
+Both sides get the ordinary **plan-change email** ("Your fewer plan is now Pro") — the grant writes `profiles.plan`, and that outbox takes no shortcuts (see *Plan change emails* below). Two cases are silent, by design:
+
+- a referral that only **extends** an existing Pro account (the plan was already Pro, so nothing changed), and
+- the **lapse** at the end of the grant (the row is not rewritten; expiry is computed on read).
+
+The receipt carries no end date — **Settings → Account** shows it on the plan row ("Pro ends 30 Dec 2026", or "No expiry — nothing to renew" for a subscription), and the Invite friends card below it keeps the referral count.
+
+A paid subscription supersedes a referral grant: the checkout and subscription webhooks clear `pro_until`, so a paying account is never ended by a leftover referral timestamp. The cost is that cancelling the subscription drops any referral month you still had.
+
 Self-hosted installs need migration `0069_referrals.sql`, which carries the tables, the `profiles.pro_until` column and the function; without it the card reports that referrals are not configured.
 
 ## Plan change emails
