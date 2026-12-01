@@ -8562,7 +8562,7 @@ tasks:
   session_count: 1
 - id: "T-299"
   title: "E2EE passkey unlock via WebAuthn PRF: design section, HKDF secret-to-KEK ADK wrap, e2ee_passkey_keys table"
-  status: "review"
+  status: "in-progress"
   type: "feat"
   area: "security"
   tier: 0
@@ -8587,5 +8587,11 @@ tasks:
     note: "passkey unlock design+spike: HKDF PRF-to-KEK wrap, seal/open helpers, 3 tests, 0071_e2ee_passkey_keys, doc section 9, ADR"
     proof: ["ac27eef"]
     effort: {commits: 1, files: 7, insertions: 246, deletions: 5}
+  - start: "2026-12-01T15:10:52Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 1
-  session_count: 1
+  session_count: 2

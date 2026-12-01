@@ -1450,8 +1450,10 @@ the key stays between you and whoever you send the full link to.
 ## Turn it off
 
 **Turn off encryption** in the same panel decrypts every saved graph back to
-plaintext, then drops the stored key. It refuses if any graph fails to decrypt,
-so a half-converted account is not left behind.
+plaintext, then drops the stored key **and every passkey blob** (each passkey is
+a second way into the same key, so turning encryption off revokes them too). It
+refuses if any graph fails to decrypt, so a half-converted account is not left
+behind.
 
 ## Next Steps
 

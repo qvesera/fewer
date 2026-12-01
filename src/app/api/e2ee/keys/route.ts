@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthedClient } from "@/lib/fewer/apiAuth";
 import { serverError } from "@/lib/fewer/apiHelpers";
 import { isEnvelope, isWrappedAdk } from "@/lib/fewer/e2ee";
+import { purgeE2eeKeys } from "@/lib/fewer/e2eeServer";
 
 /**
  * GET /api/e2ee/keys
@@ -66,15 +67,16 @@ export async function PUT(request: Request) {
 
 /**
  * DELETE /api/e2ee/keys
- * Turn E2EE off for this account: drop the wrapped key. Graph rows are left
- * alone — the client decrypts them before calling this.
+ * Turn E2EE off for this account: drop the wrapped key and every passkey blob
+ * (each passkey is a second way into the same key). Graph rows are left alone —
+ * the client decrypts them before calling this.
  */
 export async function DELETE() {
   const authed = await getAuthedClient();
   if (!authed) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const { supabase, user } = authed;
 
-  const { error } = await supabase.from("e2ee_keys").delete().eq("user_id", user.id);
-  if (error) return serverError(error);
+  const { error } = await purgeE2eeKeys(supabase, user.id);
+  if (error) return serverError({ message: error });
   return NextResponse.json({ ok: true });
 }
