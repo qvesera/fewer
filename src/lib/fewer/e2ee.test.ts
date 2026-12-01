@@ -2,6 +2,10 @@ import { test, expect } from "bun:test";
 import {
   encryptEnvelope,
   decryptEnvelope,
+  encryptWithKey,
+  decryptWithKey,
+  generateShareKey,
+  importShareKey,
   isEnvelope,
   isWrappedAdk,
   generateAdk,
@@ -95,6 +99,36 @@ test("wrap/unwrap round trip then decrypt works", async () => {
   expect(adk2).not.toBeNull();
   const out = await decryptEnvelope(adk2!, env, SURFACE, USER);
   expect(out).toEqual(data);
+});
+
+// ── Share keys (T-297): key-bound envelope, no account id in the AAD ───────
+
+test("share key path: encrypt/decrypt round trip through the fragment key", async () => {
+  const { key, encoded } = await generateShareKey();
+  const env = await encryptWithKey(key, data);
+  expect(isEnvelope(env)).toBe(true);
+  expect(await decryptWithKey(key, env)).toEqual(data);
+
+  // The viewer only has the base64url string from the URL fragment.
+  const imported = await importShareKey(encoded);
+  expect(imported).not.toBeNull();
+  expect(await decryptWithKey(imported!, env)).toEqual(data);
+});
+
+test("share key path: wrong key and malformed encodings are rejected", async () => {
+  const { key } = await generateShareKey();
+  const env = await encryptWithKey(key, data);
+  const other = await generateShareKey();
+  expect(await decryptWithKey(other.key, env)).toBeNull();
+  expect(await importShareKey("not-base64url-length")).toBeNull();
+  expect(await importShareKey("A".repeat(44))).toBeNull(); // 33 bytes, not 32
+});
+
+test("an account-key envelope cannot be opened with a share key (AAD differs)", async () => {
+  const adk = await generateAdk();
+  const accountEnv = await encryptEnvelope(adk, data, SURFACE, USER);
+  const { key } = await generateShareKey();
+  expect(await decryptWithKey(key, accountEnv)).toBeNull();
 });
 
 test("canonical hash is stable under key reordering", async () => {

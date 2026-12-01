@@ -537,14 +537,19 @@ function ShareGraphDialog({
     let cancelled = false;
     fetch(`/api/share?saved_graph_id=${graph.id}`)
       .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
+      .then(async (json) => {
         if (cancelled || !json?.share) return;
         setExistingId(json.share.id);
         setAccess(json.share.access);
         if (json.share.access === "invite" && Array.isArray(json.share.invited_emails)) {
           setEmails(json.share.invited_emails.join(", "));
         }
-        setShareUrl(buildDbShareUrl(json.share.id));
+        // A stored share row cannot tell us whether its payload is encrypted,
+        // and the per-share key is never stored — so an encrypted account
+        // cannot rebuild an existing link. Regenerating rotates the key and
+        // rewrites the row, which is the documented re-share behaviour.
+        const { shareEncryptionAvailable } = await import("@/lib/fewer/e2eeShare");
+        setShareUrl(shareEncryptionAvailable() ? "" : buildDbShareUrl(json.share.id));
         setGallery(json.share.in_gallery === true);
         setGalleryTitle(json.share.gallery_title ?? "");
         setGalleryDescription(json.share.gallery_description ?? "");
@@ -566,10 +571,11 @@ function ShareGraphDialog({
     return [];
   };
 
-  /** Record the created share and confirm it in the mode that was chosen. */
-  const applyShareResult = (id: string, invitedEmails: string[]) => {
+  /** Record the created share and confirm it in the mode that was chosen.
+   *  `key` is the per-share key for encrypted shares (null for plaintext). */
+  const applyShareResult = (id: string, invitedEmails: string[], key?: string | null) => {
     setExistingId(id);
-    setShareUrl(buildDbShareUrl(id));
+    setShareUrl(buildDbShareUrl(id, key));
     const confirmation = shareCreatedToast({
       access,
       gallery,
@@ -601,12 +607,25 @@ function ShareGraphDialog({
     setBuilding(true);
     setShareUrl("");
     try {
+      // Encrypted accounts send an envelope + a fresh per-share key. The key
+      // rides the link fragment (and, for invites, the email) and is never
+      // stored; gallery listing is refused for encrypted graphs.
+      const { sealSharePayload } = await import("@/lib/fewer/e2eeShare");
+      const sealed = await sealSharePayload(graph.data);
+      if (sealed.key && gallery) {
+        toast({
+          title: "Cannot list an encrypted graph",
+          description: "The public gallery needs a readable payload. Turn encryption off for this graph or untick the gallery box.",
+          variant: "destructive",
+        });
+        return;
+      }
       const res = await fetch("/api/share", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          buildShareRequestBody({
-            data: graph.data,
+        body: JSON.stringify({
+          ...buildShareRequestBody({
+            data: sealed.data,
             access,
             invitedEmails: invited_emails,
             savedGraphId: graph.id,
@@ -615,7 +634,9 @@ function ShareGraphDialog({
             galleryTitle,
             galleryDescription,
           }),
-        ),
+          share_key: sealed.key,
+          node_count: graph.data?.nodes?.length ?? 0,
+        }),
       });
       const json = await res.json();
       const shareError = shareCreateError(res, json);
@@ -623,7 +644,7 @@ function ShareGraphDialog({
         toast({ title: "Could not share", description: shareError, variant: "destructive" });
         return;
       }
-      applyShareResult(json.id, invited_emails);
+      applyShareResult(json.id, invited_emails, sealed.key);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Share failed";
       toast({ title: "Could not share", description: msg, variant: "destructive" });

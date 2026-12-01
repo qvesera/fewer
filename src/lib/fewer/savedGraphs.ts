@@ -61,8 +61,6 @@ export interface ShareInfo {
   invited_emails: string[];
 }
 
-/** Build the share URL for a DB-backed share id. */
-export function buildDbShareUrl(id: string): string {
-  const base = window.location.origin + window.location.pathname;
-  return `${base}#s:${id}`;
-}
+/** Build the share URL for a DB-backed share id (`#s:<id>[:<key>]`).
+ *  Re-exported from share.ts so the id+key format has a single owner. */
+export { buildDbShareUrl } from "./share";

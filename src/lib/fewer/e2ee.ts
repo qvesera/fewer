@@ -310,7 +310,75 @@ export async function openAdkWithSecret(
   return unwrapAdk(kek, wrapped, userId);
 }
 
-/** Encrypt a snapshot under the ADK. Caller supplies the envelope to the API. */
+/** AAD for share payloads. Shares are keyed by a random per-share key carried
+ *  in the URL fragment, so the AAD needs no account id — the key itself binds
+ *  the ciphertext to the row (a swapped ciphertext fails to decrypt). */
+const SHARE_CONTEXT = "fewer-share-v1";
+
+/** Encrypt under a raw symmetric key (share links). Same envelope shape as the
+ *  account path, so readers only need to know which key to try. */
+export async function encryptWithKey(
+  key: CryptoKey,
+  data: unknown,
+  snapshotVersion: number = SNAPSHOT_VERSION,
+): Promise<Envelope> {
+  const iv = crypto.getRandomValues(new Uint8Array(IV_LEN));
+  const pt = new TextEncoder().encode(JSON.stringify(data));
+  const ct = new Uint8Array(
+    await crypto.subtle.encrypt(
+      { name: ALG, iv, additionalData: new TextEncoder().encode(SHARE_CONTEXT) },
+      key,
+      pt,
+    ),
+  );
+  return {
+    e2ee: E2EE_VERSION,
+    alg: "A256GCM",
+    dv: snapshotVersion,
+    h: await canonicalHash(data),
+    iv: b64u(iv),
+    ct: b64u(ct),
+  };
+}
+
+/** Decrypt a share envelope; null on a wrong key, tampering or unknown version. */
+export async function decryptWithKey(key: CryptoKey, env: Envelope): Promise<unknown | null> {
+  if (!isEnvelope(env) || env.e2ee !== E2EE_VERSION) return null;
+  try {
+    const pt = new Uint8Array(
+      await crypto.subtle.decrypt(
+        {
+          name: ALG,
+          iv: decB64u(env.iv),
+          additionalData: new TextEncoder().encode(SHARE_CONTEXT),
+        },
+        key,
+        decB64u(env.ct),
+      ),
+    );
+    return JSON.parse(new TextDecoder().decode(pt));
+  } catch {
+    return null;
+  }
+}
+
+/** Import a base64url share key (32 raw bytes) as an AES-GCM key. */
+export async function importShareKey(encoded: string): Promise<CryptoKey | null> {
+  try {
+    const raw = decB64u(encoded);
+    if (raw.length !== 32) return null;
+    return await crypto.subtle.importKey("raw", raw, ALG, false, ["encrypt", "decrypt"]);
+  } catch {
+    return null;
+  }
+}
+
+/** Fresh share key: the CryptoKey plus the base64url form that rides the URL. */
+export async function generateShareKey(): Promise<{ key: CryptoKey; encoded: string }> {
+  const raw = crypto.getRandomValues(new Uint8Array(32));
+  const key = await crypto.subtle.importKey("raw", raw, ALG, false, ["encrypt", "decrypt"]);
+  return { key, encoded: b64u(raw) };
+}
 export async function encryptEnvelope(
   adk: CryptoKey,
   data: unknown,

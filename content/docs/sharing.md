@@ -42,6 +42,21 @@ If you've signed in and saved a graph (see [Settings](/docs/settings)), you can 
 
 Invite-only links require the recipient to sign in with an invited email address.
 
+## Encrypted Shares
+
+If end-to-end encryption is on for your account (Settings → Account), share
+links are encrypted too:
+
+- The link carries a **per-share key in the fragment** — `#s:<id>:<key>`. The
+  fragment is never sent to a server, so the key stays between you and whoever
+  you send the link to. Unsharing never touches your account key.
+- **Share the whole URL.** A link with the key cut off cannot open the graph.
+- **Invite-only** emails include the key in the link. The server passes it
+  through when sending the email and does not store it.
+- **The community gallery can't list an encrypted graph**: a public listing
+  would have to publish the key. Untick the gallery box or turn encryption off
+  for that graph.
+
 ## Publish to the Community Gallery
 
 A **public** share can also be listed in Fewer's community gallery at

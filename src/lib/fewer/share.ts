@@ -49,22 +49,51 @@ export function buildShareUrl(encoded: string): string {
  */
 export const SHARE_HASH_THRESHOLD = 2000;
 
-/** Build a short DB-backed share URL: `#s:<id>`. */
-export function buildDbShareUrl(id: string): string {
-  const base = window.location.origin + window.location.pathname;
-  return `${base}#s:${id}`;
+/** A DB-backed share link target: the row id, plus the per-share key that a
+ *  viewer needs to decrypt (null for legacy plaintext shares). */
+export interface DbShareTarget {
+  id: string;
+  key: string | null;
 }
 
-/** True if a hash fragment is a DB-backed share link (`s:<id>`). */
+/** Build a short DB-backed share URL: `#s:<id>` or `#s:<id>:<key>`.
+ *  The key rides the fragment, which browsers never send to a server. */
+export function buildDbShareUrl(id: string, key?: string | null): string {
+  const base = window.location.origin + window.location.pathname;
+  return key ? `${base}#s:${id}:${key}` : `${base}#s:${id}`;
+}
+
+/** True if a hash fragment is a DB-backed share link (`s:<id>[:<key>]`). */
 export function isDbShareHash(hash: string): boolean {
   return hash.startsWith("s:");
 }
 
-/** Extract the DB id from a `s:<id>` hash fragment. */
-export function parseDbShareId(hash: string): string | null {
+/** Parse `s:<id>` / `s:<id>:<key>`. Null when the id is missing. */
+export function parseDbShare(hash: string): DbShareTarget | null {
   if (!isDbShareHash(hash)) return null;
-  const id = hash.slice(2);
-  return id || null;
+  const [id, key] = hash.slice(2).split(":");
+  if (!id) return null;
+  return { id, key: key || null };
+}
+
+/** Extract the DB id from a `s:<id>[:<key>]` hash fragment. */
+export function parseDbShareId(hash: string): string | null {
+  return parseDbShare(hash)?.id ?? null;
+}
+
+/** A per-email invite link target: the invite token plus the share key that
+ *  the invite email carries (null for legacy plaintext invites). */
+export interface InviteTarget {
+  token: string;
+  key: string | null;
+}
+
+/** Parse `i:<token>` / `i:<token>:<key>`. Null when the token is missing. */
+export function parseInviteHash(hash: string): InviteTarget | null {
+  if (!hash.startsWith("i:")) return null;
+  const [token, key] = hash.slice(2).split(":");
+  if (!token) return null;
+  return { token, key: key || null };
 }
 
 // ── Hash classification ────────────────────────────────────────────────────
