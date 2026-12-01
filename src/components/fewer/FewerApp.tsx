@@ -304,17 +304,28 @@ export function FewerApp() {
         toast({ title: "Shared graph loaded", description: `${(data.nodes as unknown[]).length} card${(data.nodes as unknown[]).length === 1 ? "" : "s"} from share link` });
       };
 
-      import("@/lib/fewer/share").then(async ({ classifyShareHash, decodeShareData, UNSUPPORTED_LINK_MESSAGE }) => {
+      import("@/lib/fewer/share").then(async ({ classifyShareHash, decodeShareData, parseDbShare, parseInviteHash, UNSUPPORTED_LINK_MESSAGE }) => {
         const kind = classifyShareHash(hash);
+        // Encrypted shares carry their per-share key in the fragment; the
+        // payload arrives as an envelope and is opened here, in the browser.
+        const openPayload = async (payload: unknown, key: string | null) => {
+          const { openSharePayload } = await import("@/lib/fewer/e2eeShare");
+          return openSharePayload(payload, key);
+        };
 
         if (kind === "invite") {
-          const token = hash.slice(2);
-          if (!token) { toast({ title: "Invalid invite link", description: "Could not load the graph.", variant: "destructive" }); return; }
+          const target = parseInviteHash(hash);
+          if (!target) { toast({ title: "Invalid invite link", description: "Could not load the graph.", variant: "destructive" }); return; }
           try {
-            const res = await fetch(`/api/share/invite/${token}`);
+            const res = await fetch(`/api/share/invite/${target.token}`);
             const json = await res.json();
             if (!res.ok || !json.data) { toast({ title: "Invite link invalid", description: json.error || "Could not load the graph.", variant: "destructive" }); return; }
-            applyData(json.data);
+            const opened = await openPayload(json.data, target.key);
+            if (opened == null) {
+              toast({ title: "Encrypted invite", description: "This invite link is missing its key. Ask the sender for the full link.", variant: "destructive" });
+              return;
+            }
+            applyData(opened as { nodes: unknown[]; edges: unknown[]; localRootPath?: string | null });
           } catch { toast({ title: "Invite link error", description: "Could not load the graph from the server.", variant: "destructive" }); }
           return;
         }
@@ -339,17 +350,26 @@ export function FewerApp() {
         }
 
         if (kind === "db") {
-          const id = hash.slice(2);
-          if (!id) { toast({ title: "Invalid share link", description: "Could not load the graph from the URL.", variant: "destructive" }); return; }
+          const target = parseDbShare(hash);
+          if (!target) { toast({ title: "Invalid share link", description: "Could not load the graph from the URL.", variant: "destructive" }); return; }
           try {
-            const res = await fetch(`/api/share/${id}`);
+            const res = await fetch(`/api/share/${target.id}`);
             const json = await res.json();
             if (!res.ok || !json.data) {
               if (res.status === 403) { toast({ title: "Invite-only graph", description: json.error || "Sign in with an invited email to view it.", variant: "destructive" }); setAuthOpen(true); }
               else { toast({ title: "Share link expired", description: json.error || "Could not load the graph.", variant: "destructive" }); }
               return;
             }
-            applyData(json.data);
+            const opened = await openPayload(json.data, target.key);
+            if (opened == null) {
+              toast({
+                title: "Encrypted share",
+                description: "This link is missing its key — encrypted links only open with the full URL (including everything after the last colon).",
+                variant: "destructive",
+              });
+              return;
+            }
+            applyData(opened as { nodes: unknown[]; edges: unknown[]; localRootPath?: string | null });
           } catch { toast({ title: "Share link error", description: "Could not load the graph from the server.", variant: "destructive" }); }
           return;
         }

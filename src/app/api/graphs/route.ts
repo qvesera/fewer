@@ -31,9 +31,17 @@ async function snapshotHistory(
   graphId: string,
   data: unknown,
   limits: PlanLimits,
+  nodeCount?: number,
 ): Promise<void> {
   if (limits.historyDays <= 0) return;
-  await recordVersion(supabase, userId, graphId, data, limits.historyDays);
+  await recordVersion(supabase, userId, graphId, data, limits.historyDays, nodeCount);
+}
+
+/** Client-supplied card count, for encrypted payloads the server cannot count.
+ *  Clamped so a bogus value can never distort the history list. */
+function parseNodeCount(value: unknown): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return undefined;
+  return Math.min(Math.floor(value), 1_000_000);
 }
 
 export async function GET() {
@@ -69,7 +77,7 @@ export async function POST(request: Request) {
   if (!authed) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const { supabase, user } = authed;
 
-  let body: { name?: string; data?: unknown; id?: string };
+  let body: { name?: string; data?: unknown; id?: string; nodeCount?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -111,6 +119,7 @@ export async function POST(request: Request) {
       data.id,
       body.data,
       limitsFor(await getUserPlan(supabase, user.id)),
+      parseNodeCount(body.nodeCount),
     );
     return NextResponse.json({ graph: data });
   }
@@ -138,6 +147,6 @@ export async function POST(request: Request) {
     .single();
   if (error) return serverError(error);
   // Best-effort history snapshot; never blocks the save on failure.
-  await snapshotHistory(supabase, user.id, data.id, body.data, limits);
+  await snapshotHistory(supabase, user.id, data.id, body.data, limits, parseNodeCount(body.nodeCount));
   return NextResponse.json({ graph: data });
 }

@@ -91,6 +91,30 @@ Saved graphs can be shared as:
 
 See [Sharing Graphs](/docs/sharing) for details.
 
+## End-to-End Encryption
+
+Saved graphs can be encrypted in your browser before they are stored, so the
+graph contents are unreadable to everyone but you — including this server and
+its database administrators.
+
+Settings → Account → **End-to-end encryption** gives you:
+
+- a passphrase (12+ characters) plus a **one-time recovery code** — there is no
+  reset, so store the code somewhere safe
+- **Remember on this device** so you are not asked again, and **Lock now** when
+  you want the key gone from this browser
+- **Add passkey** to unlock with Touch ID, Windows Hello or a security key
+  instead of the passphrase
+- **Encrypt existing graphs** to convert what you already saved
+
+Graph **names**, timestamps and card counts stay readable by the service; only
+the graph contents are sealed. While an account is locked, **Your Directories**
+still lists graphs by name and date, but opening, sharing or restoring a version
+waits for an unlock. Sharing encrypted graphs uses a per-link key, and encrypted
+graphs cannot be listed in the community gallery.
+
+Full details: [End-to-End Encryption](/docs/encryption).
+
 ## Next Steps
 
 - [Sharing Graphs](/docs/sharing): share the current canvas or a saved graph

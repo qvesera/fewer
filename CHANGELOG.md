@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Archive deletes now target the entry's post-rename path: renaming a folder inside a zip and deleting one of its children deletes the child at its new location instead of missing silently.
 - Dry-run inside an archive no longer renames or deletes entries: the embedded archive engine ignored the dry-run flag entirely.
 - Export Changes: moves between two archives are replayed, compresses run after folder renames, and archive edits are applied in two passes (edits/exports, then imports)
+- E2EE: version history dedupes encrypted snapshots by content hash instead of ciphertext (no more a new version on every save), keeps real card counts, and the saved-graphs list marks encrypted rows as locked instead of failing to load
+- Turning off end-to-end encryption now also revokes every passkey blob, so a re-enabled account never offers a passkey that can only fail
 
 ### Changed
 
@@ -38,6 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The export panel's "Shell Script" format is now "Export Folders", next to the new "Export Changes".
 - Free accounts can save up to 3 custom themes (updating an existing theme is never blocked); Pro is unlimited.
 - The Settings "Watched" tab is now Pro-only, and the Account card meters saved themes alongside saved graphs.
+- E2EE design ruling: threat model and passphrase-wrapped key envelope for saved graphs, versions and shares (no rollout yet)
+- E2EE passkey unlock design and spike: WebAuthn PRF secret expanded with HKDF to wrap the account key, per-credential e2ee_passkey_keys table
+- End-to-end encryption docs: a dedicated /docs/encryption page, pointers from accounts/sharing/settings/privacy, a README feature summary, and a downloadable recovery-code file
 
 ### Added
 
@@ -51,6 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The archive replay script no longer needs 7-Zip: when 7-Zip is missing it offers to install it (showing the exact command, and printing it again if the install fails so it can be run by hand), and otherwise falls back to a Python 3 program that travels inside the script and rebuilds the archive atomically with the standard library. The folder replay needs neither: it never looks for an archive engine.
 - Compress a folder card into a .zip and extract an archive back into a folder from the context menu; Export Changes replays both directions and moves entries across the archive boundary
 - Referral program: every account can create a code in Settings → Account and share it; a new account that signs up with the code gets a month of Pro, and the code's owner earns a month for each referral. The grant expires on its own (profiles.pro_until), so no cleanup is needed.
+- End-to-end encryption for saved graphs: passphrase setup with one-time recovery code, remember-on-device, passkey unlock (WebAuthn PRF), bulk encrypt/disable, and Settings -> Account panel
+- E2EE share links: per-share key in the URL fragment (#s:<id>:<key>), encrypted invite emails, client-side path stripping and card metadata, and a gallery listing block for encrypted graphs
 
 ### Performance
 
