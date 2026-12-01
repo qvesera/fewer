@@ -8284,14 +8284,14 @@ tasks:
   session_count: 1
 - id: "T-294"
   title: "Upgrade Next.js 16.4.3 → 16.4.6 for published security advisory"
-  status: "triaged"
+  status: "review"
   type: "fix"
   area: "deps"
   tier: 0
   estimate_min: 60
   estimate_basis: "cli"
   issue: null
-  pr: null
+  pr: 649
   internal: true
   milestone: null
   blocked_by: []
