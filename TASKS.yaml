@@ -8465,8 +8465,14 @@ tasks:
     note: "follow-up: sealGraphData guards against double-wrapping an envelope + pass-through test"
     proof: ["207aae8"]
     effort: {commits: 1, files: 3, insertions: 22, deletions: 4}
-  spent_min: 8
-  session_count: 2
+  - start: "2026-12-04T16:40:58Z"
+    end: "2026-12-04T16:50:10Z"
+    measured: true
+    note: "bugfix (reported): lock vs forget semantics, auth-bound key state (no refresh needed), panel re-reads on lock; docs + 4 regression tests"
+    proof: ["b634084"]
+    effort: {commits: 1, files: 10, insertions: 187, deletions: 25}
+  spent_min: 17
+  session_count: 3
 - id: "T-296"
   title: "E2EE read/write path for saved graphs and versions under the ADK envelope"
   status: "review"
