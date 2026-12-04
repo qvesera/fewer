@@ -671,8 +671,8 @@ Settings → Account → **End-to-end encryption** gives you:
 
 - a passphrase (12+ characters) plus a **one-time recovery code** — there is no
   reset, so store the code somewhere safe
-- **Remember on this device** so you are not asked again, and **Lock now** when
-  you want the key gone from this browser
+- **Remember on this device** so you are not asked again; **Lock now** ends the
+  session and **Forget this device** removes the remembered copy
 - **Add passkey** to unlock with Touch ID, Windows Hello or a security key
   instead of the passphrase
 - **Encrypt existing graphs** to convert what you already saved
@@ -1407,8 +1407,10 @@ stay plaintext until step 4 runs.
 The key is unlocked for the session; the app keeps it in memory only.
 
 - **Remember on this device** stores the unlocked key in this browser profile as
-  a non-extractable key — reopening fewer does not ask again
-- **Lock now** forgets the remembered key until you unlock again
+  a non-extractable key, so reopening fewer does not ask again
+- **Lock now** ends the session. If the key is remembered here it unlocks again
+  on your next visit; **Forget this device** removes the remembered copy, so the
+  next visit asks for the passphrase
 - A different browser or device asks for an unlock the first time
 
 While an account is locked, **Your Directories** still lists graphs by name and

@@ -8434,7 +8434,7 @@ tasks:
   session_count: 0
 - id: "T-295"
   title: "E2EE unlock UI: passphrase setup, recovery code, lock, bulk encrypt/disable"
-  status: "review"
+  status: "in-progress"
   type: "feat"
   area: "security"
   tier: 1
@@ -8465,8 +8465,14 @@ tasks:
     note: "follow-up: sealGraphData guards against double-wrapping an envelope + pass-through test"
     proof: ["207aae8"]
     effort: {commits: 1, files: 3, insertions: 22, deletions: 4}
+  - start: "2026-12-04T16:40:58Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 8
-  session_count: 2
+  session_count: 3
 - id: "T-296"
   title: "E2EE read/write path for saved graphs and versions under the ADK envelope"
   status: "review"
