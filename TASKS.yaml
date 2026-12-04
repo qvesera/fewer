@@ -8597,7 +8597,7 @@ tasks:
   session_count: 2
 - id: "T-300"
   title: "Passkey login spike: Supabase two-step WebAuthn + PRF in one gesture (login and decrypt), ADR and RP-ID plan"
-  status: "in-progress"
+  status: "triaged"
   type: "research"
   area: "security"
   tier: 1
@@ -8610,17 +8610,17 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-04T18:07:14Z"
   notes: ["2026-12-04T18:07:23Z · Spike: Supabase startAuthentication/verifyAuthentication give the caller the ceremony, so extensions.prf can ride the same gesture that issues the session; ADR + RP-ID decision before any enrollment"]
   sessions:
   - start: "2026-12-04T18:11:55Z"
-    end: null
+    end: "2026-12-04T18:17:56Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "spike: SDK API proof (two-step start/verify + exported serializers), PRF-in-same-gesture design, RP-ID ruling + guard, 6 tests, ADR, config.toml; manual device test still pending"
+    proof: ["b8e12da"]
+    effort: {commits: 1, files: 6, insertions: 296, deletions: 0}
+  spent_min: 6
   session_count: 1
