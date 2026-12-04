@@ -8597,14 +8597,14 @@ tasks:
   session_count: 2
 - id: "T-300"
   title: "Passkey login spike: Supabase two-step WebAuthn + PRF in one gesture (login and decrypt), ADR and RP-ID plan"
-  status: "triaged"
+  status: "review"
   type: "research"
   area: "security"
   tier: 1
   estimate_min: 240
   estimate_basis: "cli"
   issue: 658
-  pr: null
+  pr: 659
   internal: false
   milestone: null
   blocked_by: []
