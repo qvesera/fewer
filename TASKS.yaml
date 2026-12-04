@@ -8595,3 +8595,32 @@ tasks:
     effort: {commits: 1, files: 7, insertions: 99, deletions: 10}
   spent_min: 5
   session_count: 2
+- id: "T-300"
+  title: "Passkey login spike: Supabase two-step WebAuthn + PRF in one gesture (login and decrypt), ADR and RP-ID plan"
+  status: "in-progress"
+  type: "research"
+  area: "security"
+  tier: 1
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 658
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-04T18:07:14Z"
+  notes: ["2026-12-04T18:07:23Z · Spike: Supabase startAuthentication/verifyAuthentication give the caller the ceremony, so extensions.prf can ride the same gesture that issues the session; ADR + RP-ID decision before any enrollment"]
+  sessions:
+  - start: "2026-12-04T18:11:55Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
+  spent_min: 0
+  session_count: 1
