@@ -34,6 +34,10 @@ export type PasskeyFailure =
   | "no-prf"
   | "already-registered"
   | "key-mismatch"
+  /** The browser refused the ceremony: origin and relying-party id disagree. */
+  | "origin-rejected"
+  /** The server does not know this credential — it was never registered. */
+  | "not-registered"
   | "failed";
 
 export type UnlockOutcome =
@@ -73,14 +77,24 @@ export function passkeyFailureMessage(reason: PasskeyFailure): string {
       return "This authenticator is already registered for this account.";
     case "key-mismatch":
       return "That passkey unlocked but does not hold this account's encryption key. Use the passphrase or recovery code, then add the passkey again.";
+    case "origin-rejected":
+      return "The browser refused the passkey for this site — its passkey settings do not match this domain. Sign in with your password and report it; the relying-party id needs fixing, not the passkey.";
+    case "not-registered":
+      return "This passkey is not registered for signing in on this account. Remove it in Settings → End-to-end encryption, add it again there, then try once more.";
     default:
       return "The passkey could not be used. Try again, or use the passphrase.";
   }
 }
 
-/** Map a WebAuthn/DOM error to a reason + message. */
+/** Map a WebAuthn/DOM error to a reason + message.
+ *
+ * Outside production the underlying `name` and `message` are appended: an
+ * unexpected failure must never read as "could not be used" with no clue which
+ * layer refused — that is the whole point of distinguishing the reasons above.
+ */
 export function describePasskeyError(err: unknown): { reason: PasskeyFailure; message: string } {
   const name = (err as { name?: string } | null)?.name ?? "";
+  const detail = (err as { message?: string } | null)?.message ?? "";
   const reason: PasskeyFailure =
     name === "NotAllowedError" || name === "AbortError"
       ? "cancelled"
@@ -88,8 +102,14 @@ export function describePasskeyError(err: unknown): { reason: PasskeyFailure; me
         ? "already-registered"
         : name === "NotSupportedError"
           ? "no-prf"
-          : "failed";
-  return { reason, message: passkeyFailureMessage(reason) };
+          : name === "SecurityError" || name === "NotAllowedError: SecurityError"
+            ? "origin-rejected"
+            : "failed";
+  const suffix =
+    process.env.NODE_ENV === "production" || (!name && !detail)
+      ? ""
+      : ` [${name || "error"}${detail ? `: ${detail}` : ""}]`;
+  return { reason, message: passkeyFailureMessage(reason) + suffix };
 }
 
 /** b64url of raw bytes — credential ids travel as strings in JSON. */

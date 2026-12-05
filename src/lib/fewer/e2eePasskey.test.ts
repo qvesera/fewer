@@ -46,8 +46,30 @@ test("describePasskeyError maps DOM errors to actionable reasons", () => {
   expect(describePasskeyError({ name: "AbortError" }).reason).toBe("cancelled");
   expect(describePasskeyError({ name: "InvalidStateError" }).reason).toBe("already-registered");
   expect(describePasskeyError({ name: "NotSupportedError" }).reason).toBe("no-prf");
+  expect(describePasskeyError({ name: "SecurityError" }).reason).toBe("origin-rejected");
   expect(describePasskeyError(new Error("boom")).reason).toBe("failed");
   expect(describePasskeyError(undefined).reason).toBe("failed");
+});
+
+test("an unexpected failure keeps the underlying error outside production", () => {
+  // The generic sentence alone cost a debugging round: it could mean a browser
+  // refusal, a server rejection or a missing API, so the raw reason rides along
+  // in dev. NODE_ENV is "test" here, i.e. not production.
+  const { message } = describePasskeyError(new TypeError("x.startAuthentication is not a function"));
+  expect(message).toContain("TypeError");
+  expect(message).toContain("startAuthentication");
+});
+
+test("a missing server-side credential tells the user to add the passkey again", () => {
+  const message = passkeyFailureMessage("not-registered");
+  expect(message).toContain("not registered");
+  expect(message).toContain("add it again");
+});
+
+test("an origin rejection blames the site's settings, not the passkey", () => {
+  const message = passkeyFailureMessage("origin-rejected");
+  expect(message).toContain("relying-party id");
+  expect(message).not.toContain("Try again");
 });
 
 test("the no-PRF message names authenticators that work and the fallback", () => {

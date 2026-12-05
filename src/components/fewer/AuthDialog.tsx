@@ -20,7 +20,7 @@ import {
   TooltipContent,
 } from "@/components/ui/tooltip";
 import { PASSWORD_HINTS } from "@/lib/fewer/passwordPolicy";
-import { loginWithPasskey, type PasskeyAuth } from "@/lib/fewer/passkeyLogin";
+import { loginWithPasskey, passkeyAuthOf } from "@/lib/fewer/passkeyLogin";
 import { prfEvalSalt } from "@/lib/fewer/e2eePasskey";
 import { adoptPasskeyAdk } from "@/lib/fewer/e2eeKeys";
 import {
@@ -235,18 +235,33 @@ export function AuthDialog({ open, onOpenChange, initialReferralCode, initialMod
   /** Passkey sign-in — the primary path: one gesture signs in and unlocks. */
   const submitPasskey = () =>
     run(async () => {
-      const outcome = await loginWithPasskey(
-        getBrowserSupabase().auth as unknown as PasskeyAuth,
-        await prfEvalSalt(),
-      );
+      const auth = passkeyAuthOf(getBrowserSupabase());
+      if (!auth) {
+        toast({
+          title: "Passkey sign-in is unavailable",
+          description:
+            "This build's auth client has no passkey API. Sign in with your password — passkeys may need a newer deployment.",
+          variant: "destructive",
+        });
+        return;
+      }
+      const outcome = await loginWithPasskey(auth, await prfEvalSalt());
       if (!outcome.ok) {
         // A dismissed prompt is not an error; the rest needs explaining.
+        const title =
+          outcome.reason === "cancelled"
+            ? "Passkey prompt cancelled"
+            : outcome.reason === "not-registered"
+              ? "That passkey isn't set up for sign-in"
+              : outcome.reason === "origin-rejected"
+                ? "This site's passkey settings are wrong"
+                : "Passkey sign-in failed";
         toast({
-          title: outcome.reason === "cancelled" ? "Passkey prompt cancelled" : "Passkey sign-in failed",
+          title,
           description:
             outcome.reason === "cancelled"
               ? outcome.message
-              : `${outcome.message} You can still sign in with your password below.`,
+              : `${outcome.message}${outcome.reason === "origin-rejected" ? "" : " You can also sign in with your password below."}`,
           variant: outcome.reason === "cancelled" ? undefined : "destructive",
         });
         return;

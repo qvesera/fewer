@@ -41,7 +41,7 @@ import {
   unlockWithPasskey,
   type EnrolledPasskey,
 } from "@/lib/fewer/e2eePasskey";
-import { registerLoginPasskey, type PasskeyAuth } from "@/lib/fewer/passkeyLogin";
+import { passkeyAuthOf, registerLoginPasskey } from "@/lib/fewer/passkeyLogin";
 import { passkeyEvalSalt, sealAdkWithSecret } from "@/lib/fewer/e2ee";
 import { getBrowserSupabase } from "@/lib/supabase";
 
@@ -178,7 +178,16 @@ export function E2eePanel() {
       // One credential, two jobs (T-303): Supabase registers the public key so
       // the passkey signs in, and the PRF secret from the same ceremony seals
       // the account key so the same passkey unlocks. Never split into two.
-      const auth = getBrowserSupabase().auth as unknown as PasskeyAuth;
+      const auth = passkeyAuthOf(getBrowserSupabase());
+      if (!auth) {
+        toast({
+          title: "Passkeys are unavailable",
+          description:
+            "This build's auth client has no passkey API, so a passkey could not sign you in. The passphrase still works.",
+          variant: "destructive",
+        });
+        return;
+      }
       const outcome = await registerLoginPasskey(auth, await prfEvalSalt());
 
       if (!outcome.ok) {

@@ -82,6 +82,17 @@ export interface PasskeyAuth {
   }>;
 }
 
+/**
+ * The passkey API lives under **`auth.passkey`**, not on `auth` itself: calling
+ * `auth.startAuthentication()` is `undefined`, which throws synchronously and
+ * never reaches the network. One place resolves it, and a build without the
+ * namespace gets a sentence instead of a `TypeError` swallowed into "failed".
+ */
+export function passkeyAuthOf(client: { auth: unknown }): PasskeyAuth | null {
+  const passkey = (client.auth as { passkey?: PasskeyAuth } | null)?.passkey;
+  return passkey && typeof passkey.startAuthentication === "function" ? passkey : null;
+}
+
 /** Result of enrolling a passkey that also signs in. */
 export type PasskeyEnrollOutcome =
   | {
@@ -344,7 +355,13 @@ export async function loginWithPasskey(
       challengeId: issued.challenge_id,
       credential: serializeCredential(assertion),
     });
-    if (error || !data) return failed(error ?? new Error("Could not verify the passkey"));
+    if (error || !data) {
+      // The browser was happy with the credential but the server was not: the
+      // usual cause is a credential that was never registered (the old
+      // decrypt-only enrol path), which needs re-adding — not "try again".
+      if (error) return { ok: false, reason: "not-registered", message: failed(error).message };
+      return { ok: false, reason: "not-registered", message: passkeyFailureMessage("not-registered") };
+    }
     return {
       ok: true,
       session: data.session,

@@ -5,6 +5,7 @@ import {
   deserializeCreationOptions,
   deserializeRequestOptions,
   loginWithPasskey,
+  passkeyAuthOf,
   registerLoginPasskey,
   rpIdProblem,
   serializeCredential,
@@ -68,7 +69,9 @@ const credId = new Uint8Array([5, 6, 7, 8, 9, 10]);
 
 const creationJson: CreationOptionsJson = {
   challenge: b64u(challenge),
-  rp: { id: "fewer.directory", name: "fewer" },
+  // The configured RP id, never a literal: the guard compares against it, so a
+  // hardcoded domain makes these tests pass or fail on the developer's .env.
+  rp: { id: PASSKEY_RP_ID, name: "fewer" },
   user: { id: b64u(userId), name: "a@b.c", displayName: "a@b.c" },
   pubKeyCredParams: [{ type: "public-key", alg: -7 }],
   timeout: 60_000,
@@ -80,7 +83,7 @@ test("creation options decode challenge, user id and excluded ids to bytes", () 
   const out = deserializeCreationOptions(creationJson);
   expect(Array.from(new Uint8Array(out.challenge as ArrayBuffer))).toEqual(Array.from(challenge));
   expect(Array.from(new Uint8Array(out.user.id as ArrayBuffer))).toEqual(Array.from(userId));
-  expect(out.rp.id).toBe("fewer.directory");
+  expect(out.rp.id).toBe(PASSKEY_RP_ID);
   expect(out.timeout).toBe(60_000);
   // Everything the browser needs to honour the server's choice survives.
   expect(out.pubKeyCredParams).toEqual([{ type: "public-key", alg: -7 }]);
@@ -303,4 +306,58 @@ test("serializeCredential emits base64url for both credential kinds", () => {
   };
   expect(assertion.response.signature).toBe(b64u(enc.encode("sig")));
   expect(assertion.response.userHandle).toBeUndefined();
+});
+
+test("a credential the server does not know is 'not-registered', not a shrug", async () => {
+  const enc2 = new TextEncoder();
+  restores.push(
+    fakeCredentials({
+      get: async () =>
+        ({
+          id: b64u(credId),
+          rawId: credId.buffer as ArrayBuffer,
+          type: "public-key",
+          getClientExtensionResults: () => ({}),
+          response: {
+            clientDataJSON: enc2.encode("{}").buffer as ArrayBuffer,
+            authenticatorData: enc2.encode("ad").buffer as ArrayBuffer,
+            signature: enc2.encode("sig").buffer as ArrayBuffer,
+            userHandle: null,
+          },
+        }) as unknown as PublicKeyCredential,
+    }),
+  );
+
+  const outcome = await loginWithPasskey(
+    authClient({
+      verifyAuthentication: async () => ({ data: null, error: new Error("Credential not found") }),
+    }),
+    new Uint8Array(32).fill(9),
+  );
+
+  expect(outcome.ok).toBe(false);
+  if (outcome.ok) return;
+  // A 400 from verify means re-enrol, not "try again".
+  expect(outcome.reason).toBe("not-registered");
+});
+
+// ── Where the passkey API actually lives ───────────────────────────────────
+
+test("passkeyAuthOf reads auth.passkey, because auth.startAuthentication is undefined", () => {
+  // The bug this pins: `auth.startAuthentication()` is undefined in
+  // supabase-js 2.118 — the API is namespaced. Calling the missing property
+  // throws synchronously, so sign-in failed with no network request at all.
+  const passkey = {
+    startRegistration: async () => ({ data: null, error: null }),
+    verifyRegistration: async () => ({ error: null }),
+    startAuthentication: async () => ({ data: null, error: null }),
+    verifyAuthentication: async () => ({ data: null, error: null }),
+  };
+  const client = { auth: { passkey } };
+  expect(passkeyAuthOf(client)).toBe(passkey);
+
+  // A client without the namespace is reported, never thrown from.
+  expect(passkeyAuthOf({ auth: {} })).toBeNull();
+  expect(passkeyAuthOf({ auth: { passkey: {} } })).toBeNull();
+  expect(passkeyAuthOf({ auth: null })).toBeNull();
 });
