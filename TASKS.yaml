@@ -8736,30 +8736,30 @@ tasks:
   session_count: 0
 - id: "T-305"
   title: "Passkey sign-in: report why the assertion was rejected instead of a generic failure"
-  status: "in-progress"
+  status: "review"
   type: "fix"
   area: "security"
   tier: 1
   estimate_min: 45
   estimate_basis: "cli"
   issue: 664
-  pr: null
+  pr: 659
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: "gh#664"
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-05T19:54:58Z"
   notes: []
   sessions:
   - start: "2026-12-05T19:54:59Z"
-    end: null
+    end: "2026-12-05T20:02:40Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "auth.passkey namespace fix (root cause: no network request), passkeyAuthOf guard, origin-rejected/not-registered reasons, dev-only error detail, fixture + namespace tests"
+    proof: ["0c2596e"]
+    effort: {commits: 1, files: 8, insertions: 185, deletions: 15}
+  spent_min: 8
   session_count: 1
