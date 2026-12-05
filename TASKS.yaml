@@ -8765,30 +8765,30 @@ tasks:
   session_count: 1
 - id: "T-306"
   title: "Signed out still shows the E2EE panel with stale locked state"
-  status: "in-progress"
+  status: "review"
   type: "fix"
   area: "security"
   tier: 1
   estimate_min: 30
   estimate_basis: "cli"
   issue: 665
-  pr: null
+  pr: 659
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: "gh#665"
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-05T20:31:40Z"
   notes: []
   sessions:
   - start: "2026-12-05T20:31:42Z"
-    end: null
+    end: "2026-12-05T20:35:16Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "panel gated on auth, resetE2ee on account change, no poll while signed out, test"
+    proof: ["6924434"]
+    effort: {commits: 1, files: 6, insertions: 82, deletions: 5}
+  spent_min: 4
   session_count: 1
