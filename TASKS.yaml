@@ -8682,3 +8682,49 @@ tasks:
     effort: {commits: 1, files: 6, insertions: 126, deletions: 9}
   spent_min: 3
   session_count: 1
+- id: "T-303"
+  title: "Passkey login: one credential for both sign-in and decryption (Supabase startRegistration/verifyRegistration adapter with PRF)"
+  status: "triaged"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: null
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T19:10:25Z"
+  notes: ["2026-12-05T19:10:35Z · Blocked on the irreversible RP-ID decision: Dashboard -> Authentication -> Passkeys with rp_id=fewer.directory + origins, before any device test"]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-304"
+  title: "Offer a passkey during post-signup onboarding (reuses the T-303 adapter)"
+  status: "triaged"
+  type: "feat"
+  area: "security"
+  tier: 2
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: null
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: ["T-303"]
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T19:10:29Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
