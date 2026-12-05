@@ -22,6 +22,94 @@ export interface EnrolledPasskey {
   wrapped_adk: WrappedAdk;
 }
 
+/* -------------------------------------------------------------------------- */
+/*  Failure diagnostics (the "my password manager can't do this" case)        */
+/* -------------------------------------------------------------------------- */
+
+/** Why a passkey ceremony did not produce a usable key. */
+export type PasskeyFailure =
+  | "unsupported-browser"
+  | "cancelled"
+  | "no-prf"
+  | "already-registered"
+  | "key-mismatch"
+  | "failed";
+
+export type EnrollOutcome =
+  | { ok: true; passkey: EnrolledPasskey }
+  | {
+      ok: false;
+      reason: PasskeyFailure;
+      message: string;
+      /** Set when the provider stored a credential we cannot use, so the UI can
+       *  tell the user to remove it (and the Signal API can ask the manager). */
+      strayCredentialId?: string;
+    };
+
+export type UnlockOutcome =
+  | { ok: true; adk: CryptoKey }
+  | { ok: false; reason: PasskeyFailure; message: string };
+
+/** Which authenticators actually return a PRF output, named so the user knows
+ *  what to try instead — without being told to switch password managers. */
+export const PRF_AUTHENTICATOR_HINT =
+  "Apple Passwords, Google Password Manager, Windows Hello and security keys with hmac-secret work; some password managers store the passkey but cannot return a PRF key.";
+
+/** User-facing copy per failure, so the UI never shows one vague sentence. */
+export function passkeyFailureMessage(reason: PasskeyFailure): string {
+  switch (reason) {
+    case "unsupported-browser":
+      return "This browser does not support passkeys.";
+    case "cancelled":
+      return "The passkey prompt was dismissed or timed out. Try again when you are ready.";
+    case "no-prf":
+      return `This authenticator cannot derive an encryption key (no WebAuthn PRF support). ${PRF_AUTHENTICATOR_HINT} The passphrase and recovery code still work.`;
+    case "already-registered":
+      return "This authenticator is already registered for this account.";
+    case "key-mismatch":
+      return "That passkey unlocked but does not hold this account's encryption key. Use the passphrase or recovery code, then add the passkey again.";
+    default:
+      return "The passkey could not be used. Try again, or use the passphrase.";
+  }
+}
+
+/** Map a WebAuthn/DOM error to a reason + message. */
+export function describePasskeyError(err: unknown): { reason: PasskeyFailure; message: string } {
+  const name = (err as { name?: string } | null)?.name ?? "";
+  const reason: PasskeyFailure =
+    name === "NotAllowedError" || name === "AbortError"
+      ? "cancelled"
+      : name === "InvalidStateError"
+        ? "already-registered"
+        : name === "NotSupportedError"
+          ? "no-prf"
+          : "failed";
+  return { reason, message: passkeyFailureMessage(reason) };
+}
+
+/**
+ * Ask the credential manager to drop a credential this app cannot use.
+ *
+ * WebAuthn has no "can you do PRF?" query before `create()`, so by the time we
+ * know the provider ignored the extension, the passkey already exists in the
+ * vault. The Signal API (Chrome 132+, Safari 18.4+) is the sanctioned way to
+ * tell the manager we will never ask for it. Best effort everywhere else.
+ */
+export async function signalUnusableCredential(credentialId: string): Promise<void> {
+  if (typeof window === "undefined") return;
+  const api = (
+    window.PublicKeyCredential as unknown as {
+      signalUnknownCredential?: (o: { rpId: string; credentialId: string }) => Promise<void>;
+    }
+  )?.signalUnknownCredential;
+  if (typeof api !== "function") return;
+  try {
+    await api({ rpId: window.location.hostname, credentialId });
+  } catch {
+    /* older browsers: nothing to tell */
+  }
+}
+
 /** b64url of raw bytes — credential ids travel as strings in JSON. */
 export function credentialIdOf(rawId: ArrayBuffer | Uint8Array): string {
   const bytes = rawId instanceof Uint8Array ? rawId : new Uint8Array(rawId);
@@ -79,64 +167,109 @@ async function prfFor(credentialId: string): Promise<Uint8Array<ArrayBuffer> | n
 
 /**
  * Enroll a new passkey and return its sealed ADK blob. Requires an unlocked
- * ADK. Returns null when the platform has no PRF-capable authenticator — the
- * caller keeps the passphrase as the only unlock path.
+ * ADK.
+ *
+ * The outcome carries *why* it failed: a provider that stores the passkey but
+ * ignores the PRF extension is the common case (Bitwarden on some platforms),
+ * and it must not read the same as "you cancelled the prompt". When that
+ * happens the just-created credential is signalled to the manager as unusable
+ * so it does not linger in the vault.
  */
 export async function enrollPasskey(
   adk: CryptoKey,
   userId: string,
   accountLabel: string,
-): Promise<EnrolledPasskey | null> {
-  if (!passkeysAvailable()) return null;
+): Promise<EnrollOutcome> {
+  if (!passkeysAvailable()) {
+    return {
+      ok: false,
+      reason: "unsupported-browser",
+      message: passkeyFailureMessage("unsupported-browser"),
+    };
+  }
+
   const prfSalt = await prfEvalSalt();
-  const created = (await navigator.credentials.create({
-    publicKey: {
-      challenge: challenge(),
-      rp: { id: window.location.hostname, name: "fewer" },
-      user: {
-        id: new TextEncoder().encode(userId),
-        name: accountLabel,
-        displayName: accountLabel,
-      },
-      pubKeyCredParams: [
-        { type: "public-key", alg: -7 }, // ES256
-        { type: "public-key", alg: -257 }, // RS256
-      ],
-      authenticatorSelection: { residentKey: "preferred", userVerification: "preferred" },
-      timeout: 60_000,
-      attestation: "none",
-      extensions: { prf: { eval: { first: prfSalt } } },
-    } as unknown as PublicKeyCredentialCreationOptions,
-  })) as PublicKeyCredential | null;
-  if (!created) return null;
+  let created: PublicKeyCredential | null = null;
+  try {
+    created = (await navigator.credentials.create({
+      publicKey: {
+        challenge: challenge(),
+        rp: { id: window.location.hostname, name: "fewer" },
+        user: {
+          id: new TextEncoder().encode(userId),
+          name: accountLabel,
+          displayName: accountLabel,
+        },
+        pubKeyCredParams: [
+          { type: "public-key", alg: -7 }, // ES256
+          { type: "public-key", alg: -257 }, // RS256
+        ],
+        authenticatorSelection: { residentKey: "preferred", userVerification: "preferred" },
+        timeout: 60_000,
+        attestation: "none",
+        extensions: { prf: { eval: { first: prfSalt } } },
+      } as unknown as PublicKeyCredentialCreationOptions,
+    })) as PublicKeyCredential | null;
+  } catch (err) {
+    const { reason, message } = describePasskeyError(err);
+    return { ok: false, reason, message };
+  }
+
+  if (!created) {
+    return { ok: false, reason: "cancelled", message: passkeyFailureMessage("cancelled") };
+  }
 
   const credentialId = credentialIdOf(created.rawId);
   // Create-time PRF results are not universal → always evaluate via get().
   const secret = await prfFor(credentialId);
-  if (!secret) return null;
+  if (!secret) {
+    await signalUnusableCredential(credentialId);
+    return {
+      ok: false,
+      reason: "no-prf",
+      message: passkeyFailureMessage("no-prf"),
+      strayCredentialId: credentialId,
+    };
+  }
 
   const wrapped = await sealAdkWithSecret(adk, secret, await passkeyEvalSalt(credentialId), userId);
-  return { credential_id: credentialId, wrapped_adk: wrapped };
+  return { ok: true, passkey: { credential_id: credentialId, wrapped_adk: wrapped } };
 }
 
 /**
- * Try each enrolled passkey until one opens the ADK. Returns null when the
- * user dismisses every prompt or no credential has PRF.
+ * Try each enrolled passkey until one opens the ADK.
+ *
+ * The failure reason distinguishes the cases the user can act on: dismissed
+ * (`cancelled`), an authenticator with no PRF (`no-prf`), or a passkey that
+ * unlocks but does not hold this account's key (`key-mismatch` — the account
+ * key was re-created, so the stale blob should be removed and re-added).
  */
 export async function unlockWithPasskey(
   passkeys: EnrolledPasskey[],
   userId: string,
-): Promise<CryptoKey | null> {
-  if (!passkeysAvailable()) return null;
+): Promise<UnlockOutcome> {
+  if (!passkeysAvailable()) {
+    return {
+      ok: false,
+      reason: "unsupported-browser",
+      message: passkeyFailureMessage("unsupported-browser"),
+    };
+  }
+
+  let sawPrf = false;
+  let cancelled = false;
   for (const passkey of passkeys) {
     try {
       const secret = await prfFor(passkey.credential_id);
       if (!secret) continue;
+      sawPrf = true;
       const adk = await openAdkWithSecret(secret, passkey.wrapped_adk, userId);
-      if (adk) return adk;
-    } catch {
-      // user cancelled or this authenticator lacks PRF — try the next one
+      if (adk) return { ok: true, adk };
+    } catch (err) {
+      if (describePasskeyError(err).reason === "cancelled") cancelled = true;
     }
   }
-  return null;
+
+  const reason: PasskeyFailure = sawPrf ? "key-mismatch" : cancelled ? "cancelled" : "no-prf";
+  return { ok: false, reason, message: passkeyFailureMessage(reason) };
 }

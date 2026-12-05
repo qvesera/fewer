@@ -58,6 +58,23 @@ Firefox 139+, Safari 18+. Fewer detects this; where it is missing, the
 passphrase keeps working. A lost passkey only removes that passkey — the
 passphrase and recovery code are unaffected.
 
+### Which authenticators work
+
+Deriving a key needs the authenticator to return a **PRF** value, and not every
+passkey provider does:
+
+- **Work:** Apple Passwords (iCloud Keychain, macOS 15+/iOS 18.4+), Google
+  Password Manager, Windows Hello (Windows 11 24H2/25H2, Feb-2026 update), and
+  security keys with `hmac-secret` (e.g. YubiKey 5.2+).
+- **Varies:** third-party password managers. Some store the passkey but cannot
+  return a PRF key — Bitwarden does this on some platforms. Fewer tells you when
+  that happens, and asks the manager (via the WebAuthn Signal API, where
+  supported) to drop the passkey it just created so your vault does not keep a
+  dead one. If it still shows up, remove it there.
+
+A manager without PRF can still be used for **passkey sign-in** once that ships
+— only decryption needs the PRF value.
+
 ## If you forget the passphrase
 
 Enter the **recovery code** from when you turned encryption on, via **Use a

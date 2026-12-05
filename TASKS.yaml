@@ -8624,3 +8624,32 @@ tasks:
     effort: {commits: 1, files: 6, insertions: 296, deletions: 0}
   spent_min: 6
   session_count: 1
+- id: "T-301"
+  title: "Passkey enrollment diagnostics: distinguish cancel vs no-PRF, Signal-API cleanup of the stray credential, name working authenticators"
+  status: "in-progress"
+  type: "fix"
+  area: "security"
+  tier: 0
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 660
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T18:34:04Z"
+  notes: ["2026-12-05T18:34:12Z · Bitwarden case: enrollment creates the credential before PRF is known, then bails with one generic message; distinguish cancel vs no-PRF, signal the stray credential to the manager, and name authenticators that work"]
+  sessions:
+  - start: "2026-12-05T18:38:54Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
+  spent_min: 0
+  session_count: 1

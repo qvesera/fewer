@@ -35,6 +35,7 @@ import {
 } from "@/lib/fewer/e2eeKeys";
 import {
   enrollPasskey,
+  passkeyFailureMessage,
   passkeysAvailable,
   unlockWithPasskey,
   type EnrolledPasskey,
@@ -144,11 +145,20 @@ export function E2eePanel() {
   const handlePasskeyUnlock = () =>
     run("passkey-unlock", async () => {
       if (!userId) return;
-      const adk = await unlockWithPasskey(passkeys, userId);
-      if (!adk || !(await adoptAdk(adk, userId))) {
+      const outcome = await unlockWithPasskey(passkeys, userId);
+      if (!outcome.ok) {
+        // A dismissed prompt is not an error; the rest needs explaining.
         toast({
-          title: "Passkey did not unlock",
-          description: "Try the passphrase or recovery code instead.",
+          title: outcome.reason === "cancelled" ? "Passkey prompt cancelled" : "Passkey did not unlock",
+          description: outcome.message,
+          variant: outcome.reason === "cancelled" ? undefined : "destructive",
+        });
+        return;
+      }
+      if (!(await adoptAdk(outcome.adk, userId))) {
+        toast({
+          title: "Passkey does not match this key",
+          description: passkeyFailureMessage("key-mismatch"),
           variant: "destructive",
         });
         return;
@@ -160,20 +170,32 @@ export function E2eePanel() {
     run("passkey-add", async () => {
       const adk = currentAdk();
       if (!adk || !userId) return;
-      const enrolled = await enrollPasskey(adk, userId, "fewer account");
-      if (!enrolled) {
+      const outcome = await enrollPasskey(adk, userId, "fewer account");
+      if (!outcome.ok) {
+        // A manager without PRF stores the passkey anyway; say what happened,
+        // what works instead, and that the stray credential was signalled.
+        const title =
+          outcome.reason === "cancelled"
+            ? "Passkey prompt cancelled"
+            : outcome.reason === "no-prf"
+              ? "This authenticator can't derive a key"
+              : outcome.reason === "already-registered"
+                ? "Passkey already added"
+                : "Passkey not added";
+        const description = outcome.strayCredentialId
+          ? `${outcome.message} The passkey it just created was reported to your password manager as unusable — if it still appears there, remove it.`
+          : outcome.message;
         toast({
-          title: "No passkey added",
-          description:
-            "This authenticator does not support the PRF extension, or the prompt was dismissed.",
-          variant: "destructive",
+          title,
+          description,
+          variant: outcome.reason === "cancelled" ? undefined : "destructive",
         });
         return;
       }
       const res = await fetch("/api/e2ee/passkeys", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(enrolled),
+        body: JSON.stringify(outcome.passkey),
       });
       if (!res.ok) throw new Error("Could not save the passkey");
       await loadPasskeys();
