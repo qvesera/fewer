@@ -63,6 +63,14 @@ export interface RequestOptionsJson {
   extensions?: Record<string, unknown>;
 }
 
+/** A passkey the account can sign in with (Supabase's view). */
+export interface ListedPasskey {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastUsedAt?: string;
+}
+
 /** The four Supabase passkey calls this adapter needs (injectable for tests). */
 export interface PasskeyAuth {
   startRegistration(): Promise<{
@@ -80,6 +88,35 @@ export interface PasskeyAuth {
     data: { session: unknown; user: unknown } | null;
     error: unknown;
   }>;
+  /** Optional: only used to report which passkeys exist. */
+  list?(): Promise<{
+    data: { id: string; friendly_name?: string; created_at: string; last_used_at?: string }[] | null;
+    error: unknown;
+  }>;
+}
+
+/**
+ * The passkeys this account can sign in with.
+ *
+ * Deliberately only a list: `PasskeyListItem` carries no WebAuthn credential id,
+ * so these cannot be matched against the sealed blobs in `e2ee_passkey_keys` —
+ * the UI compares counts ("signs in" vs "signs in · unlocks"). Best effort:
+ * an error returns an empty list rather than breaking the panel.
+ */
+export async function listPasskeys(auth: PasskeyAuth): Promise<ListedPasskey[]> {
+  if (typeof auth.list !== "function") return [];
+  try {
+    const { data, error } = await auth.list();
+    if (error || !data) return [];
+    return data.map((entry) => ({
+      id: entry.id,
+      name: entry.friendly_name?.trim() || "Passkey",
+      createdAt: entry.created_at,
+      lastUsedAt: entry.last_used_at,
+    }));
+  } catch {
+    return [];
+  }
 }
 
 /**

@@ -41,7 +41,7 @@ import {
   unlockWithPasskey,
   type EnrolledPasskey,
 } from "@/lib/fewer/e2eePasskey";
-import { passkeyAuthOf, registerLoginPasskey } from "@/lib/fewer/passkeyLogin";
+import { listPasskeys, passkeyAuthOf, registerLoginPasskey } from "@/lib/fewer/passkeyLogin";
 import { passkeyEvalSalt, sealAdkWithSecret } from "@/lib/fewer/e2ee";
 import { getBrowserSupabase } from "@/lib/supabase";
 
@@ -65,6 +65,7 @@ export function E2eePanel() {
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
   const [passkeys, setPasskeys] = useState<EnrolledPasskey[]>([]);
+  const [signInPasskeys, setSignInPasskeys] = useState(0);
   const [showSetup, setShowSetup] = useState(false);
 
   const loadPasskeys = useCallback(async () => {
@@ -76,6 +77,14 @@ export function E2eePanel() {
     } catch {
       /* passkeys are optional — a failed list just hides the section */
     }
+  }, []);
+
+  // How many passkeys can sign in, versus how many can unlock (the blob list).
+  // Counts only: Supabase's list carries no credential id to match rows on.
+  useEffect(() => {
+    const auth = passkeyAuthOf(getBrowserSupabase());
+    if (!auth) return;
+    void listPasskeys(auth).then((list) => setSignInPasskeys(list.length));
   }, []);
 
   useEffect(() => {
@@ -401,6 +410,16 @@ export function E2eePanel() {
               )}
               Use a passkey
             </Button>
+          )}
+          {/* Why there is no "Use a passkey" button: a passkey that signs in but
+              cannot derive a key leaves no sealed blob, and the old panel just
+              hid the option without a word. */}
+          {passkeys.length === 0 && (
+            <p className="text-xs text-muted-foreground/70">
+              {signInPasskeys > 0
+                ? `${signInPasskeys === 1 ? "1 passkey" : `${signInPasskeys} passkeys`} can sign you in, but none can unlock this account: this authenticator does not return an encryption key (no WebAuthn PRF support). Unlock with your passphrase once, then add a passkey from an authenticator that does — Apple Passwords, Google Password Manager, Windows Hello or an hmac-secret security key.`
+                : "No passkey can unlock this account yet. Unlock with your passphrase once, then add a passkey to skip this step next time."}
+            </p>
           )}
           {recoveryMode ? (
             <div className="flex gap-2">

@@ -4,6 +4,7 @@ import {
   b64u,
   deserializeCreationOptions,
   deserializeRequestOptions,
+  listPasskeys,
   loginWithPasskey,
   passkeyAuthOf,
   registerLoginPasskey,
@@ -397,4 +398,22 @@ test("dismissing the PRF prompt is not reported as incapability", async () => {
   if (!outcome.ok) return;
   expect(outcome.prfSecret).toBeNull();
   expect(outcome.prfDismissed).toBe(true);
+});
+
+test("listPasskeys reports what the API returns and degrades quietly", async () => {
+  const listed = await listPasskeys(
+    authClient({
+      list: async () => ({
+        data: [{ id: "p1", friendly_name: "  Bitwarden  ", created_at: "2026-12-05" }],
+        error: null,
+      }),
+    }),
+  );
+  expect(listed).toHaveLength(1);
+  expect(listed[0].name).toBe("Bitwarden");
+
+  // Wrong shape, an error, or a client without list() must not break the panel.
+  const failing = authClient({ list: async () => ({ data: null, error: new Error("nope") }) });
+  expect(await listPasskeys(failing)).toEqual([]);
+  expect(await listPasskeys(authClient())).toEqual([]);
 });

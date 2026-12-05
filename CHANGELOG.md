@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Passkey setup now requires user verification — the step password managers need before they will compute a key — and completes in one prompt where the authenticator supplies it at creation
 - Passkey sign-in works: the passkey API lives under the auth client's passkey namespace, so the previous call silently failed with no request sent
 - Signing out now hides the end-to-end encryption settings instead of leaving a stale locked account from the previous session
+- The locked encryption panel now explains when a passkey can sign you in but cannot unlock, instead of hiding the passkey option without a word
 
 ### Changed
 
