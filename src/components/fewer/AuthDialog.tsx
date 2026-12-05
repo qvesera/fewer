@@ -13,13 +13,16 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { getBrowserSupabase } from "@/lib/supabase";
 import type { Session } from "@supabase/supabase-js";
-import { Loader2, LogIn, UserPlus, KeyRound, Mail, Info, Check, X, Eye, EyeOff } from "lucide-react";
+import { Loader2, LogIn, UserPlus, KeyRound, Mail, Info, Check, X, Eye, EyeOff, Fingerprint } from "lucide-react";
 import {
   Tooltip,
   TooltipTrigger,
   TooltipContent,
 } from "@/components/ui/tooltip";
 import { PASSWORD_HINTS } from "@/lib/fewer/passwordPolicy";
+import { loginWithPasskey, type PasskeyAuth } from "@/lib/fewer/passkeyLogin";
+import { prfEvalSalt } from "@/lib/fewer/e2eePasskey";
+import { adoptPasskeyAdk } from "@/lib/fewer/e2eeKeys";
 import {
   REFERRAL_CODE_LENGTH,
   REFERRAL_REFEREE_MONTHS,
@@ -229,6 +232,35 @@ export function AuthDialog({ open, onOpenChange, initialReferralCode, initialMod
       close();
     }, "Authentication failed");
 
+  /** Passkey sign-in — the primary path: one gesture signs in and unlocks. */
+  const submitPasskey = () =>
+    run(async () => {
+      const outcome = await loginWithPasskey(
+        getBrowserSupabase().auth as unknown as PasskeyAuth,
+        await prfEvalSalt(),
+      );
+      if (!outcome.ok) {
+        // A dismissed prompt is not an error; the rest needs explaining.
+        toast({
+          title: outcome.reason === "cancelled" ? "Passkey prompt cancelled" : "Passkey sign-in failed",
+          description:
+            outcome.reason === "cancelled"
+              ? outcome.message
+              : `${outcome.message} You can still sign in with your password below.`,
+          variant: outcome.reason === "cancelled" ? undefined : "destructive",
+        });
+        return;
+      }
+      // Same credential, two jobs: the session is already issued by Supabase,
+      // and the PRF secret from the same assertion unlocks the saved graphs.
+      const userId = (outcome.session as { user?: { id?: string } } | null)?.user?.id;
+      if (outcome.prfSecret && userId) {
+        await adoptPasskeyAdk(outcome.credentialId, outcome.prfSecret, userId);
+      }
+      toast({ title: "Signed in", description: "Welcome back!" });
+      close();
+    }, "Passkey sign-in failed");
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -270,6 +302,24 @@ export function AuthDialog({ open, onOpenChange, initialReferralCode, initialMod
 
         {(mode === "signin" || mode === "signup") && (
           <div className="flex flex-col gap-1.5">
+            {mode === "signin" && (
+              <>
+                <Button
+                  type="button"
+                  className="w-full gap-1.5 cursor-pointer"
+                  disabled={loading}
+                  onClick={submitPasskey}
+                >
+                  <Fingerprint className="h-4 w-4" />
+                  Sign in with a passkey
+                </Button>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground/70">
+                  <span className="h-px flex-1 bg-border" />
+                  or use another method
+                  <span className="h-px flex-1 bg-border" />
+                </div>
+              </>
+            )}
             <div className="grid grid-cols-2 gap-2">
               <Button type="button" variant="outline" className="gap-1.5 cursor-pointer" disabled={loading} onClick={() => handleOAuth("google")}>
                 <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden><path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81"/></svg>

@@ -9,6 +9,7 @@ Fewer works fully without an account. Signing in is optional and unlocks saving 
 
 Click the **Sign in** button in the top navbar to open the auth dialog. You can:
 
+- **Sign in with a passkey**: one tap signs you in *and* unlocks your encrypted graphs — set one up under **Settings → Account → End-to-end encryption → Add passkey** (see [End-to-End Encryption](/docs/encryption#unlock-without-typing-passkeys))
 - **Create an account** with an email and password (typed twice to confirm)
 - **Sign in** to an existing account with your email or username and password
 - **Sign in with Google or GitHub** using one tap
@@ -103,8 +104,8 @@ Settings → Account → **End-to-end encryption** gives you:
   reset, so store the code somewhere safe
 - **Remember on this device** so you are not asked again, and **Lock now** when
   you want the key gone from this browser
-- **Add passkey** to unlock with Touch ID, Windows Hello or a security key
-  instead of the passphrase
+- **Add passkey** to sign in and unlock with Touch ID, Windows Hello or a
+  security key instead of the passphrase — one credential does both
 - **Encrypt existing graphs** to convert what you already saved
 
 Graph **names**, timestamps and card counts stay readable by the service; only

@@ -579,6 +579,7 @@ values ('docs', 'accounts', 'Accounts & Saved Graphs', 'Sign in to save your dir
 
 Click the **Sign in** button in the top navbar to open the auth dialog. You can:
 
+- **Sign in with a passkey**: one tap signs you in *and* unlocks your encrypted graphs — set one up under **Settings → Account → End-to-end encryption → Add passkey** (see [End-to-End Encryption](/docs/encryption#unlock-without-typing-passkeys))
 - **Create an account** with an email and password (typed twice to confirm)
 - **Sign in** to an existing account with your email or username and password
 - **Sign in with Google or GitHub** using one tap
@@ -673,8 +674,8 @@ Settings → Account → **End-to-end encryption** gives you:
   reset, so store the code somewhere safe
 - **Remember on this device** so you are not asked again, and **Lock now** when
   you want the key gone from this browser
-- **Add passkey** to unlock with Touch ID, Windows Hello or a security key
-  instead of the passphrase
+- **Add passkey** to sign in and unlock with Touch ID, Windows Hello or a
+  security key instead of the passphrase — one credential does both
 - **Encrypt existing graphs** to convert what you already saved
 
 Graph **names**, timestamps and card counts stay readable by the service; only
@@ -1436,10 +1437,7 @@ passkey provider does:
   same manager can return a key in one browser and not in another. Bitwarden is
   the common example. If a passkey cannot derive a key, try the manager in a
   different browser (**Firefox** often differs) or its **desktop app** instead
-  of the browser extension before concluding it cannot. Fewer tells you when
-  that happens, and asks the manager (via the WebAuthn Signal API, where
-  supported) to drop the passkey it just created so your vault does not keep a
-  dead one. If it still shows up, remove it there.
+  of the browser extension before concluding it cannot.
 
 Fewer asks for user verification (Touch ID, Windows Hello, your manager''s
 master password) at every step, because that is when the authenticator releases
@@ -1447,8 +1445,10 @@ the PRF value — a passkey prompt you dismiss returns no key. Where an
 authenticator supplies the key during the first prompt, setup completes with a
 single gesture.
 
-A manager without PRF can still be used for **passkey sign-in** once that ships
-— only decryption needs the PRF value.
+A passkey is added for **both** jobs at once: it signs you in *and* unlocks your
+graphs, because both use the same credential. When the authenticator cannot
+return a PRF value, the passkey still signs you in and unlocking falls back to
+the passphrase — you are never left without a way in.
 
 ## If you forget the passphrase
 

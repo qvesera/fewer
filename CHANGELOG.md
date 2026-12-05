@@ -60,6 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Referral program: every account can create a code in Settings → Account and share it; a new account that signs up with the code gets a month of Pro, and the code's owner earns a month for each referral. The grant expires on its own (profiles.pro_until), so no cleanup is needed.
 - End-to-end encryption for saved graphs: passphrase setup with one-time recovery code, remember-on-device, passkey unlock (WebAuthn PRF), bulk encrypt/disable, and Settings -> Account panel
 - E2EE share links: per-share key in the URL fragment (#s:<id>:<key>), encrypted invite emails, client-side path stripping and card metadata, and a gallery listing block for encrypted graphs
+- Passkey sign-in: one passkey now both signs you in and unlocks your encrypted graphs, and it is the primary button on the sign-in form
 
 ### Performance
 

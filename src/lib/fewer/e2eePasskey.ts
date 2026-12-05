@@ -10,7 +10,8 @@
  * the plain HKDF + AES-GCM path in e2ee.ts, which is unit-tested without a
  * browser. This file is browser I/O only.
  */
-import { openAdkWithSecret, passkeyEvalSalt, sealAdkWithSecret, type WrappedAdk } from "./e2ee";
+import { PASSKEY_RP_ID } from "./features";
+import { openAdkWithSecret, type WrappedAdk } from "./e2ee";
 
 /** Constant PRF eval salt (SHA-256 of a domain string). Uniqueness comes from
  *  the credential's own secret, not from the salt; the per-credential HKDF
@@ -34,17 +35,6 @@ export type PasskeyFailure =
   | "already-registered"
   | "key-mismatch"
   | "failed";
-
-export type EnrollOutcome =
-  | { ok: true; passkey: EnrolledPasskey }
-  | {
-      ok: false;
-      reason: PasskeyFailure;
-      message: string;
-      /** Set when the provider stored a credential we cannot use, so the UI can
-       *  tell the user to remove it (and the Signal API can ask the manager). */
-      strayCredentialId?: string;
-    };
 
 export type UnlockOutcome =
   | { ok: true; adk: CryptoKey }
@@ -102,29 +92,6 @@ export function describePasskeyError(err: unknown): { reason: PasskeyFailure; me
   return { reason, message: passkeyFailureMessage(reason) };
 }
 
-/**
- * Ask the credential manager to drop a credential this app cannot use.
- *
- * WebAuthn has no "can you do PRF?" query before `create()`, so by the time we
- * know the provider ignored the extension, the passkey already exists in the
- * vault. The Signal API (Chrome 132+, Safari 18.4+) is the sanctioned way to
- * tell the manager we will never ask for it. Best effort everywhere else.
- */
-export async function signalUnusableCredential(credentialId: string): Promise<void> {
-  if (typeof window === "undefined") return;
-  const api = (
-    window.PublicKeyCredential as unknown as {
-      signalUnknownCredential?: (o: { rpId: string; credentialId: string }) => Promise<void>;
-    }
-  )?.signalUnknownCredential;
-  if (typeof api !== "function") return;
-  try {
-    await api({ rpId: window.location.hostname, credentialId });
-  } catch {
-    /* older browsers: nothing to tell */
-  }
-}
-
 /** b64url of raw bytes — credential ids travel as strings in JSON. */
 export function credentialIdOf(rawId: ArrayBuffer | Uint8Array): string {
   const bytes = rawId instanceof Uint8Array ? rawId : new Uint8Array(rawId);
@@ -177,14 +144,19 @@ function challenge(): Uint8Array<ArrayBuffer> {
   return crypto.getRandomValues(new Uint8Array(32));
 }
 
-/** Evaluate PRF for one credential; null when the authenticator has no PRF. */
-async function prfFor(credentialId: string): Promise<Uint8Array<ArrayBuffer> | null> {
+/** Evaluate PRF for one credential; null when the authenticator has no PRF.
+ *  Exported so the login adapter can evaluate the same credential after
+ *  `startAuthentication` — one credential serves sign-in and decryption. */
+export async function prfFor(credentialId: string): Promise<Uint8Array<ArrayBuffer> | null> {
   const rawId = Uint8Array.from(
     atob(credentialId.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(credentialId.length / 4) * 4, "=")),
     (c) => c.charCodeAt(0),
   );
   const options = {
     challenge: challenge(),
+    // Explicit: omitting rpId defaults to the origin's effective domain, which
+    // is the wrong scope when the app is served from a subdomain.
+    rpId: PASSKEY_RP_ID,
     allowCredentials: [{ type: "public-key", id: rawId }],
     userVerification: PRF_USER_VERIFICATION,
     extensions: { prf: { eval: { first: await prfEvalSalt() } } },
@@ -194,78 +166,6 @@ async function prfFor(credentialId: string): Promise<Uint8Array<ArrayBuffer> | n
   })) as PublicKeyCredential | null;
   if (!assertion) return null;
   return prfSecretOf(assertion.getClientExtensionResults());
-}
-
-/**
- * Enroll a new passkey and return its sealed ADK blob. Requires an unlocked
- * ADK.
- *
- * The outcome carries *why* it failed: a provider that stores the passkey but
- * ignores the PRF extension is the common case (Bitwarden on some platforms),
- * and it must not read the same as "you cancelled the prompt". When that
- * happens the just-created credential is signalled to the manager as unusable
- * so it does not linger in the vault.
- */
-export async function enrollPasskey(
-  adk: CryptoKey,
-  userId: string,
-  accountLabel: string,
-): Promise<EnrollOutcome> {
-  if (!passkeysAvailable()) {
-    return {
-      ok: false,
-      reason: "unsupported-browser",
-      message: passkeyFailureMessage("unsupported-browser"),
-    };
-  }
-
-  const prfSalt = await prfEvalSalt();
-  let created: PublicKeyCredential | null = null;
-  try {
-    created = (await navigator.credentials.create({
-      publicKey: {
-        challenge: challenge(),
-        rp: { id: window.location.hostname, name: "fewer" },
-        user: {
-          id: new TextEncoder().encode(userId),
-          name: accountLabel,
-          displayName: accountLabel,
-        },
-        pubKeyCredParams: [
-          { type: "public-key", alg: -7 }, // ES256
-          { type: "public-key", alg: -257 }, // RS256
-        ],
-        authenticatorSelection: { residentKey: "preferred", userVerification: PRF_USER_VERIFICATION },
-        timeout: 60_000,
-        attestation: "none",
-        extensions: { prf: { eval: { first: prfSalt } } },
-      } as unknown as PublicKeyCredentialCreationOptions,
-    })) as PublicKeyCredential | null;
-  } catch (err) {
-    const { reason, message } = describePasskeyError(err);
-    return { ok: false, reason, message };
-  }
-
-  if (!created) {
-    return { ok: false, reason: "cancelled", message: passkeyFailureMessage("cancelled") };
-  }
-
-  const credentialId = credentialIdOf(created.rawId);
-  // Create-time PRF is not universal → fall back to the authoritative get().
-  const atCreate = prfFromCreate(created.getClientExtensionResults());
-  const secret = atCreate.kind === "sealed" ? atCreate.secret : await prfFor(credentialId);
-  if (!secret) {
-    await signalUnusableCredential(credentialId);
-    return {
-      ok: false,
-      reason: "no-prf",
-      message: passkeyFailureMessage("no-prf"),
-      strayCredentialId: credentialId,
-    };
-  }
-
-  const wrapped = await sealAdkWithSecret(adk, secret, await passkeyEvalSalt(credentialId), userId);
-  return { ok: true, passkey: { credential_id: credentialId, wrapped_adk: wrapped } };
 }
 
 /**

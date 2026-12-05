@@ -1,25 +1,198 @@
 "use client";
 
 /**
- * Passkey **login** spike helpers (T-300, issue #658).
+ * Passkey **login** adapter (T-300 spike → T-303 implementation).
  *
- * Supabase Auth's passkey API is two-step by design: `startAuthentication()` /
- * `startRegistration()` return the server's WebAuthn options, the caller runs
- * the ceremony, then `verifyAuthentication()` / `verifyRegistration()` validate
+ * Supabase Auth's passkey API is two-step by design: `startRegistration()` /
+ * `startAuthentication()` return the server's WebAuthn options, the caller runs
+ * the ceremony, then `verifyRegistration()` / `verifyAuthentication()` validate
  * the serialized response and (for authentication) issue the session.
  *
  * That is what makes one gesture possible: because *we* call
- * `navigator.credentials.get()`, we can attach `extensions.prf`, read the PRF
- * output from `getClientExtensionResults()`, and hand the same credential to
- * Supabase — login and decryption from a single prompt.
+ * `navigator.credentials.create()` / `get()`, we attach `extensions.prf`, read
+ * the PRF output, and hand the same credential to Supabase — so the passkey the
+ * server knows about is the same one whose PRF secret seals the account key.
  *
- * Everything here is pure so it can be tested without a browser or a project
- * with passkeys enabled. See `.agents/doc/2026-12-04-passkey-login-spike.md`.
+ * Crypto stays in `e2ee.ts`; this module is browser I/O plus the pure
+ * JSON↔binary conversions, which are unit-tested without a browser.
  */
+import { PASSKEY_RP_ID } from "./features";
+import { b64uToBytes } from "./e2ee";
+import {
+  PRF_USER_VERIFICATION,
+  credentialIdOf,
+  describePasskeyError,
+  passkeyFailureMessage,
+  prfFor,
+  prfFromCreate,
+  type PasskeyFailure,
+} from "./e2eePasskey";
 
 /** Minimal shape of the WebAuthn PRF extension inputs (not in the DOM lib yet). */
 export interface PrfExtensionInputs {
   prf?: { eval?: { first?: BufferSource } };
+}
+
+/** Credential descriptor as it arrives in JSON (ids are base64url strings). */
+export interface CredentialDescriptorJson {
+  id: string;
+  type?: string;
+  transports?: AuthenticatorTransport[];
+}
+
+/** `PublicKeyCredentialCreationOptionsJSON`, as Supabase sends it. */
+export interface CreationOptionsJson {
+  challenge: string;
+  rp: { id?: string; name: string };
+  user: { id: string; name: string; displayName: string };
+  pubKeyCredParams: { type: "public-key"; alg: number }[];
+  timeout?: number;
+  attestation?: AttestationConveyancePreference;
+  authenticatorSelection?: AuthenticatorSelectionCriteria;
+  excludeCredentials?: CredentialDescriptorJson[];
+  extensions?: Record<string, unknown>;
+}
+
+/** `PublicKeyCredentialRequestOptionsJSON`, as Supabase sends it. */
+export interface RequestOptionsJson {
+  challenge: string;
+  rpId?: string;
+  timeout?: number;
+  allowCredentials?: CredentialDescriptorJson[];
+  userVerification?: UserVerificationRequirement;
+  extensions?: Record<string, unknown>;
+}
+
+/** The four Supabase passkey calls this adapter needs (injectable for tests). */
+export interface PasskeyAuth {
+  startRegistration(): Promise<{
+    data: { challenge_id: string; options: CreationOptionsJson } | null;
+    error: unknown;
+  }>;
+  verifyRegistration(params: { challengeId: string; credential: unknown }): Promise<{
+    error: unknown;
+  }>;
+  startAuthentication(): Promise<{
+    data: { challenge_id: string; options: RequestOptionsJson } | null;
+    error: unknown;
+  }>;
+  verifyAuthentication(params: { challengeId: string; credential: unknown }): Promise<{
+    data: { session: unknown; user: unknown } | null;
+    error: unknown;
+  }>;
+}
+
+/** Result of enrolling a passkey that also signs in. */
+export type PasskeyEnrollOutcome =
+  | {
+      ok: true;
+      credentialId: string;
+      /** Null when the authenticator stored the passkey but cannot derive a
+       *  key (no PRF). The credential still signs in — only unwrap needs it. */
+      prfSecret: Uint8Array<ArrayBuffer> | null;
+    }
+  | { ok: false; reason: PasskeyFailure; message: string };
+
+/** Result of signing in with a passkey. */
+export type PasskeyLoginOutcome =
+  | {
+      ok: true;
+      session: unknown;
+      /** Which credential answered, so the caller can find its sealed blob. */
+      credentialId: string;
+      /** Present only when this authenticator answered with a PRF value. */
+      prfSecret: Uint8Array<ArrayBuffer> | null;
+    }
+  | { ok: false; reason: PasskeyFailure; message: string };
+
+/** base64url of raw bytes (credential ids and responses travel as strings). */
+export function b64u(bytes: Uint8Array): string {
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** Credential descriptors keep every field; only the id is binary on the wire. */
+function descriptors(
+  list: CredentialDescriptorJson[] | undefined,
+): PublicKeyCredentialDescriptor[] | undefined {
+  return list?.map((entry) => ({
+    id: b64uToBytes(entry.id),
+    type: "public-key" as const,
+    transports: entry.transports,
+  }));
+}
+
+/** JSON creation options → the ArrayBuffer form `credentials.create()` needs. */
+export function deserializeCreationOptions(
+  json: CreationOptionsJson,
+): PublicKeyCredentialCreationOptions {
+  return {
+    challenge: b64uToBytes(json.challenge),
+    rp: { id: json.rp.id, name: json.rp.name },
+    user: {
+      id: b64uToBytes(json.user.id),
+      name: json.user.name,
+      displayName: json.user.displayName,
+    },
+    pubKeyCredParams: json.pubKeyCredParams,
+    timeout: json.timeout,
+    attestation: json.attestation,
+    authenticatorSelection: json.authenticatorSelection,
+    excludeCredentials: descriptors(json.excludeCredentials),
+    extensions: json.extensions as AuthenticationExtensionsClientInputs | undefined,
+  } as PublicKeyCredentialCreationOptions;
+}
+
+/** JSON request options → the ArrayBuffer form `credentials.get()` needs. */
+export function deserializeRequestOptions(
+  json: RequestOptionsJson,
+): PublicKeyCredentialRequestOptions {
+  return {
+    challenge: b64uToBytes(json.challenge),
+    rpId: json.rpId,
+    timeout: json.timeout,
+    allowCredentials: descriptors(json.allowCredentials),
+    userVerification: json.userVerification,
+    extensions: json.extensions as AuthenticationExtensionsClientInputs | undefined,
+  } as PublicKeyCredentialRequestOptions;
+}
+
+/**
+ * Credential → the JSON shape Supabase verifies (base64url everywhere).
+ * Hand-written rather than `credential.toJSON()`, whose browser support is
+ * narrower than the PRF support we already require.
+ */
+export function serializeCredential(credential: PublicKeyCredential): Record<string, unknown> {
+  const response = credential.response as
+    | AuthenticatorAttestationResponse
+    | AuthenticatorAssertionResponse;
+  const shared = {
+    id: credential.id,
+    rawId: b64u(new Uint8Array(credential.rawId)),
+    type: credential.type,
+    clientExtensionResults: credential.getClientExtensionResults(),
+    authenticatorAttachment: credential.authenticatorAttachment ?? undefined,
+  };
+  if ("attestationObject" in response) {
+    return {
+      ...shared,
+      response: {
+        clientDataJSON: b64u(new Uint8Array(response.clientDataJSON)),
+        attestationObject: b64u(new Uint8Array(response.attestationObject)),
+        transports: response.getTransports?.() ?? [],
+      },
+    };
+  }
+  return {
+    ...shared,
+    response: {
+      clientDataJSON: b64u(new Uint8Array(response.clientDataJSON)),
+      authenticatorData: b64u(new Uint8Array(response.authenticatorData)),
+      signature: b64u(new Uint8Array(response.signature)),
+      userHandle: response.userHandle ? b64u(new Uint8Array(response.userHandle)) : undefined,
+    },
+  };
 }
 
 /**
@@ -59,10 +232,126 @@ export function withPrfExtension<T extends object>(
  */
 export function rpIdProblem(rpId: string | undefined, expected: string): string | null {
   if (!rpId) {
-    return `The server sent no relying-party id; this app is served from "${expected}".`;
+    return `The server sent no relying-party id; this app expects "${expected}".`;
   }
   if (rpId !== expected) {
-    return `Relying-party id mismatch: the server says "${rpId}", this app is served from "${expected}". Passkeys are bound to the RP id, so enrolling here would create credentials this origin cannot use.`;
+    return `Relying-party id mismatch: the server says "${rpId}", this app expects "${expected}". Passkeys are bound to the RP id, so a credential enrolled here could not be used by the other half of the flow. Set NEXT_PUBLIC_PASSKEY_RP_ID to match the Dashboard.`;
   }
   return null;
+}
+
+/** Failure shorthand, so every branch speaks the same vocabulary. */
+function failed(err: unknown): { ok: false; reason: PasskeyFailure; message: string } {
+  const { reason, message } = describePasskeyError(err);
+  return { ok: false, reason, message };
+}
+
+/**
+ * Enrol a passkey that both signs in and — when the authenticator can derive a
+ * key — unwraps the account key. The caller seals the ADK with `prfSecret`.
+ *
+ * A missing PRF is **not** a failure here: the credential is a working login
+ * credential, so it must not be signalled to the manager as unusable. Only the
+ * unwrap falls back to the passphrase.
+ */
+export async function registerLoginPasskey(
+  auth: PasskeyAuth,
+  evalSalt: Uint8Array<ArrayBuffer>,
+): Promise<PasskeyEnrollOutcome> {
+  let issued: { challenge_id: string; options: CreationOptionsJson };
+  try {
+    const { data, error } = await auth.startRegistration();
+    if (error || !data) return failed(error ?? new Error("No registration options"));
+    issued = data;
+  } catch (err) {
+    return failed(err);
+  }
+
+  const problem = rpIdProblem(issued.options.rp?.id, PASSKEY_RP_ID);
+  if (problem) return { ok: false, reason: "failed", message: problem };
+
+  let created: PublicKeyCredential | null;
+  try {
+    const publicKey = withPrfExtension(deserializeCreationOptions(issued.options), evalSalt);
+    // PRF output is gated on user verification, at the same level the unlock
+    // path uses — some providers pick a different hmac-secret per UV state.
+    publicKey.authenticatorSelection = {
+      ...publicKey.authenticatorSelection,
+      userVerification: PRF_USER_VERIFICATION,
+    };
+    created = (await navigator.credentials.create({ publicKey })) as PublicKeyCredential | null;
+  } catch (err) {
+    return failed(err);
+  }
+  if (!created) {
+    return { ok: false, reason: "cancelled", message: passkeyFailureMessage("cancelled") };
+  }
+
+  try {
+    const { error } = await auth.verifyRegistration({
+      challengeId: issued.challenge_id,
+      credential: serializeCredential(created),
+    });
+    if (error) return failed(error);
+  } catch (err) {
+    return failed(err);
+  }
+
+  const credentialId = credentialIdOf(created.rawId);
+  const atCreate = prfFromCreate(created.getClientExtensionResults());
+  const prfSecret = atCreate.kind === "sealed" ? atCreate.secret : await prfFor(credentialId);
+  return { ok: true, credentialId, prfSecret };
+}
+
+/**
+ * Sign in with a passkey: session from Supabase and, when the authenticator
+ * answered with a PRF value, the secret that unwraps the account key from the
+ * same gesture.
+ */
+export async function loginWithPasskey(
+  auth: PasskeyAuth,
+  evalSalt: Uint8Array<ArrayBuffer>,
+): Promise<PasskeyLoginOutcome> {
+  let issued: { challenge_id: string; options: RequestOptionsJson };
+  try {
+    const { data, error } = await auth.startAuthentication();
+    if (error || !data) return failed(error ?? new Error("No authentication options"));
+    issued = data;
+  } catch (err) {
+    return failed(err);
+  }
+
+  const problem = rpIdProblem(issued.options.rpId, PASSKEY_RP_ID);
+  if (problem) return { ok: false, reason: "failed", message: problem };
+
+  let assertion: PublicKeyCredential | null;
+  try {
+    const publicKey = withPrfExtension(deserializeRequestOptions(issued.options), evalSalt);
+    // Identical level to enrolment: a different one can select a different
+    // hmac-secret and derive a key that does not open the sealed blob.
+    publicKey.userVerification = PRF_USER_VERIFICATION;
+    assertion = (await navigator.credentials.get({ publicKey })) as PublicKeyCredential | null;
+  } catch (err) {
+    return failed(err);
+  }
+  if (!assertion) {
+    return { ok: false, reason: "cancelled", message: passkeyFailureMessage("cancelled") };
+  }
+
+  const prf = prfFromCreate(assertion.getClientExtensionResults());
+  try {
+    const { data, error } = await auth.verifyAuthentication({
+      challengeId: issued.challenge_id,
+      credential: serializeCredential(assertion),
+    });
+    if (error || !data) return failed(error ?? new Error("Could not verify the passkey"));
+    return {
+      ok: true,
+      session: data.session,
+      credentialId: credentialIdOf(assertion.rawId),
+      prfSecret: prf.kind === "sealed" ? prf.secret : null,
+    };
+  } catch (err) {
+    return failed(err);
+  }
 }
