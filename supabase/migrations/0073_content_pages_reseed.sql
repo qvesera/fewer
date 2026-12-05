@@ -1432,11 +1432,20 @@ passkey provider does:
 - **Work:** Apple Passwords (iCloud Keychain, macOS 15+/iOS 18.4+), Google
   Password Manager, Windows Hello (Windows 11 24H2/25H2, Feb-2026 update), and
   security keys with `hmac-secret` (e.g. YubiKey 5.2+).
-- **Varies:** third-party password managers. Some store the passkey but cannot
-  return a PRF key — Bitwarden does this on some platforms. Fewer tells you when
+- **Varies:** third-party password managers, and they vary *per platform* — the
+  same manager can return a key in one browser and not in another. Bitwarden is
+  the common example. If a passkey cannot derive a key, try the manager in a
+  different browser (**Firefox** often differs) or its **desktop app** instead
+  of the browser extension before concluding it cannot. Fewer tells you when
   that happens, and asks the manager (via the WebAuthn Signal API, where
   supported) to drop the passkey it just created so your vault does not keep a
   dead one. If it still shows up, remove it there.
+
+Fewer asks for user verification (Touch ID, Windows Hello, your manager''s
+master password) at every step, because that is when the authenticator releases
+the PRF value — a passkey prompt you dismiss returns no key. Where an
+authenticator supplies the key during the first prompt, setup completes with a
+single gesture.
 
 A manager without PRF can still be used for **passkey sign-in** once that ships
 — only decryption needs the PRF value.

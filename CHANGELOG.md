@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Export Changes: moves between two archives are replayed, compresses run after folder renames, and archive edits are applied in two passes (edits/exports, then imports)
 - E2EE: version history dedupes encrypted snapshots by content hash instead of ciphertext (no more a new version on every save), keeps real card counts, and the saved-graphs list marks encrypted rows as locked instead of failing to load
 - Turning off end-to-end encryption now also revokes every passkey blob, so a re-enabled account never offers a passkey that can only fail
+- Passkey setup now requires user verification — the step password managers need before they will compute a key — and completes in one prompt where the authenticator supplies it at creation
 
 ### Changed
 

@@ -50,10 +50,25 @@ export type UnlockOutcome =
   | { ok: true; adk: CryptoKey }
   | { ok: false; reason: PasskeyFailure; message: string };
 
+/**
+ * User-verification level for every PRF ceremony.
+ *
+ * PRF output rides on the CTAP2 `hmac-secret` extension, and that output is
+ * gated on user verification. With "preferred" a software authenticator is free
+ * to skip its own prompt and return no PRF at all — indistinguishable, to us,
+ * from an authenticator that cannot do PRF. So it is `required`.
+ *
+ * It must also be *identical* on create() and get(): some providers select a
+ * different hmac-secret per UV state, so raising the level later would derive a
+ * different key and orphan a blob sealed under the old one. One constant, both
+ * call sites, never per-operation.
+ */
+export const PRF_USER_VERIFICATION = "required" as const;
+
 /** Which authenticators actually return a PRF output, named so the user knows
  *  what to try instead — without being told to switch password managers. */
 export const PRF_AUTHENTICATOR_HINT =
-  "Apple Passwords, Google Password Manager, Windows Hello and security keys with hmac-secret work; some password managers store the passkey but cannot return a PRF key.";
+  "Apple Passwords, Google Password Manager, Windows Hello and security keys with hmac-secret work. Password managers vary by platform — the same manager can return a key in one browser and not another, so try Firefox or the manager's desktop app before assuming it cannot.";
 
 /** User-facing copy per failure, so the UI never shows one vague sentence. */
 export function passkeyFailureMessage(reason: PasskeyFailure): string {
@@ -136,6 +151,22 @@ export function prfSecretOf(results: unknown): Uint8Array<ArrayBuffer> | null {
   return out;
 }
 
+/**
+ * PRF output that arrived with the create() response itself, when the
+ * authenticator evaluates at creation (Apple, Google, Windows Hello do).
+ *
+ * Reading it here saves a whole second prompt. `prf.enabled === false` is
+ * deliberately *not* treated as "unsupported": the spec defines `enabled` as
+ * "PRF can be used when creating credentials", which says nothing about
+ * get(). A manager that reports false but answers get() is common enough that
+ * discarding the credential on it would burn a working passkey — so anything
+ * but an actual secret falls through to the authoritative get() below.
+ */
+export function prfFromCreate(results: unknown): { kind: "sealed"; secret: Uint8Array<ArrayBuffer> } | { kind: "absent" } {
+  const secret = prfSecretOf(results);
+  return secret ? { kind: "sealed", secret } : { kind: "absent" };
+}
+
 /** True when this browser can do WebAuthn at all. PRF presence is only
  *  knowable at use time, so enroll/unlock must still handle a null result. */
 export function passkeysAvailable(): boolean {
@@ -155,7 +186,7 @@ async function prfFor(credentialId: string): Promise<Uint8Array<ArrayBuffer> | n
   const options = {
     challenge: challenge(),
     allowCredentials: [{ type: "public-key", id: rawId }],
-    userVerification: "preferred",
+    userVerification: PRF_USER_VERIFICATION,
     extensions: { prf: { eval: { first: await prfEvalSalt() } } },
   };
   const assertion = (await navigator.credentials.get({
@@ -204,7 +235,7 @@ export async function enrollPasskey(
           { type: "public-key", alg: -7 }, // ES256
           { type: "public-key", alg: -257 }, // RS256
         ],
-        authenticatorSelection: { residentKey: "preferred", userVerification: "preferred" },
+        authenticatorSelection: { residentKey: "preferred", userVerification: PRF_USER_VERIFICATION },
         timeout: 60_000,
         attestation: "none",
         extensions: { prf: { eval: { first: prfSalt } } },
@@ -220,8 +251,9 @@ export async function enrollPasskey(
   }
 
   const credentialId = credentialIdOf(created.rawId);
-  // Create-time PRF results are not universal → always evaluate via get().
-  const secret = await prfFor(credentialId);
+  // Create-time PRF is not universal → fall back to the authoritative get().
+  const atCreate = prfFromCreate(created.getClientExtensionResults());
+  const secret = atCreate.kind === "sealed" ? atCreate.secret : await prfFor(credentialId);
   if (!secret) {
     await signalUnusableCredential(credentialId);
     return {

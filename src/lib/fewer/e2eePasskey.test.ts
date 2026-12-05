@@ -1,10 +1,12 @@
 import { test, expect } from "bun:test";
 import {
   PRF_AUTHENTICATOR_HINT,
+  PRF_USER_VERIFICATION,
   credentialIdOf,
   describePasskeyError,
   passkeyFailureMessage,
   prfEvalSalt,
+  prfFromCreate,
   prfSecretOf,
 } from "./e2eePasskey";
 
@@ -54,6 +56,41 @@ test("the no-PRF message names authenticators that work and the fallback", () =>
   expect(message).toContain("Apple Passwords");
   expect(message).toContain("Windows Hello");
   expect(message).toContain("passphrase");
+});
+
+test("the no-PRF message says a manager can differ per browser", () => {
+  // Corbado's matrix: Bitwarden returns PRF on Linux+Firefox, nothing on
+  // iOS+Safari. Naming the retry beats telling the user to change managers.
+  const message = passkeyFailureMessage("no-prf");
+  expect(message).toContain("Firefox");
+  expect(message).toContain("desktop app");
+});
+
+// ── PRF at create() time ───────────────────────────────────────────────────
+
+test("create-time PRF output is used when the authenticator returns it", () => {
+  const bytes = new Uint8Array(32).fill(9);
+  const outcome = prfFromCreate({ prf: { enabled: true, results: { first: bytes.buffer } } });
+  expect(outcome.kind).toBe("sealed");
+  if (outcome.kind === "sealed") expect(Array.from(outcome.secret)).toEqual(Array.from(bytes));
+});
+
+test("prf.enabled alone is never treated as proof of support", () => {
+  // `enabled` means "PRF can be used when creating credentials" — it says
+  // nothing about get(). Short-circuiting on false would discard credentials
+  // that answer get() fine, so both variants must fall through to get().
+  expect(prfFromCreate({ prf: { enabled: false } }).kind).toBe("absent");
+  expect(prfFromCreate({ prf: { enabled: true } }).kind).toBe("absent");
+  expect(prfFromCreate({ prf: {} }).kind).toBe("absent");
+  expect(prfFromCreate(undefined).kind).toBe("absent");
+});
+
+test("user verification is pinned to required for every PRF ceremony", () => {
+  // PRF output is gated on UV; "preferred" lets a manager skip its prompt and
+  // return nothing. Both ceremonies share this one constant so they cannot
+  // drift — create() and get() disagreeing can select a different hmac-secret
+  // and derive a different key.
+  expect(PRF_USER_VERIFICATION).toBe("required");
 });
 
 test("a cancelled prompt is not phrased as a failure", () => {
