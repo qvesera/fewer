@@ -210,13 +210,17 @@ export function E2eePanel() {
       }
 
       if (!outcome.prfSecret) {
-        // Registered for sign-in, but this authenticator cannot derive a key —
-        // the credential stays (it logs in), unlocking still needs the passphrase.
+        // Registered for sign-in, but no key came back. Say which of the three
+        // very different things happened — the advice differs for each.
         await loadPasskeys();
-        toast({
-          title: "Passkey added for sign-in",
-          description: `This authenticator cannot derive an encryption key, so unlocking still asks for your passphrase. ${PRF_AUTHENTICATOR_HINT}`,
-        });
+        const description = outcome.prfDismissed
+          ? "The passkey was added and will sign you in. The prompt to derive an encryption key was dismissed, so unlocking still asks for your passphrase — add the passkey again and confirm that prompt to enable tap-to-unlock."
+          : outcome.prfSupported === false
+            ? `The passkey was added and will sign you in. This authenticator says it cannot derive an encryption key (no PRF support), so unlocking still asks for your passphrase. ${PRF_AUTHENTICATOR_HINT}`
+            : outcome.prfSupported === true
+              ? "The passkey was added and will sign you in, but it returned no encryption key even though it claims PRF support — a gap in this browser rather than in the passkey. Try enrolling the same manager in Firefox, then unlocking will not ask for the passphrase."
+              : `The passkey was added and will sign you in, but it returned no encryption key, so unlocking still asks for your passphrase. ${PRF_AUTHENTICATOR_HINT}`;
+        toast({ title: "Passkey added for sign-in", description });
         return;
       }
 

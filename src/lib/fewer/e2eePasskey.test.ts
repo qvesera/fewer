@@ -124,3 +124,10 @@ test("a cancelled prompt is not phrased as a failure", () => {
 test("a key mismatch tells the user to add the passkey again", () => {
   expect(passkeyFailureMessage("key-mismatch")).toContain("add the passkey again");
 });
+test("the create-time claim is kept, so 'cannot' differs from 'said nothing'", () => {
+  // Bitwarden answering "cannot" and answering nothing need different advice,
+  // so the flag must survive even though it never decides support on its own.
+  expect(prfFromCreate({ prf: { enabled: false } })).toEqual({ kind: "absent", enabled: false });
+  expect(prfFromCreate({ prf: { enabled: true } })).toEqual({ kind: "absent", enabled: true });
+  expect(prfFromCreate({ prf: {} })).toEqual({ kind: "absent", enabled: undefined });
+});

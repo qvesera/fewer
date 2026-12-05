@@ -147,11 +147,17 @@ export function prfSecretOf(results: unknown): Uint8Array<ArrayBuffer> | null {
  * "PRF can be used when creating credentials", which says nothing about
  * get(). A manager that reports false but answers get() is common enough that
  * discarding the credential on it would burn a working passkey — so anything
- * but an actual secret falls through to the authoritative get() below.
+ * but an actual secret falls through to the authoritative get() below. The
+ * claim is returned anyway, because "Bitwarden says it cannot" and "Bitwarden
+ * says it can but returns nothing on this browser" need different advice.
  */
-export function prfFromCreate(results: unknown): { kind: "sealed"; secret: Uint8Array<ArrayBuffer> } | { kind: "absent" } {
+export function prfFromCreate(
+  results: unknown,
+): { kind: "sealed"; secret: Uint8Array<ArrayBuffer> } | { kind: "absent"; enabled?: boolean } {
   const secret = prfSecretOf(results);
-  return secret ? { kind: "sealed", secret } : { kind: "absent" };
+  if (secret) return { kind: "sealed", secret };
+  const enabled = (results as { prf?: { enabled?: unknown } } | null)?.prf?.enabled;
+  return { kind: "absent", enabled: typeof enabled === "boolean" ? enabled : undefined };
 }
 
 /** True when this browser can do WebAuthn at all. PRF presence is only
@@ -164,10 +170,17 @@ function challenge(): Uint8Array<ArrayBuffer> {
   return crypto.getRandomValues(new Uint8Array(32));
 }
 
+/** What an attempt to evaluate PRF produced. */
+export interface PrfEvaluation {
+  secret: Uint8Array<ArrayBuffer> | null;
+  /** True when the prompt was dismissed or timed out — not incapability. */
+  cancelled: boolean;
+}
+
 /** Evaluate PRF for one credential; null when the authenticator has no PRF.
  *  Exported so the login adapter can evaluate the same credential after
  *  `startAuthentication` — one credential serves sign-in and decryption. */
-export async function prfFor(credentialId: string): Promise<Uint8Array<ArrayBuffer> | null> {
+export async function prfFor(credentialId: string): Promise<PrfEvaluation> {
   const rawId = Uint8Array.from(
     atob(credentialId.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(credentialId.length / 4) * 4, "=")),
     (c) => c.charCodeAt(0),
@@ -181,11 +194,18 @@ export async function prfFor(credentialId: string): Promise<Uint8Array<ArrayBuff
     userVerification: PRF_USER_VERIFICATION,
     extensions: { prf: { eval: { first: await prfEvalSalt() } } },
   };
-  const assertion = (await navigator.credentials.get({
-    publicKey: options as unknown as PublicKeyCredentialRequestOptions,
-  })) as PublicKeyCredential | null;
-  if (!assertion) return null;
-  return prfSecretOf(assertion.getClientExtensionResults());
+  let assertion: PublicKeyCredential | null;
+  try {
+    assertion = (await navigator.credentials.get({
+      publicKey: options as unknown as PublicKeyCredentialRequestOptions,
+    })) as PublicKeyCredential | null;
+  } catch (err) {
+    // A dismissal is the user saying "not now", not the authenticator refusing
+    // to derive a key — the two must not read the same in the UI.
+    return { secret: null, cancelled: describePasskeyError(err).reason === "cancelled" };
+  }
+  if (!assertion) return { secret: null, cancelled: true };
+  return { secret: prfSecretOf(assertion.getClientExtensionResults()), cancelled: false };
 }
 
 /**
@@ -211,15 +231,14 @@ export async function unlockWithPasskey(
   let sawPrf = false;
   let cancelled = false;
   for (const passkey of passkeys) {
-    try {
-      const secret = await prfFor(passkey.credential_id);
-      if (!secret) continue;
-      sawPrf = true;
-      const adk = await openAdkWithSecret(secret, passkey.wrapped_adk, userId);
-      if (adk) return { ok: true, adk };
-    } catch (err) {
-      if (describePasskeyError(err).reason === "cancelled") cancelled = true;
+    const evaluated = await prfFor(passkey.credential_id);
+    if (!evaluated.secret) {
+      if (evaluated.cancelled) cancelled = true;
+      continue;
     }
+    sawPrf = true;
+    const adk = await openAdkWithSecret(evaluated.secret, passkey.wrapped_adk, userId);
+    if (adk) return { ok: true, adk };
   }
 
   const reason: PasskeyFailure = sawPrf ? "key-mismatch" : cancelled ? "cancelled" : "no-prf";

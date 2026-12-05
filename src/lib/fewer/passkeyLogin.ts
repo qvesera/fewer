@@ -101,6 +101,11 @@ export type PasskeyEnrollOutcome =
       /** Null when the authenticator stored the passkey but cannot derive a
        *  key (no PRF). The credential still signs in — only unwrap needs it. */
       prfSecret: Uint8Array<ArrayBuffer> | null;
+      /** The authenticator's create-time claim: false = it says it cannot,
+       *  true = it says it can, undefined = it said nothing. */
+      prfSupported?: boolean;
+      /** True when the PRF evaluation prompt was dismissed (not incapability). */
+      prfDismissed?: boolean;
     }
   | { ok: false; reason: PasskeyFailure; message: string };
 
@@ -310,8 +315,17 @@ export async function registerLoginPasskey(
 
   const credentialId = credentialIdOf(created.rawId);
   const atCreate = prfFromCreate(created.getClientExtensionResults());
-  const prfSecret = atCreate.kind === "sealed" ? atCreate.secret : await prfFor(credentialId);
-  return { ok: true, credentialId, prfSecret };
+  const evaluated = atCreate.kind === "sealed" ? null : await prfFor(credentialId);
+  const prfSecret = atCreate.kind === "sealed" ? atCreate.secret : evaluated!.secret;
+  // `prfSupported` is the authenticator's own create-time claim, reported so the
+  // UI can say "it says it cannot" vs "it says it can but returned nothing here".
+  return {
+    ok: true,
+    credentialId,
+    prfSecret,
+    prfSupported: atCreate.kind === "absent" ? atCreate.enabled : true,
+    prfDismissed: Boolean(evaluated?.cancelled),
+  };
 }
 
 /**

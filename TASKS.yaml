@@ -8792,3 +8792,32 @@ tasks:
     effort: {commits: 1, files: 6, insertions: 82, deletions: 5}
   spent_min: 4
   session_count: 1
+- id: "T-307"
+  title: "Passkey diagnostics: dismissed prompt vs manager that cannot derive a key"
+  status: "in-progress"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 666
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#666"
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T20:42:06Z"
+  notes: []
+  sessions:
+  - start: "2026-12-05T20:42:07Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
+  spent_min: 0
+  session_count: 1

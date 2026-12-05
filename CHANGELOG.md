@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - E2EE passkey unlock design and spike: WebAuthn PRF secret expanded with HKDF to wrap the account key, per-credential e2ee_passkey_keys table
 - End-to-end encryption docs: a dedicated /docs/encryption page, pointers from accounts/sharing/settings/privacy, a README feature summary, and a downloadable recovery-code file
 - Passkey enrollment diagnostics: a manager that cannot derive a key is named as such (with the authenticators that work), a dismissed prompt is no longer reported as a failure, and the unusable credential is signalled to the password manager
+- Passkey setup now says whether an authenticator refused to derive a key, claimed support and returned nothing, or simply had its prompt dismissed
 
 ### Added
 

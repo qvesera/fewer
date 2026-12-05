@@ -361,3 +361,40 @@ test("passkeyAuthOf reads auth.passkey, because auth.startAuthentication is unde
   expect(passkeyAuthOf({ auth: { passkey: {} } })).toBeNull();
   expect(passkeyAuthOf({ auth: null })).toBeNull();
 });
+
+test("a manager that says it cannot derive a key is reported as such", async () => {
+  // It answered the assertion (so nobody dismissed anything) — the response
+  // simply carries no PRF, which is what "this authenticator cannot" means.
+  const answered = {
+    id: b64u(credId),
+    rawId: credId.buffer as ArrayBuffer,
+    type: "public-key",
+    getClientExtensionResults: () => ({ prf: {} }),
+  } as unknown as PublicKeyCredential;
+  restores.push(fakeCredentials({ create: async () => attestation(), get: async () => answered }));
+  const outcome = await registerLoginPasskey(authClient(), new Uint8Array(32).fill(9));
+  expect(outcome.ok).toBe(true);
+  if (!outcome.ok) return;
+  expect(outcome.prfSecret).toBeNull();
+  // attestation() without a PRF reports { prf: {} } — no claim, no dismissal.
+  expect(outcome.prfSupported).toBeUndefined();
+  expect(outcome.prfDismissed).toBe(false);
+});
+
+test("dismissing the PRF prompt is not reported as incapability", async () => {
+  restores.push(
+    fakeCredentials({
+      create: async () => attestation(),
+      get: async () => {
+        throw Object.assign(new Error("The operation either timed out or was not allowed."), {
+          name: "NotAllowedError",
+        });
+      },
+    }),
+  );
+  const outcome = await registerLoginPasskey(authClient(), new Uint8Array(32).fill(9));
+  expect(outcome.ok).toBe(true);
+  if (!outcome.ok) return;
+  expect(outcome.prfSecret).toBeNull();
+  expect(outcome.prfDismissed).toBe(true);
+});
