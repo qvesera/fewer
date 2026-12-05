@@ -298,6 +298,15 @@ export function lockE2ee(): void {
   setState({ status: state.userId ? "locked" : "unknown", adk: null, remembered: false });
 }
 
+/**
+ * Drop every piece of session state. Called when the signed-in account changes:
+ * a key (or a stale "locked" flag) must never outlive the session that loaded
+ * it — and a signed-out app must not claim an account is encrypted.
+ */
+export function resetE2ee(): void {
+  setState({ status: "unknown", userId: null, adk: null, remembered: false });
+}
+
 /** Keep the unlocked ADK on this browser profile. */
 export async function rememberOnDevice(): Promise<boolean> {
   if (!state.adk || !state.userId) return false;

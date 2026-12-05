@@ -8763,3 +8763,32 @@ tasks:
     effort: {commits: 1, files: 8, insertions: 185, deletions: 15}
   spent_min: 8
   session_count: 1
+- id: "T-306"
+  title: "Signed out still shows the E2EE panel with stale locked state"
+  status: "in-progress"
+  type: "fix"
+  area: "security"
+  tier: 1
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 665
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#665"
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T20:31:40Z"
+  notes: []
+  sessions:
+  - start: "2026-12-05T20:31:42Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
+  spent_min: 0
+  session_count: 1

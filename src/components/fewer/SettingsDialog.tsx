@@ -768,7 +768,7 @@ function AccountTab() {
           )
         )}
       </div>
-      <E2eePanel />
+      {!loading && user && <E2eePanel />}
       {/* Change Email — only shown to signed-in users */}
       {!loading && user && (
         <div className="rounded-2xl border border-border/50 bg-card/40 p-3.5 space-y-2.5">
