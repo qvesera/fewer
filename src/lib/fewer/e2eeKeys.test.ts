@@ -1,6 +1,8 @@
 import { test, expect } from "bun:test";
 import {
   decodeRecoveryCode,
+  e2eeState,
+  resetE2ee,
   encodeRecoveryCode,
   openGraphData,
   passphraseProblem,
@@ -57,4 +59,14 @@ test("seal/open pass payloads through when no key is loaded", async () => {
   const envelope = { e2ee: 1, alg: "A256GCM", dv: 2, h: "h", iv: "iv", ct: "ct" };
   expect(await sealGraphData(envelope)).toBe(envelope); // already sealed → never double-wrapped
   expect(await openGraphData(envelope)).toBeNull(); // locked → caller must unlock
+});
+test("resetE2ee drops status, account and key on sign-out", () => {
+  // Settings used to keep showing "Locked" for an anonymous visitor: the store
+  // survived sign-out. Nothing about one session may outlive it.
+  resetE2ee();
+  const state = e2eeState();
+  expect(state.status).toBe("unknown");
+  expect(state.userId).toBeNull();
+  expect(state.adk).toBeNull();
+  expect(state.remembered).toBe(false);
 });

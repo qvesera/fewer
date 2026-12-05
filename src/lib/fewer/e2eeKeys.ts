@@ -15,6 +15,7 @@ import {
   encryptEnvelope,
   generateAdk,
   isEnvelope,
+  openAdkWithSecret,
   unwrapAdk,
   wrapAdk,
   b64uToBytes,
@@ -297,6 +298,15 @@ export function lockE2ee(): void {
   setState({ status: state.userId ? "locked" : "unknown", adk: null, remembered: false });
 }
 
+/**
+ * Drop every piece of session state. Called when the signed-in account changes:
+ * a key (or a stale "locked" flag) must never outlive the session that loaded
+ * it — and a signed-out app must not claim an account is encrypted.
+ */
+export function resetE2ee(): void {
+  setState({ status: "unknown", userId: null, adk: null, remembered: false });
+}
+
 /** Keep the unlocked ADK on this browser profile. */
 export async function rememberOnDevice(): Promise<boolean> {
   if (!state.adk || !state.userId) return false;
@@ -361,6 +371,27 @@ export async function adoptAdk(adk: CryptoKey, userId: string): Promise<boolean>
   }
   setState({ status: "unlocked", userId, adk, remembered: false });
   return true;
+}
+
+/**
+ * Adopt the account key from a passkey assertion obtained during **sign-in**
+ * (T-303): find that credential's sealed blob, open it with the PRF secret from
+ * the same gesture, and check it against `adk_check` before taking over — a
+ * wrong key can never silently replace a working one.
+ */
+export async function adoptPasskeyAdk(
+  credentialId: string,
+  secret: Uint8Array<ArrayBuffer>,
+  userId: string,
+): Promise<boolean> {
+  const { passkeys } = await jsonFetch<{ passkeys: { credential_id: string; wrapped_adk: WrappedAdk }[] }>(
+    "/api/e2ee/passkeys",
+  );
+  const blob = passkeys.find((entry) => entry.credential_id === credentialId);
+  if (!blob) return false;
+  const adk = await openAdkWithSecret(secret, blob.wrapped_adk, userId);
+  if (!adk) return false;
+  return adoptAdk(adk, userId);
 }
 
 /**

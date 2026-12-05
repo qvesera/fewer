@@ -63,3 +63,21 @@ export function cloudFeature(feature: CloudFeature): boolean {
   return CLOUD_FEATURES[feature];
 }
 
+// ── Passkeys (WebAuthn) ─────────────────────────────────────────────────────
+
+/**
+ * The relying-party id every passkey ceremony uses — sign-in *and* decryption.
+ *
+ * Passkeys are cryptographically bound to it, so it has to match the value in
+ * Supabase (Dashboard → Authentication → Passkeys) exactly, and it must be the
+ * origin's bare hostname or a parent domain of it: `fewer.directory` covers
+ * `app.fewer.directory`, while local development needs `localhost` (a loopback
+ * RP id cannot be a subdomain of a real domain, and only loopback may run
+ * without HTTPS). Set `NEXT_PUBLIC_PASSKEY_RP_ID=localhost` in `.env.local`.
+ *
+ * Changing this invalidates every passkey already enrolled against the old id,
+ * which is why it is configuration and not derived from `location.hostname` —
+ * `passkeyLogin.rpIdProblem()` refuses a ceremony when the server disagrees.
+ */
+export const PASSKEY_RP_ID = process.env.NEXT_PUBLIC_PASSKEY_RP_ID || "fewer.directory";
+

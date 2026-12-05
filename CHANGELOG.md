@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Export Changes: moves between two archives are replayed, compresses run after folder renames, and archive edits are applied in two passes (edits/exports, then imports)
 - E2EE: version history dedupes encrypted snapshots by content hash instead of ciphertext (no more a new version on every save), keeps real card counts, and the saved-graphs list marks encrypted rows as locked instead of failing to load
 - Turning off end-to-end encryption now also revokes every passkey blob, so a re-enabled account never offers a passkey that can only fail
+- Passkey setup now requires user verification — the step password managers need before they will compute a key — and completes in one prompt where the authenticator supplies it at creation
+- Passkey sign-in works: the passkey API lives under the auth client's passkey namespace, so the previous call silently failed with no request sent
+- Signing out now hides the end-to-end encryption settings instead of leaving a stale locked account from the previous session
+- The locked encryption panel now explains when a passkey can sign you in but cannot unlock, instead of hiding the passkey option without a word
 
 ### Changed
 
@@ -43,6 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - E2EE design ruling: threat model and passphrase-wrapped key envelope for saved graphs, versions and shares (no rollout yet)
 - E2EE passkey unlock design and spike: WebAuthn PRF secret expanded with HKDF to wrap the account key, per-credential e2ee_passkey_keys table
 - End-to-end encryption docs: a dedicated /docs/encryption page, pointers from accounts/sharing/settings/privacy, a README feature summary, and a downloadable recovery-code file
+- Passkey enrollment diagnostics: a manager that cannot derive a key is named as such (with the authenticators that work), a dismissed prompt is no longer reported as a failure, and the unusable credential is signalled to the password manager
+- Passkey setup now says whether an authenticator refused to derive a key, claimed support and returned nothing, or simply had its prompt dismissed
 
 ### Added
 
@@ -58,6 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Referral program: every account can create a code in Settings → Account and share it; a new account that signs up with the code gets a month of Pro, and the code's owner earns a month for each referral. The grant expires on its own (profiles.pro_until), so no cleanup is needed.
 - End-to-end encryption for saved graphs: passphrase setup with one-time recovery code, remember-on-device, passkey unlock (WebAuthn PRF), bulk encrypt/disable, and Settings -> Account panel
 - E2EE share links: per-share key in the URL fragment (#s:<id>:<key>), encrypted invite emails, client-side path stripping and card metadata, and a gallery listing block for encrypted graphs
+- Passkey sign-in: one passkey now both signs you in and unlocks your encrypted graphs, and it is the primary button on the sign-in form
+- Passkeys are now added from Settings -> Account, without turning encryption on; they sign in first and only seal the account key when encryption is unlocked
 
 ### Performance
 
