@@ -8626,14 +8626,14 @@ tasks:
   session_count: 1
 - id: "T-301"
   title: "Passkey enrollment diagnostics: distinguish cancel vs no-PRF, Signal-API cleanup of the stray credential, name working authenticators"
-  status: "triaged"
+  status: "review"
   type: "fix"
   area: "security"
   tier: 0
   estimate_min: 90
   estimate_basis: "cli"
   issue: 660
-  pr: null
+  pr: 659
   internal: false
   milestone: null
   blocked_by: []
