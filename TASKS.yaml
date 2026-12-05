@@ -8684,13 +8684,13 @@ tasks:
   session_count: 1
 - id: "T-303"
   title: "Passkey login: one credential for both sign-in and decryption (Supabase startRegistration/verifyRegistration adapter with PRF)"
-  status: "triaged"
+  status: "backlog"
   type: "feat"
   area: "security"
   tier: 1
   estimate_min: 480
   estimate_basis: "cli"
-  issue: null
+  issue: 662
   pr: null
   internal: false
   milestone: null
@@ -8701,19 +8701,19 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-05T19:10:25Z"
-  notes: ["2026-12-05T19:10:35Z · Blocked on the irreversible RP-ID decision: Dashboard -> Authentication -> Passkeys with rp_id=fewer.directory + origins, before any device test"]
+  notes: ["2026-12-05T19:10:35Z · Blocked on the irreversible RP-ID decision: Dashboard -> Authentication -> Passkeys with rp_id=fewer.directory + origins, before any device test", "2026-12-05T19:11:36Z · gh-sync rate-limited at creation: no issue yet, so parked in backlog. Run `python3 scripts/tasks.py gh-sync` then `triage T-303` again to make it startable"]
   sessions: []
   spent_min: 0
   session_count: 0
 - id: "T-304"
   title: "Offer a passkey during post-signup onboarding (reuses the T-303 adapter)"
-  status: "triaged"
+  status: "backlog"
   type: "feat"
   area: "security"
   tier: 2
   estimate_min: 240
   estimate_basis: "cli"
-  issue: null
+  issue: 663
   pr: null
   internal: false
   milestone: null
@@ -8724,7 +8724,7 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-05T19:10:29Z"
-  notes: []
+  notes: ["2026-12-05T19:11:36Z · gh-sync rate-limited at creation: no issue yet, so parked in backlog. After gh-sync, triage again; blocked_by T-303"]
   sessions: []
   spent_min: 0
   session_count: 0
