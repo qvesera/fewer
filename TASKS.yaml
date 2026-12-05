@@ -8655,30 +8655,30 @@ tasks:
   session_count: 1
 - id: "T-302"
   title: "Passkey PRF: require user verification, use create-time PRF, correct no-PRF copy"
-  status: "in-progress"
+  status: "review"
   type: "fix"
   area: "security"
   tier: 1
   estimate_min: 60
   estimate_basis: "cli"
   issue: 661
-  pr: null
+  pr: 659
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-05T18:56:15Z"
   notes: []
   sessions:
   - start: "2026-12-05T19:01:58Z"
-    end: null
+    end: "2026-12-05T19:05:02Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "UV required on both ceremonies, create-time PRF with get() fallback (1 prompt where supported), per-platform retry copy, reseed 0073, 4 tests"
+    proof: ["4415674"]
+    effort: {commits: 1, files: 6, insertions: 126, deletions: 9}
+  spent_min: 3
   session_count: 1
