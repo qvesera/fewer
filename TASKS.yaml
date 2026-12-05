@@ -8823,30 +8823,30 @@ tasks:
   session_count: 1
 - id: "T-308"
   title: "Explain why no passkey can unlock, and surface sign-in-only passkeys"
-  status: "in-progress"
+  status: "review"
   type: "feat"
   area: "security"
   tier: 1
   estimate_min: 45
   estimate_basis: "cli"
   issue: 667
-  pr: null
+  pr: 659
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: "gh#667"
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-05T20:47:27Z"
   notes: []
   sessions:
   - start: "2026-12-05T20:47:29Z"
-    end: null
+    end: "2026-12-05T20:50:26Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "listPasskeys + locked-panel explanation for sign-in-only passkeys; test"
+    proof: ["071b683"]
+    effort: {commits: 1, files: 5, insertions: 106, deletions: 1}
+  spent_min: 3
   session_count: 1
