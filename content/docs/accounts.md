@@ -9,7 +9,7 @@ Fewer works fully without an account. Signing in is optional and unlocks saving 
 
 Click the **Sign in** button in the top navbar to open the auth dialog. You can:
 
-- **Sign in with a passkey**: one tap signs you in *and* unlocks your encrypted graphs — set one up under **Settings → Account → End-to-end encryption → Add passkey** (see [End-to-End Encryption](/docs/encryption#unlock-without-typing-passkeys))
+- **Sign in with a passkey**: one tap signs you in, and unlocks your encrypted graphs too when the authenticator supports it — add one under **Settings → Account → Passkeys** (no encryption needed)
 - **Create an account** with an email and password (typed twice to confirm)
 - **Sign in** to an existing account with your email or username and password
 - **Sign in with Google or GitHub** using one tap

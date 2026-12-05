@@ -21,7 +21,6 @@ import { useE2ee } from "@/hooks/use-e2ee";
 import {
   MIN_PASSPHRASE,
   adoptAdk,
-  currentAdk,
   disableE2ee,
   downloadRecoveryCode,
   enableE2ee,
@@ -37,12 +36,10 @@ import {
   PRF_AUTHENTICATOR_HINT,
   passkeyFailureMessage,
   passkeysAvailable,
-  prfEvalSalt,
   unlockWithPasskey,
   type EnrolledPasskey,
 } from "@/lib/fewer/e2eePasskey";
-import { listPasskeys, passkeyAuthOf, registerLoginPasskey } from "@/lib/fewer/passkeyLogin";
-import { passkeyEvalSalt, sealAdkWithSecret } from "@/lib/fewer/e2ee";
+import { listPasskeys, passkeyAuthOf } from "@/lib/fewer/passkeyLogin";
 import { getBrowserSupabase } from "@/lib/supabase";
 
 const CARD = "rounded-2xl border border-border/50 bg-card/40 p-3.5 space-y-2.5";
@@ -177,79 +174,6 @@ export function E2eePanel() {
         return;
       }
       toast({ title: "Unlocked with passkey" });
-    });
-
-  const handleAddPasskey = () =>
-    run("passkey-add", async () => {
-      const adk = currentAdk();
-      if (!adk || !userId) return;
-
-      // One credential, two jobs (T-303): Supabase registers the public key so
-      // the passkey signs in, and the PRF secret from the same ceremony seals
-      // the account key so the same passkey unlocks. Never split into two.
-      const auth = passkeyAuthOf(getBrowserSupabase());
-      if (!auth) {
-        toast({
-          title: "Passkeys are unavailable",
-          description:
-            "This build's auth client has no passkey API, so a passkey could not sign you in. The passphrase still works.",
-          variant: "destructive",
-        });
-        return;
-      }
-      const outcome = await registerLoginPasskey(auth, await prfEvalSalt());
-
-      if (!outcome.ok) {
-        // A manager without PRF stores the passkey anyway; say what happened,
-        // what works instead, and that the stray credential was signalled.
-        const title =
-          outcome.reason === "cancelled"
-            ? "Passkey prompt cancelled"
-            : outcome.reason === "no-prf"
-              ? "This authenticator can't derive a key"
-              : outcome.reason === "already-registered"
-                ? "Passkey already added"
-                : "Passkey not added";
-        toast({
-          title,
-          description: outcome.message,
-          variant: outcome.reason === "cancelled" ? undefined : "destructive",
-        });
-        return;
-      }
-
-      if (!outcome.prfSecret) {
-        // Registered for sign-in, but no key came back. Say which of the three
-        // very different things happened — the advice differs for each.
-        await loadPasskeys();
-        const description = outcome.prfDismissed
-          ? "The passkey was added and will sign you in. The prompt to derive an encryption key was dismissed, so unlocking still asks for your passphrase — add the passkey again and confirm that prompt to enable tap-to-unlock."
-          : outcome.prfSupported === false
-            ? `The passkey was added and will sign you in. This authenticator says it cannot derive an encryption key (no PRF support), so unlocking still asks for your passphrase. ${PRF_AUTHENTICATOR_HINT}`
-            : outcome.prfSupported === true
-              ? "The passkey was added and will sign you in, but it returned no encryption key even though it claims PRF support — a gap in this browser rather than in the passkey. Try enrolling the same manager in Firefox, then unlocking will not ask for the passphrase."
-              : `The passkey was added and will sign you in, but it returned no encryption key, so unlocking still asks for your passphrase. ${PRF_AUTHENTICATOR_HINT}`;
-        toast({ title: "Passkey added for sign-in", description });
-        return;
-      }
-
-      const wrapped = await sealAdkWithSecret(
-        adk,
-        outcome.prfSecret,
-        await passkeyEvalSalt(outcome.credentialId),
-        userId,
-      );
-      const res = await fetch("/api/e2ee/passkeys", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ credential_id: outcome.credentialId, wrapped_adk: wrapped }),
-      });
-      if (!res.ok) throw new Error("Could not save the passkey");
-      await loadPasskeys();
-      toast({
-        title: "Passkey added",
-        description: "It signs you in and unlocks your graphs — one tap, both jobs.",
-      });
     });
 
   const handleRemovePasskey = (credentialId: string) =>
@@ -489,20 +413,9 @@ export function E2eePanel() {
               Encrypt existing graphs
             </Button>
             {passkeysAvailable() && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 gap-1.5 text-xs"
-                disabled={busy !== null}
-                onClick={handleAddPasskey}
-              >
-                {busy === "passkey-add" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Fingerprint className="h-3.5 w-3.5" />
-                )}
-                Add passkey
-              </Button>
+              <span className="self-center text-xs text-muted-foreground/70">
+                Passkeys are managed in <strong className="font-medium">Account → Passkeys</strong> above.
+              </span>
             )}
           </div>
           {passkeys.length > 0 && (

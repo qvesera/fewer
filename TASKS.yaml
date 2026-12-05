@@ -8850,3 +8850,32 @@ tasks:
     effort: {commits: 1, files: 5, insertions: 106, deletions: 1}
   spent_min: 3
   session_count: 1
+- id: "T-309"
+  title: "Add a passkey without turning encryption on (Account -> Passkeys)"
+  status: "in-progress"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 668
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#668"
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T21:08:05Z"
+  notes: []
+  sessions:
+  - start: "2026-12-05T21:08:06Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
+  spent_min: 0
+  session_count: 1

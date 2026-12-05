@@ -8,6 +8,7 @@ import {
   loginWithPasskey,
   passkeyAuthOf,
   registerLoginPasskey,
+  removePasskey,
   rpIdProblem,
   serializeCredential,
   withPrfExtension,
@@ -416,4 +417,24 @@ test("listPasskeys reports what the API returns and degrades quietly", async () 
   const failing = authClient({ list: async () => ({ data: null, error: new Error("nope") }) });
   expect(await listPasskeys(failing)).toEqual([]);
   expect(await listPasskeys(authClient())).toEqual([]);
+});
+
+test("removePasskey reports success and never throws", async () => {
+  let asked = "";
+  const ok = await removePasskey(
+    authClient({
+      delete: async ({ passkeyId }) => {
+        asked = passkeyId;
+        return { error: null };
+      },
+    }),
+    "p1",
+  );
+  expect(ok).toBe(true);
+  expect(asked).toBe("p1");
+
+  expect(await removePasskey(authClient(), "p1")).toBe(false);
+  expect(
+    await removePasskey(authClient({ delete: async () => ({ error: new Error("nope") }) }), "p1"),
+  ).toBe(false);
 });

@@ -93,6 +93,8 @@ export interface PasskeyAuth {
     data: { id: string; friendly_name?: string; created_at: string; last_used_at?: string }[] | null;
     error: unknown;
   }>;
+  /** Optional: remove one passkey from the account (by Supabase id). */
+  delete?(params: { passkeyId: string }): Promise<{ error: unknown }>;
 }
 
 /**
@@ -291,6 +293,24 @@ export function rpIdProblem(rpId: string | undefined, expected: string): string 
     return `Relying-party id mismatch: the server says "${rpId}", this app expects "${expected}". Passkeys are bound to the RP id, so a credential enrolled here could not be used by the other half of the flow. Set NEXT_PUBLIC_PASSKEY_RP_ID to match the Dashboard.`;
   }
   return null;
+}
+
+/**
+ * Remove one passkey from the account, so it can no longer sign in.
+ *
+ * Note: this does not remove a sealed unlock blob (`e2ee_passkey_keys`), because
+ * Supabase's list carries no WebAuthn credential id to match it against — the
+ * blob list in the encryption section removes those. The credential also stays
+ * in the password manager; the user deletes that there.
+ */
+export async function removePasskey(auth: PasskeyAuth, passkeyId: string): Promise<boolean> {
+  if (typeof auth.delete !== "function") return false;
+  try {
+    const { error } = await auth.delete({ passkeyId });
+    return !error;
+  } catch {
+    return false;
+  }
 }
 
 /** Failure shorthand, so every branch speaks the same vocabulary. */

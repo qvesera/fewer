@@ -18,6 +18,7 @@ import { Slider } from "@/components/ui/slider";
 import { EditableNumber } from "@/components/ui/editable-number";
 import { Switch } from "@/components/ui/switch";
 import { E2eePanel } from "./E2eePanel";
+import { PasskeyPanel } from "./PasskeyPanel";
 import {
   Accessibility,
   Contrast,
@@ -768,6 +769,7 @@ function AccountTab() {
           )
         )}
       </div>
+      {!loading && user && <PasskeyPanel />}
       {!loading && user && <E2eePanel />}
       {/* Change Email — only shown to signed-in users */}
       {!loading && user && (
