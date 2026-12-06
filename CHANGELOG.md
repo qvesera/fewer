@@ -66,6 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - E2EE share links: per-share key in the URL fragment (#s:<id>:<key>), encrypted invite emails, client-side path stripping and card metadata, and a gallery listing block for encrypted graphs
 - Passkey sign-in: one passkey now both signs you in and unlocks your encrypted graphs, and it is the primary button on the sign-in form
 - Passkeys are now added from Settings -> Account, without turning encryption on; they sign in first and only seal the account key when encryption is unlocked
+- New accounts are offered a passkey as part of signup, so first sign-in can be a tap instead of a password
 
 ### Performance
 

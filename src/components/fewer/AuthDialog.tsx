@@ -23,6 +23,7 @@ import { PASSWORD_HINTS } from "@/lib/fewer/passwordPolicy";
 import { loginWithPasskey, passkeyAuthOf } from "@/lib/fewer/passkeyLogin";
 import { prfEvalSalt } from "@/lib/fewer/e2eePasskey";
 import { adoptPasskeyAdk } from "@/lib/fewer/e2eeKeys";
+import { writePendingPasskey } from "@/lib/fewer/pendingPasskey";
 import {
   REFERRAL_CODE_LENGTH,
   REFERRAL_REFEREE_MONTHS,
@@ -205,6 +206,11 @@ export function AuthDialog({ open, onOpenChange, initialReferralCode, initialMod
         return;
       }
       await redeemOrPark(Boolean(data.session));
+      // The passkey ceremony needs a live session, so park the intent when the
+      // signup ends in "check your email" — usePendingPasskey shows the
+      // onboarding dialog on the first signed-in load. OAuth and instant
+      // sessions skip this; Settings → Account → Passkeys covers them.
+      if (!data.session) writePendingPasskey();
       toast({ title: "Check your email", description: "Confirm your email to finish signing up." });
       close();
     }, "Authentication failed");
