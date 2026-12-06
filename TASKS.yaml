@@ -8887,30 +8887,30 @@ tasks:
   session_count: 1
 - id: "T-310"
   title: "Signup confirmation must land on /auth/callback, not the site root"
-  status: "in-progress"
+  status: "review"
   type: "fix"
   area: "security"
   tier: 1
   estimate_min: 45
   estimate_basis: "cli"
   issue: 669
-  pr: null
+  pr: 659
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: "gh#669"
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-06T10:47:27Z"
   notes: []
   sessions:
   - start: "2026-12-06T10:48:22Z"
-    end: null
+    end: "2026-12-06T10:51:45Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "signUp emailRedirectTo -> /auth/callback, component test pins it"
+    proof: ["5eb0178"]
+    effort: {commits: 1, files: 4, insertions: 117, deletions: 1}
+  spent_min: 3
   session_count: 1
