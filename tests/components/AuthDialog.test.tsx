@@ -9,6 +9,7 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { clearPendingPasskey } from "@/lib/fewer/pendingPasskey";
 
 const toast = mock((_arg?: unknown) => {});
 mock.module("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
@@ -52,6 +53,9 @@ afterEach(() => {
   cleanup();
   signUp.mockClear();
   toast.mockClear();
+  // submitSignup parks the passkey-onboarding intent (no session yet); leaving
+  // it behind leaks into whichever suite runs next in this process.
+  clearPendingPasskey();
 });
 
 describe("AuthDialog signup", () => {

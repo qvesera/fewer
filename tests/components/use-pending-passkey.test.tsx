@@ -19,6 +19,7 @@ function Harness({ setOpen }: { setOpen: (open: boolean) => void }) {
 
 describe("usePendingPasskey", () => {
   test("does not open when there is no parked intent", () => {
+    clearPendingPasskey();
     let opened = false;
     render(<Harness setOpen={() => (opened = true)} />);
     expect(opened).toBe(false);
