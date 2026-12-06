@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Passkey sign-in works: the passkey API lives under the auth client's passkey namespace, so the previous call silently failed with no request sent
 - Signing out now hides the end-to-end encryption settings instead of leaving a stale locked account from the previous session
 - The locked encryption panel now explains when a passkey can sign you in but cannot unlock, instead of hiding the passkey option without a word
+- Confirming a new account now signs you in: the confirmation link returns through the auth callback instead of the site root
 
 ### Changed
 

@@ -192,7 +192,17 @@ export function AuthDialog({ open, onOpenChange, initialReferralCode, initialMod
 
   const submitSignup = () =>
     run(async () => {
-      const { data, error } = await getBrowserSupabase().auth.signUp({ email, password });
+      // Signup confirmation must land on the callback route, exactly like the
+      // magic link above: @supabase/ssr uses PKCE, so the link arrives carrying
+      // `?code=` and only /auth/callback exchanges it for a session. Without
+      // this Supabase falls back to the project Site URL (the app root), the
+      // code is never exchanged, and a freshly confirmed account arrives
+      // signed out.
+      const { data, error } = await getBrowserSupabase().auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      });
       if (error) throw error;
       // Anti-enumeration: when the email is already registered Supabase
       // returns user: null (and no error) instead of rejecting. Surface it.
