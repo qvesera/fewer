@@ -8713,32 +8713,32 @@ tasks:
   session_count: 1
 - id: "T-304"
   title: "Offer a passkey during post-signup onboarding (reuses the T-303 adapter)"
-  status: "in-progress"
+  status: "review"
   type: "feat"
   area: "security"
   tier: 2
   estimate_min: 240
   estimate_basis: "cli"
   issue: 663
-  pr: null
+  pr: 659
   internal: false
   milestone: null
   blocked_by: ["T-303"]
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-05T19:10:29Z"
   notes: ["2026-12-05T19:11:36Z · gh-sync rate-limited at creation: no issue yet, so parked in backlog. After gh-sync, triage again; blocked_by T-303"]
   sessions:
   - start: "2026-12-06T09:10:05Z"
-    end: null
+    end: "2026-12-06T10:25:40Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "signup passkey offer: pendingPasskey intent, usePendingPasskey on first signed-in render, onboarding dialog (add/not now), 11 tests, docs+reseed"
+    proof: ["bc39bd3"]
+    effort: {commits: 1, files: 14, insertions: 484, deletions: 11}
+  spent_min: 76
   session_count: 1
 - id: "T-305"
   title: "Passkey sign-in: report why the assertion was rejected instead of a generic failure"
