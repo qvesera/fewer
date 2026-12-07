@@ -8914,3 +8914,32 @@ tasks:
     effort: {commits: 1, files: 4, insertions: 117, deletions: 1}
   spent_min: 3
   session_count: 1
+- id: "T-311"
+  title: "Make Turn off encryption a red destructive button"
+  status: "triaged"
+  type: "fix"
+  area: "security"
+  tier: 0
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 670
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-07T10:26:26Z"
+  notes: []
+  sessions:
+  - start: "2026-12-07T10:36:21Z"
+    end: "2026-12-07T10:43:45Z"
+    measured: true
+    note: "Turn off encryption converted from link-style text to red destructive Button (variant=\"destructive\") matching the Delete account action; changelog entry added"
+    proof: []
+    effort: {commits: 0, files: 0, insertions: 0, deletions: 0}
+  spent_min: 7
+  session_count: 1
