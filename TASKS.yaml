@@ -8597,14 +8597,14 @@ tasks:
   session_count: 2
 - id: "T-313"
   title: "Voucher codes: operator-minted Pro grants redeemable in Settings, with redemption tracking"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "growth"
   tier: 1
   estimate_min: 300
   estimate_basis: "cli"
   issue: 672
-  pr: null
+  pr: 673
   internal: false
   milestone: null
   blocked_by: []
