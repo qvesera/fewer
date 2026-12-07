@@ -8945,30 +8945,30 @@ tasks:
   session_count: 1
 - id: "T-312"
   title: "Double confirmation for the two irreversible actions: turn off encryption and delete account"
-  status: "in-progress"
+  status: "review"
   type: "fix"
   area: "security"
   tier: 1
   estimate_min: 90
   estimate_basis: "cli"
   issue: 671
-  pr: null
+  pr: 659
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-07T13:31:10Z"
   notes: []
   sessions:
   - start: "2026-12-07T13:41:46Z"
-    end: null
+    end: "2026-12-07T13:46:38Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "Turn off encryption: dialog + passphrase/recovery verification before bulk decrypt. Delete account: dialog + typed email. 5 tests, docs, changelog, reseed"
+    proof: ["afdd45c", "#659"]
+    effort: {commits: 1, files: 9, insertions: 314, deletions: 15}
+  spent_min: 5
   session_count: 1
