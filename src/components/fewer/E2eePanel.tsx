@@ -440,13 +440,16 @@ export function E2eePanel() {
               ))}
             </ul>
           )}
-          <button
-            type="button"
-            className="text-xs text-muted-foreground underline-offset-2 hover:text-destructive hover:underline"
+          <Button
+            variant="destructive"
+            size="sm"
+            className="h-8 gap-1.5 text-xs"
+            disabled={busy !== null}
             onClick={handleDisable}
           >
-            Turn off encryption (decrypts every saved graph)
-          </button>
+            <Trash2 className="h-3 w-3" />
+            Turn off encryption
+          </Button>
         </div>
       )}
 
