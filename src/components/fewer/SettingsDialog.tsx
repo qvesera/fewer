@@ -58,6 +58,7 @@ import {
   Type,
   Gift,
   Copy,
+  Ticket,
 } from "lucide-react";
 import type { ThemeMode, EdgeStyle, EdgeStrokeStyle } from "@/lib/fewer/types";
 import type { SortKey, SortDir } from "@/lib/fewer/sorting";
@@ -105,7 +106,9 @@ import {
   REFERRAL_REFERRER_MONTHS,
   referralInviteUrl,
 } from "@/lib/fewer/referral";
+import { VOUCHER_CODE_MAX_LENGTH, isValidVoucherCode, normalizeVoucherCode } from "@/lib/fewer/voucher";
 import { useAuth } from "@/hooks/use-auth";
+import { invalidateProfileCache } from "@/hooks/use-profile";
 import { useBilling } from "@/hooks/use-billing";
 import { getBrowserSupabase } from "@/lib/supabase";
 import { can } from "@/lib/fewer/tiers";
@@ -182,6 +185,9 @@ function AccountTab() {
     null,
   );
   const [creatingCode, setCreatingCode] = useState(false);
+  // Voucher card (T-313): the operator mints codes, the account spends one.
+  const [voucherCode, setVoucherCode] = useState("");
+  const [redeeming, setRedeeming] = useState(false);
   // Referral-granted Pro expiry, shown next to the plan badge (null = no expiry).
   const [proUntil, setProUntil] = useState<string | null>(null);
   // Derived after the state declarations: plan is a hook state above.
@@ -279,6 +285,56 @@ function AccountTab() {
       });
     } finally {
       setCreatingCode(false);
+    }
+  };
+
+  /**
+   * Redeem an operator-issued voucher (T-313). The server owns every rule — the
+   * card only refuses an obviously incomplete code so the button stays honest.
+   */
+  const handleRedeemVoucher = async () => {
+    const code = normalizeVoucherCode(voucherCode);
+    if (redeeming || !isValidVoucherCode(code)) return;
+    setRedeeming(true);
+    try {
+      const res = await fetch("/api/voucher/redeem", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const json = (await res.json().catch(() => null)) as
+        | {
+            plan?: "free" | "pro" | "team";
+            proUntil?: string | null;
+            months?: number;
+            error?: string;
+          }
+        | null;
+      if (!res.ok) throw new Error(json?.error ?? "That voucher could not be redeemed.");
+
+      setVoucherCode("");
+      // The route reads the grant back, so the plan row and the navbar badge
+      // follow without a second round trip.
+      if (json?.plan) setPlan(json.plan);
+      setProUntil(json?.proUntil ?? null);
+      invalidateProfileCache();
+
+      const months = json?.months ?? 0;
+      toast({
+        title: "Voucher applied",
+        description:
+          months > 0
+            ? `Pro is on for ${monthsLabel(months)}. Enjoy.`
+            : "This account keeps its higher plan, so nothing changed.",
+      });
+    } catch (err) {
+      toast({
+        title: "Voucher not applied",
+        description: errMessage(err, "Try again in a moment."),
+        variant: "destructive",
+      });
+    } finally {
+      setRedeeming(false);
     }
   };
 
@@ -723,6 +779,64 @@ function AccountTab() {
               Create my code
             </Button>
           )}
+        </div>
+      )}
+
+      {/* Voucher card — operator-issued Pro months, redeemed here (T-313) */}
+      {!loading && user && (
+        <div className="rounded-2xl border border-border/50 bg-card/40 p-3.5 space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 border border-primary/20 text-primary">
+              <Ticket className="h-4 w-4" />
+            </div>
+            <div className="flex flex-col">
+              <div className="flex items-center gap-1">
+                <span className="text-xs font-medium text-foreground">Redeem a voucher</span>
+                <Hint id="hint-voucher" label="Redeem a voucher">
+                  A voucher code from a promotion, a sale or an event adds Pro time to this
+                  account. Codes are handed out by the fewer team.
+                </Hint>
+              </div>
+              <span className="text-xs text-muted-foreground/80">
+                Got a code? Redeeming it extends Pro right away.
+              </span>
+            </div>
+          </div>
+
+          <form
+            className="flex flex-wrap items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleRedeemVoucher();
+            }}
+          >
+            <Input
+              aria-label="Voucher code"
+              aria-describedby="hint-voucher"
+              value={voucherCode}
+              onChange={(e) => setVoucherCode(e.target.value)}
+              placeholder="LAUNCH2027"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={VOUCHER_CODE_MAX_LENGTH + 8}
+              className="flex-1 min-w-[9rem] font-mono uppercase tracking-wider"
+            />
+            <Button
+              type="submit"
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 text-xs"
+              disabled={redeeming || !isValidVoucherCode(voucherCode)}
+            >
+              {redeeming ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Ticket className="h-3.5 w-3.5" />
+              )}
+              {redeeming ? "Redeeming…" : "Redeem"}
+            </Button>
+          </form>
         </div>
       )}
 
