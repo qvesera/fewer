@@ -74,6 +74,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Zooming across the LOD seam stays smooth on large graphs: the pill flip is deferred until the zoom animation settles and runs in a transition, pill-size dimension reports are dropped instead of written back (that store → render → re-measure loop was the multi-second stall), only painted folders re-measure once the DOM settles, the dimension merge looks changes up in a Map instead of scanning nodes × changes, and collapsed pills skip the child-row sort they throw away
 
+### Security
+
+- Turning off encryption and deleting your account now both ask twice: a confirmation dialog plus your passphrase (or recovery code) and your account email respectively, so neither can happen from a stray click
+
 ## [0.9.0] - 2026-11-08
 
 ### Security

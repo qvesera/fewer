@@ -159,6 +159,9 @@ function AccountTab() {
   const BILLING_UI = process.env.NEXT_PUBLIC_BILLING_ENABLED === "true";
   const [deleting, setDeleting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // Typed confirmation for the irreversible delete. The account email is the
+  // phrase because it works for password and OAuth accounts alike.
+  const [deleteConfirm, setDeleteConfirm] = useState("");
   const [saving, setSaving] = useState(false);
   const [newEmail, setNewEmail] = useState("");
   const [changingEmail, setChangingEmail] = useState(false);
@@ -825,7 +828,13 @@ function AccountTab() {
               </div>
             </div>
           </div>
-          <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+          <AlertDialog
+            open={confirmOpen}
+            onOpenChange={(open) => {
+              setConfirmOpen(open);
+              if (!open) setDeleteConfirm("");
+            }}
+          >
             <AlertDialogTrigger asChild>
               <Button
                 variant="destructive"
@@ -846,11 +855,27 @@ function AccountTab() {
                   Signing in again before that cancels the deletion.
                 </AlertDialogDescription>
               </AlertDialogHeader>
+              <div className="space-y-1.5">
+                <Label htmlFor="delete-account-confirm" className="text-xs">
+                  Type <span className="font-mono text-foreground">{user?.email ?? "DELETE"}</span> to confirm
+                </Label>
+                <Input
+                  id="delete-account-confirm"
+                  className="h-8 text-xs"
+                  autoComplete="off"
+                  placeholder={user?.email ?? "DELETE"}
+                  value={deleteConfirm}
+                  onChange={(e) => setDeleteConfirm(e.target.value)}
+                />
+              </div>
               <AlertDialogFooter>
                 <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
                 <AlertDialogAction
-                  className="gap-1.5"
-                  disabled={deleting}
+                  className="gap-1.5 bg-destructive text-white hover:bg-destructive/90"
+                  disabled={
+                    deleting ||
+                    deleteConfirm.trim().toLowerCase() !== (user?.email ?? "DELETE").toLowerCase()
+                  }
                   onClick={(e) => {
                     e.preventDefault();
                     handleDeleteAccount();

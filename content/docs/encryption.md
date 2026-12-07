@@ -114,6 +114,13 @@ a second way into the same key, so turning encryption off revokes them too). It
 refuses if any graph fails to decrypt, so a half-converted account is not left
 behind.
 
+Because it cannot be undone, the button asks twice: a confirmation dialog, then
+the **passphrase** (or recovery code). The passphrase is checked by actually
+unwrapping the key, so a wrong or mistyped one stops there with nothing changed
+— which also proves this device really holds the key before the graphs are
+rewritten. Turning encryption back on afterwards starts from a new key and a new
+passphrase.
+
 ## Next Steps
 
 - [Accounts & Saved Graphs](/docs/accounts)

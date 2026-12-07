@@ -65,6 +65,13 @@ async function openAccount() {
   await waitFor(() => expect((screen.getByLabelText("First name") as HTMLInputElement).value).toBe("Ada"));
 }
 
+/** Delete requires typing the account email — the double confirmation. */
+function typeDeleteConfirmation(value = "ada@example.org") {
+  fireEvent.change(within(screen.getByRole("alertdialog")).getByLabelText(/to confirm/i), {
+    target: { value },
+  });
+}
+
 describe("Settings dialog interactions", () => {
   test("keyboard tabs and Escape close use real controls", async () => {
     const interaction = userEvent.setup();
@@ -157,6 +164,7 @@ describe("Account danger zone", () => {
     await openAccount();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(screen.getByRole("alertdialog")).toBeTruthy());
+    typeDeleteConfirmation();
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete my account" }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Deletion scheduled" })));
     const del = requests.find((request) => request.init?.method === "DELETE");
@@ -164,6 +172,26 @@ describe("Account danger zone", () => {
     expect(signOut).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(useGraphStore.getState().settingsOpen).toBe(false));
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  test("the delete action stays disabled until the email is typed", async () => {
+    await openAccount();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(screen.getByRole("alertdialog")).toBeTruthy());
+
+    const action = () =>
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Delete my account",
+      }) as HTMLButtonElement;
+
+    // Nothing typed: an irreversible delete must not be one click away.
+    expect(action().disabled).toBe(true);
+
+    typeDeleteConfirmation("ada@example.or");
+    expect(action().disabled).toBe(true);
+
+    typeDeleteConfirmation();
+    expect(action().disabled).toBe(false);
   });
 
   test("cancelling the confirmation sends no request", async () => {
@@ -183,6 +211,7 @@ describe("Account danger zone", () => {
     await openAccount();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(screen.getByRole("alertdialog")).toBeTruthy());
+    typeDeleteConfirmation();
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete my account" }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Could not delete account", description: "Too many requests", variant: "destructive" })));
     expect(signOut).not.toHaveBeenCalled();

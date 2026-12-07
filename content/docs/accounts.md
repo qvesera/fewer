@@ -42,7 +42,7 @@ Whenever your account's plan changes — an upgrade, a downgrade, or a change ma
 
 ## Delete Your Account
 
-In **Settings → Account**, the **Delete account** action schedules your account for permanent deletion in 7 days. Your saved graphs, watch lists, cloud connections, and any shared graphs you own are removed when the window lapses. **Signing in again before then cancels the deletion**: no separate restore step needed.
+In **Settings → Account**, the **Delete account** action schedules your account for permanent deletion in 7 days. It asks twice: a confirmation dialog, then you type your account email, so a stray click cannot remove an account. Your saved graphs, watch lists, cloud connections, and any shared graphs you own are removed when the window lapses. **Signing in again before then cancels the deletion**: no separate restore step needed.
 
 ## Save a Graph
 

@@ -13,6 +13,17 @@ import {
   Unlock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -63,6 +74,9 @@ export function E2eePanel() {
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
   const [passkeys, setPasskeys] = useState<EnrolledPasskey[]>([]);
   const [signInPasskeys, setSignInPasskeys] = useState(0);
+  const [disableOpen, setDisableOpen] = useState(false);
+  const [disableSecret, setDisableSecret] = useState("");
+  const [disableError, setDisableError] = useState<string | null>(null);
   const [showSetup, setShowSetup] = useState(false);
 
   const loadPasskeys = useCallback(async () => {
@@ -212,8 +226,17 @@ export function E2eePanel() {
       });
     });
 
-  const handleDisable = () =>
+  const confirmDisable = () =>
     run("disable", async () => {
+      // Re-authenticate before an irreversible step: unwrapping the key with the
+      // passphrase (or the recovery code) cannot be clicked through by accident,
+      // and the ADK has to be in memory anyway to decrypt every graph below.
+      const verified =
+        (await unlockE2ee(disableSecret)) || (await unlockWithRecoveryCode(disableSecret));
+      if (!verified) {
+        setDisableError("That is not this account's passphrase or recovery code.");
+        return;
+      }
       const { failed } = await rewrapAllGraphs("open");
       if (failed > 0) {
         toast({
@@ -224,6 +247,8 @@ export function E2eePanel() {
         return;
       }
       await disableE2ee();
+      setDisableOpen(false);
+      setDisableSecret("");
       toast({ title: "Encryption off", description: "Graphs are stored as plaintext again." });
     });
 
@@ -440,16 +465,70 @@ export function E2eePanel() {
               ))}
             </ul>
           )}
-          <Button
-            variant="destructive"
-            size="sm"
-            className="h-8 gap-1.5 text-xs"
-            disabled={busy !== null}
-            onClick={handleDisable}
+          <AlertDialog
+            open={disableOpen}
+            onOpenChange={(open) => {
+              setDisableOpen(open);
+              if (!open) {
+                setDisableSecret("");
+                setDisableError(null);
+              }
+            }}
           >
-            <Trash2 className="h-3 w-3" />
-            Turn off encryption
-          </Button>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="destructive"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={busy !== null}
+              >
+                <Trash2 className="h-3 w-3" />
+                Turn off encryption
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Turn off encryption?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Every saved graph is decrypted and stored as plaintext again, and every
+                  passkey that unlocks them is revoked. This cannot be undone: turning it
+                  back on starts from a new key and a new passphrase.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <div className="space-y-1.5">
+                <Label htmlFor="e2ee-disable-confirm" className="text-xs">
+                  Passphrase or recovery code
+                </Label>
+                <Input
+                  id="e2ee-disable-confirm"
+                  type="password"
+                  autoComplete="current-password"
+                  className="h-8 text-xs"
+                  placeholder="Type it to confirm"
+                  value={disableSecret}
+                  onChange={(e) => {
+                    setDisableSecret(e.target.value);
+                    setDisableError(null);
+                  }}
+                />
+                {disableError && <p className="text-xs text-destructive">{disableError}</p>}
+              </div>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={busy !== null}>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  className="gap-1.5 bg-destructive text-white hover:bg-destructive/90"
+                  disabled={busy !== null || disableSecret.length === 0}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    void confirmDisable();
+                  }}
+                >
+                  {busy === "disable" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  Turn off encryption
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       )}
 
