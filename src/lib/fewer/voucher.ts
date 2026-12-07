@@ -22,7 +22,8 @@ export const VOUCHER_CODE_MIN_LENGTH = 8;
 /** Longest accepted code: a paste-friendly URL-safe slug, not an essay. */
 export const VOUCHER_CODE_MAX_LENGTH = 32;
 
-/** Prefix of a machine-generated code, so an operator-made one is obvious. */
+/** Prefix of a machine-generated code, so a random `VCHR…` one is recognisable
+ *  next to an operator-chosen label like `BLACKFRIDAY`. */
 export const VOUCHER_CODE_PREFIX = "VCHR";
 /** Random characters appended to the prefix (12 characters in total). */
 const VOUCHER_CODE_RANDOM_LENGTH = 8;
