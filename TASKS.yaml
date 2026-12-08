@@ -9068,14 +9068,14 @@ tasks:
   session_count: 1
 - id: "T-315"
   title: "Referral receipts: email the referee and the referrer when a code is used"
-  status: "triaged"
+  status: "review"
   type: "fix"
   area: "growth"
   tier: 1
   estimate_min: 150
   estimate_basis: "cli"
   issue: 677
-  pr: null
+  pr: 678
   internal: false
   milestone: null
   blocked_by: []
