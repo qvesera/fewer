@@ -327,7 +327,9 @@ export function lockE2ee(): void {
 /**
  * Drop every piece of session state. Called when the signed-in account changes:
  * a key (or a stale "locked" flag) must never outlive the session that loaded
- * it — and a signed-out app must not claim an account is encrypted.
+ * it — and a signed-out app must not claim an account is encrypted. A stale
+ * `disabled` would let the next save write plaintext over ciphertext, and a
+ * stale `unlocked` would hand one account's key to another.
  */
 export function resetE2ee(): void {
   setState({ status: "unknown", userId: null, adk: null, remembered: false });
@@ -346,14 +348,6 @@ export async function rememberOnDevice(): Promise<boolean> {
 export async function forgetDevice(): Promise<void> {
   if (state.userId) await forgetAdk(state.userId);
   setState(forgottenState(state));
-}
-
-/** Drop every cached fact about the session. Called when the signed-in account
- *  changes: a stale `disabled` from the previous account would let the next save
- *  write plaintext over ciphertext, and a stale `unlocked` would hand one
- *  account's key to another. */
-export function resetE2ee(): void {
-  setState({ status: "unknown", userId: null, adk: null, remembered: false });
 }
 
 /** Turn E2EE off. Callers must decrypt every graph first — this only drops the
