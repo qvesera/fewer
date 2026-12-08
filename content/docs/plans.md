@@ -100,16 +100,18 @@ Codes are 8 characters from an alphabet without `0`/`O` and `1`/`I`, so they sur
 
 ### What you are told
 
-Both sides get the ordinary **plan-change email** ("Your fewer plan is now Pro") — the grant writes `profiles.plan`, and that outbox takes no shortcuts (see *Plan change emails* below). Two cases are silent, by design:
+**Both sides get a receipt** naming the code, how many months were added and the date Pro now runs until:
 
-- a referral that only **extends** an existing Pro account (the plan was already Pro, so nothing changed), and
-- the **lapse** at the end of the grant (the row is not rewritten; expiry is computed on read).
+- the **referee** gets *"ABCD2345 applied — 1 month of Pro added"*,
+- the **referrer** gets *"Someone joined with ABCD2345 — 1 month of Pro added"*. It never names the person who joined: the referral is between them and fewer.
 
-The receipt carries no end date — **Settings → Account** shows it on the plan row ("Pro ends 30 Dec 2026", or "No expiry — nothing to renew" for a subscription), and the Invite friends card below it keeps the referral count.
+The receipt is sent even when the grant only **extends** an existing Pro account (nothing about the plan changed, but the time did), and even when nothing was granted because the account is **Team**. Only one case is silent, by design: the **lapse** at the end of the grant (the row is not rewritten; expiry is computed on read).
+
+**Settings → Account** shows the current end date on the plan row ("Pro ends 30 Dec 2026", or "No expiry — nothing to renew" for a subscription), and the Invite friends card below it keeps the referral count.
 
 A paid subscription supersedes a referral grant: the checkout and subscription webhooks clear `pro_until`, so a paying account is never ended by a leftover referral timestamp. The cost is that cancelling the subscription drops any referral month you still had.
 
-Self-hosted installs need migration `0069_referrals.sql`, which carries the tables, the `profiles.pro_until` column and the function; without it the card reports that referrals are not configured.
+Self-hosted installs need migration `0069_referrals.sql`, which carries the tables, the `profiles.pro_until` column and the function, and `0077_referral_receipts.sql` for the two receipts; without the first the card reports that referrals are not configured.
 
 ## Vouchers
 
