@@ -8597,7 +8597,7 @@ tasks:
   session_count: 2
 - id: "T-300"
   title: "Passkey login spike: Supabase two-step WebAuthn + PRF in one gesture (login and decrypt), ADR and RP-ID plan"
-  status: "review"
+  status: "in-progress"
   type: "research"
   area: "security"
   tier: 1
@@ -8622,8 +8622,14 @@ tasks:
     note: "spike: SDK API proof (two-step start/verify + exported serializers), PRF-in-same-gesture design, RP-ID ruling + guard, 6 tests, ADR, config.toml; manual device test still pending"
     proof: ["b8e12da"]
     effort: {commits: 1, files: 6, insertions: 296, deletions: 0}
+  - start: "2026-12-08T12:19:44Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 6
-  session_count: 1
+  session_count: 2
 - id: "T-301"
   title: "Passkey enrollment diagnostics: distinguish cancel vs no-PRF, Signal-API cleanup of the stray credential, name working authenticators"
   status: "review"
