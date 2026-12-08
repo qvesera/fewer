@@ -70,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Passkey sign-in: one passkey now both signs you in and unlocks your encrypted graphs, and it is the primary button on the sign-in form
 - Passkeys are now added from Settings -> Account, without turning encryption on; they sign in first and only seal the account key when encryption is unlocked
 - New accounts are offered a passkey as part of signup, so first sign-in can be a tap instead of a password
+- **Voucher codes**: a code from a promotion, a sale or an event now adds Pro time in **Settings → Account → Redeem a voucher** — one redemption per account per code, months that stack on existing Pro, and an operator-side ledger of who redeemed what.
 
 ### Performance
 

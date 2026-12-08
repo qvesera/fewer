@@ -8996,3 +8996,44 @@ tasks:
     effort: {commits: 1, files: 9, insertions: 314, deletions: 15}
   spent_min: 5
   session_count: 1
+- id: "T-313"
+  title: "Voucher codes: operator-minted Pro grants redeemable in Settings, with redemption tracking"
+  status: "review"
+  type: "feat"
+  area: "growth"
+  tier: 1
+  estimate_min: 300
+  estimate_basis: "cli"
+  issue: 672
+  pr: 673
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-07T21:15:28Z"
+  notes: ["2026-12-07T21:20:42Z · Plan approved: reuse the referral architecture (0069 profiles.pro_until + effectivePlan + security-definer RPC pattern). Voucher row = code/label/months/max_uses/expires_at; voucher_redemptions records every use (unique per code+user) so promos are trackable; minting only via scripts/vouchers.ts with the service-role key, so public code grants nobody mint rights."]
+  sessions:
+  - start: "2026-12-07T21:21:41Z"
+    end: "2026-12-07T21:43:52Z"
+    measured: true
+    note: "vouchers shipped: 0074_vouchers (vouchers/voucher_redemptions RLS-on-no-grants, redeem_voucher row-locked one-transaction grant, voucher_usage ops view), /api/voucher/redeem (session-only redeemer), Settings card, scripts/vouchers.ts mint/list behind a service-role key guard, docs + changelog; reuses pro_until/effectivePlan so voucher and referral months stack"
+    proof: ["23431f5"]
+    effort: {commits: 1, files: 15, insertions: 899, deletions: 4}
+  - start: "2026-12-07T21:51:33Z"
+    end: "2026-12-07T21:51:37Z"
+    measured: true
+    note: "comment-only follow-up on voucher.ts (VCHR prefix meaning); no behaviour change"
+    proof: ["5eb49ea"]
+    effort: {commits: 1, files: 1, insertions: 2, deletions: 1}
+  - start: "2026-12-08T12:58:32Z"
+    end: "2026-12-08T13:03:39Z"
+    measured: true
+    note: "merged the two dev integrations (#657, #659) into the voucher branch: kept dev ledger + re-appended T-313, unioned CHANGELOG, and renumbered 0074_vouchers -> 0075_vouchers because #659 shipped 0074_content_pages_reseed; all gates green"
+    proof: []
+    effort: {commits: 0, files: 0, insertions: 0, deletions: 0}
+  spent_min: 27
+  session_count: 3

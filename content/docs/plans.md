@@ -111,6 +111,41 @@ A paid subscription supersedes a referral grant: the checkout and subscription w
 
 Self-hosted installs need migration `0069_referrals.sql`, which carries the tables, the `profiles.pro_until` column and the function; without it the card reports that referrals are not configured.
 
+## Vouchers
+
+A **voucher** is a code fewer hands out — a launch, a conference, a sale, a goodwill gesture — that adds Pro time to the account that redeems it. It exists so a promotion does not need anyone to run SQL against `profiles` for every person who asks: the operator creates one code, and whoever has it upgrades themselves.
+
+- Redeem in **Settings → Account → Redeem a voucher**. The code is the only thing you type; the upgrade lands immediately.
+- **One code, one account**: an account can redeem each voucher once, but may redeem several different vouchers over time (unlike a referral, which is once ever).
+- Voucher Pro **stacks** — it extends a live end date rather than replacing it — and never downgrades a Team account. It uses the same `profiles.pro_until` as a referral, so voucher months and referral months add up.
+- **The grant lapses on its own**, exactly like a referral: when the months run out the account is Free again with nothing to run, and no email is sent for the lapse.
+- A voucher can be **limited** (a maximum number of redemptions) and can **expire** on a date the operator chose. Redemption runs server-side in one database transaction (`redeem_voucher`), so two people cannot both spend the last use of a limited code and a retry cannot grant twice.
+- An **operator-issued** code is at least 8 characters and is normalised to uppercase letters and digits — paste it with or without the dashes.
+
+Voucher codes are created only with the operator's service-role key (`bun run voucher:new`, below), never from the app. There is no self-serve way to mint one, by design.
+
+### Running a promotion
+
+```bash
+# 12 random characters: the safe default when you do not need a readable code
+bun run voucher:new -- --months 3 --max-uses 100 --label "Launch 2027"
+
+# a readable code for a campaign, expiring at the end of 31 Jan 2027
+bun run voucher:new -- --months 1 --code BLACKFRIDAY --max-uses 500 --expires 2027-01-31
+
+# how a promotion is doing, and who redeemed it
+bun run voucher:list
+bun run voucher:list -- --code BLACKFRIDAY
+```
+
+`voucher:list --code` prints one line per redemption with the account email and the Pro end date it produced, which is the tracking record for the promotion. To **revoke** a code early, set its expiry to now:
+
+```sql
+update public.vouchers set expires_at = now() where code = 'BLACKFRIDAY';
+```
+
+Self-hosted installs need migration `0075_vouchers.sql` (the tables, the function and the reporting view) plus `SUPABASE_SERVICE_ROLE_KEY` in the environment for `voucher:new`/`voucher:list`; without the migration the card reports that vouchers are not configured.
+
 ## Plan change emails
 
 Whenever your plan changes — an upgrade, a downgrade, a first Pro grant, or a change made by an operator — fewer emails the address on your account. The message says what the plan changed from and to, and points at **Settings → Account** for what your plan includes and how much of it you are using. Plan limits apply immediately; the email is the receipt.

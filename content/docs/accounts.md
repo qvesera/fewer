@@ -36,6 +36,10 @@ In **Settings → Account**, use the **Email** card to enter a new address and c
 
 **Settings → Account → Invite friends** creates your code (one per account) and a shareable link. A friend who signs up with it gets a month of Pro, and so do you for each one who joins. A code can be pasted on the signup form, or an invite link fills it in for you; the upgrade lands as soon as the account exists, including after an email confirmation. See [Plans](/docs/plans#referrals) for the exact rules.
 
+## Redeem a Voucher
+
+**Settings → Account → Redeem a voucher** takes a code fewer gave you — a launch offer, a conference, a sale — and adds Pro time to your account straight away. One account can redeem each voucher once, and different vouchers stack on top of each other. The plan row above the card shows the new end date. See [Plans](/docs/plans#vouchers) for the rules.
+
 ## Plan Change Emails
 
 Whenever your account's plan changes — an upgrade, a downgrade, or a change made by an operator — fewer emails your account address with what changed from and to, and a reminder that plan limits apply immediately. Review your current tier and its usage anytime in **Settings → Account**.

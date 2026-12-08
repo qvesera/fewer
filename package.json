@@ -49,7 +49,9 @@
     "task:hooks": "python3 scripts/tasks.py install-hooks",
     "prepare": "python3 scripts/tasks.py install-hooks || echo 'task-tracking: hooks not installed (python3 missing?)'",
     "email:templates": "bun run scripts/gen-email-templates.ts",
-    "gallery:seed": "bun run scripts/seed-gallery.ts"
+    "gallery:seed": "bun run scripts/seed-gallery.ts",
+    "voucher:new": "bun run scripts/vouchers.ts new",
+    "voucher:list": "bun run scripts/vouchers.ts list"
   },
   "dependencies": {
     "@eslint/eslintrc": "^3.3.7",

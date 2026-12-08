@@ -18,8 +18,11 @@ export const REFERRAL_CODE_LENGTH = 8;
  * 32 characters, none of them confusable when read aloud or retyped:
  * no 0/O and no 1/I. 32 divides 256 exactly, so mapping a random byte onto this
  * alphabet is uniform — no modulo bias, no rejection loop.
+ *
+ * Exported so voucher codes (src/lib/fewer/voucher.ts) mint from the same
+ * alphabet instead of a second copy.
  */
-const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+export const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 /**
  * Random 8-character code. `fill` is injectable so tests are deterministic; the
@@ -31,7 +34,7 @@ export function generateReferralCode(
   const bytes = fill(new Uint8Array(REFERRAL_CODE_LENGTH));
   let code = "";
   for (let i = 0; i < REFERRAL_CODE_LENGTH; i += 1) {
-    code += ALPHABET[bytes[i] % ALPHABET.length];
+    code += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
   }
   return code;
 }
