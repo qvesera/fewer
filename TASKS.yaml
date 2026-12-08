@@ -8998,7 +8998,7 @@ tasks:
   session_count: 1
 - id: "T-313"
   title: "Voucher codes: operator-minted Pro grants redeemable in Settings, with redemption tracking"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "growth"
   tier: 1
@@ -9039,7 +9039,7 @@ tasks:
   session_count: 3
 - id: "T-314"
   title: "Voucher redemption receipt email: name the code, the months added and the new Pro end date"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "growth"
   tier: 1
@@ -9068,7 +9068,7 @@ tasks:
   session_count: 1
 - id: "T-315"
   title: "Referral receipts: email the referee and the referrer when a code is used"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "growth"
   tier: 1
