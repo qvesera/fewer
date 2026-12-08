@@ -26,8 +26,8 @@ const MAX_ATTEMPTS = 3;
 const CLAIM_TAKEOVER_MS = 5 * 60_000;
 const SWEEP_LIMIT = 50;
 
-/** Columns every read needs: the plan fields plus the voucher receipt's own. */
-const ROW_COLUMNS = "id, email, from_plan, to_plan, attempts, kind, voucher_code, months, pro_until";
+/** Columns every read needs: the plan fields plus a receipt's own. */
+const ROW_COLUMNS = "id, email, from_plan, to_plan, attempts, kind, code, months, pro_until";
 
 export interface PlanChangeRow {
   id: number;
@@ -35,9 +35,10 @@ export interface PlanChangeRow {
   from_plan: string | null;
   to_plan: string;
   attempts?: number;
-  /** `plan` (the plan moved) or `voucher` (a voucher was redeemed, T-314). */
+  /** `plan`, `voucher`, `referral_referee` or `referral_referrer` (T-314/315). */
   kind?: string | null;
-  voucher_code?: string | null;
+  /** The voucher or referral code this receipt is about. */
+  code?: string | null;
   months?: number | null;
   pro_until?: string | null;
 }
@@ -114,12 +115,28 @@ export function isVoucherEvent(row: PlanChangeRow): boolean {
   return row.kind === "voucher";
 }
 
+/** True when this outbox row is a referral receipt (either side). */
+export function isReferralEvent(row: PlanChangeRow): boolean {
+  return row.kind === "referral_referee" || row.kind === "referral_referrer";
+}
+
 /**
- * Subject of the voucher receipt (T-314). Names the code, because that is what
- * the person typed and what an operator will ask for if anything looks wrong.
+ * What the grant did, in one sentence — shared by every receipt so a voucher and
+ * a referral cannot drift apart. `proUntil` NULL means nothing was granted
+ * (Team outranks Pro), which is stated plainly rather than dressed up.
  */
+export function receiptDetail(proUntil: string | null | undefined, ascii = false): string {
+  const until = proUntilLabel(proUntil);
+  const arrow = ascii ? "->" : "→";
+  return until
+    ? `Pro now runs until ${until}. Plan limits apply immediately ${ascii ? ":" : "—"} see Settings ${arrow} Account for what is included, how long is left, and your current usage.`
+    : "This account is on Team, which outranks Pro, so there was nothing to add and nothing was taken away. Your plan is unchanged.";
+}
+
+/** Subject of the voucher receipt (T-314). Names the code, because that is what
+ *  the person typed and what an operator will ask for if anything looks wrong. */
 export function voucherSubject(row: PlanChangeRow): string {
-  const code = row.voucher_code ?? "Voucher";
+  const code = row.code ?? "Voucher";
   return row.pro_until
     ? `${code} redeemed — ${monthsLabel(row.months)} of Pro added`
     : `${code} redeemed`;
@@ -127,17 +144,11 @@ export function voucherSubject(row: PlanChangeRow): string {
 
 /** HTML body of the voucher receipt (pure). */
 export function voucherEmailHtml(row: PlanChangeRow): string {
-  const code = escapeHtml(row.voucher_code ?? "");
-  const until = proUntilLabel(row.pro_until);
-  const intro = until
+  const code = escapeHtml(row.code ?? "");
+  const intro = row.pro_until
     ? `Voucher ${code} was added to your account: ${monthsLabel(row.months)} of Pro.`
     : `Voucher ${code} was redeemed on your account.`;
-
-  const detail = until
-    ? `Pro now runs until ${until}. Plan limits apply immediately — see Settings → Account for what is included, how long is left, and your current usage.`
-    : `This account is on Team, which outranks Pro, so there was nothing to add and nothing was taken away. Your plan is unchanged.`;
-
-  const body = `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#cbd5e1;">${escapeHtml(detail)}</p>`;
+  const body = `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#cbd5e1;">${escapeHtml(receiptDetail(row.pro_until))}</p>`;
 
   return emailShell({
     preheader: intro,
@@ -150,15 +161,82 @@ export function voucherEmailHtml(row: PlanChangeRow): string {
 
 /** Plain-text body of the voucher receipt (pure). */
 export function voucherEmailText(row: PlanChangeRow): string {
-  const until = proUntilLabel(row.pro_until);
-  const code = row.voucher_code ?? "";
-  const intro = until
-    ? `Voucher ${code} was added to your account: ${monthsLabel(row.months)} of Pro.`
-    : `Voucher ${code} was redeemed on your account.`;
-  const detail = until
-    ? `Pro now runs until ${until}. Plan limits apply immediately: see Settings -> Account for what is included, how long is left, and your current usage.`
-    : "This account is on Team, which outranks Pro, so there was nothing to add and nothing was taken away. Your plan is unchanged.";
-  return `${intro}\n\n${detail}\n`;
+  const intro = row.pro_until
+    ? `Voucher ${row.code ?? ""} was added to your account: ${monthsLabel(row.months)} of Pro.`
+    : `Voucher ${row.code ?? ""} was redeemed on your account.`;
+  return `${intro}\n\n${receiptDetail(row.pro_until, true)}\n`;
+}
+
+/**
+ * Subject of the referee's receipt (T-315): the person who pasted the code.
+ */
+export function referralRefereeSubject(row: PlanChangeRow): string {
+  const code = row.code ?? "Your referral code";
+  return row.pro_until
+    ? `${code} applied — ${monthsLabel(row.months)} of Pro added`
+    : `${code} applied`;
+}
+
+/** HTML body of the referee's receipt. */
+export function referralRefereeEmailHtml(row: PlanChangeRow): string {
+  const code = escapeHtml(row.code ?? "");
+  const intro = row.pro_until
+    ? `Referral code ${code} was applied: ${monthsLabel(row.months)} of Pro.`
+    : `Referral code ${code} was applied to your account.`;
+  const body = `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#cbd5e1;">${escapeHtml(receiptDetail(row.pro_until))}</p>`;
+
+  return emailShell({
+    preheader: intro,
+    heading: "Referral applied",
+    intro,
+    body,
+    footnote: "This email is your receipt for a referral code redeemed on fewer.",
+  });
+}
+
+/** Plain-text body of the referee's receipt. */
+export function referralRefereeEmailText(row: PlanChangeRow): string {
+  const intro = row.pro_until
+    ? `Referral code ${row.code ?? ""} was applied: ${monthsLabel(row.months)} of Pro.`
+    : `Referral code ${row.code ?? ""} was applied to your account.`;
+  return `${intro}\n\n${receiptDetail(row.pro_until, true)}\n`;
+}
+
+/**
+ * Subject of the referrer's receipt (T-315): the code's owner. Deliberately
+ * says "someone" — the referee's identity stays between them and fewer.
+ */
+export function referralReferrerSubject(row: PlanChangeRow): string {
+  const code = row.code ?? "your referral code";
+  return row.pro_until
+    ? `Someone joined with ${code} — ${monthsLabel(row.months)} of Pro added`
+    : `Someone joined with ${code}`;
+}
+
+/** HTML body of the referrer's receipt. Never names the referee. */
+export function referralReferrerEmailHtml(row: PlanChangeRow): string {
+  const code = escapeHtml(row.code ?? "");
+  const intro = row.pro_until
+    ? `Someone joined fewer with your code ${code}: ${monthsLabel(row.months)} of Pro for you.`
+    : `Someone joined fewer with your code ${code}.`;
+  const body = `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#cbd5e1;">${escapeHtml(receiptDetail(row.pro_until))}</p>`;
+
+  return emailShell({
+    preheader: intro,
+    heading: "Someone used your code",
+    intro,
+    body,
+    footnote:
+      "You are receiving this because your referral code was used. Your Invite friends card in Settings counts them.",
+  });
+}
+
+/** Plain-text body of the referrer's receipt. */
+export function referralReferrerEmailText(row: PlanChangeRow): string {
+  const intro = row.pro_until
+    ? `Someone joined fewer with your code ${row.code ?? ""}: ${monthsLabel(row.months)} of Pro for you.`
+    : `Someone joined fewer with your code ${row.code ?? ""}.`;
+  return `${intro}\n\n${receiptDetail(row.pro_until, true)}\n`;
 }
 
 /** Everything the sender needs for one row, whichever kind it is. */
@@ -168,15 +246,33 @@ export interface EmailParts {
   text: string;
 }
 
-/** Pick the template: voucher receipt or plan change. One sender, two shapes. */
+/**
+ * Pick the template: voucher receipt, referral receipt (either side), or the
+ * ordinary plan change. One sender, four shapes.
+ */
 export function emailParts(row: PlanChangeRow): EmailParts {
-  return isVoucherEvent(row)
-    ? { subject: voucherSubject(row), html: voucherEmailHtml(row), text: voucherEmailText(row) }
-    : {
+  switch (row.kind) {
+    case "voucher":
+      return { subject: voucherSubject(row), html: voucherEmailHtml(row), text: voucherEmailText(row) };
+    case "referral_referee":
+      return {
+        subject: referralRefereeSubject(row),
+        html: referralRefereeEmailHtml(row),
+        text: referralRefereeEmailText(row),
+      };
+    case "referral_referrer":
+      return {
+        subject: referralReferrerSubject(row),
+        html: referralReferrerEmailHtml(row),
+        text: referralReferrerEmailText(row),
+      };
+    default:
+      return {
         subject: planChangeSubject(row),
         html: planChangeEmailHtml(row),
         text: planChangeEmailText(row),
       };
+  }
 }
 
 /**

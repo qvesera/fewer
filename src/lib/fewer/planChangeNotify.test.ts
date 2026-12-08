@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   emailParts,
+  isReferralEvent,
   isVoucherEvent,
   monthsLabel,
   planChangeEmailHtml,
@@ -9,6 +10,13 @@ import {
   planChangeSubject,
   planLabel,
   proUntilLabel,
+  receiptDetail,
+  referralRefereeEmailHtml,
+  referralRefereeEmailText,
+  referralRefereeSubject,
+  referralReferrerEmailHtml,
+  referralReferrerEmailText,
+  referralReferrerSubject,
   voucherEmailHtml,
   voucherEmailText,
   voucherSubject,
@@ -26,7 +34,7 @@ const redeemed: PlanChangeRow = {
   from_plan: "free",
   to_plan: "pro",
   kind: "voucher",
-  voucher_code: "VCHRTEST1",
+  code: "VCHRTEST1",
   months: 3,
   pro_until: "2027-03-08T10:00:00+00:00",
 };
@@ -36,6 +44,24 @@ const teamRedeemed: PlanChangeRow = {
   from_plan: "team",
   to_plan: "team",
   pro_until: null,
+};
+
+// T-315: a referral emails both sides.
+const referee: PlanChangeRow = {
+  id: 6,
+  email: "referee@example.com",
+  from_plan: "free",
+  to_plan: "pro",
+  kind: "referral_referee",
+  code: "ABCD2345",
+  months: 1,
+  pro_until: "2027-01-08T10:00:00+00:00",
+};
+const referrer: PlanChangeRow = {
+  ...referee,
+  id: 7,
+  email: "referrer@example.com",
+  kind: "referral_referrer",
 };
 
 describe("planLabel", () => {
@@ -153,6 +179,64 @@ describe("voucher receipt (T-314)", () => {
     expect(emailParts(redeemed).html).toContain("VCHRTEST1");
     expect(emailParts(upgrade).subject).toBe("Your fewer plan is now Pro");
     expect(emailParts(upgrade).html).not.toContain("Voucher redeemed");
+  });
+});
+
+describe("referral receipts (T-315)", () => {
+  test("only the two referral kinds are referral events", () => {
+    expect(isReferralEvent(referee)).toBe(true);
+    expect(isReferralEvent(referrer)).toBe(true);
+    expect(isReferralEvent(redeemed)).toBe(false);
+    expect(isReferralEvent(upgrade)).toBe(false);
+  });
+
+  test("the referee is told the code and the time it bought", () => {
+    expect(referralRefereeSubject(referee)).toBe("ABCD2345 applied — 1 month of Pro added");
+    const text = referralRefereeEmailText(referee);
+    expect(text).toContain("Referral code ABCD2345 was applied");
+    expect(text).toContain("Pro now runs until 8 January 2027");
+    expect(referralRefereeEmailHtml(referee)).toContain("Referral applied");
+  });
+
+  test("the referrer is told someone joined, and is never told who", () => {
+    expect(referralReferrerSubject(referrer)).toBe(
+      "Someone joined with ABCD2345 — 1 month of Pro added",
+    );
+    const text = referralReferrerEmailText(referrer);
+    expect(text).toContain("Someone joined fewer with your code ABCD2345");
+    expect(text).toContain("1 month of Pro for you");
+    // No identity leak: not the referee's address, not their id, not their plan.
+    expect(text).not.toContain("referee@example.com");
+    expect(text).not.toContain("@");
+    const html = referralReferrerEmailHtml(referrer);
+    expect(html).not.toContain("referee@example.com");
+    expect(html).toContain("Someone used your code");
+  });
+
+  test("a Team referrer is told the plan is unchanged, not given a fake date", () => {
+    const teamReferrer = { ...referrer, from_plan: "team", to_plan: "team", pro_until: null };
+    expect(referralReferrerSubject(teamReferrer)).toBe("Someone joined with ABCD2345");
+    const text = referralReferrerEmailText(teamReferrer);
+    expect(text).toContain("plan is unchanged");
+    expect(text).not.toContain("runs until");
+  });
+
+  test("emailParts routes each kind to its own template", () => {
+    expect(emailParts(referee).subject).toBe(referralRefereeSubject(referee));
+    expect(emailParts(referrer).subject).toBe(referralReferrerSubject(referrer));
+    expect(emailParts(redeemed).subject).toBe(voucherSubject(redeemed));
+    expect(emailParts(upgrade).subject).toBe("Your fewer plan is now Pro");
+    // A plain plan change must never pick up receipt wording.
+    expect(emailParts(upgrade).html).not.toContain("Someone joined");
+    expect(emailParts(upgrade).html).not.toContain("Voucher redeemed");
+  });
+
+  test("every receipt shares one closing sentence", () => {
+    const granted = receiptDetail("2027-03-08T10:00:00+00:00");
+    expect(granted).toContain("Pro now runs until 8 March 2027");
+    expect(receiptDetail(null)).toContain("plan is unchanged");
+    // ASCII mode is for the text body: no em dash, no arrow glyph.
+    expect(receiptDetail("2027-03-08T10:00:00+00:00", true)).not.toContain("→");
   });
 });
 
