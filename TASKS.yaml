@@ -9124,3 +9124,32 @@ tasks:
     effort: {commits: 1, files: 5, insertions: 45, deletions: 10}
   spent_min: 4
   session_count: 1
+- id: "T-317"
+  title: "Release prep 0.10.0: regenerate the content reseed and cut the changelog for the dev-to-main promotion"
+  status: "review"
+  type: "infra"
+  area: "growth"
+  tier: 1
+  estimate_min: 60
+  estimate_basis: "cli"
+  issue: 684
+  pr: 685
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-08T20:29:25Z"
+  notes: ["2026-12-08T20:30:34Z · Release prep for the dev-to-main promotion: docs are served from content_pages, so the Vouchers page and the receipt wording only reach users with a regenerated reseed (0078); also cut the changelog and bump package.json. gh could not create an issue for this chore (gh-sync returns empty), so it runs unlinked."]
+  sessions:
+  - start: "2026-12-08T20:30:34Z"
+    end: "2026-12-08T20:47:38Z"
+    measured: true
+    note: "release prep: 0078 content_pages reseed regenerated from the merged markdown (vouchers + receipt docs now reachable), changelog cut to 0.10.0 (61 entries) and package.json synced; gates green"
+    proof: ["747ff8d0", "ef6f0077"]
+    effort: {commits: 2, files: 4, insertions: 3505, deletions: 1}
+  spent_min: 17
+  session_count: 1
