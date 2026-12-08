@@ -579,7 +579,6 @@ values ('docs', 'accounts', 'Accounts & Saved Graphs', 'Sign in to save your dir
 
 Click the **Sign in** button in the top navbar to open the auth dialog. You can:
 
-- **Sign in with a passkey**: one tap signs you in, and unlocks your encrypted graphs too when the authenticator supports it. New accounts are offered one right after signing up; you can also add or remove them anytime under **Settings → Account → Passkeys** (no encryption needed)
 - **Create an account** with an email and password (typed twice to confirm)
 - **Sign in** to an existing account with your email or username and password
 - **Sign in with Google or GitHub** using one tap
@@ -612,7 +611,7 @@ Whenever your account''s plan changes — an upgrade, a downgrade, or a change m
 
 ## Delete Your Account
 
-In **Settings → Account**, the **Delete account** action schedules your account for permanent deletion in 7 days. It asks twice: a confirmation dialog, then you type your account email, so a stray click cannot remove an account. Your saved graphs, watch lists, cloud connections, and any shared graphs you own are removed when the window lapses. **Signing in again before then cancels the deletion**: no separate restore step needed.
+In **Settings → Account**, the **Delete account** action schedules your account for permanent deletion in 7 days. Your saved graphs, watch lists, cloud connections, and any shared graphs you own are removed when the window lapses. **Signing in again before then cancels the deletion**: no separate restore step needed.
 
 ## Save a Graph
 
@@ -672,10 +671,10 @@ Settings → Account → **End-to-end encryption** gives you:
 
 - a passphrase (12+ characters) plus a **one-time recovery code** — there is no
   reset, so store the code somewhere safe
-- **Remember on this device** so you are not asked again, and **Lock now** when
-  you want the key gone from this browser
-- **Add passkey** to sign in and unlock with Touch ID, Windows Hello or a
-  security key instead of the passphrase — one credential does both
+- **Remember on this device** so you are not asked again; **Lock now** ends the
+  session and **Forget this device** removes the remembered copy
+- **Add passkey** to unlock with Touch ID, Windows Hello or a security key
+  instead of the passphrase
 - **Encrypt existing graphs** to convert what you already saved
 
 Graph **names**, timestamps and card counts stay readable by the service; only
@@ -1408,8 +1407,10 @@ stay plaintext until step 4 runs.
 The key is unlocked for the session; the app keeps it in memory only.
 
 - **Remember on this device** stores the unlocked key in this browser profile as
-  a non-extractable key — reopening fewer does not ask again
-- **Lock now** forgets the remembered key until you unlock again
+  a non-extractable key, so reopening fewer does not ask again
+- **Lock now** ends the session. If the key is remembered here it unlocks again
+  on your next visit; **Forget this device** removes the remembered copy, so the
+  next visit asks for the passphrase
 - A different browser or device asks for an unlock the first time
 
 While an account is locked, **Your Directories** still lists graphs by name and
@@ -1424,31 +1425,6 @@ Passkeys need a browser with the WebAuthn PRF extension: Chrome/Edge 133+,
 Firefox 139+, Safari 18+. Fewer detects this; where it is missing, the
 passphrase keeps working. A lost passkey only removes that passkey — the
 passphrase and recovery code are unaffected.
-
-### Which authenticators work
-
-Deriving a key needs the authenticator to return a **PRF** value, and not every
-passkey provider does:
-
-- **Work:** Apple Passwords (iCloud Keychain, macOS 15+/iOS 18.4+), Google
-  Password Manager, Windows Hello (Windows 11 24H2/25H2, Feb-2026 update), and
-  security keys with `hmac-secret` (e.g. YubiKey 5.2+).
-- **Varies:** third-party password managers, and they vary *per platform* — the
-  same manager can return a key in one browser and not in another. Bitwarden is
-  the common example. If a passkey cannot derive a key, try the manager in a
-  different browser (**Firefox** often differs) or its **desktop app** instead
-  of the browser extension before concluding it cannot.
-
-Fewer asks for user verification (Touch ID, Windows Hello, your manager''s
-master password) at every step, because that is when the authenticator releases
-the PRF value — a passkey prompt you dismiss returns no key. Where an
-authenticator supplies the key during the first prompt, setup completes with a
-single gesture.
-
-A passkey is added for **both** jobs at once: it signs you in *and* unlocks your
-graphs, because both use the same credential. When the authenticator cannot
-return a PRF value, the passkey still signs you in and unlocking falls back to
-the passphrase — you are never left without a way in.
 
 ## If you forget the passphrase
 
@@ -1480,13 +1456,6 @@ plaintext, then drops the stored key **and every passkey blob** (each passkey is
 a second way into the same key, so turning encryption off revokes them too). It
 refuses if any graph fails to decrypt, so a half-converted account is not left
 behind.
-
-Because it cannot be undone, the button asks twice: a confirmation dialog, then
-the **passphrase** (or recovery code). The passphrase is checked by actually
-unwrapping the key, so a wrong or mistyped one stops there with nothing changed
-— which also proves this device really holds the key before the graphs are
-rewritten. Turning encryption back on afterwards starts from a new key and a new
-passphrase.
 
 ## Next Steps
 

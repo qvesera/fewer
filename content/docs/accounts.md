@@ -102,8 +102,8 @@ Settings → Account → **End-to-end encryption** gives you:
 
 - a passphrase (12+ characters) plus a **one-time recovery code** — there is no
   reset, so store the code somewhere safe
-- **Remember on this device** so you are not asked again, and **Lock now** when
-  you want the key gone from this browser
+- **Remember on this device** so you are not asked again; **Lock now** ends the
+  session and **Forget this device** removes the remembered copy
 - **Add passkey** to sign in and unlock with Touch ID, Windows Hello or a
   security key instead of the passphrase — one credential does both
 - **Encrypt existing graphs** to convert what you already saved

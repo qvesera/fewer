@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Signing out now hides the end-to-end encryption settings instead of leaving a stale locked account from the previous session
 - The locked encryption panel now explains when a passkey can sign you in but cannot unlock, instead of hiding the passkey option without a word
 - Confirming a new account now signs you in: the confirmation link returns through the auth callback instead of the site root
+- E2EE lock semantics: Lock now ends the session only and a new Forget this device removes the remembered copy (the old lock claimed the device had forgotten it, so a refresh silently re-unlocked); key state is re-read on sign-in and sign-out, so locks and unlocks take effect without a page refresh
 
 ### Changed
 

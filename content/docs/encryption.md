@@ -41,8 +41,10 @@ stay plaintext until step 4 runs.
 The key is unlocked for the session; the app keeps it in memory only.
 
 - **Remember on this device** stores the unlocked key in this browser profile as
-  a non-extractable key — reopening fewer does not ask again
-- **Lock now** forgets the remembered key until you unlock again
+  a non-extractable key, so reopening fewer does not ask again
+- **Lock now** ends the session. If the key is remembered here it unlocks again
+  on your next visit; **Forget this device** removes the remembered copy, so the
+  next visit asks for the passphrase
 - A different browser or device asks for an unlock the first time
 
 While an account is locked, **Your Directories** still lists graphs by name and

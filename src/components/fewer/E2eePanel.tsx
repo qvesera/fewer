@@ -211,7 +211,27 @@ export function E2eePanel() {
         }
         return;
       }
+      // Turning the switch off is "forget this device" — it locks as well.
       await forgetDevice();
+      toast({ title: "Forgotten", description: "This device no longer stores the key." });
+    });
+
+  /** Locking drops the key from this session only; the remembered copy (if any)
+   *  is a separate thing the user has to remove explicitly. */
+  const handleLock = () => {
+    lockE2ee();
+    toast({
+      title: "Locked",
+      description: remembered
+        ? "The key is still remembered on this device, so it unlocks again on your next visit. Use Forget this device to remove it."
+        : "Saved graphs stay unreadable until you unlock.",
+    });
+  };
+
+  const handleForget = () =>
+    run("forget", async () => {
+      await forgetDevice();
+      toast({ title: "Forgotten", description: "This device no longer stores the key." });
     });
 
   const handleSealAll = () =>
@@ -402,6 +422,20 @@ export function E2eePanel() {
               Use a recovery code
             </button>
           )}
+          {remembered && (
+            <p className="text-xs text-muted-foreground/70">
+              This device still remembers the key, so it unlocks again on your next visit.{" "}
+              <button
+                type="button"
+                className="underline underline-offset-2 hover:text-destructive"
+                disabled={busy !== null}
+                onClick={handleForget}
+              >
+                Forget this device
+              </button>
+              .
+            </p>
+          )}
         </div>
       )}
 
@@ -419,10 +453,22 @@ export function E2eePanel() {
             />
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => lockE2ee()}>
+            <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={handleLock}>
               <Lock className="h-3.5 w-3.5" />
               Lock now
             </Button>
+            {remembered && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs text-destructive/90 hover:text-destructive"
+                disabled={busy !== null}
+                onClick={handleForget}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Forget this device
+              </Button>
+            )}
             <Button
               variant="outline"
               size="sm"
@@ -576,7 +622,7 @@ export function E2eePanel() {
 
 function statusLabel(status: string, remembered: boolean): string {
   if (status === "unlocked") return remembered ? "Unlocked · remembered on this device" : "Unlocked";
-  if (status === "locked") return "Locked";
+  if (status === "locked") return remembered ? "Locked · key remembered on this device" : "Locked";
   if (status === "disabled") return "Off";
   return "Checking…";
 }

@@ -1,13 +1,16 @@
 import { test, expect } from "bun:test";
 import {
   decodeRecoveryCode,
-  e2eeState,
-  resetE2ee,
   encodeRecoveryCode,
+  e2eeState,
+  forgottenState,
+  lockedState,
   openGraphData,
   passphraseProblem,
   recoveryCodeFile,
+  resetE2ee,
   sealGraphData,
+  type E2eeState,
 } from "./e2eeKeys";
 
 test("recovery code round trips 32 random bytes", () => {
@@ -60,13 +63,42 @@ test("seal/open pass payloads through when no key is loaded", async () => {
   expect(await sealGraphData(envelope)).toBe(envelope); // already sealed → never double-wrapped
   expect(await openGraphData(envelope)).toBeNull(); // locked → caller must unlock
 });
-test("resetE2ee drops status, account and key on sign-out", () => {
-  // Settings used to keep showing "Locked" for an anonymous visitor: the store
-  // survived sign-out. Nothing about one session may outlive it.
+
+// ── Lock / forget / reset semantics ────────────────────────────────────────
+// The old lock claimed the device had forgotten the key while IndexedDB still
+// held it, so a refresh silently re-unlocked. "Lock" and "forget" are different
+// actions and the state has to say which one happened.
+
+const unlockedAndRemembered: E2eeState = {
+  status: "unlocked",
+  userId: "u1",
+  adk: null,
+  remembered: true,
+};
+
+test("locking drops the session key but leaves the remembered flag truthful", () => {
+  const locked = lockedState(unlockedAndRemembered);
+  expect(locked.status).toBe("locked");
+  expect(locked.adk).toBeNull();
+  expect(locked.remembered).toBe(true);
+});
+
+test("forgetting clears the remembered key as well as the session", () => {
+  const forgotten = forgottenState(unlockedAndRemembered);
+  expect(forgotten.status).toBe("locked");
+  expect(forgotten.remembered).toBe(false);
+});
+
+test("a lock with no account stays unknown instead of pretending to be locked", () => {
+  expect(lockedState({ ...unlockedAndRemembered, userId: null }).status).toBe("unknown");
+});
+
+test("reset clears every cached fact (an account switch must not leak state)", () => {
   resetE2ee();
-  const state = e2eeState();
-  expect(state.status).toBe("unknown");
-  expect(state.userId).toBeNull();
-  expect(state.adk).toBeNull();
-  expect(state.remembered).toBe(false);
+  expect(e2eeState()).toEqual({
+    status: "unknown",
+    userId: null,
+    adk: null,
+    remembered: false,
+  });
 });
