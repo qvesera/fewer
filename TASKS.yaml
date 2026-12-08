@@ -9039,14 +9039,14 @@ tasks:
   session_count: 3
 - id: "T-314"
   title: "Voucher redemption receipt email: name the code, the months added and the new Pro end date"
-  status: "triaged"
+  status: "review"
   type: "fix"
   area: "growth"
   tier: 1
   estimate_min: 180
   estimate_basis: "cli"
   issue: 675
-  pr: null
+  pr: 676
   internal: false
   milestone: null
   blocked_by: []
