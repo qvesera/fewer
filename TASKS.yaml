@@ -7788,7 +7788,7 @@ tasks:
   session_count: 1
 - id: "T-269"
   title: "Task pipeline: auto-sync new rows to GitHub and board, and fix Board Reconcile drift gate"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "infra"
   tier: 1
@@ -8030,7 +8030,7 @@ tasks:
   session_count: 0
 - id: "T-279"
   title: "E2EE for saved graphs: threat model, key envelope and share/gallery/versions design"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "security"
   tier: 1
@@ -8059,7 +8059,7 @@ tasks:
   session_count: 1
 - id: "T-280"
   title: "Referral system: users generate a code, referees paste it at signup for pro access for x time, referrer earns y time per referee"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "growth"
   tier: 1
@@ -8261,7 +8261,7 @@ tasks:
   session_count: 0
 - id: "T-288"
   title: "tasks.py: a throttled milestone read must not look like a missing milestone"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "infra"
   tier: 0
@@ -8382,7 +8382,7 @@ tasks:
   session_count: 0
 - id: "T-293"
   title: "Free plan: 3 saved themes, Watched indexes tab Pro-only"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "billing"
   tier: null
@@ -8434,7 +8434,7 @@ tasks:
   session_count: 0
 - id: "T-295"
   title: "E2EE unlock UI: passphrase setup, recovery code, lock, bulk encrypt/disable"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "security"
   tier: 1
@@ -8481,7 +8481,7 @@ tasks:
   session_count: 4
 - id: "T-296"
   title: "E2EE read/write path for saved graphs and versions under the ADK envelope"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "security"
   tier: 0
@@ -8516,7 +8516,7 @@ tasks:
   session_count: 2
 - id: "T-297"
   title: "E2EE share keys: fragment-carried per-share key, client strip + card meta, invite mail key"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "security"
   tier: 1
@@ -8545,7 +8545,7 @@ tasks:
   session_count: 1
 - id: "T-298"
   title: "E2EE docs, settings copy, privacy/sharing page updates, recovery-code flow"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "security"
   tier: 0
@@ -8574,7 +8574,7 @@ tasks:
   session_count: 1
 - id: "T-299"
   title: "E2EE passkey unlock via WebAuthn PRF: design section, HKDF secret-to-KEK ADK wrap, e2ee_passkey_keys table"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "security"
   tier: 0
@@ -8609,7 +8609,7 @@ tasks:
   session_count: 2
 - id: "T-300"
   title: "Passkey login spike: Supabase two-step WebAuthn + PRF in one gesture (login and decrypt), ADR and RP-ID plan"
-  status: "review"
+  status: "done"
   type: "research"
   area: "security"
   tier: 1
@@ -8650,7 +8650,7 @@ tasks:
   session_count: 3
 - id: "T-301"
   title: "Passkey enrollment diagnostics: distinguish cancel vs no-PRF, Signal-API cleanup of the stray credential, name working authenticators"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "security"
   tier: 0
@@ -8679,7 +8679,7 @@ tasks:
   session_count: 1
 - id: "T-302"
   title: "Passkey PRF: require user verification, use create-time PRF, correct no-PRF copy"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "security"
   tier: 1
@@ -8708,7 +8708,7 @@ tasks:
   session_count: 1
 - id: "T-303"
   title: "Passkey login: one credential for both sign-in and decryption (Supabase startRegistration/verifyRegistration adapter with PRF)"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "security"
   tier: 1
@@ -8737,7 +8737,7 @@ tasks:
   session_count: 1
 - id: "T-304"
   title: "Offer a passkey during post-signup onboarding (reuses the T-303 adapter)"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "security"
   tier: 2
@@ -8766,7 +8766,7 @@ tasks:
   session_count: 1
 - id: "T-305"
   title: "Passkey sign-in: report why the assertion was rejected instead of a generic failure"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "security"
   tier: 1
@@ -8795,7 +8795,7 @@ tasks:
   session_count: 1
 - id: "T-306"
   title: "Signed out still shows the E2EE panel with stale locked state"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "security"
   tier: 1
@@ -8824,7 +8824,7 @@ tasks:
   session_count: 1
 - id: "T-307"
   title: "Passkey diagnostics: dismissed prompt vs manager that cannot derive a key"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "security"
   tier: 1
@@ -8853,7 +8853,7 @@ tasks:
   session_count: 1
 - id: "T-308"
   title: "Explain why no passkey can unlock, and surface sign-in-only passkeys"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "security"
   tier: 1
@@ -8882,7 +8882,7 @@ tasks:
   session_count: 1
 - id: "T-309"
   title: "Add a passkey without turning encryption on (Account -> Passkeys)"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "security"
   tier: 1
@@ -8911,7 +8911,7 @@ tasks:
   session_count: 1
 - id: "T-310"
   title: "Signup confirmation must land on /auth/callback, not the site root"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "security"
   tier: 1
@@ -8940,7 +8940,7 @@ tasks:
   session_count: 1
 - id: "T-311"
   title: "Make Turn off encryption a red destructive button"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "security"
   tier: 0
@@ -8963,13 +8963,13 @@ tasks:
     end: "2026-12-07T10:43:45Z"
     measured: true
     note: "Turn off encryption converted from link-style text to red destructive Button (variant=\"destructive\") matching the Delete account action; changelog entry added"
-    proof: []
-    effort: {commits: 0, files: 0, insertions: 0, deletions: 0}
+    proof: ["088ac7f"]
+    effort: {commits: 1, files: 2, insertions: 9, deletions: 5}
   spent_min: 7
   session_count: 1
 - id: "T-312"
   title: "Double confirmation for the two irreversible actions: turn off encryption and delete account"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "security"
   tier: 1
