@@ -9095,3 +9095,32 @@ tasks:
     effort: {commits: 1, files: 6, insertions: 480, deletions: 36}
   spent_min: 105
   session_count: 1
+- id: "T-316"
+  title: "Receipts must send on redemption: deliver from the route instead of relying on a webhook or cron that may not exist"
+  status: "review"
+  type: "fix"
+  area: "growth"
+  tier: 1
+  estimate_min: 120
+  estimate_basis: "cli"
+  issue: 680
+  pr: 681
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-08T19:41:09Z"
+  notes: ["2026-12-08T19:43:07Z · Reported: no email after a real redemption. Root cause is delivery, not the template: row 33 (kind=voucher, VCHR5QUEUKDS) sat with sent_at null, attempts 0 because nothing drains the outbox on this project — the 15-min cron uses the production URL and no Database Webhook is configured. Fix: the redemption routes send the receipt they just queued (the claim in runPlanChangeNotify makes it safe against the cron/webhook), so delivery no longer depends on per-project infra. Same PR pins one-redemption-per-account with a concurrent-request test."]
+  sessions:
+  - start: "2026-12-08T19:43:09Z"
+    end: "2026-12-08T19:47:19Z"
+    measured: true
+    note: "receipt delivery fixed: both redemption routes now send their own receipts via runPlanChangeNotify({code}) after the grant commits (claim keeps it race-safe, failures leave rows pending); live HTTP smoke 14/14 including route-sent-without-sweep and the concurrent one-use case; stranded VCHR5QUEUKDS receipt flushed; docs + changelog"
+    proof: ["a2f60491"]
+    effort: {commits: 1, files: 5, insertions: 45, deletions: 10}
+  spent_min: 4
+  session_count: 1
