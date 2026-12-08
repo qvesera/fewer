@@ -9097,14 +9097,14 @@ tasks:
   session_count: 1
 - id: "T-316"
   title: "Receipts must send on redemption: deliver from the route instead of relying on a webhook or cron that may not exist"
-  status: "triaged"
+  status: "review"
   type: "fix"
   area: "growth"
   tier: 1
   estimate_min: 120
   estimate_basis: "cli"
   issue: 680
-  pr: null
+  pr: 681
   internal: false
   milestone: null
   blocked_by: []
