@@ -60,6 +60,31 @@ Firefox 139+, Safari 18+. Fewer detects this; where it is missing, the
 passphrase keeps working. A lost passkey only removes that passkey — the
 passphrase and recovery code are unaffected.
 
+### Which authenticators work
+
+Deriving a key needs the authenticator to return a **PRF** value, and not every
+passkey provider does:
+
+- **Work:** Apple Passwords (iCloud Keychain, macOS 15+/iOS 18.4+), Google
+  Password Manager, Windows Hello (Windows 11 24H2/25H2, Feb-2026 update), and
+  security keys with `hmac-secret` (e.g. YubiKey 5.2+).
+- **Varies:** third-party password managers, and they vary *per platform* — the
+  same manager can return a key in one browser and not in another. Bitwarden is
+  the common example. If a passkey cannot derive a key, try the manager in a
+  different browser (**Firefox** often differs) or its **desktop app** instead
+  of the browser extension before concluding it cannot.
+
+Fewer asks for user verification (Touch ID, Windows Hello, your manager's
+master password) at every step, because that is when the authenticator releases
+the PRF value — a passkey prompt you dismiss returns no key. Where an
+authenticator supplies the key during the first prompt, setup completes with a
+single gesture.
+
+A passkey is added for **both** jobs at once: it signs you in *and* unlocks your
+graphs, because both use the same credential. When the authenticator cannot
+return a PRF value, the passkey still signs you in and unlocking falls back to
+the passphrase — you are never left without a way in.
+
 ## If you forget the passphrase
 
 Enter the **recovery code** from when you turned encryption on, via **Use a
@@ -90,6 +115,13 @@ plaintext, then drops the stored key **and every passkey blob** (each passkey is
 a second way into the same key, so turning encryption off revokes them too). It
 refuses if any graph fails to decrypt, so a half-converted account is not left
 behind.
+
+Because it cannot be undone, the button asks twice: a confirmation dialog, then
+the **passphrase** (or recovery code). The passphrase is checked by actually
+unwrapping the key, so a wrong or mistyped one stops there with nothing changed
+— which also proves this device really holds the key before the graphs are
+rewritten. Turning encryption back on afterwards starts from a new key and a new
+passphrase.
 
 ## Next Steps
 

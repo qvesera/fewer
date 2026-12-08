@@ -8607,3 +8607,392 @@ tasks:
     effort: {commits: 1, files: 7, insertions: 99, deletions: 10}
   spent_min: 5
   session_count: 2
+- id: "T-300"
+  title: "Passkey login spike: Supabase two-step WebAuthn + PRF in one gesture (login and decrypt), ADR and RP-ID plan"
+  status: "review"
+  type: "research"
+  area: "security"
+  tier: 1
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 658
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-04T18:07:14Z"
+  notes: ["2026-12-04T18:07:23Z · Spike: Supabase startAuthentication/verifyAuthentication give the caller the ceremony, so extensions.prf can ride the same gesture that issues the session; ADR + RP-ID decision before any enrollment"]
+  sessions:
+  - start: "2026-12-04T18:11:55Z"
+    end: "2026-12-04T18:17:56Z"
+    measured: true
+    note: "spike: SDK API proof (two-step start/verify + exported serializers), PRF-in-same-gesture design, RP-ID ruling + guard, 6 tests, ADR, config.toml; manual device test still pending"
+    proof: ["b8e12da"]
+    effort: {commits: 1, files: 6, insertions: 296, deletions: 0}
+  - start: "2026-12-08T12:19:44Z"
+    end: "2026-12-08T12:25:57Z"
+    measured: true
+    note: "resolved the PR #659 merge conflicts after dev moved to #657: kept the branch ref-guarded useE2ee reset, deduplicated resetE2ee (auto-merge landed it twice), took dev superset lock/forget tests, unioned CHANGELOG + accounts docs, kept dev 0073 and regenerated the reseed as 0074; attached T-311 (its commit is in this PR, row was left triaged without a milestone)"
+    proof: ["c52cb2a"]
+    effort: {commits: 1, files: 1, insertions: 8, deletions: 2}
+  - start: "2026-12-08T12:29:15Z"
+    end: "2026-12-08T12:30:03Z"
+    measured: true
+    note: "stage the resetE2ee dedup that the merge commit missed (worktree-only fix); CI typecheck/build/e2e now see one definition"
+    proof: ["63e9b76"]
+    effort: {commits: 1, files: 1, insertions: 3, deletions: 9}
+  spent_min: 13
+  session_count: 3
+- id: "T-301"
+  title: "Passkey enrollment diagnostics: distinguish cancel vs no-PRF, Signal-API cleanup of the stray credential, name working authenticators"
+  status: "review"
+  type: "fix"
+  area: "security"
+  tier: 0
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 660
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T18:34:04Z"
+  notes: ["2026-12-05T18:34:12Z · Bitwarden case: enrollment creates the credential before PRF is known, then bails with one generic message; distinguish cancel vs no-PRF, signal the stray credential to the manager, and name authenticators that work"]
+  sessions:
+  - start: "2026-12-05T18:38:54Z"
+    end: "2026-12-05T18:41:54Z"
+    measured: true
+    note: "passkey diagnostics: outcome reasons + copy, Signal-API cleanup of the stray credential, docs provider matrix, 4 tests"
+    proof: ["1dc52ad"]
+    effort: {commits: 1, files: 7, insertions: 3695, deletions: 46}
+  spent_min: 3
+  session_count: 1
+- id: "T-302"
+  title: "Passkey PRF: require user verification, use create-time PRF, correct no-PRF copy"
+  status: "review"
+  type: "fix"
+  area: "security"
+  tier: 1
+  estimate_min: 60
+  estimate_basis: "cli"
+  issue: 661
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T18:56:15Z"
+  notes: []
+  sessions:
+  - start: "2026-12-05T19:01:58Z"
+    end: "2026-12-05T19:05:02Z"
+    measured: true
+    note: "UV required on both ceremonies, create-time PRF with get() fallback (1 prompt where supported), per-platform retry copy, reseed 0073, 4 tests"
+    proof: ["4415674"]
+    effort: {commits: 1, files: 6, insertions: 126, deletions: 9}
+  spent_min: 3
+  session_count: 1
+- id: "T-303"
+  title: "Passkey login: one credential for both sign-in and decryption (Supabase startRegistration/verifyRegistration adapter with PRF)"
+  status: "review"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 662
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T19:10:25Z"
+  notes: ["2026-12-05T19:10:35Z · Blocked on the irreversible RP-ID decision: Dashboard -> Authentication -> Passkeys with rp_id=fewer.directory + origins, before any device test", "2026-12-05T19:11:36Z · gh-sync rate-limited at creation: no issue yet, so parked in backlog. Run `python3 scripts/tasks.py gh-sync` then `triage T-303` again to make it startable"]
+  sessions:
+  - start: "2026-12-05T19:32:07Z"
+    end: "2026-12-05T19:40:29Z"
+    measured: true
+    note: "unified passkey: adapter (start*/verify* + injected PRF), PASSKEY_RP_ID with rpIdProblem guard, passkey-first sign-in, adoptPasskeyAdk, removed orphan enrol path, 10 tests"
+    proof: ["738288d"]
+    effort: {commits: 1, files: 13, insertions: 732, deletions: 151}
+  spent_min: 8
+  session_count: 1
+- id: "T-304"
+  title: "Offer a passkey during post-signup onboarding (reuses the T-303 adapter)"
+  status: "review"
+  type: "feat"
+  area: "security"
+  tier: 2
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 663
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: ["T-303"]
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T19:10:29Z"
+  notes: ["2026-12-05T19:11:36Z · gh-sync rate-limited at creation: no issue yet, so parked in backlog. After gh-sync, triage again; blocked_by T-303"]
+  sessions:
+  - start: "2026-12-06T09:10:05Z"
+    end: "2026-12-06T10:25:40Z"
+    measured: true
+    note: "signup passkey offer: pendingPasskey intent, usePendingPasskey on first signed-in render, onboarding dialog (add/not now), 11 tests, docs+reseed"
+    proof: ["bc39bd3"]
+    effort: {commits: 1, files: 14, insertions: 484, deletions: 11}
+  spent_min: 76
+  session_count: 1
+- id: "T-305"
+  title: "Passkey sign-in: report why the assertion was rejected instead of a generic failure"
+  status: "review"
+  type: "fix"
+  area: "security"
+  tier: 1
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 664
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#664"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T19:54:58Z"
+  notes: []
+  sessions:
+  - start: "2026-12-05T19:54:59Z"
+    end: "2026-12-05T20:02:40Z"
+    measured: true
+    note: "auth.passkey namespace fix (root cause: no network request), passkeyAuthOf guard, origin-rejected/not-registered reasons, dev-only error detail, fixture + namespace tests"
+    proof: ["0c2596e"]
+    effort: {commits: 1, files: 8, insertions: 185, deletions: 15}
+  spent_min: 8
+  session_count: 1
+- id: "T-306"
+  title: "Signed out still shows the E2EE panel with stale locked state"
+  status: "review"
+  type: "fix"
+  area: "security"
+  tier: 1
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 665
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#665"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T20:31:40Z"
+  notes: []
+  sessions:
+  - start: "2026-12-05T20:31:42Z"
+    end: "2026-12-05T20:35:16Z"
+    measured: true
+    note: "panel gated on auth, resetE2ee on account change, no poll while signed out, test"
+    proof: ["6924434"]
+    effort: {commits: 1, files: 6, insertions: 82, deletions: 5}
+  spent_min: 4
+  session_count: 1
+- id: "T-307"
+  title: "Passkey diagnostics: dismissed prompt vs manager that cannot derive a key"
+  status: "review"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 666
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#666"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T20:42:06Z"
+  notes: []
+  sessions:
+  - start: "2026-12-05T20:42:07Z"
+    end: "2026-12-05T20:42:15Z"
+    measured: true
+    note: "prfFor reports dismissal; create-time prf.enabled kept and surfaced; three-way toast; 5 tests"
+    proof: ["ec84abc"]
+    effort: {commits: 1, files: 7, insertions: 137, deletions: 26}
+  spent_min: 0
+  session_count: 1
+- id: "T-308"
+  title: "Explain why no passkey can unlock, and surface sign-in-only passkeys"
+  status: "review"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 667
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#667"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T20:47:27Z"
+  notes: []
+  sessions:
+  - start: "2026-12-05T20:47:29Z"
+    end: "2026-12-05T20:50:26Z"
+    measured: true
+    note: "listPasskeys + locked-panel explanation for sign-in-only passkeys; test"
+    proof: ["071b683"]
+    effort: {commits: 1, files: 5, insertions: 106, deletions: 1}
+  spent_min: 3
+  session_count: 1
+- id: "T-309"
+  title: "Add a passkey without turning encryption on (Account -> Passkeys)"
+  status: "review"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 668
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#668"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T21:08:05Z"
+  notes: []
+  sessions:
+  - start: "2026-12-05T21:08:06Z"
+    end: "2026-12-05T21:08:52Z"
+    measured: true
+    note: "PasskeyPanel in Account (list/add/remove), opportunistic sealing, E2EE panel points at it, docs + reseed, 1 test"
+    proof: ["526a472"]
+    effort: {commits: 1, files: 10, insertions: 300, deletions: 93}
+  spent_min: 1
+  session_count: 1
+- id: "T-310"
+  title: "Signup confirmation must land on /auth/callback, not the site root"
+  status: "review"
+  type: "fix"
+  area: "security"
+  tier: 1
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 669
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#669"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-06T10:47:27Z"
+  notes: []
+  sessions:
+  - start: "2026-12-06T10:48:22Z"
+    end: "2026-12-06T10:51:45Z"
+    measured: true
+    note: "signUp emailRedirectTo -> /auth/callback, component test pins it"
+    proof: ["5eb0178"]
+    effort: {commits: 1, files: 4, insertions: 117, deletions: 1}
+  spent_min: 3
+  session_count: 1
+- id: "T-311"
+  title: "Make Turn off encryption a red destructive button"
+  status: "review"
+  type: "fix"
+  area: "security"
+  tier: 0
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 670
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-07T10:26:26Z"
+  notes: []
+  sessions:
+  - start: "2026-12-07T10:36:21Z"
+    end: "2026-12-07T10:43:45Z"
+    measured: true
+    note: "Turn off encryption converted from link-style text to red destructive Button (variant=\"destructive\") matching the Delete account action; changelog entry added"
+    proof: []
+    effort: {commits: 0, files: 0, insertions: 0, deletions: 0}
+  spent_min: 7
+  session_count: 1
+- id: "T-312"
+  title: "Double confirmation for the two irreversible actions: turn off encryption and delete account"
+  status: "review"
+  type: "fix"
+  area: "security"
+  tier: 1
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 671
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-07T13:31:10Z"
+  notes: []
+  sessions:
+  - start: "2026-12-07T13:41:46Z"
+    end: "2026-12-07T13:46:38Z"
+    measured: true
+    note: "Turn off encryption: dialog + passphrase/recovery verification before bulk decrypt. Delete account: dialog + typed email. 5 tests, docs, changelog, reseed"
+    proof: ["afdd45c", "#659"]
+    effort: {commits: 1, files: 9, insertions: 314, deletions: 15}
+  spent_min: 5
+  session_count: 1

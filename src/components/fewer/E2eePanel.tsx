@@ -13,6 +13,17 @@ import {
   Unlock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -21,7 +32,6 @@ import { useE2ee } from "@/hooks/use-e2ee";
 import {
   MIN_PASSPHRASE,
   adoptAdk,
-  currentAdk,
   disableE2ee,
   downloadRecoveryCode,
   enableE2ee,
@@ -34,11 +44,14 @@ import {
   unlockWithRecoveryCode,
 } from "@/lib/fewer/e2eeKeys";
 import {
-  enrollPasskey,
+  PRF_AUTHENTICATOR_HINT,
+  passkeyFailureMessage,
   passkeysAvailable,
   unlockWithPasskey,
   type EnrolledPasskey,
 } from "@/lib/fewer/e2eePasskey";
+import { listPasskeys, passkeyAuthOf } from "@/lib/fewer/passkeyLogin";
+import { getBrowserSupabase } from "@/lib/supabase";
 
 const CARD = "rounded-2xl border border-border/50 bg-card/40 p-3.5 space-y-2.5";
 const ICON_TILE =
@@ -60,6 +73,10 @@ export function E2eePanel() {
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
   const [passkeys, setPasskeys] = useState<EnrolledPasskey[]>([]);
+  const [signInPasskeys, setSignInPasskeys] = useState(0);
+  const [disableOpen, setDisableOpen] = useState(false);
+  const [disableSecret, setDisableSecret] = useState("");
+  const [disableError, setDisableError] = useState<string | null>(null);
   const [showSetup, setShowSetup] = useState(false);
 
   const loadPasskeys = useCallback(async () => {
@@ -71,6 +88,14 @@ export function E2eePanel() {
     } catch {
       /* passkeys are optional — a failed list just hides the section */
     }
+  }, []);
+
+  // How many passkeys can sign in, versus how many can unlock (the blob list).
+  // Counts only: Supabase's list carries no credential id to match rows on.
+  useEffect(() => {
+    const auth = passkeyAuthOf(getBrowserSupabase());
+    if (!auth) return;
+    void listPasskeys(auth).then((list) => setSignInPasskeys(list.length));
   }, []);
 
   useEffect(() => {
@@ -144,40 +169,25 @@ export function E2eePanel() {
   const handlePasskeyUnlock = () =>
     run("passkey-unlock", async () => {
       if (!userId) return;
-      const adk = await unlockWithPasskey(passkeys, userId);
-      if (!adk || !(await adoptAdk(adk, userId))) {
+      const outcome = await unlockWithPasskey(passkeys, userId);
+      if (!outcome.ok) {
+        // A dismissed prompt is not an error; the rest needs explaining.
         toast({
-          title: "Passkey did not unlock",
-          description: "Try the passphrase or recovery code instead.",
+          title: outcome.reason === "cancelled" ? "Passkey prompt cancelled" : "Passkey did not unlock",
+          description: outcome.message,
+          variant: outcome.reason === "cancelled" ? undefined : "destructive",
+        });
+        return;
+      }
+      if (!(await adoptAdk(outcome.adk, userId))) {
+        toast({
+          title: "Passkey does not match this key",
+          description: passkeyFailureMessage("key-mismatch"),
           variant: "destructive",
         });
         return;
       }
       toast({ title: "Unlocked with passkey" });
-    });
-
-  const handleAddPasskey = () =>
-    run("passkey-add", async () => {
-      const adk = currentAdk();
-      if (!adk || !userId) return;
-      const enrolled = await enrollPasskey(adk, userId, "fewer account");
-      if (!enrolled) {
-        toast({
-          title: "No passkey added",
-          description:
-            "This authenticator does not support the PRF extension, or the prompt was dismissed.",
-          variant: "destructive",
-        });
-        return;
-      }
-      const res = await fetch("/api/e2ee/passkeys", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(enrolled),
-      });
-      if (!res.ok) throw new Error("Could not save the passkey");
-      await loadPasskeys();
-      toast({ title: "Passkey added", description: "Next time, unlock with a tap." });
     });
 
   const handleRemovePasskey = (credentialId: string) =>
@@ -236,8 +246,17 @@ export function E2eePanel() {
       });
     });
 
-  const handleDisable = () =>
+  const confirmDisable = () =>
     run("disable", async () => {
+      // Re-authenticate before an irreversible step: unwrapping the key with the
+      // passphrase (or the recovery code) cannot be clicked through by accident,
+      // and the ADK has to be in memory anyway to decrypt every graph below.
+      const verified =
+        (await unlockE2ee(disableSecret)) || (await unlockWithRecoveryCode(disableSecret));
+      if (!verified) {
+        setDisableError("That is not this account's passphrase or recovery code.");
+        return;
+      }
       const { failed } = await rewrapAllGraphs("open");
       if (failed > 0) {
         toast({
@@ -248,6 +267,8 @@ export function E2eePanel() {
         return;
       }
       await disableE2ee();
+      setDisableOpen(false);
+      setDisableSecret("");
       toast({ title: "Encryption off", description: "Graphs are stored as plaintext again." });
     });
 
@@ -359,6 +380,16 @@ export function E2eePanel() {
               Use a passkey
             </Button>
           )}
+          {/* Why there is no "Use a passkey" button: a passkey that signs in but
+              cannot derive a key leaves no sealed blob, and the old panel just
+              hid the option without a word. */}
+          {passkeys.length === 0 && (
+            <p className="text-xs text-muted-foreground/70">
+              {signInPasskeys > 0
+                ? `${signInPasskeys === 1 ? "1 passkey" : `${signInPasskeys} passkeys`} can sign you in, but none can unlock this account: this authenticator does not return an encryption key (no WebAuthn PRF support). Unlock with your passphrase once, then add a passkey from an authenticator that does — Apple Passwords, Google Password Manager, Windows Hello or an hmac-secret security key.`
+                : "No passkey can unlock this account yet. Unlock with your passphrase once, then add a passkey to skip this step next time."}
+            </p>
+          )}
           {recoveryMode ? (
             <div className="flex gap-2">
               <Input
@@ -453,20 +484,9 @@ export function E2eePanel() {
               Encrypt existing graphs
             </Button>
             {passkeysAvailable() && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 gap-1.5 text-xs"
-                disabled={busy !== null}
-                onClick={handleAddPasskey}
-              >
-                {busy === "passkey-add" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Fingerprint className="h-3.5 w-3.5" />
-                )}
-                Add passkey
-              </Button>
+              <span className="self-center text-xs text-muted-foreground/70">
+                Passkeys are managed in <strong className="font-medium">Account → Passkeys</strong> above.
+              </span>
             )}
           </div>
           {passkeys.length > 0 && (
@@ -491,13 +511,70 @@ export function E2eePanel() {
               ))}
             </ul>
           )}
-          <button
-            type="button"
-            className="text-xs text-muted-foreground underline-offset-2 hover:text-destructive hover:underline"
-            onClick={handleDisable}
+          <AlertDialog
+            open={disableOpen}
+            onOpenChange={(open) => {
+              setDisableOpen(open);
+              if (!open) {
+                setDisableSecret("");
+                setDisableError(null);
+              }
+            }}
           >
-            Turn off encryption (decrypts every saved graph)
-          </button>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="destructive"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                disabled={busy !== null}
+              >
+                <Trash2 className="h-3 w-3" />
+                Turn off encryption
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Turn off encryption?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Every saved graph is decrypted and stored as plaintext again, and every
+                  passkey that unlocks them is revoked. This cannot be undone: turning it
+                  back on starts from a new key and a new passphrase.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <div className="space-y-1.5">
+                <Label htmlFor="e2ee-disable-confirm" className="text-xs">
+                  Passphrase or recovery code
+                </Label>
+                <Input
+                  id="e2ee-disable-confirm"
+                  type="password"
+                  autoComplete="current-password"
+                  className="h-8 text-xs"
+                  placeholder="Type it to confirm"
+                  value={disableSecret}
+                  onChange={(e) => {
+                    setDisableSecret(e.target.value);
+                    setDisableError(null);
+                  }}
+                />
+                {disableError && <p className="text-xs text-destructive">{disableError}</p>}
+              </div>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={busy !== null}>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  className="gap-1.5 bg-destructive text-white hover:bg-destructive/90"
+                  disabled={busy !== null || disableSecret.length === 0}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    void confirmDisable();
+                  }}
+                >
+                  {busy === "disable" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  Turn off encryption
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       )}
 

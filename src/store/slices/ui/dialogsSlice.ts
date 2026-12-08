@@ -24,6 +24,7 @@ export type DialogsSliceCreator = StateCreator<
     settingsOpen: boolean;
     shareOpen: boolean;
     authOpen: boolean;
+    passkeyOnboardingOpen: boolean;
 
     tutorialOpen: boolean;
     importFlowOpen: boolean;
@@ -89,6 +90,7 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
   settingsOpen: false,
   shareOpen: false,
   authOpen: false,
+  passkeyOnboardingOpen: false,
   tutorialOpen: false,
   importFlowOpen: false,
   addChildOpen: false,
@@ -119,6 +121,7 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
   setSettingsOpen: (open) => set({ settingsOpen: open }),
   setShareOpen: (open) => set({ shareOpen: open }),
   setAuthOpen: (open) => set({ authOpen: open }),
+  setPasskeyOnboardingOpen: (open) => set({ passkeyOnboardingOpen: open }),
   setTutorialOpen: (open) => set({ tutorialOpen: open }),
   setImportFlowOpen: (open) => set({ importFlowOpen: open }),
   setAddChildOpen: (open) => set({ addChildOpen: open }),
@@ -176,6 +179,7 @@ export function isAnyDialogOpen(s: GraphState): boolean {
     s.settingsOpen ||
     s.shareOpen ||
     s.authOpen ||
+    s.passkeyOnboardingOpen ||
     s.tutorialOpen ||
     s.importFlowOpen ||
     s.addChildOpen ||
