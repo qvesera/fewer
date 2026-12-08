@@ -8640,8 +8640,14 @@ tasks:
     note: "resolved the PR #659 merge conflicts after dev moved to #657: kept the branch ref-guarded useE2ee reset, deduplicated resetE2ee (auto-merge landed it twice), took dev superset lock/forget tests, unioned CHANGELOG + accounts docs, kept dev 0073 and regenerated the reseed as 0074; attached T-311 (its commit is in this PR, row was left triaged without a milestone)"
     proof: ["c52cb2a"]
     effort: {commits: 1, files: 1, insertions: 8, deletions: 2}
-  spent_min: 12
-  session_count: 2
+  - start: "2026-12-08T12:29:15Z"
+    end: "2026-12-08T12:30:03Z"
+    measured: true
+    note: "stage the resetE2ee dedup that the merge commit missed (worktree-only fix); CI typecheck/build/e2e now see one definition"
+    proof: ["63e9b76"]
+    effort: {commits: 1, files: 1, insertions: 3, deletions: 9}
+  spent_min: 13
+  session_count: 3
 - id: "T-301"
   title: "Passkey enrollment diagnostics: distinguish cancel vs no-PRF, Signal-API cleanup of the stray credential, name working authenticators"
   status: "review"
