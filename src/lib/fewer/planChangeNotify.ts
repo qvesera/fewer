@@ -297,8 +297,13 @@ function getServiceClient(): SupabaseClient {
 }
 
 /** Rows eligible to send: unsent, under the attempt cap, and not claimed by a
- *  live run (a stale claim older than the takeover window is reclaimable). */
-async function fetchPending(supabase: SupabaseClient, id?: number): Promise<PlanChangeRow[]> {
+ *  live run (a stale claim older than the takeover window is reclaimable).
+ *  `id` narrows to one row (webhook); `code` to the receipts one redemption just
+ *  queued, so the routes can deliver without waiting for the sweep (T-316). */
+async function fetchPending(
+  supabase: SupabaseClient,
+  opts: { id?: number; code?: string } = {},
+): Promise<PlanChangeRow[]> {
   const takeover = new Date(Date.now() - CLAIM_TAKEOVER_MS).toISOString();
   let query = supabase
     .from("plan_change_events")
@@ -306,7 +311,8 @@ async function fetchPending(supabase: SupabaseClient, id?: number): Promise<Plan
     .is("sent_at", null)
     .lt("attempts", MAX_ATTEMPTS)
     .or(`claimed_at.is.null,claimed_at.lt.${takeover}`);
-  if (id !== undefined) query = query.eq("id", id);
+  if (opts.id !== undefined) query = query.eq("id", opts.id);
+  if (opts.code !== undefined) query = query.eq("code", opts.code);
   const { data, error } = await query.order("id", { ascending: true }).limit(SWEEP_LIMIT);
   if (error) throw new Error(error.message);
   return (data ?? []) as PlanChangeRow[];
@@ -370,13 +376,14 @@ export interface PlanChangeNotifyResult {
 }
 
 /**
- * Send the pending plan-change emails. `opts.id` narrows the run to a single
- * row (the instant webhook path); without it this is the cron sweep.
- * Returns counts for logging. Throws on configuration/DB errors so an entry
- * point can report them.
+ * Send the pending receipts and report counts. `opts.id` narrows the run to a
+ * single row (the instant webhook path), `opts.code` to the receipts one
+ * redemption just queued (the redemption routes, T-316); without either this is
+ * the cron sweep. Throws on configuration/DB errors so an entry point can
+ * report them.
  */
 export async function runPlanChangeNotify(
-  opts: { id?: number } = {},
+  opts: { id?: number; code?: string } = {},
 ): Promise<PlanChangeNotifyResult> {
   const supabase = getServiceClient();
   const resendKey = process.env.RESEND_API_KEY;
@@ -385,7 +392,7 @@ export async function runPlanChangeNotify(
     return { sent: 0, failed: 0, skipped: 0 };
   }
 
-  const candidates = await fetchPending(supabase, opts.id);
+  const candidates = await fetchPending(supabase, opts);
   if (candidates.length === 0) return { sent: 0, failed: 0, skipped: 0 };
 
   const resend = new Resend(resendKey);

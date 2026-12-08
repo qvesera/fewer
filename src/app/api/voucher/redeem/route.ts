@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthedClient } from "@/lib/fewer/apiAuth";
 import { getServiceSupabase } from "@/lib/fewer/billing";
 import { serverError } from "@/lib/fewer/apiHelpers";
+import { runPlanChangeNotify } from "@/lib/fewer/planChangeNotify";
 import { effectivePlan, type Plan } from "@/lib/fewer/plans";
 import { isValidVoucherCode, normalizeVoucherCode } from "@/lib/fewer/voucher";
 
@@ -51,6 +52,18 @@ export async function POST(request: Request) {
   if (status !== "ok") {
     const failure = FAILURES[status] ?? FAILURES.unknown_code;
     return NextResponse.json({ error: failure.error }, { status: failure.status });
+  }
+
+  // Send the receipt the redemption just queued (T-316). Delivery must not
+  // depend on a Database Webhook or cron being configured for this project —
+  // that is exactly how a real redemption ended up with an unsent row. The
+  // claim inside the notifier makes racing those paths safe: one wins, the
+  // other finds nothing to do. A mail failure never fails the redemption; the
+  // row stays pending for the sweep.
+  try {
+    await runPlanChangeNotify({ code });
+  } catch (err) {
+    console.warn("voucher receipt email failed (left pending):", err);
   }
 
   // Read the grant back so the client can show "Pro until <date>" immediately

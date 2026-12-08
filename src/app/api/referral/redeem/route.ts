@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthedClient } from "@/lib/fewer/apiAuth";
 import { getServiceSupabase } from "@/lib/fewer/billing";
 import { serverError } from "@/lib/fewer/apiHelpers";
+import { runPlanChangeNotify } from "@/lib/fewer/planChangeNotify";
 import { effectivePlan } from "@/lib/fewer/plans";
 import {
   REFERRAL_REFEREE_MONTHS,
@@ -52,6 +53,17 @@ export async function POST(request: Request) {
   if (status !== "ok") {
     const failure = FAILURES[status] ?? FAILURES.unknown_code;
     return NextResponse.json({ error: failure.error }, { status: failure.status });
+  }
+
+  // Send both receipts (referee + referrer) the redemption just queued, rather
+  // than waiting for a Database Webhook or cron that may not be configured for
+  // this project (T-316). The notifier's claim makes racing those safe; a mail
+  // failure leaves the rows pending for the sweep and never fails the
+  // redemption itself.
+  try {
+    await runPlanChangeNotify({ code });
+  } catch (err) {
+    console.warn("referral receipt email failed (left pending):", err);
   }
 
   // Read the grant back so the client can show "Pro until <date>" immediately

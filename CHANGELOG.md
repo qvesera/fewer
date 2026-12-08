@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The locked encryption panel now explains when a passkey can sign you in but cannot unlock, instead of hiding the passkey option without a word
 - Confirming a new account now signs you in: the confirmation link returns through the auth callback instead of the site root
 - E2EE lock semantics: Lock now ends the session only and a new Forget this device removes the remembered copy (the old lock claimed the device had forgotten it, so a refresh silently re-unlocked); key state is re-read on sign-in and sign-out, so locks and unlocks take effect without a page refresh
+- **Voucher and referral receipts now send immediately.** The email was written to the outbox but only sent by a webhook or cron job — and a project without that setup (every self-hosted install, and our own dev project) received nothing. The redemption request now sends its own receipt; the outbox sweep stays as the retry path. Also pinned: one account can redeem each voucher exactly once, even when several attempts arrive at the same moment.
 
 ### Changed
 
