@@ -9037,3 +9037,32 @@ tasks:
     effort: {commits: 0, files: 0, insertions: 0, deletions: 0}
   spent_min: 27
   session_count: 3
+- id: "T-314"
+  title: "Voucher redemption receipt email: name the code, the months added and the new Pro end date"
+  status: "review"
+  type: "fix"
+  area: "growth"
+  tier: 1
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 675
+  pr: 676
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-08T15:24:02Z"
+  notes: ["2026-12-08T15:29:41Z · Gap found during the live voucher test: a redemption writes profiles.plan+pro_until, but the only email is the generic plan-change receipt (no code, no months, no new end date) and an extension on an already-Pro account fires no trigger at all, so nothing is sent. Fix: redeem_voucher writes a kind=voucher row into the existing plan_change_events outbox (suppressing the plain trigger row so there is exactly one email), and the notifier picks a voucher template naming code/months/end date."]
+  sessions:
+  - start: "2026-12-08T15:30:23Z"
+    end: "2026-12-08T15:37:32Z"
+    measured: true
+    note: "voucher receipt email: 0076 adds kind/voucher_code/months/pro_until to plan_change_events and makes redeem_voucher queue its own receipt while suppressing the plain plan-change row (one email per redemption, extensions and Team included); planChangeNotify gains the voucher template + emailParts dispatch; verified live on fewer-dev (one row, right transition, Resend accepted) after the test caught a coalesce bug that recorded pro as the from_plan; docs + changelog"
+    proof: ["96068693"]
+    effort: {commits: 1, files: 7, insertions: 376, deletions: 12}
+  spent_min: 7
+  session_count: 1

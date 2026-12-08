@@ -121,6 +121,7 @@ A **voucher** is a code fewer hands out — a launch, a conference, a sale, a go
 - **The grant lapses on its own**, exactly like a referral: when the months run out the account is Free again with nothing to run, and no email is sent for the lapse.
 - A voucher can be **limited** (a maximum number of redemptions) and can **expire** on a date the operator chose. Redemption runs server-side in one database transaction (`redeem_voucher`), so two people cannot both spend the last use of a limited code and a retry cannot grant twice.
 - An **operator-issued** code is at least 8 characters and is normalised to uppercase letters and digits — paste it with or without the dashes.
+- **You get a receipt**: redeeming emails the code, how many months were added and the date Pro now runs until. It is sent even when the account already had Pro (the extension case) and even when nothing was added because the account is Team.
 
 Voucher codes are created only with the operator's service-role key (`bun run voucher:new`, below), never from the app. There is no self-serve way to mint one, by design.
 
@@ -144,7 +145,7 @@ bun run voucher:list -- --code BLACKFRIDAY
 update public.vouchers set expires_at = now() where code = 'BLACKFRIDAY';
 ```
 
-Self-hosted installs need migration `0075_vouchers.sql` (the tables, the function and the reporting view) plus `SUPABASE_SERVICE_ROLE_KEY` in the environment for `voucher:new`/`voucher:list`; without the migration the card reports that vouchers are not configured.
+Self-hosted installs need migration `0075_vouchers.sql` (the tables, the function and the reporting view) and `0076_voucher_receipts.sql` (the receipt email) plus `SUPABASE_SERVICE_ROLE_KEY` in the environment for `voucher:new`/`voucher:list`; without the first the card reports that vouchers are not configured. Voucher receipts ride the same `plan_change_events` outbox as plan changes, so the same webhook or cron delivers them.
 
 ## Plan change emails
 

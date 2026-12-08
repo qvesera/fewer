@@ -26,12 +26,20 @@ const MAX_ATTEMPTS = 3;
 const CLAIM_TAKEOVER_MS = 5 * 60_000;
 const SWEEP_LIMIT = 50;
 
+/** Columns every read needs: the plan fields plus the voucher receipt's own. */
+const ROW_COLUMNS = "id, email, from_plan, to_plan, attempts, kind, voucher_code, months, pro_until";
+
 export interface PlanChangeRow {
   id: number;
   email: string | null;
   from_plan: string | null;
   to_plan: string;
   attempts?: number;
+  /** `plan` (the plan moved) or `voucher` (a voucher was redeemed, T-314). */
+  kind?: string | null;
+  voucher_code?: string | null;
+  months?: number | null;
+  pro_until?: string | null;
 }
 
 /** Display label for a stored plan value (enum → title case). */
@@ -79,6 +87,98 @@ export function planChangeEmailText(row: PlanChangeRow): string {
   return `Your plan changed\n\n${intro}\n\nYour account now runs on the ${to} plan. Plan limits apply immediately: review what is included and your current usage in Settings -> Account.\n`;
 }
 
+/** "1 month" / "3 months" — a receipt states the grant in words, not digits. */
+export function monthsLabel(months: number | null | undefined): string {
+  const n = Number(months ?? 0);
+  return `${n} month${n === 1 ? "" : "s"}`;
+}
+
+/**
+ * "8 January 2027" from the stored timestamp, in UTC. Fixed (not locale) so a
+ * receipt reads the same everywhere and the tests do not drift per machine.
+ */
+export function proUntilLabel(proUntil: string | null | undefined): string | null {
+  if (!proUntil) return null;
+  const date = new Date(proUntil);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+/** True when this outbox row is a voucher receipt rather than a plan change. */
+export function isVoucherEvent(row: PlanChangeRow): boolean {
+  return row.kind === "voucher";
+}
+
+/**
+ * Subject of the voucher receipt (T-314). Names the code, because that is what
+ * the person typed and what an operator will ask for if anything looks wrong.
+ */
+export function voucherSubject(row: PlanChangeRow): string {
+  const code = row.voucher_code ?? "Voucher";
+  return row.pro_until
+    ? `${code} redeemed — ${monthsLabel(row.months)} of Pro added`
+    : `${code} redeemed`;
+}
+
+/** HTML body of the voucher receipt (pure). */
+export function voucherEmailHtml(row: PlanChangeRow): string {
+  const code = escapeHtml(row.voucher_code ?? "");
+  const until = proUntilLabel(row.pro_until);
+  const intro = until
+    ? `Voucher ${code} was added to your account: ${monthsLabel(row.months)} of Pro.`
+    : `Voucher ${code} was redeemed on your account.`;
+
+  const detail = until
+    ? `Pro now runs until ${until}. Plan limits apply immediately — see Settings → Account for what is included, how long is left, and your current usage.`
+    : `This account is on Team, which outranks Pro, so there was nothing to add and nothing was taken away. Your plan is unchanged.`;
+
+  const body = `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#cbd5e1;">${escapeHtml(detail)}</p>`;
+
+  return emailShell({
+    preheader: intro,
+    heading: "Voucher redeemed",
+    intro,
+    body,
+    footnote: "This email is your receipt for a voucher redeemed on fewer.",
+  });
+}
+
+/** Plain-text body of the voucher receipt (pure). */
+export function voucherEmailText(row: PlanChangeRow): string {
+  const until = proUntilLabel(row.pro_until);
+  const code = row.voucher_code ?? "";
+  const intro = until
+    ? `Voucher ${code} was added to your account: ${monthsLabel(row.months)} of Pro.`
+    : `Voucher ${code} was redeemed on your account.`;
+  const detail = until
+    ? `Pro now runs until ${until}. Plan limits apply immediately: see Settings -> Account for what is included, how long is left, and your current usage.`
+    : "This account is on Team, which outranks Pro, so there was nothing to add and nothing was taken away. Your plan is unchanged.";
+  return `${intro}\n\n${detail}\n`;
+}
+
+/** Everything the sender needs for one row, whichever kind it is. */
+export interface EmailParts {
+  subject: string;
+  html: string;
+  text: string;
+}
+
+/** Pick the template: voucher receipt or plan change. One sender, two shapes. */
+export function emailParts(row: PlanChangeRow): EmailParts {
+  return isVoucherEvent(row)
+    ? { subject: voucherSubject(row), html: voucherEmailHtml(row), text: voucherEmailText(row) }
+    : {
+        subject: planChangeSubject(row),
+        html: planChangeEmailHtml(row),
+        text: planChangeEmailText(row),
+      };
+}
+
 /**
  * Extract the row id from a Supabase Database Webhook body
  * (`{ type, table, record: { id, ... }, ... }`). Anything else yields null —
@@ -106,7 +206,7 @@ async function fetchPending(supabase: SupabaseClient, id?: number): Promise<Plan
   const takeover = new Date(Date.now() - CLAIM_TAKEOVER_MS).toISOString();
   let query = supabase
     .from("plan_change_events")
-    .select("id, email, from_plan, to_plan, attempts")
+    .select(ROW_COLUMNS)
     .is("sent_at", null)
     .lt("attempts", MAX_ATTEMPTS)
     .or(`claimed_at.is.null,claimed_at.lt.${takeover}`);
@@ -127,7 +227,7 @@ async function claim(supabase: SupabaseClient, row: PlanChangeRow): Promise<Plan
     .is("sent_at", null)
     .lt("attempts", MAX_ATTEMPTS)
     .or(`claimed_at.is.null,claimed_at.lt.${takeover}`)
-    .select("id, email, from_plan, to_plan, attempts")
+    .select(ROW_COLUMNS)
     .maybeSingle();
   if (error) throw new Error(error.message);
   return (data as PlanChangeRow | null) ?? null;
@@ -159,13 +259,8 @@ async function markFailed(supabase: SupabaseClient, row: PlanChangeRow, message:
 /** Send one email. Returns an error message, or null on success. */
 async function sendOne(resend: Resend, row: PlanChangeRow & { email: string }): Promise<string | null> {
   try {
-    const { error } = await resend.emails.send({
-      from: FROM_EMAIL,
-      to: [row.email],
-      subject: planChangeSubject(row),
-      html: planChangeEmailHtml(row),
-      text: planChangeEmailText(row),
-    });
+    const { subject, html, text } = emailParts(row);
+    const { error } = await resend.emails.send({ from: FROM_EMAIL, to: [row.email], subject, html, text });
     return error ? error.message : null;
   } catch (err) {
     return err instanceof Error ? err.message : String(err);

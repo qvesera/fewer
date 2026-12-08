@@ -71,6 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Passkeys are now added from Settings -> Account, without turning encryption on; they sign in first and only seal the account key when encryption is unlocked
 - New accounts are offered a passkey as part of signup, so first sign-in can be a tap instead of a password
 - **Voucher codes**: a code from a promotion, a sale or an event now adds Pro time in **Settings → Account → Redeem a voucher** — one redemption per account per code, months that stack on existing Pro, and an operator-side ledger of who redeemed what.
+- **Voucher receipts**: redeeming a voucher now emails the code, the months added and the date Pro now runs until. A voucher that only extends an existing Pro account — or lands on a Team account, where nothing is added — is no longer silent, and one redemption sends exactly one email instead of a generic plan-change note.
 
 ### Performance
 
