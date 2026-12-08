@@ -9126,14 +9126,14 @@ tasks:
   session_count: 1
 - id: "T-317"
   title: "Release prep 0.10.0: regenerate the content reseed and cut the changelog for the dev-to-main promotion"
-  status: "triaged"
+  status: "review"
   type: "infra"
   area: "growth"
   tier: 1
   estimate_min: 60
   estimate_basis: "cli"
   issue: 684
-  pr: null
+  pr: 685
   internal: false
   milestone: null
   blocked_by: []
