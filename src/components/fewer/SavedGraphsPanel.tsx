@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { useE2ee } from "@/hooks/use-e2ee";
 import { safeText, validateTextField } from "@/lib/fewer/textValidation";
 import { useProfile } from "@/hooks/use-profile";
 import { useGraphStore } from "@/store/graphStore";
@@ -68,6 +69,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
   const { toast } = useToast();
   const tier = useGraphStore((s) => s.tier);
   const nodes = useGraphStore((s) => s.nodes);
+  const { status: e2eeStatus } = useE2ee();
   const [graphs, setGraphs] = useState<SavedGraph[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -100,6 +102,18 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
   useEffect(() => {
     loadGraphs();
   }, [loadGraphs]);
+
+  // A lock, an unlock, or an account switch invalidates the rows this panel is
+  // holding: they were decrypted under the previous key state, so a locked
+  // session would keep opening plaintext it no longer has the key for. Re-read
+  // on every transition after the first resolution (the mount load covers that).
+  const prevE2ee = useRef<string | null>(null);
+  useEffect(() => {
+    const prev = prevE2ee.current;
+    prevE2ee.current = e2eeStatus;
+    if (prev === null || prev === "unknown" || prev === e2eeStatus) return;
+    void loadGraphs();
+  }, [e2eeStatus, loadGraphs]);
 
   /** Close the save dialog and reset it back to "save as new". */
   const closeSaveDialog = () => {
