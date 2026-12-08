@@ -8609,7 +8609,7 @@ tasks:
   session_count: 2
 - id: "T-300"
   title: "Passkey login spike: Supabase two-step WebAuthn + PRF in one gesture (login and decrypt), ADR and RP-ID plan"
-  status: "in-progress"
+  status: "review"
   type: "research"
   area: "security"
   tier: 1
@@ -8635,12 +8635,12 @@ tasks:
     proof: ["b8e12da"]
     effort: {commits: 1, files: 6, insertions: 296, deletions: 0}
   - start: "2026-12-08T12:19:44Z"
-    end: null
+    end: "2026-12-08T12:25:57Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 6
+    note: "resolved the PR #659 merge conflicts after dev moved to #657: kept the branch ref-guarded useE2ee reset, deduplicated resetE2ee (auto-merge landed it twice), took dev superset lock/forget tests, unioned CHANGELOG + accounts docs, kept dev 0073 and regenerated the reseed as 0074; attached T-311 (its commit is in this PR, row was left triaged without a milestone)"
+    proof: ["c52cb2a"]
+    effort: {commits: 1, files: 1, insertions: 8, deletions: 2}
+  spent_min: 12
   session_count: 2
 - id: "T-301"
   title: "Passkey enrollment diagnostics: distinguish cancel vs no-PRF, Signal-API cleanup of the stray credential, name working authenticators"
@@ -8934,14 +8934,14 @@ tasks:
   session_count: 1
 - id: "T-311"
   title: "Make Turn off encryption a red destructive button"
-  status: "triaged"
+  status: "review"
   type: "fix"
   area: "security"
   tier: 0
   estimate_min: 30
   estimate_basis: "cli"
   issue: 670
-  pr: null
+  pr: 659
   internal: false
   milestone: null
   blocked_by: []
