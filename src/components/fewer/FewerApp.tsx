@@ -21,6 +21,7 @@ import { useProfile } from "@/hooks/use-profile";
 import { usePendingReferral } from "@/hooks/use-pending-referral";
 import { normalizeReferralCode } from "@/lib/fewer/referral";
 import { useSettingsSync } from "@/hooks/use-settings";
+import { usePendingPasskey } from "@/hooks/use-pending-passkey";
 import { loadSettingsLocal, applyUserSettings, withSyncGuard, pinThemeLink } from "@/lib/fewer/userSettings";
 import { shouldDeferHashForAuth, PENDING_AUTH_HASH_KEY } from "@/lib/fewer/authGate";
 import { loadLayoutFromStorage, defaultLayout } from "@/lib/fewer/panelLayout";
@@ -59,6 +60,7 @@ const BatchRenameDialog = dynamic(() => import("./BatchRenameDialog").then((m) =
 const ParentPickerDialog = dynamic(() => import("./ParentPickerDialog").then((m) => m.ParentPickerDialog), { ssr: false });
 const NotificationPanel = dynamic(() => import("./NotificationPanel").then((m) => m.NotificationPanel), { ssr: false });
 const AuthDialog = dynamic(() => import("./AuthDialog").then((m) => m.AuthDialog), { ssr: false });
+const PasskeyOnboardingDialog = dynamic(() => import("./PasskeyOnboardingDialog").then((m) => m.PasskeyOnboardingDialog), { ssr: false });
 
 export function FewerApp() {
   // Cloud + local persistence of the user's app settings (theme, layout,
@@ -83,8 +85,12 @@ export function FewerApp() {
   const [referralCode, setReferralCode] = useState("");
   const resizingRef = useRef(false);
 
-  const { importFlowOpen, setImportFlowOpen, addChildOpen, setAddChildOpen, addStandaloneOpen, setAddStandaloneOpen, addParentOpen, setAddParentOpen, notificationOpen, setNotificationOpen, authOpen, setAuthOpen, sidebarSide } = useDialogState();
+  const { importFlowOpen, setImportFlowOpen, addChildOpen, setAddChildOpen, addStandaloneOpen, setAddStandaloneOpen, addParentOpen, setAddParentOpen, notificationOpen, setNotificationOpen, authOpen, setAuthOpen, passkeyOnboardingOpen, setPasskeyOnboardingOpen, sidebarSide } = useDialogState();
   const { panelTree } = useViewState();
+
+  // Offers a passkey right after a new account is created (email confirmation
+  // parks the intent in AuthDialog; OAuth signups reach Settings instead).
+  usePendingPasskey({ setOpen: setPasskeyOnboardingOpen });
 
   // On mobile, start with sidebar closed
   useEffect(() => {
@@ -653,11 +659,17 @@ export function FewerApp() {
       />
 
       {cloudFeature("accounts") && (
-        <AuthDialog
-          open={authOpen}
-          onOpenChange={setAuthOpen}
-          initialReferralCode={referralCode}
-        />
+        <>
+          <AuthDialog
+            open={authOpen}
+            onOpenChange={setAuthOpen}
+            initialReferralCode={referralCode}
+          />
+          <PasskeyOnboardingDialog
+            open={passkeyOnboardingOpen}
+            onOpenChange={setPasskeyOnboardingOpen}
+          />
+        </>
       )}
     </div>
   );

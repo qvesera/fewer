@@ -144,7 +144,7 @@ bun run voucher:list -- --code BLACKFRIDAY
 update public.vouchers set expires_at = now() where code = 'BLACKFRIDAY';
 ```
 
-Self-hosted installs need migration `0074_vouchers.sql` (the tables, the function and the reporting view) plus `SUPABASE_SERVICE_ROLE_KEY` in the environment for `voucher:new`/`voucher:list`; without the migration the card reports that vouchers are not configured.
+Self-hosted installs need migration `0075_vouchers.sql` (the tables, the function and the reporting view) plus `SUPABASE_SERVICE_ROLE_KEY` in the environment for `voucher:new`/`voucher:list`; without the migration the card reports that vouchers are not configured.
 
 ## Plan change emails
 

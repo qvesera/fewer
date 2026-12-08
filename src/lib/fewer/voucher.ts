@@ -3,7 +3,7 @@
  * route and scripts/vouchers.ts all share them.
  *
  * The rules live in the database (vouchers / voucher_redemptions and
- * redeem_voucher, migration 0074); this module only formats codes, mirrors the
+ * redeem_voucher, migration 0075); this module only formats codes, mirrors the
  * grant arithmetic for display and tests, and guards the operator key.
  *
  * A voucher is the operator's counterpart to a referral code: it grants Pro for

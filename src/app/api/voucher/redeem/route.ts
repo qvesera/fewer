@@ -8,7 +8,7 @@ import { isValidVoucherCode, normalizeVoucherCode } from "@/lib/fewer/voucher";
 /**
  * POST /api/voucher/redeem  { code }
  *
- * Runs redeem_voucher (0074) with the service role — the only caller allowed to
+ * Runs redeem_voucher (0075) with the service role — the only caller allowed to
  * write `profiles.plan`. The redeemer is always the session user; the body
  * carries nothing but the code, so this route can only ever grant Pro to the
  * caller. Every anti-abuse rule (one redemption per code per account, expiry,

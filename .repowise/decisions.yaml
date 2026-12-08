@@ -458,3 +458,19 @@ decisions:
   accepted_by: qvesera
   evidence:
   - 'Task row T-299 (issue #656) under umbrella T-279; section 9 of .agents/doc/2026-12-01-e2ee-design.md; e2ee.test.ts passkey cases (3) pass alongside the 8 envelope cases; 0071_e2ee_passkey_keys.sql passes scripts/migrations.py verify; PRF support matrix from corbado.com/blog/passkeys-prf-webauthn (2026-09-29) and shwcs.net/capability/webauthn-prf (2026-09-23).'
+- id: 8025e0eab426a186e923b7c9a9b41f6f
+  title: 'Passkey login rides Supabase Auth two-step WebAuthn, with the PRF secret from the same gesture'
+  decision: 'Passkey sign-in uses Supabase Auth passkeys through the two-step API (startAuthentication then verifyAuthentication; startRegistration then verifyRegistration), not the one-shot signInWithPasskey helper, because the two-step form hands the caller navigator.credentials.get/create. We deserialize the server options, attach extensions.prf, run one ceremony, read getClientExtensionResults().prf.results.first for the E2EE unwrap, and hand the serialized response to verifyAuthentication for the session. The relying-party id is fixed at fewer.directory in the Dashboard before any enrollment, and rpIdProblem() fails the flow when the server id differs from the page hostname. e2ee_passkey_keys keeps the WebAuthn credential id as its key. Passkeys are gated behind the experimental Supabase flag, and email/password stays a first-class path.'
+  reason: 'A passkey alone yields a signature the server can already verify, so it is not key material; only the PRF extension gives a secret the server cannot compute. The one-shot signInWithPasskey wraps the ceremony and returns no extension results, which would force a second prompt for decryption; the two-step API is documented for callers that handle the ceremony themselves and it ships deserializeCredentialRequestOptions plus serializeCredentialRequestResponse, so PRF can ride the same gesture and verification still consumes only the signed response (extension inputs change what the authenticator returns to the client, never what it signs). The RP id is the one irreversible decision: passkeys are bound to it, Supabase warns that changing it makes every passkey unusable, and our own unlock ceremony uses location.hostname, so both must be set to the app domain once and guarded in code. Login is provider-independent while decryption needs PRF, so third-party managers without PRF (Bitwarden on some platforms) can sign in but must fall back to the passphrase for decryption; that asymmetry is documented rather than hidden. Supabase passkeys are experimental, so the whole surface stays behind one adapter module with email/password kept working.'
+  scope:
+  - .agents/doc/2026-12-04-passkey-login-spike.md
+  - src/lib/fewer/passkeyLogin.ts
+  - src/lib/fewer/passkeyLogin.test.ts
+  - supabase/config.toml
+  - content/docs/encryption.md
+  currency: active
+  source: cli
+  accepted_at: '2026-12-04T18:20:00Z'
+  accepted_by: qvesera
+  evidence:
+  - 'Task row T-300 (issue #658). SDK evidence read from the installed package: @supabase/auth-js 2.118.0 types.d.ts exposes startAuthentication/verifyAuthentication with challenge_id plus options, and lib/webauthn.d.ts exports deserializeCredentialRequestOptions and serializeCredentialRequestResponse. Supabase docs (guides/auth/passkeys, updated 2026-11-23) confirm the two-step flow is for callers handling the ceremony, that the RP id must be chosen before enrollment, and that SSO and anonymous users cannot register. 6 unit tests cover the option augmentation and the RP-id guard; the live ceremony still needs a Dashboard enable plus one real device.'

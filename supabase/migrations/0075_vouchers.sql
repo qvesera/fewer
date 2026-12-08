@@ -1,4 +1,4 @@
--- 0074_vouchers.sql
+-- 0075_vouchers.sql
 --
 -- Vouchers (T-313). A voucher is an operator-minted code that grants a fixed
 -- number of Pro months to whoever redeems it. It is the referral program's
@@ -18,9 +18,10 @@
 -- (never in the repo or the client bundle). Reading this file grants nobody the
 -- ability to create a voucher or to grant themselves Pro.
 --
--- Numbered 0074, not 0073: 0073_content_pages_reseed.sql exists on the
--- unmerged research/passkey-login-spike branch, and a duplicate version can
--- never be recorded in supabase_migrations (see the migrations rules).
+-- Numbered 0075: 0073 and 0074 are the content_pages reseeds that shipped with
+-- the passkey work, and a duplicate version can never be recorded in
+-- supabase_migrations (see the migrations rules). A gap is fine; a collision is
+-- not.
 --
 -- Idempotent: tables/indexes use `if not exists`, the function and view are
 -- replaced.

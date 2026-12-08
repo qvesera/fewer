@@ -9,6 +9,7 @@ Fewer works fully without an account. Signing in is optional and unlocks saving 
 
 Click the **Sign in** button in the top navbar to open the auth dialog. You can:
 
+- **Sign in with a passkey**: one tap signs you in, and unlocks your encrypted graphs too when the authenticator supports it. New accounts are offered one right after signing up; you can also add or remove them anytime under **Settings → Account → Passkeys** (no encryption needed)
 - **Create an account** with an email and password (typed twice to confirm)
 - **Sign in** to an existing account with your email or username and password
 - **Sign in with Google or GitHub** using one tap
@@ -45,7 +46,7 @@ Whenever your account's plan changes — an upgrade, a downgrade, or a change ma
 
 ## Delete Your Account
 
-In **Settings → Account**, the **Delete account** action schedules your account for permanent deletion in 7 days. Your saved graphs, watch lists, cloud connections, and any shared graphs you own are removed when the window lapses. **Signing in again before then cancels the deletion**: no separate restore step needed.
+In **Settings → Account**, the **Delete account** action schedules your account for permanent deletion in 7 days. It asks twice: a confirmation dialog, then you type your account email, so a stray click cannot remove an account. Your saved graphs, watch lists, cloud connections, and any shared graphs you own are removed when the window lapses. **Signing in again before then cancels the deletion**: no separate restore step needed.
 
 ## Save a Graph
 
@@ -105,10 +106,10 @@ Settings → Account → **End-to-end encryption** gives you:
 
 - a passphrase (12+ characters) plus a **one-time recovery code** — there is no
   reset, so store the code somewhere safe
-- **Remember on this device** so you are not asked again, and **Lock now** when
-  you want the key gone from this browser
-- **Add passkey** to unlock with Touch ID, Windows Hello or a security key
-  instead of the passphrase
+- **Remember on this device** so you are not asked again; **Lock now** ends the
+  session and **Forget this device** removes the remembered copy
+- **Add passkey** to sign in and unlock with Touch ID, Windows Hello or a
+  security key instead of the passphrase — one credential does both
 - **Encrypt existing graphs** to convert what you already saved
 
 Graph **names**, timestamps and card counts stay readable by the service; only

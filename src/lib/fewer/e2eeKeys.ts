@@ -15,6 +15,7 @@ import {
   encryptEnvelope,
   generateAdk,
   isEnvelope,
+  openAdkWithSecret,
   unwrapAdk,
   wrapAdk,
   b64uToBytes,
@@ -228,8 +229,21 @@ async function jsonFetch<T>(url: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-/** Read the account's E2EE state and auto-unlock from this device if remembered. */
-export async function refreshE2ee(): Promise<void> {
+/** Read the account's E2EE state and auto-unlock from this device if remembered.
+ *  Concurrent callers share one round trip: two mounted components must not race
+ *  each other into different answers. */
+let refreshing: Promise<void> | null = null;
+
+export function refreshE2ee(): Promise<void> {
+  if (!refreshing) {
+    refreshing = refreshE2eeOnce().finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
+}
+
+async function refreshE2eeOnce(): Promise<void> {
   try {
     const { userId, wrapped_adk } = await jsonFetch<KeysResponse>("/api/e2ee/keys");
     if (!wrapped_adk) {
@@ -292,9 +306,33 @@ export async function unlockWithRecoveryCode(code: string): Promise<boolean> {
   return true;
 }
 
-/** Lock: drop the in-memory ADK. A remembered device re-unlocks on refresh. */
+/** What "lock" means: the session drops the key. Whether *this browser profile*
+ *  remembers it is a property of the profile, not of the session, so the flag
+ *  stays truthful — a lock is undone by the next visit, "forget" is not. */
+export function lockedState(current: E2eeState): E2eeState {
+  return { ...current, status: current.userId ? "locked" : "unknown", adk: null };
+}
+
+/** What "forget this device" means: the remembered copy goes as well. */
+export function forgottenState(current: E2eeState): E2eeState {
+  return { ...lockedState(current), remembered: false };
+}
+
+/** Lock the session (memory only). A remembered device unlocks again on the
+ *  next visit; use {@link forgetDevice} to end that too. */
 export function lockE2ee(): void {
-  setState({ status: state.userId ? "locked" : "unknown", adk: null, remembered: false });
+  setState(lockedState(state));
+}
+
+/**
+ * Drop every piece of session state. Called when the signed-in account changes:
+ * a key (or a stale "locked" flag) must never outlive the session that loaded
+ * it — and a signed-out app must not claim an account is encrypted. A stale
+ * `disabled` would let the next save write plaintext over ciphertext, and a
+ * stale `unlocked` would hand one account's key to another.
+ */
+export function resetE2ee(): void {
+  setState({ status: "unknown", userId: null, adk: null, remembered: false });
 }
 
 /** Keep the unlocked ADK on this browser profile. */
@@ -305,10 +343,11 @@ export async function rememberOnDevice(): Promise<boolean> {
   return ok;
 }
 
-/** Forget this browser profile's key (the account key itself is unchanged). */
+/** Forget this browser profile's key **and** lock the session (the account key
+ *  itself is unchanged). */
 export async function forgetDevice(): Promise<void> {
   if (state.userId) await forgetAdk(state.userId);
-  setState({ remembered: false });
+  setState(forgottenState(state));
 }
 
 /** Turn E2EE off. Callers must decrypt every graph first — this only drops the
@@ -361,6 +400,27 @@ export async function adoptAdk(adk: CryptoKey, userId: string): Promise<boolean>
   }
   setState({ status: "unlocked", userId, adk, remembered: false });
   return true;
+}
+
+/**
+ * Adopt the account key from a passkey assertion obtained during **sign-in**
+ * (T-303): find that credential's sealed blob, open it with the PRF secret from
+ * the same gesture, and check it against `adk_check` before taking over — a
+ * wrong key can never silently replace a working one.
+ */
+export async function adoptPasskeyAdk(
+  credentialId: string,
+  secret: Uint8Array<ArrayBuffer>,
+  userId: string,
+): Promise<boolean> {
+  const { passkeys } = await jsonFetch<{ passkeys: { credential_id: string; wrapped_adk: WrappedAdk }[] }>(
+    "/api/e2ee/passkeys",
+  );
+  const blob = passkeys.find((entry) => entry.credential_id === credentialId);
+  if (!blob) return false;
+  const adk = await openAdkWithSecret(secret, blob.wrapped_adk, userId);
+  if (!adk) return false;
+  return adoptAdk(adk, userId);
 }
 
 /**
