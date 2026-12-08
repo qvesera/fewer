@@ -38,7 +38,7 @@ In **Settings → Account**, use the **Email** card to enter a new address and c
 
 ## Redeem a Voucher
 
-**Settings → Account → Redeem a voucher** takes a code fewer gave you — a launch offer, a conference, a sale — and adds Pro time to your account straight away. One account can redeem each voucher once, and different vouchers stack on top of each other. The plan row above the card shows the new end date. See [Plans](/docs/plans#vouchers) for the rules.
+**Settings → Account → Redeem a voucher** takes a code fewer gave you — a launch offer, a conference, a sale — and adds Pro time to your account straight away. One account can redeem each voucher once, and different vouchers stack on top of each other. The plan row above the card shows the new end date, and a receipt email names the code, the months added and the date Pro now runs until. See [Plans](/docs/plans#vouchers) for the rules.
 
 ## Plan Change Emails
 
