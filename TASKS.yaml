@@ -9066,3 +9066,32 @@ tasks:
     effort: {commits: 1, files: 7, insertions: 376, deletions: 12}
   spent_min: 7
   session_count: 1
+- id: "T-315"
+  title: "Referral receipts: email the referee and the referrer when a code is used"
+  status: "triaged"
+  type: "fix"
+  area: "growth"
+  tier: 1
+  estimate_min: 150
+  estimate_basis: "cli"
+  issue: 677
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-08T16:42:22Z"
+  notes: ["2026-12-08T16:47:25Z · Same gap the voucher receipt just fixed, on the referral side: a referral that only extends an existing Pro account queues nothing, and the referrer hears nothing after their first grant. Fix reuses the 0076 outbox additions: redeem_referral writes kind=referral_referee and kind=referral_referrer rows (one each) with the code/months/new expiry, suppresses the plain plan-change row, and the notifier gains both templates. The referrer copy never names the referee."]
+  sessions:
+  - start: "2026-12-08T16:47:34Z"
+    end: "2026-12-08T18:32:26Z"
+    measured: true
+    note: "referral receipts: 0077 writes a referral_referee and a referral_referrer row into the shared outbox (code/months/expiry, plain plan-change row suppressed), renames voucher_code to code and re-creates redeem_voucher on it; planChangeNotify gains both referral templates plus a shared receiptDetail; verified live (2 rows, no leak of the referee address, both sent) after the rename caught the broken voucher function"
+    proof: ["64444e4f"]
+    effort: {commits: 1, files: 6, insertions: 480, deletions: 36}
+  spent_min: 105
+  session_count: 1
