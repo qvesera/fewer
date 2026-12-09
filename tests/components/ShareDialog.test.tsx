@@ -214,14 +214,33 @@ describe("ShareDialog signed-in DB path", () => {
 });
 
 describe("ShareDialog clipboard", () => {
+  // If the harness ever stops providing a clipboard, this fails fast with a
+  // readable message instead of surfacing as a 1 s waitFor timeout inside a copy
+  // test (which is how this suite flaked: the stub was skipped silently).
+  test("the harness provides a replaceable clipboard", () => {
+    expect(navigator.clipboard).toBeTruthy();
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    expect(descriptor?.writable ?? descriptor?.configurable).toBe(true);
+  });
+
   test("copy writes to clipboard and shows Copied", async () => {
     seedStore({ nodes: makeNodes(1), edges: [] });
     render(<ShareDialog />);
     clickButton("Generate link");
     await waitFor(() => expect(document.querySelector("input[readonly]")).toBeTruthy());
+
+    // Replace the whole clipboard rather than poking a property on it: the
+    // harness gives every file a writable stub (tests/setup-dom.ts), and this
+    // keeps the test independent of whatever a sibling file left behind. Without
+    // it, a missing/odd global silently skipped the stub and the assertions
+    // below only failed once the 1 s waitFor expired.
     const writeSpy = mock(() => Promise.resolve());
-    const origWrite = navigator.clipboard?.writeText;
-    if (navigator.clipboard) navigator.clipboard.writeText = writeSpy;
+    const before = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: writeSpy },
+      writable: true,
+      configurable: true,
+    });
     try {
       clickButton("Copy");
       await waitFor(() => {
@@ -229,7 +248,7 @@ describe("ShareDialog clipboard", () => {
         expect(bodyText()).toContain("Copied");
       });
     } finally {
-      if (navigator.clipboard && origWrite) navigator.clipboard.writeText = origWrite;
+      if (before) Object.defineProperty(navigator, "clipboard", before);
     }
   });
 

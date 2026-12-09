@@ -9205,3 +9205,32 @@ tasks:
   sessions: []
   spent_min: 0
   session_count: 0
+- id: "T-320"
+  title: "Component tests: give every file a replaceable clipboard stub so ShareDialog copy stops dying at the 1s waitFor"
+  status: "review"
+  type: "fix"
+  area: "infra"
+  tier: 0
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 694
+  pr: 695
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-09T19:31:29Z"
+  notes: ["2026-12-09T19:36:45Z · Reported as a main-branch failure: ShareDialog clipboard copy died at ~1013ms (the 1s waitFor). Not a product bug: the test installed its clipboard spy only if navigator.clipboard already existed, so a file that ran without one silently skipped the stub and the assertions expired. happy-dom exposes clipboard as a prototype getter, and BugReportDialog defines a non-writable own property, so the starting state depended on file order. Fix: setup-dom installs one writable+configurable stub for every file, the copy test replaces and restores the whole descriptor, and a guard test fails fast with a readable message if the harness stops providing one."]
+  sessions:
+  - start: "2026-12-09T19:36:46Z"
+    end: "2026-12-09T19:37:58Z"
+    measured: true
+    note: "component clipboard stub: setup-dom provides one writable+configurable clipboard for every file, ShareDialog replaces and restores the descriptor instead of poking a shared object, BugReportDialog stub is writable, and a guard test asserts the harness provides one; 288 component tests pass twice in both file orders plus the full 2274-test suite"
+    proof: ["d18ab42f"]
+    effort: {commits: 1, files: 3, insertions: 43, deletions: 3}
+  spent_min: 1
+  session_count: 1
