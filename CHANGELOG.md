@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Crawling a public index works again: the outbound guard screened the *hostname* against its private-address ranges before any DNS lookup, so every named host was refused with "resolves to a private address" while only bare IP addresses got through — the browser cannot stand in for cross-origin indexes, so the crawl was simply unusable. Names are now resolved and every address screened, and an IPv6 literal is judged on the address instead of being mistaken for a name.
 - Restored the canvas breadcrumb bar: it was left unmounted by the panel-split refactor (03166bb) even though it still shipped in the bundle, so the selected card's path no longer showed anywhere.
 - Breadcrumb bars are pane-aware again: with split canvases each pane now shows its own selected card's path (and a crumb click writes that pane's selection) instead of every pane mirroring whichever pane was touched last.
 - The folder context menu's Info submenu opened empty for folders from repository or URL imports, the file menu had no equivalent at all, and Unparent / Select Children appeared twice in the folder menu
@@ -83,6 +84,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- The crawl guard now recognises IPv4-mapped IPv6 addresses in the form the URL parser actually produces (`[::ffff:169.254.169.254]` arrives as `[::ffff:a9fe:a9fe]`; the old check only knew the dotted form), and refuses 6to4 and Teredo, which tunnel an arbitrary IPv4 address through a relay. Without it, a localhost or cloud-metadata address wrapped that way passed as public.
 - Turning off encryption and deleting your account now both ask twice: a confirmation dialog plus your passphrase (or recovery code) and your account email respectively, so neither can happen from a stray click
 
 ## [0.9.0] - 2026-11-08
