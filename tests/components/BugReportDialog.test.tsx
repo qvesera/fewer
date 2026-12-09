@@ -17,6 +17,9 @@ let clickCaptured = false;
 function stubClipboard() {
   clipboardData = "";
   clipboardReject = false;
+  // `writable` as well as `configurable`: a later file must be able to replace
+  // this stub, and a plain assignment (`writeText = spy`) must not silently
+  // no-op. See tests/setup-dom.ts for the shared starting point.
   Object.defineProperty(navigator, "clipboard", {
     value: {
       writeText: mock(async (text: string) => {
@@ -24,6 +27,7 @@ function stubClipboard() {
         clipboardData = text;
       }),
     },
+    writable: true,
     configurable: true,
   });
 }
