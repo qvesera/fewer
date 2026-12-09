@@ -63,12 +63,12 @@ describe("applyCheckoutCompleted", () => {
   const session = (overrides: Record<string, unknown> = {}) =>
     ({ client_reference_id: "u1", customer: "cus_abc", ...overrides }) as any;
 
-  test("upserts profile with plan=pro", async () => {
+  test("upserts profile with plan=pro and clears any referral expiry", async () => {
     const { service, calls } = mockService();
     await applyCheckoutCompleted(service, session());
     expect(calls[0]).toEqual({
       table: "profiles", op: "upsert",
-      data: { user_id: "u1", stripe_customer_id: "cus_abc", plan: "pro" },
+      data: { user_id: "u1", stripe_customer_id: "cus_abc", plan: "pro", pro_until: null },
       opts: { onConflict: "user_id" },
     });
   });
@@ -105,16 +105,16 @@ describe("applySubscriptionChange", () => {
   const sub = (status: string, customer: unknown = "cus_xyz") =>
     ({ status, customer }) as any;
 
-  test("updates plan=pro for active subscription", async () => {
+  test("updates plan=pro for active subscription and clears the referral expiry", async () => {
     const { service, calls } = mockService();
     await applySubscriptionChange(service, sub("active"));
     expect(calls[0]).toEqual({
       table: "profiles", op: "update",
-      data: { plan: "pro" }, col: "stripe_customer_id", val: "cus_xyz",
+      data: { plan: "pro", pro_until: null }, col: "stripe_customer_id", val: "cus_xyz",
     });
   });
 
-  test("updates plan=free for canceled subscription", async () => {
+  test("updates plan=free for canceled subscription, leaving any earned expiry on the row", async () => {
     const { service, calls } = mockService();
     await applySubscriptionChange(service, sub("canceled"));
     expect(calls[0].data).toEqual({ plan: "free" });
@@ -123,7 +123,7 @@ describe("applySubscriptionChange", () => {
   test("past_due keeps pro (grace period)", async () => {
     const { service, calls } = mockService();
     await applySubscriptionChange(service, sub("past_due"));
-    expect(calls[0].data).toEqual({ plan: "pro" });
+    expect(calls[0].data).toEqual({ plan: "pro", pro_until: null });
   });
 
   test("no-op when customer id is missing", async () => {

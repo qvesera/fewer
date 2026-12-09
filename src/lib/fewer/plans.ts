@@ -21,8 +21,8 @@ export interface PlanLimits {
   watchedIndexes: number;
   /** Version-history retention window in days (0 = no history). */
   historyDays: number;
-  /** Cloud-saved custom themes (Pro+). */
-  savedThemes: boolean;
+  /** Max cloud-saved custom themes (Infinity = unlimited). */
+  savedThemes: number;
   /** DB-backed short share links for large payloads (Pro+). */
   largeShareLinks: boolean;
   /** Cloud storage connectors (OAuth account linking). */
@@ -36,7 +36,7 @@ export const GUEST_LIMITS: PlanLimits = {
   savedGraphs: 0,
   watchedIndexes: 0,
   historyDays: 0,
-  savedThemes: false,
+  savedThemes: 0,
   largeShareLinks: false,
   cloudConnections: false,
   inviteSharing: false,
@@ -49,7 +49,10 @@ export const FREE_LIMITS: PlanLimits = {
   // gate holds for watches that already exist.
   watchedIndexes: 0,
   historyDays: 30,
-  savedThemes: false,
+  // Saved themes are metered, not gated: free keeps a small library (3, the
+  // same cap as saved graphs) and updates to an existing theme are never
+  // blocked. Pro is unlimited.
+  savedThemes: 3,
   largeShareLinks: false,
   cloudConnections: false,
   inviteSharing: false,
@@ -61,7 +64,7 @@ export const PRO_LIMITS: PlanLimits = {
   // (GH Actions minutes + digest email). Team raises this later.
   watchedIndexes: 10,
   historyDays: 365,
-  savedThemes: true,
+  savedThemes: Infinity,
   largeShareLinks: true,
   cloudConnections: true,
   inviteSharing: true,
@@ -79,14 +82,36 @@ export function limitsFor(plan: Plan | null | undefined): PlanLimits {
   return FREE_LIMITS;
 }
 
-/** Read the user's plan. Missing row / read error → free (fail-safe). */
+/**
+ * Fold the stored plan and its optional expiry into the plan in force now.
+ *
+ * `pro_until` is the referral grant's expiry (migration 0069); NULL means "no
+ * expiry", which is what every Stripe subscription and every operator-granted
+ * plan carries, so those rows are unchanged. A lapsed timestamp reads as free
+ * without anyone rewriting the row — which is why expiry needs no cron.
+ */
+export function effectivePlan(
+  plan: Plan | null | undefined,
+  proUntil: string | Date | null | undefined,
+  now: Date = new Date(),
+): Plan {
+  if (plan === "team") return "team";
+  if (plan !== "pro") return "free";
+  if (!proUntil) return "pro";
+  const until = proUntil instanceof Date ? proUntil : new Date(proUntil);
+  // An unparsable timestamp must not grant pro forever: fail closed.
+  if (Number.isNaN(until.getTime())) return "free";
+  return until > now ? "pro" : "free";
+}
+
+/** Read the user's plan (expiry folded in). Missing row / read error → free. */
 export async function getUserPlan(supabase: SupabaseClient, userId: string): Promise<Plan> {
   const { data } = await supabase
     .from("profiles")
-    .select("plan")
+    .select("plan, pro_until")
     .eq("user_id", userId)
     .maybeSingle();
-  return data?.plan === "pro" || data?.plan === "team" ? data.plan : "free";
+  return effectivePlan(data?.plan, data?.pro_until);
 }
 
 /**
@@ -96,7 +121,7 @@ export async function getUserPlan(supabase: SupabaseClient, userId: string): Pro
  */
 export async function countOwned(
   supabase: SupabaseClient,
-  table: "saved_graphs" | "watched_indexes",
+  table: "saved_graphs" | "saved_themes" | "watched_indexes",
   userId: string,
 ): Promise<number> {
   const { count, error } = await supabase

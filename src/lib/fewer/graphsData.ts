@@ -4,6 +4,8 @@
 // stays here and not spread across the component.
 import type { SavedGraph, SavedGraphData } from "./savedGraphs";
 import { buildGraphSaveBody } from "./savedGraphsModel";
+import { e2eeState, openGraphData, refreshE2ee, sealGraphData } from "./e2eeKeys";
+import { isEnvelope } from "./e2ee";
 
 export interface GraphSaveInput {
   /** Existing graph id to update in place, or null for a new save. */
@@ -19,22 +21,57 @@ export interface GraphsBackend {
   setFavorite(id: string, isFavorite: boolean): Promise<void>;
 }
 
+/** Make sure the E2EE status is known before touching payloads, so a save never
+ *  races the key fetch (and a locked account never writes plaintext over
+ *  ciphertext). */
+async function ensureE2eeKnown(): Promise<void> {
+  if (e2eeState().status === "unknown") await refreshE2ee();
+}
+
 async function cloudList(): Promise<SavedGraph[]> {
+  await ensureE2eeKnown();
   const res = await fetch("/api/graphs");
   if (res.status === 401) return [];
   const json = await res.json();
   if (!res.ok) throw new Error(json.error || `Failed to load (${res.status})`);
-  return Array.isArray(json.graphs) ? json.graphs : [];
+  const graphs = Array.isArray(json.graphs) ? (json.graphs as SavedGraph[]) : [];
+  // Encrypted rows are opened here (owner-only, in-browser). A locked session
+  // cannot read them: the row keeps its metadata but is flagged so the panel
+  // refuses to load or share it instead of showing an empty graph.
+  const out: SavedGraph[] = [];
+  for (const graph of graphs) {
+    const data = await openGraphData(graph.data);
+    if (data == null) {
+      out.push({ ...graph, data: { nodes: [], edges: [] }, locked: true });
+      continue;
+    }
+    out.push({ ...graph, data: data as SavedGraphData });
+  }
+  return out;
 }
 
 export function cloudGraphsBackend(): GraphsBackend {
   return {
     list: cloudList,
     async save({ id, name, data }) {
+      await ensureE2eeKnown();
+      // A locked session has no key: writing now would replace ciphertext with
+      // plaintext, so refuse instead of silently downgrading the row.
+      if (e2eeState().status === "locked") {
+        throw new Error(
+          "Saved graphs are encrypted. Unlock end-to-end encryption in Settings → Account to save.",
+        );
+      }
+      const payload = await sealGraphData(data);
+      // Encrypted payloads have no readable nodes server-side, so the version
+      // row gets the count from here. Plaintext stays byte-identical to before
+      // (the server counts those itself).
+      const nodeCount =
+        isEnvelope(payload) && Array.isArray(data.nodes) ? data.nodes.length : undefined;
       const res = await fetch("/api/graphs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildGraphSaveBody(name, data, id)),
+        body: JSON.stringify(buildGraphSaveBody(name, payload, id, nodeCount)),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || `Save failed (${res.status})`);

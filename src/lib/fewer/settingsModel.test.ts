@@ -5,6 +5,7 @@ import {
   classifyProfileSave,
   minimapBounds,
   normalizeProfileResponse,
+  planRenewalLabel,
   profileIsDirty,
   profileNeedsSave,
   strokeStyleOptions,
@@ -27,14 +28,15 @@ describe("normalizeProfileResponse", () => {
   it("keeps the happy path untouched", () => {
     const out = normalizeProfileResponse({
       profile: { first_name: "Ada", last_name: "Lovelace", username: "ada", plan: "pro" },
-      counts: { savedGraphs: 3, watchedIndexes: 1 },
+      counts: { savedGraphs: 3, savedThemes: 1, watchedIndexes: 1 },
     });
     expect(out).toEqual({
       first_name: "Ada",
       last_name: "Lovelace",
       username: "ada",
       plan: "pro",
-      usage: { savedGraphs: 3, watchedIndexes: 1 },
+      proUntil: null,
+      usage: { savedGraphs: 3, savedThemes: 1, watchedIndexes: 1 },
     });
   });
 
@@ -47,21 +49,60 @@ describe("normalizeProfileResponse", () => {
   it("coerces wrong-typed fields instead of trusting the API", () => {
     const out = normalizeProfileResponse({
       profile: { first_name: 42, last_name: null, username: {}, plan: "enterprise" },
-      counts: { savedGraphs: "many", watchedIndexes: true },
+      counts: { savedGraphs: "many", savedThemes: null, watchedIndexes: true },
     });
     expect(out).toEqual({
       first_name: "",
       last_name: "",
       username: "",
       plan: "free",
-      usage: { savedGraphs: -1, watchedIndexes: -1 },
+      proUntil: null,
+      usage: { savedGraphs: -1, savedThemes: -1, watchedIndexes: -1 },
     });
   });
 
   it("defaults missing counts to unknown (-1) and team plans pass through", () => {
     const out = normalizeProfileResponse({ profile: { username: "z", plan: "team" } });
     expect(out!.plan).toBe("team");
-    expect(out!.usage).toEqual({ savedGraphs: -1, watchedIndexes: -1 });
+    expect(out!.proUntil).toBeNull();
+    expect(out!.usage).toEqual({ savedGraphs: -1, savedThemes: -1, watchedIndexes: -1 });
+  });
+
+  it("carries the referral Pro expiry through for the account card", () => {
+    const out = normalizeProfileResponse({
+      profile: { plan: "pro", pro_until: "2026-12-30T12:00:00Z" },
+    });
+    expect(out!.proUntil).toBe("2026-12-30T12:00:00Z");
+    // A non-string is not an expiry: the card renders no date rather than "null".
+    expect(
+      normalizeProfileResponse({ profile: { plan: "pro", pro_until: 42 } })!.proUntil,
+    ).toBeNull();
+  });
+});
+
+// ─── plan renewal line ───────────────────────────────────────────
+
+describe("planRenewalLabel", () => {
+  const now = new Date("2026-11-30T12:00:00Z");
+  const fmt = (d: Date) => d.toISOString().slice(0, 10);
+
+  it("shows when a live referral grant ends", () => {
+    expect(planRenewalLabel("pro", "2026-12-30T12:00:00Z", fmt, now)).toBe("Pro ends 2026-12-30");
+  });
+
+  it("says when a lapsed grant ended, on a now-free account", () => {
+    expect(planRenewalLabel("free", "2026-11-01T00:00:00Z", fmt, now)).toBe("Pro ended 2026-11-01");
+    // Exactly at the boundary the grant is over.
+    expect(planRenewalLabel("pro", "2026-11-30T12:00:00Z", fmt, now)).toBe("Pro ended 2026-11-30");
+  });
+
+  it("a permanent plan has no date to show", () => {
+    expect(planRenewalLabel("pro", null, fmt, now)).toBe("No expiry — nothing to renew");
+    expect(planRenewalLabel("pro", "not-a-date", fmt, now)).toBe("No expiry — nothing to renew");
+    // Team is set by an organization: no renewal line at all.
+    expect(planRenewalLabel("team", "2026-12-30T12:00:00Z", fmt, now)).toBeNull();
+    // Free that never had a grant has nothing to report.
+    expect(planRenewalLabel("free", null, fmt, now)).toBeNull();
   });
 });
 
@@ -279,6 +320,17 @@ describe("visibleTabs", () => {
     expect(tabs).toContain("advanced");
     expect(tabs).not.toContain("watched");
     expect(tabs).not.toContain("cloud");
+  });
+
+  it("the Watched tab is Pro-only; a free account keeps Cloud", () => {
+    const free = visibleTabs({ tier: "free", isMobile: false, advancedMode: false });
+    expect(free).toContain("cloud");
+    expect(free).not.toContain("watched");
+    const pro = visibleTabs({ tier: "pro", isMobile: false, advancedMode: false });
+    expect(pro).toContain("watched");
+    // Tab-strip order stays account · about · appearance · accessibility ·
+    // watched · cloud · advanced · help.
+    expect(pro.indexOf("watched")).toBeLessThan(pro.indexOf("cloud"));
   });
 
   it("web tabs carry account and never a License tab", () => {

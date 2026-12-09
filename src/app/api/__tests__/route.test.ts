@@ -41,16 +41,20 @@ mock.module("@/lib/fewer/supabaseServer", () => ({
     return data.user ? { supabase: mockClient, user: data.user } : null;
   },
 }));
+// Mutable so a single suite can exercise the plan caps: the routes read these
+// through the mocked module, which bun registers process-wide.
+let countOwnedResult = 0;
 mock.module("@/lib/fewer/plans", () => ({
   getUserPlan: async () => "free",
-  limitsFor: () => ({ savedGraphs: 100, savedThemes: true, largeShareLinks: true, inviteSharing: true, watchedIndexes: 3, historyDays: 365, cloudConnections: 5 }),
-  overLimit: () => false,
-  countOwned: async () => 0,
+  limitsFor: () => ({ savedGraphs: 100, savedThemes: 3, largeShareLinks: true, inviteSharing: true, watchedIndexes: 3, historyDays: 365, cloudConnections: 5 }),
+  overLimit: (count: number, limit: number) => count >= 0 && count >= limit,
+  countOwned: async () => countOwnedResult,
 }));
 
 // -- Route imports --
 const graphs = await import("../graphs/route");
 const share = await import("../share/route");
+const themes = await import("../themes/route");
 const themesShare = await import("../themes/share/route");
 
 // -- Helpers --
@@ -111,6 +115,37 @@ describe("graphs", () => {
   // NOTE: "GET handles missing env" omitted — mock always returns mockClient
   // regardless of env vars. The env guard is on getSupabaseCookieClient, not
   // the route handler.
+});
+
+describe("themes", () => {
+  test("POST without user -> 401", async () => {
+    mockGetUser.mockReturnValue({ data: { user: null } });
+    const res = await themes.POST(req("POST", "http://localhost/api/themes", { name: "T", theme: {} }));
+    expect(res.status).toBe(401);
+  });
+
+  test("POST at the free cap (3 themes) -> 403 plan_limit", async () => {
+    mockGetUser.mockReturnValue({ data: { user: { id: "u1" } } });
+    countOwnedResult = 3;
+    const res = await themes.POST(req("POST", "http://localhost/api/themes", { name: "T", theme: {} }));
+    countOwnedResult = 0;
+    const body = await res.json();
+    expect(res.status).toBe(403);
+    expect(body.code).toBe("plan_limit");
+    expect(body.error).toContain("3 themes");
+  });
+
+  test("POST updating an existing theme is never capped", async () => {
+    mockGetUser.mockReturnValue({ data: { user: { id: "u1" } } });
+    countOwnedResult = 99;
+    queue({ data: { id: "t1", name: "T", theme: {} }, error: null });
+    const res = await themes.POST(
+      req("POST", "http://localhost/api/themes", { id: "t1", name: "T", theme: {} }),
+    );
+    countOwnedResult = 0;
+    expect(res.status).toBe(200);
+    expect((await res.json()).theme.id).toBe("t1");
+  });
 });
 
 describe("share", () => {

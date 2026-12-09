@@ -4,6 +4,10 @@ Blog-post backlog. Major features merged to `dev` get a one-line entry here (see
 
 ## To write
 
+- [ ] 2026-12-08 · Vouchers: operator-minted promo codes that grant Pro months, redeemable in Settings with every redemption tracked (`redeem_voucher`, `voucher_usage`, `voucher:new`/`voucher:list`) · T-313 — write it as the bridge that let promotions run before billing existed.
+
+- [ ] 2026-11-30 · Referral program: one code per account, a month of Pro for both sides, expiry folded into the plan read (`profiles.pro_until`, `redeem_referral`) · T-280 — write it as the growth story the plan model finally allowed.
+
 - [ ] 2026-11-13 · Export Changes: the edits you make in the graph replayed on your machine as a checked, reviewable script · T-259 — write it as the answer to "the browser can't touch my files".
 
 - [ ] 2026-11-13 · Export Changes for archives: the same replay, applied inside a zip with 7-Zip · T-260 — the follow-up to T-259; worth a line in the same post if it ships together.

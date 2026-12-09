@@ -51,7 +51,7 @@ export async function POST(
   const { supabase, user } = authed;
   const { id } = await params;
 
-  let body: { data?: unknown };
+  let body: { data?: unknown; nodeCount?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -68,7 +68,12 @@ export async function POST(
       { status: 403 },
     );
   }
-  const result = await recordVersion(supabase, user.id, id, body.data, limits.historyDays);
+  // Encrypted snapshots carry no readable nodes; the client sends the count.
+  const nodeCount =
+    typeof body.nodeCount === "number" && Number.isFinite(body.nodeCount) && body.nodeCount >= 0
+      ? Math.min(Math.floor(body.nodeCount), 1_000_000)
+      : undefined;
+  const result = await recordVersion(supabase, user.id, id, body.data, limits.historyDays, nodeCount);
   if (result.error) return NextResponse.json({ error: apiErrorMessage({ message: result.error }) }, { status: 500 });
   return NextResponse.json({ recorded: result.recorded });
 }

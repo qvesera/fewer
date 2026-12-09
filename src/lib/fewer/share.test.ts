@@ -4,7 +4,9 @@ import {
   encodeShareData,
   decodeShareData,
   isDbShareHash,
+  parseDbShare,
   parseDbShareId,
+  parseInviteHash,
   SHARE_HASH_THRESHOLD,
   type ShareHashKind,
 } from "./share";
@@ -46,6 +48,39 @@ describe("parseDbShareId", () => {
     expect(parseDbShareId("s:abc123")).toBe("abc123");
     expect(parseDbShareId("t:abc")).toBeNull();
     expect(parseDbShareId("s:")).toBeNull();
+  });
+});
+
+// ── Encrypted share links (T-297): s:<id>:<key> and i:<token>:<key> ────────
+
+describe("parseDbShare", () => {
+  it("splits the id from an optional per-share key", () => {
+    expect(parseDbShare("s:abc123")).toEqual({ id: "abc123", key: null });
+    expect(parseDbShare("s:abc123:KEYKEY")).toEqual({ id: "abc123", key: "KEYKEY" });
+  });
+
+  it("rejects a missing id and non-db hashes", () => {
+    expect(parseDbShare("s:")).toBeNull();
+    expect(parseDbShare("t:abc:KEY")).toBeNull();
+    expect(parseDbShare("i:tok:KEY")).toBeNull();
+  });
+
+  it("keeps the id when the id itself is empty but a key follows", () => {
+    // `s::key` has no id — unopenable, so it parses to null rather than a
+    // row lookup with an empty id.
+    expect(parseDbShare("s::KEY")).toBeNull();
+  });
+});
+
+describe("parseInviteHash", () => {
+  it("splits the token from an optional per-share key", () => {
+    expect(parseInviteHash("i:tok123")).toEqual({ token: "tok123", key: null });
+    expect(parseInviteHash("i:tok123:KEYKEY")).toEqual({ token: "tok123", key: "KEYKEY" });
+  });
+
+  it("rejects other prefixes and a missing token", () => {
+    expect(parseInviteHash("i:")).toBeNull();
+    expect(parseInviteHash("s:abc:KEY")).toBeNull();
   });
 });
 

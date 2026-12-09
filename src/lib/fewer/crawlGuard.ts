@@ -15,10 +15,20 @@ import { isIP } from "net";
  * Checks, in order:
  *   1. URL parses and is http(s).
  *   2. IP literals are checked directly against the private/reserved ranges below.
+ *      The URL parser keeps an IPv6 host in brackets (`[::1]`), and `isIP()`
+ *      rejects that form, so the brackets are stripped first.
  *   3. Hostnames are resolved with dns.lookup({all: true}) and EVERY returned
  *      address is screened — DNS must not be able to bypass the guard by
- *      resolving to a private address. A hostname that fails to resolve is
- *      rejected (a crawl target must exist in public DNS).
+ *      resolving to a private address. A hostname that fails to resolve, or
+ *      resolves to nothing, is rejected (a crawl target must exist in public
+ *      DNS).
+ *
+ * The order matters and used to be wrong: `isBlockedIp()` answers `true` for
+ * anything that is not an IP literal (fail-closed), so calling it on a hostname
+ * rejected every name before DNS ran — `/api/crawl` refused every real index
+ * with "resolves to a private address" while saying nothing had resolved. A
+ * literal is screened by `isBlockedIp()`; a name is only ever screened through
+ * its resolved addresses.
  *
  * Blocked IPv4: RFC1918 (10/8, 172.16/12, 192.168/16), loopback (127/8),
  * link-local (169.254/16), CGNAT (100.64/10), multicast/reserved (224/4, 240/4),
@@ -67,14 +77,38 @@ function isBlockedIpv4(value: number): boolean {
   return IPV4_BLOCKED.some(([low, high]) => inRange(value, low, high));
 }
 
+/** Two hextets → dotted quad ("7f00","1" → "127.0.0.1"). Null if not hex. */
+function hextetsToIpv4(hi: string, lo: string): string | null {
+  const h = Number.parseInt(hi, 16);
+  const l = Number.parseInt(lo, 16);
+  if (!Number.isFinite(h) || !Number.isFinite(l) || h < 0 || l < 0 || h > 0xffff || l > 0xffff) {
+    return null;
+  }
+  return [h >> 8, h & 0xff, l >> 8, l & 0xff].join(".");
+}
+
 function isBlockedIpv6(addr: string): boolean {
   const a = addr.toLowerCase();
-  // IPv4-mapped IPv6: screen the embedded IPv4 address.
+  // IPv4-mapped IPv6: screen the embedded IPv4 address. The URL parser rewrites
+  // "[::ffff:127.0.0.1]" to "[::ffff:7f00:1]" (hex groups), so the dotted form
+  // alone is not enough — a dotted-only check let `[::ffff:169.254.169.254]`
+  // (cloud metadata) through as "public". An unparsable mapped address is
+  // refused rather than trusted.
   if (a.startsWith("::ffff:")) {
-    const embedded = a.slice("::ffff:".length);
-    const value = ipv4ToInt(embedded);
-    return value !== null && isBlockedIpv4(value);
+    const rest = a.slice("::ffff:".length);
+    let dotted: string | null = null;
+    if (rest.includes(".")) {
+      dotted = rest;
+    } else {
+      const [hi, lo] = rest.split(":");
+      dotted = hi && lo ? hextetsToIpv4(hi, lo) : null;
+    }
+    const value = dotted === null ? null : ipv4ToInt(dotted);
+    return value === null ? true : isBlockedIpv4(value);
   }
+  // 6to4 and Teredo wrap an arbitrary IPv4 address that a relay would reach on
+  // our behalf; both are deprecated, so refusing them costs nothing.
+  if (a.startsWith("2002:") || a.startsWith("2001:0:")) return true;
   if (a === "::" || a.startsWith("::1")) return true; // unspecified / loopback
   if (a.startsWith("fc") || a.startsWith("fd")) return true; // unique local fc00::/7
   if (a.startsWith("fe8") || a.startsWith("fe9") || a.startsWith("fea") || a.startsWith("feb")) return true; // link-local fe80::/10
@@ -95,7 +129,15 @@ function isBlockedIp(addr: string): boolean {
 
 type GuardResult = { ok: true } | { ok: false; reason: string };
 
-export async function isAllowedCrawlUrl(raw: string): Promise<GuardResult> {
+/** Replaces `dns.lookup` in tests, so hostname outcomes are deterministic. */
+type ResolveHost = (host: string) => Promise<{ address: string; family: number }[]>;
+
+const defaultResolve: ResolveHost = (host) => lookup(host, { all: true, verbatim: true });
+
+export async function isAllowedCrawlUrl(
+  raw: string,
+  resolve: ResolveHost = defaultResolve,
+): Promise<GuardResult> {
   let u: URL;
   try {
     u = new URL(raw);
@@ -109,22 +151,36 @@ export async function isAllowedCrawlUrl(raw: string): Promise<GuardResult> {
     return { ok: false, reason: "URL has no host" };
   }
 
-  if (isBlockedIp(u.hostname)) {
-    return { ok: false, reason: `${u.hostname} resolves to a private address` };
+  // `new URL("http://[::1]/").hostname` is "[::1]" and isIP() answers 0 for it,
+  // so an IPv6 literal would fall through to the hostname path and fail to
+  // resolve. Strip the brackets the URL syntax requires.
+  const host = u.hostname.replace(/^\[|\]$/g, "");
+
+  // IP literal: screen it directly, no DNS involved. `isBlockedIp()` is
+  // fail-closed for non-IPs, which is exactly why it may only ever see a
+  // literal — a hostname goes through the resolution path below instead.
+  if (isIP(host) !== 0) {
+    return isBlockedIp(host)
+      ? { ok: false, reason: `${host} is a private address` }
+      : { ok: true };
   }
 
   // Hostname: resolve and screen every address. A name that will not resolve
   // is not a crawl target — reject rather than letting the fetch fail later.
   let addresses: string[];
   try {
-    // bun/node resolve promises.lookup({all: true}) to the address array itself.
-    const resolved = await lookup(u.hostname, { all: true, verbatim: true });
+    const resolved = await resolve(host);
     addresses = resolved.map((entry) => entry.address);
   } catch {
-    return { ok: false, reason: `host ${u.hostname} does not resolve` };
+    return { ok: false, reason: `host ${host} does not resolve` };
+  }
+  // An empty answer must not slip through `some()`: nothing screened is not the
+  // same as nothing blocked.
+  if (addresses.length === 0) {
+    return { ok: false, reason: `host ${host} does not resolve` };
   }
   if (addresses.some((a) => isBlockedIp(a))) {
-    return { ok: false, reason: `${u.hostname} resolves to a private address` };
+    return { ok: false, reason: `${host} resolves to a private address` };
   }
   return { ok: true };
 }

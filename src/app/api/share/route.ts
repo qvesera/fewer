@@ -10,12 +10,15 @@ import {
   inviteEmailHtml,
   inviteEmailText,
   normalizeInvitedEmails,
+  parseShareKey,
+  parseShareMeta,
   shareResponseBody,
   shouldSendInvites,
   stripShareLocalPaths,
   type ShareAccess,
   type ShareGalleryProps,
 } from "@/lib/fewer/shareModel";
+import { isEnvelope } from "@/lib/fewer/e2ee";
 import { getSupabaseCookieClient } from "@/lib/fewer/supabaseServer";
 import { serverError } from "@/lib/fewer/apiHelpers";
 
@@ -70,7 +73,7 @@ async function sharePlanError(
 async function sendInvite(
   supabase: Authed["supabase"],
   resend: Resend,
-  invite: { shareId: string; email: string; graphName: string; inviterEmail: string },
+  invite: { shareId: string; email: string; graphName: string; inviterEmail: string; shareKey?: string | null },
 ) {
   const token = randomBytes(24).toString("base64url");
   const { error } = await supabase.from("share_invites").insert({ share_id: invite.shareId, email: invite.email, token });
@@ -78,7 +81,9 @@ async function sendInvite(
     console.warn(`Failed to create invite for ${invite.email}:`, error.message);
     return;
   }
-  const link = `${APP_ORIGIN}/#i:${token}`;
+  // Encrypted shares: the per-share key rides the fragment so the recipient can
+  // decrypt. It is never stored — the server only passes it through this email.
+  const link = `${APP_ORIGIN}/#i:${token}${invite.shareKey ? `:${invite.shareKey}` : ""}`;
   try {
     await resend.emails.send({
       from: FROM_EMAIL,
@@ -94,7 +99,14 @@ async function sendInvite(
 
 /** Invite-only: create a per-email token for each invitee and email them a
  *  link. Token is the credential — the link works without login. */
-async function sendInvites(supabase: Authed["supabase"], shareId: string, emails: string[], graphName: string, inviterEmail: string) {
+async function sendInvites(
+  supabase: Authed["supabase"],
+  shareId: string,
+  emails: string[],
+  graphName: string,
+  inviterEmail: string,
+  shareKey?: string | null,
+) {
   const resendKey = process.env.RESEND_API_KEY;
   if (!resendKey) {
     console.warn("RESEND_API_KEY not set — skipping invite emails");
@@ -102,7 +114,7 @@ async function sendInvites(supabase: Authed["supabase"], shareId: string, emails
   }
   const resend = new Resend(resendKey);
   for (const email of emails) {
-    await sendInvite(supabase, resend, { shareId, email, graphName, inviterEmail });
+    await sendInvite(supabase, resend, { shareId, email, graphName, inviterEmail, shareKey });
   }
 }
 
@@ -153,6 +165,22 @@ export async function POST(request: Request) {
     const savedGraphId = body?.saved_graph_id ?? null;
     const gallery = galleryProps(body, access, user.id);
 
+    // An encrypted payload is opaque here: the server cannot strip paths,
+    // count cards or derive gallery metadata from it. The client did the strip
+    // before encrypting and sends the card metadata alongside.
+    const encrypted = isEnvelope(data);
+    const meta = encrypted ? parseShareMeta(body) : null;
+
+    if (gallery.in_gallery && encrypted) {
+      return NextResponse.json(
+        {
+          error: "Encrypted graphs cannot be listed in the community gallery — a listing needs a public key.",
+          code: "e2ee_gallery",
+        },
+        { status: 400 },
+      );
+    }
+
     // Derive card metadata (category histogram, preview, author attribution)
     // server-side from the payload so /api/gallery stays metadata-only.
     if (gallery.in_gallery) {
@@ -167,20 +195,30 @@ export async function POST(request: Request) {
       Object.assign(gallery, cardMeta);
     }
 
+    if (meta) {
+      Object.assign(gallery, {
+        gallery_category: meta.gallery_category,
+        gallery_categories: meta.gallery_categories,
+        gallery_preview: meta.gallery_preview,
+      });
+    }
+
     const { id, reused } = await upsertShare(supabase, {
       data,
       userId: user.id,
       savedGraphId,
       access,
-      nodeCount: countNodes(data),
+      nodeCount: meta ? meta.nodeCount : countNodes(data),
       invitedEmails,
       gallery,
     });
 
     // Invite-only: create a per-email token and email each invitee a link.
+    // Encrypted shares carry the per-share key in the fragment; it is never
+    // stored, only passed through this email.
     if (shouldSendInvites(reused, access, invitedEmails)) {
       const { graphName, inviterEmail } = inviteContext(body, user.email);
-      await sendInvites(supabase, id, invitedEmails, graphName, inviterEmail);
+      await sendInvites(supabase, id, invitedEmails, graphName, inviterEmail, parseShareKey(body?.share_key));
     }
 
     return NextResponse.json(shareResponseBody(id, access, invitedEmails, gallery, reused));

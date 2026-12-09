@@ -57,6 +57,17 @@ describe("buildGraphSaveBody", () => {
   it("a new save omits the id", () => {
     expect(buildGraphSaveBody("G", { nodes: [] }, null)).toEqual({ name: "G", data: { nodes: [] } });
   });
+
+  it("carries a node count for encrypted payloads the server cannot count", () => {
+    expect(buildGraphSaveBody("G", { e2ee: 1 }, "id-1", 12)).toMatchObject({ nodeCount: 12 });
+    expect(buildGraphSaveBody("G", { nodes: [] }, null, 0)).toMatchObject({ nodeCount: 0 });
+  });
+
+  it("omits nodeCount when it is unknown or invalid", () => {
+    expect(buildGraphSaveBody("G", {}, "id-1")).not.toHaveProperty("nodeCount");
+    expect(buildGraphSaveBody("G", {}, "id-1", Number.NaN)).not.toHaveProperty("nodeCount");
+    expect(buildGraphSaveBody("G", {}, "id-1", -3)).not.toHaveProperty("nodeCount");
+  });
 });
 
 describe("graphSaveError", () => {

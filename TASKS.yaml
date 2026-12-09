@@ -356,7 +356,7 @@ tasks:
   session_count: 0
 - id: "T-015"
   title: "Licensing — the strategic blocker"
-  status: "triaged"
+  status: "backlog"
   type: "task"
   area: "other"
   tier: 2
@@ -698,7 +698,7 @@ tasks:
   session_count: 2
 - id: "T-027"
   title: "Mermaid markdown import + export"
-  status: "triaged"
+  status: "wontfix"
   type: "feat"
   area: "import"
   tier: null
@@ -837,7 +837,7 @@ tasks:
   session_count: 0
 - id: "T-032"
   title: "Depth-level colour coding / gradient by hierarchy depth"
-  status: "triaged"
+  status: "wontfix"
   type: "feat"
   area: "theme"
   tier: null
@@ -1074,7 +1074,7 @@ tasks:
   session_count: 0
 - id: "T-041"
   title: "Diff view between directory versions (composes with T-007 Diff v2)"
-  status: "triaged"
+  status: "backlog"
   type: "feat"
   area: "import"
   tier: null
@@ -1143,7 +1143,7 @@ tasks:
   session_count: 0
 - id: "T-044"
   title: "Gallery templates + first-run startup defaults for new users"
-  status: "triaged"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: null
@@ -1156,14 +1156,20 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "reconstructed"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-09-25T12:37:17Z"
   notes: ["2026-09-25T12:38:21Z · come up with templates and designs for the gallery plus an initial startup setting for new users"]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-11-23T19:20:00Z"
+    end: "2026-11-23T19:21:00Z"
+    measured: true
+    note: "Backfill: issue #219 was closed as completed before the ledger recorded a session."
+    proof: ["#219"]
+    effort: null
+  spent_min: 1
+  session_count: 1
 - id: "T-045"
   title: "Sort by Name/Size/Type does not re-flow a per-view canvas (dock pane keeps per-view positions, which outrank the layout engine)"
   status: "done"
@@ -5132,7 +5138,7 @@ tasks:
   session_count: 1
 - id: "T-183"
   title: "Auto-hide cap re-derives when the background scan lands"
-  status: "triaged"
+  status: "backlog"
   type: "fix"
   area: "perf"
   tier: null
@@ -7263,7 +7269,7 @@ tasks:
   session_count: 2
 - id: "T-254"
   title: "DB-backed FAQ section on the landing page"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "growth"
   tier: 1
@@ -7322,7 +7328,7 @@ tasks:
   session_count: 6
 - id: "T-255"
   title: "Blog listing index rail"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "blog"
   tier: 1
@@ -7351,7 +7357,7 @@ tasks:
   session_count: 1
 - id: "T-256"
   title: "Move unbranded export and watch digests behind the Pro plan"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "billing"
   tier: 1
@@ -7380,7 +7386,7 @@ tasks:
   session_count: 1
 - id: "T-257"
   title: "Pricing page with the Pro plan and an enterprise contact form"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "growth"
   tier: 1
@@ -7439,7 +7445,7 @@ tasks:
   session_count: 6
 - id: "T-258"
   title: "doctor: an issue older than the 200-row window is not a missing issue"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "infra"
   tier: 1
@@ -7509,7 +7515,7 @@ tasks:
   session_count: 2
 - id: "T-260"
   title: "Export Changes for archives: replay graph edits inside a zip with 7z"
-  status: "review"
+  status: "triaged"
   type: "feat"
   area: "export"
   tier: 1
@@ -7544,7 +7550,7 @@ tasks:
   session_count: 2
 - id: "T-261"
   title: "Archive delete uses stale path when its parent folder was renamed in the same replay"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "export"
   tier: null
@@ -7614,7 +7620,7 @@ tasks:
   session_count: 3
 - id: "T-263"
   title: "Windows .bat export for Export Changes"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "export"
   tier: 1
@@ -7641,3 +7647,1561 @@ tasks:
     effort: {commits: 1, files: 2, insertions: 39, deletions: 4}
   spent_min: 2
   session_count: 1
+- id: "T-264"
+  title: "Archive to folder transitions and Compress folder action"
+  status: "triaged"
+  type: "feat"
+  area: "export"
+  tier: 1
+  estimate_min: 1740
+  estimate_basis: "cli"
+  issue: 611
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-23T12:58:06Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-265"
+  title: "Changes plan: archive-folder transitions and cross-boundary moves"
+  status: "done"
+  type: "feat"
+  area: "export"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 612
+  pr: 616
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-264"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-23T12:58:09Z"
+  notes: []
+  sessions:
+  - start: "2026-11-23T13:06:40Z"
+    end: "2026-11-23T13:13:30Z"
+    measured: true
+    note: "Plan engine: archive refs from baseline + current, compress/extract transitions (root and nested), boundary exports/imports/transfers with folder collapse; 11 new tests, 44 pass in file, tsc/lint/build clean."
+    proof: ["2244eae"]
+    effort: {commits: 1, files: 4, insertions: 741, deletions: 137}
+  spent_min: 7
+  session_count: 1
+- id: "T-266"
+  title: "Graph actions: Compress to zip and Extract Archive"
+  status: "done"
+  type: "feat"
+  area: "graph"
+  tier: 1
+  estimate_min: 360
+  estimate_basis: "cli"
+  issue: 613
+  pr: 616
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-264"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-23T12:58:09Z"
+  notes: []
+  sessions:
+  - start: "2026-11-23T13:16:48Z"
+    end: "2026-11-23T13:22:00Z"
+    measured: true
+    note: "Graph actions: compressFolder/extractArchive store methods, archive-toggle history op with subtree rebase, context-menu entries, guards (inside archive, nested archive card, name clash); 10 tests, full suite + lint + build clean."
+    proof: ["a65616d"]
+    effort: {commits: 1, files: 8, insertions: 439, deletions: 5}
+  spent_min: 5
+  session_count: 1
+- id: "T-267"
+  title: "Export Changes scripts: compress, extract and moves across the archive boundary"
+  status: "done"
+  type: "feat"
+  area: "export"
+  tier: 1
+  estimate_min: 900
+  estimate_basis: "cli"
+  issue: 614
+  pr: 617
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-264"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-23T12:58:09Z"
+  notes: []
+  sessions:
+  - start: "2026-11-23T13:48:19Z"
+    end: "2026-11-23T13:54:10Z"
+    measured: true
+    note: "Script renderers: transitions (root+nested), archive EXPORT/IMPORT in 7z and Python engines, Python --pack/--unpack, --keep-archive, dry-run; docs + changelog + seed migration 0067; 3 new round-trip tests, full suite 2137+271 pass, tsc/lint/build/migration verify clean."
+    proof: ["9cbfa90"]
+    effort: {commits: 1, files: 10, insertions: 3705, deletions: 50}
+  spent_min: 6
+  session_count: 1
+- id: "T-268"
+  title: "Export ordering: dependency phases and archive-to-archive transfers"
+  status: "done"
+  type: "feat"
+  area: "export"
+  tier: 1
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 618
+  pr: 620
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-264"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-23T18:59:02Z"
+  notes: []
+  sessions:
+  - start: "2026-11-23T19:06:49Z"
+    end: "2026-11-23T19:10:17Z"
+    measured: true
+    note: "Dependency-phase replay: compresses after folder mutations with remapped sources, archive edits two-pass (mutations/exports then imports), A->B transfers via shared temp token; docs+changelog+seed 0068; 2 new round-trip tests (mutual swap, compress after rename), 49 change-script tests pass, full 2139+271, tsc/lint/build clean."
+    proof: ["272b879"]
+    effort: {commits: 1, files: 9, insertions: 3465, deletions: 47}
+  spent_min: 3
+  session_count: 1
+- id: "T-269"
+  title: "Task pipeline: auto-sync new rows to GitHub and board, and fix Board Reconcile drift gate"
+  status: "done"
+  type: "feat"
+  area: "infra"
+  tier: 1
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 619
+  pr: 621
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-23T18:59:02Z"
+  notes: []
+  sessions:
+  - start: "2026-11-23T19:13:23Z"
+    end: "2026-11-23T19:27:18Z"
+    measured: true
+    note: "Auto-sync on add/triage (gh-sync + sync-details, TASKS_NO_SYNC opt-out), board-reconcile checkout dev on schedule, shared concurrency group, doctor --board-only, one-time reconcile of closed rows; selftest + validate clean."
+    proof: ["f57aa23"]
+    effort: {commits: 1, files: 4, insertions: 95, deletions: 23}
+  - start: "2026-11-24T08:04:26Z"
+    end: "2026-11-24T08:04:31Z"
+    measured: true
+    note: "Fix pr_task_rows so a stacked branch cannot re-stamp earlier rows; ledger cleanup recorded (T-027/T-032 wontfix, T-044 done, shipped rows restored)."
+    proof: ["74a9100"]
+    effort: {commits: 1, files: 2, insertions: 21, deletions: 11}
+  spent_min: 14
+  session_count: 2
+- id: "T-270"
+  title: "Configurable archive read-size cap (user-controlled) so large non-seekable archives can be expanded on demand"
+  status: "backlog"
+  type: "feat"
+  area: "import"
+  tier: 0
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 622
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-24T08:38:53Z"
+  notes: ["2026-11-24T08:42:32Z · Seam: expandOne() guards WHOLE_READ_LIMIT_BYTES (64 MB) in src/lib/fewer/archiveExpand.ts:177 for non-seekable formats only (gz/xz/bz2/7z/rar/zst); zip/tar seek and stay uncapped. Add archiveReadLimitMb to ImportOptions (default 64) surfaced in ImportOptionsPanel advanced options, plus an account default in userSettings/Settings dialog. Keep MAX_EXPANDED_ARCHIVES=200 / MAX_EXPANDED_MEMBERS=50000 as the real guards and make the skipped note name the configured limit instead of a hardcoded 64 MB."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-271"
+  title: "Size display stops at MB - 2 GB renders as 2000.0 MB; scale formatter to PB across cards, export, stats and auto-index parsing"
+  status: "backlog"
+  type: "fix"
+  area: "ux"
+  tier: 0
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 623
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-24T08:41:59Z"
+  notes: ["2026-11-24T08:42:38Z · Three duplicated formatters + one parser: nodeVisuals.formatSize (cards; re-exported by nodeDisplay), graphRenderer.formatBytes (SVG/PNG export), stats.formatBytes (sidebar; array stops at TB so a PB value indexes undefined), ImportOriginStep.formatBytes (disk/cloud listing). autoIndex.parseSize accepts only K/M/G, so 2.0T in an auto-index listing parses as 2 bytes. Collapse to one helper, extend to PB, keep the existing 1024-based unit labels, and update nodeDisplay.test / stats tests."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-272"
+  title: "Automation rules engine (v1): account-scoped triggers, conditions and actions for auto-tagging, segregation and organization"
+  status: "backlog"
+  type: "feat"
+  area: "rules"
+  tier: 1
+  estimate_min: 2400
+  estimate_basis: "cli"
+  issue: 624
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-24T08:41:59Z"
+  notes: ["2026-11-24T08:42:39Z · Gmail-filter/IFTTT shape: triggers -> conditions -> actions, so a rule set is {when[], if[], then[]}. Store it account-scoped in user_settings.settings (free-form jsonb, already synced by /api/settings, owner-only RLS) - not in graph snapshots, which is why rules must match tags by LABEL: snapshot.ts prunes tag ids per graph, so ids are not portable. Share/import of rule sets = one JSON document, same shape as .fwr. Distinct from T-012 (#192), which is connection validation. Decompose at pickup (>=2400 min): model+engine, UI, share/import."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-273"
+  title: "Auto-organize into folders by tag/type (undoable one-shot action)"
+  status: "backlog"
+  type: "feat"
+  area: "file-ops"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 625
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-24T08:42:00Z"
+  notes: ["2026-11-24T08:42:39Z · Builds on moveNode(id, newParentId) in src/store/slices/graph/nodes/creation.ts:202, already undoable as the move-node history op. One-shot action: group selected (or all) leaves by tag label or by FileCategory, create folders, batch-move, and register the whole thing as one history entry. Standalone - does not need the T-272 rules engine; if the rules engine lands first this becomes a built-in preset over it."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-274"
+  title: "Gallery deep links mint ?auth=open while the auth session is still loading"
+  status: "backlog"
+  type: "fix"
+  area: "auth"
+  tier: 0
+  estimate_min: 60
+  estimate_basis: "cli"
+  issue: 626
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-24T08:42:24Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-275"
+  title: "Docs search: wire DocsSearch into /docs and search page bodies"
+  status: "backlog"
+  type: "feat"
+  area: "docs"
+  tier: 0
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 627
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-24T08:42:24Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-276"
+  title: "Connection and resize handles: 8px hit area is untouchable - enlarge hitbox, keep the dot"
+  status: "backlog"
+  type: "fix"
+  area: "ux"
+  tier: 0
+  estimate_min: 60
+  estimate_basis: "cli"
+  issue: 628
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-24T08:42:24Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-277"
+  title: "Import flow Upload file button reads as background - use accent styling"
+  status: "backlog"
+  type: "fix"
+  area: "ux"
+  tier: 0
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 629
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-24T08:42:27Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-278"
+  title: "In-app gallery browser: browse and open gallery graphs and themes from a dock panel"
+  status: "backlog"
+  type: "feat"
+  area: "ux"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 630
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-24T08:42:27Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-279"
+  title: "E2EE for saved graphs: threat model, key envelope and share/gallery/versions design"
+  status: "done"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 960
+  estimate_basis: "cli"
+  issue: 631
+  pr: 655
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-24T08:42:27Z"
+  notes: ["2026-12-01T12:20:12Z · E2EE design+spike: passphrase-wrapped ADK envelope, opt-in per account (approved policy)."]
+  sessions:
+  - start: "2026-12-01T12:26:14Z"
+    end: "2026-12-01T12:58:51Z"
+    measured: true
+    note: "design+spike shipped: threat model + key-envelope spec, e2ee.ts WebCrypto module (8 tests), 0070_e2ee_keys migration, ADR ruling, changelog; rollout decomposed into T-295..T-298 (#651-#654)"
+    proof: ["c2a71f2"]
+    effort: {commits: 1, files: 7, insertions: 615, deletions: 4}
+  spent_min: 33
+  session_count: 1
+- id: "T-280"
+  title: "Referral system: users generate a code, referees paste it at signup for pro access for x time, referrer earns y time per referee"
+  status: "done"
+  type: "feat"
+  area: "growth"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 632
+  pr: 646
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-25T11:36:39Z"
+  notes: ["2026-11-25T11:36:40Z · Database: add referral_codes (code unique, owner user_id, expires_at, max_uses, used_count, pro_months_for_referee) and referral_usages (code, referee_user_id, created_at). Signup flow: add optional referral_code field to AuthDialog signup form, validate against active codes, apply pro for x months (TBD) on referee, and credit y months per successful referral to the referrer (count tracked in referral_codes.used_count). Gate on billing/plan tier (stripe_customer_id, plan) - design depends on the plan model, so spike first, implement after plan-table work settles.]", "2026-11-30T11:19:58Z · Grant model settled: profiles.pro_until (nullable, service-role-only) + dynamic effective plan; referee 1 month, referrer 1 month; redemption in one security-definer RPC."]
+  sessions:
+  - start: "2026-11-30T11:25:04Z"
+    end: "2026-11-30T11:33:53Z"
+    measured: true
+    note: "referral program shipped: 0069_referrals (profiles.pro_until, referral_codes/usages, redeem_referral RPC validated with a rolled-back dev run), effectivePlan read path, /api/referral + /api/referral/redeem, signup field + ?ref= link + pending-code hook, Invite friends card, docs/changelog"
+    proof: ["2d484a5"]
+    effort: {commits: 1, files: 22, insertions: 1053, deletions: 20}
+  - start: "2026-11-30T19:21:44Z"
+    end: "2026-11-30T19:21:49Z"
+    measured: true
+    note: "fix: Stripe checkout/subscription writes clear profiles.pro_until so a paid account is never ended by a lapsed referral timestamp; documented what the referral emails do not say"
+    proof: ["cc609ae"]
+    effort: {commits: 1, files: 4, insertions: 40, deletions: 10}
+  - start: "2026-11-30T20:15:37Z"
+    end: "2026-11-30T20:15:41Z"
+    measured: true
+    note: "account card: plan row now states the renewal date (Pro ends / Pro ended / No expiry), from planRenewalLabel; invite card duplicate removed; docs updated"
+    proof: ["845c4ae"]
+    effort: {commits: 1, files: 6, insertions: 83, deletions: 15}
+  spent_min: 9
+  session_count: 3
+- id: "T-281"
+  title: "Ruling: fewer does not store user file bytes — ADR rejecting the FMS/storage-engine plan; blobs stay local or with the provider"
+  status: "triaged"
+  type: "research"
+  area: "other"
+  tier: 0
+  estimate_min: 60
+  estimate_basis: "cli"
+  issue: 633
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "plan-review"
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-25T13:43:33Z"
+  notes: ["2026-11-25T13:48:50Z · Rejects FMS storage-engine plan server-backed blobs search OCR RBAC. Findings README cloud privacy promise contradicts blob upload Netlify serverless cannot run BullMQ workers ltree cannot hold filenames with spaces canvas_meta on nodes contradicts commit 4408122 settings stay with viewer middleware-only authz bypasses Supabase RLS presigned URL bearer bypass no migration story saved_graphs graph_versions shared_graphs overlap weeks 1-3 infeasible solo deletes T-259 T-260 export-script moat T-184 FTS5 closed wontfix T-040 collab and T-279 E2EE already exist blobs stay local-or-provider Mirrors repowise decisions.yaml ruling."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-282"
+  title: "Workspace-lite: membership + roles over saved_graphs and graph_versions, share a graph with another account (no CRDT, no blobs)"
+  status: "triaged"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 1920
+  estimate_basis: "cli"
+  issue: 634
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "plan-review"
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-25T13:53:26Z"
+  notes: ["2026-11-25T14:07:38Z · Workspace-lite: membership and roles viewer/editor over saved_graphs plus graph_versions, both already RLS-gated (0017_graph_versions.sql) and versioned. Invite by email, no CRDT, no file blobs. Narrows T-040 (collab WebSocket) rather than duplicating it; if T-279 E2EE lands first, membership rows must stay payload-blind. This is the cheap 80 percent team path."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-283"
+  title: "Server-side trash for saved graphs: deleted_at column, restore route, pg_cron purge"
+  status: "triaged"
+  type: "feat"
+  area: "infra"
+  tier: 0
+  estimate_min: 360
+  estimate_basis: "cli"
+  issue: 635
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "plan-review"
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-25T13:58:17Z"
+  notes: ["2026-11-25T14:08:51Z · Server-side trash for saved graphs: deleted_at column, restore route, and a pg_cron purge after retention. Reuses the deleteUndo UX. This is the FMS plan Phase 2 only genuine gap: version history and restore already ship for graphs (0017_graph_versions.sql plus VersionHistoryDialog.tsx), trash does not. Migration must be idempotent and numbered above 0068."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-284"
+  title: "Conditional opt-in blob workspace: Supabase Storage plus Postgres-only, RLS-first (only when a customer demands bytes)"
+  status: "blocked"
+  type: "feat"
+  area: "cloud"
+  tier: 1
+  estimate_min: 4800
+  estimate_basis: "cli"
+  issue: 636
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: ["T-281"]
+  parent: null
+  source: "plan-review"
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-25T14:03:17Z"
+  notes: ["2026-11-25T14:09:27Z · Customer-gated. Only when a paying customer demands bytes. Supabase Storage plus Postgres-only (no Redis/BullMQ/Meilisearch, which Netlify cannot host anyway). RLS forced on every table from the first migration, node_views split for per-user positions, presigned-upload confirm route, quota counter, orphan sweep, pgTAP or branch-per-PR tests for policies. Tika and ClamAV only behind explicit per-workspace opt-in, and the privacy docs (README.md:16, content/docs/privacy.md, cloud.md:31) rewritten BEFORE any byte is stored. Blocked by T-281."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-285"
+  title: "Port cardSize: one card-geometry contract shared by canvas, export renderer and selection bounds"
+  status: "triaged"
+  type: "refactor"
+  area: "layout"
+  tier: 0
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 637
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "plan-review"
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-26T16:43:15Z"
+  notes: ["2026-11-26T16:53:41Z · Port cardSize.ts (84 lines, pure) from fewer-desktop. One geometry contract for the export renderer, the canvas and selection bounds. Today web has two chains: layout.ts DEFAULT_FOLDER 240x200 / file 220x58, and graphRenderer.nodeSize style -> measured -> DEFAULT_NODE_WIDTH/HEIGHT with its own PILL_HEIGHT/FILE_HEIGHT. An unmeasured graph (loaded from share/.fwr, or exported straight from the store) therefore exports at sizes the canvas never drew. Prerequisite for T-287 surface ghost geometry. No host dependency, one test."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-286"
+  title: "Port the browser perf harness: Playwright perf spec and budget table, skip the Electron host rows"
+  status: "triaged"
+  type: "task"
+  area: "devtools"
+  tier: 0
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 639
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "plan-review"
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-26T16:43:20Z"
+  notes: ["2026-11-26T16:58:10Z · Port the browser half of fewer-desktop perf harness v2: e2e/perf.spec.ts plus playwright.perf.config.ts and the budget table from docs/perf-baseline.md. Playwright is already a dep here and e2e/app.spec.ts exists. Skip the Electron-only rows (cold start via electron.launch, PSS from /proc, --user-data-dir, installer size) and skip scripts/perf-host-gate.ts. Purpose: make the T-285/T-287 verdicts measurable instead of argued; keep the doc discipline where every row states what it is NOT measuring."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-287"
+  title: "Port the WebGL2 surface renderer: renderer choice by graph size, surface stack, hit testing"
+  status: "blocked"
+  type: "perf"
+  area: "performance"
+  tier: 1
+  estimate_min: 2880
+  estimate_basis: "cli"
+  issue: 640
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: ["T-285"]
+  parent: null
+  source: "plan-review"
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-26T16:49:14Z"
+  notes: ["2026-11-26T17:02:35Z · Port the fewer-desktop WebGL2 surface: webgl2Surface 579, surfaceGeometry 429, surfaceFrame 335, graphSurface 209, lodBucketing 146, rendererChoice 102, use-canvas-surface-interaction 468, SurfaceFocusProxy 100, SurfaceNodeMenu 112, plus hitTest 50 and e2e/surface.spec.ts 850. Raw WebGL2, zero new dependencies (webgl2Surface imports only sibling modules). Additive: web has none of these files; only GraphCanvas wiring collides (desktop +696 there). rendererChoice is pure with hysteresis (on at 6000, release at 3000), ?surface=webgl2|off override, once-per-load probe; DOM path stays authoritative on init failure. Desktop measured 25k cards renderer-crash -> 8.6s/1330MB. Gate: confirm a real 25k import in THIS build first (T-286). Accessibility is real work: surface bypasses React Flow, CanvasLiveRegion needs a surface equivalent. Blocked by T-285 (cardSize ghost geometry)."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-288"
+  title: "tasks.py: a throttled milestone read must not look like a missing milestone"
+  status: "done"
+  type: "fix"
+  area: "infra"
+  tier: 0
+  estimate_min: 120
+  estimate_basis: "cli"
+  issue: 641
+  pr: 621
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "plan-review"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-26T18:00:22Z"
+  notes: ["2026-11-26T18:00:59Z · Defect: _issue_milestone() shells out to gh issue view --json (GraphQL) with check=False, so a THROTTLED call returns empty stdout and is reported as has no milestone. On 2026-11-25 that produced five false hard validate failures (#601 #611 #633 #635 #637) while gh api REST showed all five milestones set; the failing set rotated between runs. Fix: probe via REST first with GraphQL fallback, distinguish cannot-read from none-set, and treat unverified as a WARN that never blocks start, never fails validate and never demotes. Also add selftest coverage."]
+  sessions:
+  - start: "2026-11-26T18:02:40Z"
+    end: "2026-11-26T18:10:23Z"
+    measured: true
+    note: "Milestone probe now REST-first with GraphQL fallback and a separate cannot-read outcome; unverified is a WARN in validate, non-blocking in start, non-demotable in ready, filtered from status counts. Adds 6 selftest checks. Fixed two name collisions with run_validate counters (hard/soft) that the selftest caught."
+    proof: ["2a2b85f"]
+    effort: {commits: 1, files: 1, insertions: 97, deletions: 16}
+  spent_min: 8
+  session_count: 1
+- id: "T-289"
+  title: "Dual-pane view: per-pane graph state + cross-pane drag"
+  status: "triaged"
+  type: "feat"
+  area: "layout"
+  tier: null
+  estimate_min: 480
+  estimate_basis: "type-default"
+  issue: 645
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#645"
+  time_source: null
+  reporter: "qvesera"
+  assignee: "qvesera"
+  created_at: "2026-11-27T10:50:05Z"
+  notes: ["2026-11-30T15:53:39Z · adopted at intake from GitHub (open)"]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-290"
+  title: "Directory compare: 8-state CompareState model in treeDiff"
+  status: "triaged"
+  type: "feat"
+  area: "import"
+  tier: null
+  estimate_min: 480
+  estimate_basis: "type-default"
+  issue: 644
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#644"
+  time_source: null
+  reporter: "qvesera"
+  assignee: "qvesera"
+  created_at: "2026-11-27T10:45:06Z"
+  notes: ["2026-11-30T15:53:42Z · adopted at intake from GitHub (open)"]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-291"
+  title: "Disk usage overlay: per-folder size rollup + proportional card sizing"
+  status: "triaged"
+  type: "feat"
+  area: "layout"
+  tier: null
+  estimate_min: 480
+  estimate_basis: "type-default"
+  issue: 643
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#643"
+  time_source: null
+  reporter: "qvesera"
+  assignee: "qvesera"
+  created_at: "2026-11-27T10:40:13Z"
+  notes: ["2026-11-30T15:53:44Z · adopted at intake from GitHub (open)"]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-292"
+  title: "Command palette (Ctrl+K): fuzzy launcher over existing action registries"
+  status: "triaged"
+  type: "feat"
+  area: "ux"
+  tier: null
+  estimate_min: 480
+  estimate_basis: "type-default"
+  issue: 642
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#642"
+  time_source: null
+  reporter: "qvesera"
+  assignee: "qvesera"
+  created_at: "2026-11-27T10:35:49Z"
+  notes: ["2026-11-30T15:53:47Z · adopted at intake from GitHub (open)"]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-293"
+  title: "Free plan: 3 saved themes, Watched indexes tab Pro-only"
+  status: "done"
+  type: "feat"
+  area: "billing"
+  tier: null
+  estimate_min: 120
+  estimate_basis: "cli"
+  issue: 647
+  pr: 648
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-11-30T15:54:03Z"
+  notes: ["2026-11-30T16:00:37Z · Free keeps saved themes capped at 3 (server-metered, like saved graphs); Watched indexes tab becomes Pro-only."]
+  sessions:
+  - start: "2026-11-30T16:05:50Z"
+    end: "2026-11-30T16:21:41Z"
+    measured: true
+    note: "Free plan keeps saved themes capped at 3 (server-metered in /api/themes, updates never capped); Watched tab is Pro-only; Account card meters saved themes; docs/changelog/test parity."
+    proof: ["648e58d"]
+    effort: {commits: 1, files: 16, insertions: 172, deletions: 98}
+  spent_min: 16
+  session_count: 1
+- id: "T-294"
+  title: "Upgrade Next.js 16.4.3 → 16.4.6 for published security advisory"
+  status: "review"
+  type: "fix"
+  area: "deps"
+  tier: 0
+  estimate_min: 60
+  estimate_basis: "cli"
+  issue: null
+  pr: 650
+  internal: true
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-01T09:00:42Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-295"
+  title: "E2EE unlock UI: passphrase setup, recovery code, lock, bulk encrypt/disable"
+  status: "done"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 600
+  estimate_basis: "cli"
+  issue: 651
+  pr: 657
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-279"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-01T12:33:38Z"
+  notes: ["2026-12-01T12:42:45Z · E2EE rollout: unlock UI, passphrase, recovery code, lock, bulk encrypt/disable", "2026-12-01T12:51:10Z · E2EE rollout: unlock UI, passphrase, recovery code, lock, bulk encrypt/disable"]
+  sessions:
+  - start: "2026-12-01T13:28:35Z"
+    end: "2026-12-01T13:35:09Z"
+    measured: true
+    note: "E2EE unlock UI shipped: Settings panel (setup/unlock/lock/remember/passkeys/seal-all/disable), key manager + recovery code, WebAuthn PRF adapter, /api/e2ee routes, encrypted saved-graph data path, docs + 20 tests"
+    proof: ["b67afd4"]
+    effort: {commits: 1, files: 18, insertions: 1370, deletions: 9}
+  - start: "2026-12-01T13:36:32Z"
+    end: "2026-12-01T13:37:07Z"
+    measured: true
+    note: "follow-up: sealGraphData guards against double-wrapping an envelope + pass-through test"
+    proof: ["207aae8"]
+    effort: {commits: 1, files: 3, insertions: 22, deletions: 4}
+  - start: "2026-12-04T16:40:58Z"
+    end: "2026-12-04T16:50:10Z"
+    measured: true
+    note: "bugfix (reported): lock vs forget semantics, auth-bound key state (no refresh needed), panel re-reads on lock; docs + 4 regression tests"
+    proof: ["b634084"]
+    effort: {commits: 1, files: 10, insertions: 187, deletions: 25}
+  - start: "2026-12-04T16:54:29Z"
+    end: "2026-12-04T16:55:16Z"
+    measured: true
+    note: "re-landed the lock/forget/auth-binding fix on dev after PR #655 had already merged; reseed moved to 0073 (0072 applied)"
+    proof: ["c94a270"]
+    effort: {commits: 1, files: 10, insertions: 3577, deletions: 21}
+  spent_min: 18
+  session_count: 4
+- id: "T-296"
+  title: "E2EE read/write path for saved graphs and versions under the ADK envelope"
+  status: "done"
+  type: "feat"
+  area: "security"
+  tier: 0
+  estimate_min: 360
+  estimate_basis: "cli"
+  issue: 652
+  pr: 655
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-279"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-01T12:38:25Z"
+  notes: ["2026-12-01T12:51:10Z · E2EE rollout: saved graphs + versions read/write under the ADK envelope"]
+  sessions:
+  - start: "2026-12-01T13:46:30Z"
+    end: "2026-12-01T13:52:15Z"
+    measured: true
+    note: "version + saved-graph envelope read/write path: hash-based version dedupe, client node counts, locked rows instead of a failed list, version restore decrypts"
+    proof: ["d2b9862"]
+    effort: {commits: 1, files: 14, insertions: 167, deletions: 32}
+  - start: "2026-12-01T13:59:07Z"
+    end: "2026-12-01T14:00:35Z"
+    measured: true
+    note: "follow-up: nodeCount only for encrypted saves (component suite asserts the plaintext body); full bun run test verified"
+    proof: ["b7652d0"]
+    effort: {commits: 1, files: 2, insertions: 13, deletions: 4}
+  spent_min: 7
+  session_count: 2
+- id: "T-297"
+  title: "E2EE share keys: fragment-carried per-share key, client strip + card meta, invite mail key"
+  status: "done"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 653
+  pr: 655
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-279"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-01T12:42:38Z"
+  notes: ["2026-12-01T12:51:10Z · E2EE rollout: per-share fragment key, client strip + card meta, invite mail key"]
+  sessions:
+  - start: "2026-12-01T14:09:11Z"
+    end: "2026-12-01T14:17:22Z"
+    measured: true
+    note: "encrypted shares: per-share fragment key, key-bound envelope, client card meta + node count, invite mail key, gallery block for encrypted graphs, docs + 64 tests"
+    proof: ["db78fda"]
+    effort: {commits: 1, files: 15, insertions: 486, deletions: 44}
+  spent_min: 8
+  session_count: 1
+- id: "T-298"
+  title: "E2EE docs, settings copy, privacy/sharing page updates, recovery-code flow"
+  status: "done"
+  type: "feat"
+  area: "security"
+  tier: 0
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 654
+  pr: 655
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-279"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-01T12:42:38Z"
+  notes: ["2026-12-01T12:51:11Z · E2EE rollout: docs, settings copy, privacy/sharing pages, recovery-code flow"]
+  sessions:
+  - start: "2026-12-01T14:26:26Z"
+    end: "2026-12-01T14:31:14Z"
+    measured: true
+    note: "E2EE docs + copy: dedicated /docs/encryption page, cross-links from accounts/sharing/privacy/settings, README feature block, real recovery-code download (txt), reseed migration 0072, tests"
+    proof: ["b6ecf82"]
+    effort: {commits: 1, files: 12, insertions: 3595, deletions: 30}
+  spent_min: 5
+  session_count: 1
+- id: "T-299"
+  title: "E2EE passkey unlock via WebAuthn PRF: design section, HKDF secret-to-KEK ADK wrap, e2ee_passkey_keys table"
+  status: "done"
+  type: "feat"
+  area: "security"
+  tier: 0
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 656
+  pr: 655
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-279"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-01T13:07:22Z"
+  notes: ["2026-12-01T13:08:04Z · Passkey unlock path: WebAuthn PRF secret -> HKDF -> ADK wrap; passphrase remains the recovery path"]
+  sessions:
+  - start: "2026-12-01T13:16:03Z"
+    end: "2026-12-01T13:17:23Z"
+    measured: true
+    note: "passkey unlock design+spike: HKDF PRF-to-KEK wrap, seal/open helpers, 3 tests, 0071_e2ee_passkey_keys, doc section 9, ADR"
+    proof: ["ac27eef"]
+    effort: {commits: 1, files: 7, insertions: 246, deletions: 5}
+  - start: "2026-12-01T15:10:52Z"
+    end: "2026-12-01T15:14:30Z"
+    measured: true
+    note: "follow-up: purgeE2eeKeys revokes passkey blobs on disable (passkeys first, account key last) + 3 fake-client tests; docs + reseed"
+    proof: ["55b110d"]
+    effort: {commits: 1, files: 7, insertions: 99, deletions: 10}
+  spent_min: 5
+  session_count: 2
+- id: "T-300"
+  title: "Passkey login spike: Supabase two-step WebAuthn + PRF in one gesture (login and decrypt), ADR and RP-ID plan"
+  status: "done"
+  type: "research"
+  area: "security"
+  tier: 1
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 658
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-04T18:07:14Z"
+  notes: ["2026-12-04T18:07:23Z · Spike: Supabase startAuthentication/verifyAuthentication give the caller the ceremony, so extensions.prf can ride the same gesture that issues the session; ADR + RP-ID decision before any enrollment"]
+  sessions:
+  - start: "2026-12-04T18:11:55Z"
+    end: "2026-12-04T18:17:56Z"
+    measured: true
+    note: "spike: SDK API proof (two-step start/verify + exported serializers), PRF-in-same-gesture design, RP-ID ruling + guard, 6 tests, ADR, config.toml; manual device test still pending"
+    proof: ["b8e12da"]
+    effort: {commits: 1, files: 6, insertions: 296, deletions: 0}
+  - start: "2026-12-08T12:19:44Z"
+    end: "2026-12-08T12:25:57Z"
+    measured: true
+    note: "resolved the PR #659 merge conflicts after dev moved to #657: kept the branch ref-guarded useE2ee reset, deduplicated resetE2ee (auto-merge landed it twice), took dev superset lock/forget tests, unioned CHANGELOG + accounts docs, kept dev 0073 and regenerated the reseed as 0074; attached T-311 (its commit is in this PR, row was left triaged without a milestone)"
+    proof: ["c52cb2a"]
+    effort: {commits: 1, files: 1, insertions: 8, deletions: 2}
+  - start: "2026-12-08T12:29:15Z"
+    end: "2026-12-08T12:30:03Z"
+    measured: true
+    note: "stage the resetE2ee dedup that the merge commit missed (worktree-only fix); CI typecheck/build/e2e now see one definition"
+    proof: ["63e9b76"]
+    effort: {commits: 1, files: 1, insertions: 3, deletions: 9}
+  spent_min: 13
+  session_count: 3
+- id: "T-301"
+  title: "Passkey enrollment diagnostics: distinguish cancel vs no-PRF, Signal-API cleanup of the stray credential, name working authenticators"
+  status: "done"
+  type: "fix"
+  area: "security"
+  tier: 0
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 660
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T18:34:04Z"
+  notes: ["2026-12-05T18:34:12Z · Bitwarden case: enrollment creates the credential before PRF is known, then bails with one generic message; distinguish cancel vs no-PRF, signal the stray credential to the manager, and name authenticators that work"]
+  sessions:
+  - start: "2026-12-05T18:38:54Z"
+    end: "2026-12-05T18:41:54Z"
+    measured: true
+    note: "passkey diagnostics: outcome reasons + copy, Signal-API cleanup of the stray credential, docs provider matrix, 4 tests"
+    proof: ["1dc52ad"]
+    effort: {commits: 1, files: 7, insertions: 3695, deletions: 46}
+  spent_min: 3
+  session_count: 1
+- id: "T-302"
+  title: "Passkey PRF: require user verification, use create-time PRF, correct no-PRF copy"
+  status: "done"
+  type: "fix"
+  area: "security"
+  tier: 1
+  estimate_min: 60
+  estimate_basis: "cli"
+  issue: 661
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T18:56:15Z"
+  notes: []
+  sessions:
+  - start: "2026-12-05T19:01:58Z"
+    end: "2026-12-05T19:05:02Z"
+    measured: true
+    note: "UV required on both ceremonies, create-time PRF with get() fallback (1 prompt where supported), per-platform retry copy, reseed 0073, 4 tests"
+    proof: ["4415674"]
+    effort: {commits: 1, files: 6, insertions: 126, deletions: 9}
+  spent_min: 3
+  session_count: 1
+- id: "T-303"
+  title: "Passkey login: one credential for both sign-in and decryption (Supabase startRegistration/verifyRegistration adapter with PRF)"
+  status: "done"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 662
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T19:10:25Z"
+  notes: ["2026-12-05T19:10:35Z · Blocked on the irreversible RP-ID decision: Dashboard -> Authentication -> Passkeys with rp_id=fewer.directory + origins, before any device test", "2026-12-05T19:11:36Z · gh-sync rate-limited at creation: no issue yet, so parked in backlog. Run `python3 scripts/tasks.py gh-sync` then `triage T-303` again to make it startable"]
+  sessions:
+  - start: "2026-12-05T19:32:07Z"
+    end: "2026-12-05T19:40:29Z"
+    measured: true
+    note: "unified passkey: adapter (start*/verify* + injected PRF), PASSKEY_RP_ID with rpIdProblem guard, passkey-first sign-in, adoptPasskeyAdk, removed orphan enrol path, 10 tests"
+    proof: ["738288d"]
+    effort: {commits: 1, files: 13, insertions: 732, deletions: 151}
+  spent_min: 8
+  session_count: 1
+- id: "T-304"
+  title: "Offer a passkey during post-signup onboarding (reuses the T-303 adapter)"
+  status: "done"
+  type: "feat"
+  area: "security"
+  tier: 2
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 663
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: ["T-303"]
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T19:10:29Z"
+  notes: ["2026-12-05T19:11:36Z · gh-sync rate-limited at creation: no issue yet, so parked in backlog. After gh-sync, triage again; blocked_by T-303"]
+  sessions:
+  - start: "2026-12-06T09:10:05Z"
+    end: "2026-12-06T10:25:40Z"
+    measured: true
+    note: "signup passkey offer: pendingPasskey intent, usePendingPasskey on first signed-in render, onboarding dialog (add/not now), 11 tests, docs+reseed"
+    proof: ["bc39bd3"]
+    effort: {commits: 1, files: 14, insertions: 484, deletions: 11}
+  spent_min: 76
+  session_count: 1
+- id: "T-305"
+  title: "Passkey sign-in: report why the assertion was rejected instead of a generic failure"
+  status: "done"
+  type: "fix"
+  area: "security"
+  tier: 1
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 664
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#664"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T19:54:58Z"
+  notes: []
+  sessions:
+  - start: "2026-12-05T19:54:59Z"
+    end: "2026-12-05T20:02:40Z"
+    measured: true
+    note: "auth.passkey namespace fix (root cause: no network request), passkeyAuthOf guard, origin-rejected/not-registered reasons, dev-only error detail, fixture + namespace tests"
+    proof: ["0c2596e"]
+    effort: {commits: 1, files: 8, insertions: 185, deletions: 15}
+  spent_min: 8
+  session_count: 1
+- id: "T-306"
+  title: "Signed out still shows the E2EE panel with stale locked state"
+  status: "done"
+  type: "fix"
+  area: "security"
+  tier: 1
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 665
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#665"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T20:31:40Z"
+  notes: []
+  sessions:
+  - start: "2026-12-05T20:31:42Z"
+    end: "2026-12-05T20:35:16Z"
+    measured: true
+    note: "panel gated on auth, resetE2ee on account change, no poll while signed out, test"
+    proof: ["6924434"]
+    effort: {commits: 1, files: 6, insertions: 82, deletions: 5}
+  spent_min: 4
+  session_count: 1
+- id: "T-307"
+  title: "Passkey diagnostics: dismissed prompt vs manager that cannot derive a key"
+  status: "done"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 666
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#666"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T20:42:06Z"
+  notes: []
+  sessions:
+  - start: "2026-12-05T20:42:07Z"
+    end: "2026-12-05T20:42:15Z"
+    measured: true
+    note: "prfFor reports dismissal; create-time prf.enabled kept and surfaced; three-way toast; 5 tests"
+    proof: ["ec84abc"]
+    effort: {commits: 1, files: 7, insertions: 137, deletions: 26}
+  spent_min: 0
+  session_count: 1
+- id: "T-308"
+  title: "Explain why no passkey can unlock, and surface sign-in-only passkeys"
+  status: "done"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 667
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#667"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T20:47:27Z"
+  notes: []
+  sessions:
+  - start: "2026-12-05T20:47:29Z"
+    end: "2026-12-05T20:50:26Z"
+    measured: true
+    note: "listPasskeys + locked-panel explanation for sign-in-only passkeys; test"
+    proof: ["071b683"]
+    effort: {commits: 1, files: 5, insertions: 106, deletions: 1}
+  spent_min: 3
+  session_count: 1
+- id: "T-309"
+  title: "Add a passkey without turning encryption on (Account -> Passkeys)"
+  status: "done"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 668
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#668"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-05T21:08:05Z"
+  notes: []
+  sessions:
+  - start: "2026-12-05T21:08:06Z"
+    end: "2026-12-05T21:08:52Z"
+    measured: true
+    note: "PasskeyPanel in Account (list/add/remove), opportunistic sealing, E2EE panel points at it, docs + reseed, 1 test"
+    proof: ["526a472"]
+    effort: {commits: 1, files: 10, insertions: 300, deletions: 93}
+  spent_min: 1
+  session_count: 1
+- id: "T-310"
+  title: "Signup confirmation must land on /auth/callback, not the site root"
+  status: "done"
+  type: "fix"
+  area: "security"
+  tier: 1
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 669
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#669"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-06T10:47:27Z"
+  notes: []
+  sessions:
+  - start: "2026-12-06T10:48:22Z"
+    end: "2026-12-06T10:51:45Z"
+    measured: true
+    note: "signUp emailRedirectTo -> /auth/callback, component test pins it"
+    proof: ["5eb0178"]
+    effort: {commits: 1, files: 4, insertions: 117, deletions: 1}
+  spent_min: 3
+  session_count: 1
+- id: "T-311"
+  title: "Make Turn off encryption a red destructive button"
+  status: "done"
+  type: "fix"
+  area: "security"
+  tier: 0
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 670
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-07T10:26:26Z"
+  notes: []
+  sessions:
+  - start: "2026-12-07T10:36:21Z"
+    end: "2026-12-07T10:43:45Z"
+    measured: true
+    note: "Turn off encryption converted from link-style text to red destructive Button (variant=\"destructive\") matching the Delete account action; changelog entry added"
+    proof: ["088ac7f"]
+    effort: {commits: 1, files: 2, insertions: 9, deletions: 5}
+  spent_min: 7
+  session_count: 1
+- id: "T-312"
+  title: "Double confirmation for the two irreversible actions: turn off encryption and delete account"
+  status: "done"
+  type: "fix"
+  area: "security"
+  tier: 1
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 671
+  pr: 659
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-07T13:31:10Z"
+  notes: []
+  sessions:
+  - start: "2026-12-07T13:41:46Z"
+    end: "2026-12-07T13:46:38Z"
+    measured: true
+    note: "Turn off encryption: dialog + passphrase/recovery verification before bulk decrypt. Delete account: dialog + typed email. 5 tests, docs, changelog, reseed"
+    proof: ["afdd45c", "#659"]
+    effort: {commits: 1, files: 9, insertions: 314, deletions: 15}
+  spent_min: 5
+  session_count: 1
+- id: "T-313"
+  title: "Voucher codes: operator-minted Pro grants redeemable in Settings, with redemption tracking"
+  status: "done"
+  type: "feat"
+  area: "growth"
+  tier: 1
+  estimate_min: 300
+  estimate_basis: "cli"
+  issue: 672
+  pr: 673
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-07T21:15:28Z"
+  notes: ["2026-12-07T21:20:42Z · Plan approved: reuse the referral architecture (0069 profiles.pro_until + effectivePlan + security-definer RPC pattern). Voucher row = code/label/months/max_uses/expires_at; voucher_redemptions records every use (unique per code+user) so promos are trackable; minting only via scripts/vouchers.ts with the service-role key, so public code grants nobody mint rights."]
+  sessions:
+  - start: "2026-12-07T21:21:41Z"
+    end: "2026-12-07T21:43:52Z"
+    measured: true
+    note: "vouchers shipped: 0074_vouchers (vouchers/voucher_redemptions RLS-on-no-grants, redeem_voucher row-locked one-transaction grant, voucher_usage ops view), /api/voucher/redeem (session-only redeemer), Settings card, scripts/vouchers.ts mint/list behind a service-role key guard, docs + changelog; reuses pro_until/effectivePlan so voucher and referral months stack"
+    proof: ["23431f5"]
+    effort: {commits: 1, files: 15, insertions: 899, deletions: 4}
+  - start: "2026-12-07T21:51:33Z"
+    end: "2026-12-07T21:51:37Z"
+    measured: true
+    note: "comment-only follow-up on voucher.ts (VCHR prefix meaning); no behaviour change"
+    proof: ["5eb49ea"]
+    effort: {commits: 1, files: 1, insertions: 2, deletions: 1}
+  - start: "2026-12-08T12:58:32Z"
+    end: "2026-12-08T13:03:39Z"
+    measured: true
+    note: "merged the two dev integrations (#657, #659) into the voucher branch: kept dev ledger + re-appended T-313, unioned CHANGELOG, and renumbered 0074_vouchers -> 0075_vouchers because #659 shipped 0074_content_pages_reseed; all gates green"
+    proof: []
+    effort: {commits: 0, files: 0, insertions: 0, deletions: 0}
+  spent_min: 27
+  session_count: 3
+- id: "T-314"
+  title: "Voucher redemption receipt email: name the code, the months added and the new Pro end date"
+  status: "done"
+  type: "fix"
+  area: "growth"
+  tier: 1
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 675
+  pr: 676
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-08T15:24:02Z"
+  notes: ["2026-12-08T15:29:41Z · Gap found during the live voucher test: a redemption writes profiles.plan+pro_until, but the only email is the generic plan-change receipt (no code, no months, no new end date) and an extension on an already-Pro account fires no trigger at all, so nothing is sent. Fix: redeem_voucher writes a kind=voucher row into the existing plan_change_events outbox (suppressing the plain trigger row so there is exactly one email), and the notifier picks a voucher template naming code/months/end date."]
+  sessions:
+  - start: "2026-12-08T15:30:23Z"
+    end: "2026-12-08T15:37:32Z"
+    measured: true
+    note: "voucher receipt email: 0076 adds kind/voucher_code/months/pro_until to plan_change_events and makes redeem_voucher queue its own receipt while suppressing the plain plan-change row (one email per redemption, extensions and Team included); planChangeNotify gains the voucher template + emailParts dispatch; verified live on fewer-dev (one row, right transition, Resend accepted) after the test caught a coalesce bug that recorded pro as the from_plan; docs + changelog"
+    proof: ["96068693"]
+    effort: {commits: 1, files: 7, insertions: 376, deletions: 12}
+  spent_min: 7
+  session_count: 1
+- id: "T-315"
+  title: "Referral receipts: email the referee and the referrer when a code is used"
+  status: "done"
+  type: "fix"
+  area: "growth"
+  tier: 1
+  estimate_min: 150
+  estimate_basis: "cli"
+  issue: 677
+  pr: 678
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-08T16:42:22Z"
+  notes: ["2026-12-08T16:47:25Z · Same gap the voucher receipt just fixed, on the referral side: a referral that only extends an existing Pro account queues nothing, and the referrer hears nothing after their first grant. Fix reuses the 0076 outbox additions: redeem_referral writes kind=referral_referee and kind=referral_referrer rows (one each) with the code/months/new expiry, suppresses the plain plan-change row, and the notifier gains both templates. The referrer copy never names the referee."]
+  sessions:
+  - start: "2026-12-08T16:47:34Z"
+    end: "2026-12-08T18:32:26Z"
+    measured: true
+    note: "referral receipts: 0077 writes a referral_referee and a referral_referrer row into the shared outbox (code/months/expiry, plain plan-change row suppressed), renames voucher_code to code and re-creates redeem_voucher on it; planChangeNotify gains both referral templates plus a shared receiptDetail; verified live (2 rows, no leak of the referee address, both sent) after the rename caught the broken voucher function"
+    proof: ["64444e4f"]
+    effort: {commits: 1, files: 6, insertions: 480, deletions: 36}
+  spent_min: 105
+  session_count: 1
+- id: "T-316"
+  title: "Receipts must send on redemption: deliver from the route instead of relying on a webhook or cron that may not exist"
+  status: "done"
+  type: "fix"
+  area: "growth"
+  tier: 1
+  estimate_min: 120
+  estimate_basis: "cli"
+  issue: 680
+  pr: 681
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-08T19:41:09Z"
+  notes: ["2026-12-08T19:43:07Z · Reported: no email after a real redemption. Root cause is delivery, not the template: row 33 (kind=voucher, VCHR5QUEUKDS) sat with sent_at null, attempts 0 because nothing drains the outbox on this project — the 15-min cron uses the production URL and no Database Webhook is configured. Fix: the redemption routes send the receipt they just queued (the claim in runPlanChangeNotify makes it safe against the cron/webhook), so delivery no longer depends on per-project infra. Same PR pins one-redemption-per-account with a concurrent-request test."]
+  sessions:
+  - start: "2026-12-08T19:43:09Z"
+    end: "2026-12-08T19:47:19Z"
+    measured: true
+    note: "receipt delivery fixed: both redemption routes now send their own receipts via runPlanChangeNotify({code}) after the grant commits (claim keeps it race-safe, failures leave rows pending); live HTTP smoke 14/14 including route-sent-without-sweep and the concurrent one-use case; stranded VCHR5QUEUKDS receipt flushed; docs + changelog"
+    proof: ["a2f60491"]
+    effort: {commits: 1, files: 5, insertions: 45, deletions: 10}
+  spent_min: 4
+  session_count: 1
+- id: "T-317"
+  title: "Release prep 0.10.0: regenerate the content reseed and cut the changelog for the dev-to-main promotion"
+  status: "done"
+  type: "infra"
+  area: "growth"
+  tier: 1
+  estimate_min: 60
+  estimate_basis: "cli"
+  issue: 684
+  pr: 685
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-08T20:29:25Z"
+  notes: ["2026-12-08T20:30:34Z · Release prep for the dev-to-main promotion: docs are served from content_pages, so the Vouchers page and the receipt wording only reach users with a regenerated reseed (0078); also cut the changelog and bump package.json. gh could not create an issue for this chore (gh-sync returns empty), so it runs unlinked."]
+  sessions:
+  - start: "2026-12-08T20:30:34Z"
+    end: "2026-12-08T20:47:38Z"
+    measured: true
+    note: "release prep: 0078 content_pages reseed regenerated from the merged markdown (vouchers + receipt docs now reachable), changelog cut to 0.10.0 (61 entries) and package.json synced; gates green"
+    proof: ["747ff8d0", "ef6f0077"]
+    effort: {commits: 2, files: 4, insertions: 3505, deletions: 1}
+  spent_min: 17
+  session_count: 1
+- id: "T-318"
+  title: "Crawl guard rejects every hostname: isBlockedIp is applied to names before DNS, so /api/crawl fails with resolves to a private address"
+  status: "done"
+  type: "fix"
+  area: "security"
+  tier: 1
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 687
+  pr: 688
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-09T12:35:56Z"
+  notes: ["2026-12-09T12:40:52Z · Reported from a real crawl attempt. Root cause: crawlGuard.ts:112 calls isBlockedIp(u.hostname), and isBlockedIp() is fail-closed for anything that is not an IP literal — so every hostname is rejected before DNS, with a reason that claims it resolved. Only http://<ip>/ URLs pass. Second bug found: URL keeps IPv6 hosts bracketed ([::1]) and isIP() returns 0 for that form, so IPv6 literal URLs also take the hostname path. Tests only ever asserted allows for IP literals, which is why this stayed green. Live on prod since eea2706b (2026-11-02). Fix: screen literals only (after stripping brackets), then resolve names as before, and reject an empty resolution. Ride 0.10.0."]
+  sessions:
+  - start: "2026-12-09T12:40:53Z"
+    end: "2026-12-09T12:48:14Z"
+    measured: true
+    note: "crawl guard fixed: literals screened by isIP, names resolved then screened (empty resolution now rejected), IPv6 brackets stripped; the new literal test exposed an IPv4-mapped/6to4/Teredo bypass in isBlockedIpv6, fixed too; live crawl of robots.stanford.edu returns 200 with a tree, localtest.me and [::ffff:169.254.169.254] still refused"
+    proof: ["2c621f01"]
+    effort: {commits: 1, files: 3, insertions: 147, deletions: 22}
+  spent_min: 7
+  session_count: 1
+- id: "T-319"
+  title: "Promote v0.10.0 to main: the dev-to-main release PR and the migration catch-up on prod"
+  status: "review"
+  type: "infra"
+  area: "growth"
+  tier: 2
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 691
+  pr: 690
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-09T18:15:46Z"
+  notes: ["2026-12-09T18:17:04Z · The dev-to-main promotion for 0.10.0: PR #690 carries 155 commits and 12 migrations (prod is at 0066); apply-prod waits on the prod environment reviewer, and the app must not deploy before the migrations land (voucher/referral routes 500 until then). Post-deploy smoke checklist is in the PR body."]
+  sessions: []
+  spent_min: 0
+  session_count: 0

@@ -15,6 +15,8 @@ const originalFetch = globalThis.fetch;
 const requests: { url: string; init?: RequestInit }[] = [];
 let saveFails = false;
 let deleteFails = false;
+// T-313: a rejected voucher (409 = already redeemed) toasts instead of granting.
+let voucherFails = false;
 // Delete-account signs out via Supabase after scheduling; updateUser is the
 // change-email path (not under test, but the dialog imports the client).
 const signOut = mock(async () => ({ error: null }));
@@ -36,6 +38,7 @@ beforeEach(() => {
   mobile = false;
   saveFails = false;
   deleteFails = false;
+  voucherFails = false;
   toast.mockClear();
   signOut.mockClear();
   requests.length = 0;
@@ -45,6 +48,14 @@ beforeEach(() => {
     const url = String(input);
     requests.push({ url, init });
     if (url === "/api/account") return Response.json(deleteFails ? { error: "Too many requests" } : {}, { status: deleteFails ? 429 : 200 });
+    if (url === "/api/voucher/redeem") {
+      return Response.json(
+        voucherFails
+          ? { error: "You have already redeemed this voucher." }
+          : { ok: true, plan: "pro", proUntil: "2027-03-08T10:00:00.000Z", months: 3 },
+        { status: voucherFails ? 409 : 200 },
+      );
+    }
     if (url !== "/api/profile") throw new Error(`Unexpected fetch: ${url}`);
     if (init?.method === "PUT") return Response.json(saveFails ? { error: "Username taken" } : {}, { status: saveFails ? 409 : 200 });
     return Response.json({ profile: { first_name: "Ada", last_name: "Lovelace", username: "ada", plan: "free" }, counts: { savedGraphs: 1, watchedIndexes: 0 } });
@@ -63,6 +74,13 @@ async function openAccount() {
   render(<SettingsDialog />);
   act(() => window.dispatchEvent(new Event("fewer-open-settings-account")));
   await waitFor(() => expect((screen.getByLabelText("First name") as HTMLInputElement).value).toBe("Ada"));
+}
+
+/** Delete requires typing the account email — the double confirmation. */
+function typeDeleteConfirmation(value = "ada@example.org") {
+  fireEvent.change(within(screen.getByRole("alertdialog")).getByLabelText(/to confirm/i), {
+    target: { value },
+  });
 }
 
 describe("Settings dialog interactions", () => {
@@ -84,7 +102,7 @@ describe("Settings dialog interactions", () => {
     expect(useGraphStore.getState().settingsOpen).toBe(false);
   });
 
-  test("mobile signed-out tabs hide Advanced; signed-in tabs include Cloud", () => {
+  test("mobile signed-out tabs hide Advanced; Cloud is sign-in, Watched is Pro", () => {
     mobile = true;
     const mounted = render(<SettingsDialog />);
     expect(screen.queryByRole("tab", { name: "Advanced" })).toBeNull();
@@ -93,6 +111,10 @@ describe("Settings dialog interactions", () => {
     useGraphStore.setState({ tier: "free" });
     mounted.rerender(<SettingsDialog />);
     expect(screen.getByRole("tab", { name: "Cloud" })).toBeTruthy();
+    // Watch digests are Pro-only, so the tab is not offered on Free.
+    expect(screen.queryByRole("tab", { name: "Watched" })).toBeNull();
+    useGraphStore.setState({ tier: "pro" });
+    mounted.rerender(<SettingsDialog />);
     expect(screen.getByRole("tab", { name: "Watched" })).toBeTruthy();
   });
 
@@ -139,6 +161,36 @@ describe("Account profile interactions", () => {
     expect((screen.getByRole("button", { name: "Save profile" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  test("redeeming a voucher posts the normalized code and reports the grant", async () => {
+    await openAccount();
+    fireEvent.change(screen.getByLabelText("Voucher code"), { target: { value: " launch-2027 " } });
+    fireEvent.click(screen.getByRole("button", { name: "Redeem" }));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({
+        title: "Voucher applied",
+        description: "Pro is on for 3 months. Enjoy.",
+      }),
+    );
+    const post = requests.find((request) => request.url === "/api/voucher/redeem");
+    expect(JSON.parse(String(post?.init?.body))).toEqual({ code: "LAUNCH2027" });
+    // The plan row follows the grant the server reported, without a refetch.
+    await waitFor(() => expect(screen.getByText("Pro plan")).toBeTruthy());
+    expect((screen.getByLabelText("Voucher code") as HTMLInputElement).value).toBe("");
+  });
+
+  test("a rejected voucher keeps the form and surfaces the server reason", async () => {
+    voucherFails = true;
+    await openAccount();
+    fireEvent.change(screen.getByLabelText("Voucher code"), { target: { value: "LAUNCH2027" } });
+    fireEvent.click(screen.getByRole("button", { name: "Redeem" }));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: "Voucher not applied", variant: "destructive" }),
+      ),
+    );
+    expect((screen.getByLabelText("Voucher code") as HTMLInputElement).value).toBe("LAUNCH2027");
+  });
+
   test("unmount removes account-event listener", () => {
     const mounted = render(<SettingsDialog />);
     mounted.unmount();
@@ -153,6 +205,7 @@ describe("Account danger zone", () => {
     await openAccount();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(screen.getByRole("alertdialog")).toBeTruthy());
+    typeDeleteConfirmation();
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete my account" }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Deletion scheduled" })));
     const del = requests.find((request) => request.init?.method === "DELETE");
@@ -160,6 +213,26 @@ describe("Account danger zone", () => {
     expect(signOut).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(useGraphStore.getState().settingsOpen).toBe(false));
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  test("the delete action stays disabled until the email is typed", async () => {
+    await openAccount();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(screen.getByRole("alertdialog")).toBeTruthy());
+
+    const action = () =>
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Delete my account",
+      }) as HTMLButtonElement;
+
+    // Nothing typed: an irreversible delete must not be one click away.
+    expect(action().disabled).toBe(true);
+
+    typeDeleteConfirmation("ada@example.or");
+    expect(action().disabled).toBe(true);
+
+    typeDeleteConfirmation();
+    expect(action().disabled).toBe(false);
   });
 
   test("cancelling the confirmation sends no request", async () => {
@@ -179,6 +252,7 @@ describe("Account danger zone", () => {
     await openAccount();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(screen.getByRole("alertdialog")).toBeTruthy());
+    typeDeleteConfirmation();
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete my account" }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Could not delete account", description: "Too many requests", variant: "destructive" })));
     expect(signOut).not.toHaveBeenCalled();

@@ -96,6 +96,7 @@ We do **not** use your data to build profiles of you, to target advertising, or 
 
 - **Encryption in transit.** All data sent to and from the Service travels over encrypted HTTPS connections.
 - **Encryption at rest.** Saved data is stored on encrypted infrastructure. Cloud access tokens are individually encrypted at rest.
+- **End-to-end encryption (optional).** You can encrypt saved graphs in your browser before they are stored. The key never reaches our servers, so we cannot read those graphs — which also means we cannot recover them for you if you lose both your passphrase and your recovery code. See [End-to-End Encryption](/docs/encryption).
 - **Access controls.** Saved graphs are private to your account and protected by row-level security except where you deliberately share them.
 - **How long we keep data.** We keep data only as long as needed for the purpose it was collected.
 - **Account + saved graphs.** While your account is active; when you request deletion, removed within 7 days (a grace window lets you cancel by signing back in; data is permanently purged when it lapses).

@@ -40,14 +40,21 @@ export function graphSaveUnchanged(updating: boolean, data: unknown, savedData: 
 /**
  * Body for POST /api/graphs. An update carries the existing graph's id so the
  * API rewrites that row in place (keeping its share link) and records a new
- * version snapshot; a new save omits the id.
+ * version snapshot; a new save omits the id. `nodeCount` rides along because an
+ * encrypted payload has no readable nodes — the server stores it on the version
+ * row instead of counting.
  */
 export function buildGraphSaveBody(
   name: string,
   data: unknown,
   existingId: string | null,
+  nodeCount?: number,
 ): Record<string, unknown> {
-  return existingId ? { id: existingId, name, data } : { name, data };
+  const body: Record<string, unknown> = existingId ? { id: existingId, name, data } : { name, data };
+  if (typeof nodeCount === "number" && Number.isFinite(nodeCount) && nodeCount >= 0) {
+    body.nodeCount = Math.floor(nodeCount);
+  }
+  return body;
 }
 
 /**

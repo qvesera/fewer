@@ -18,7 +18,10 @@ import { useToast } from "@/hooks/use-toast";
 import { useDevice } from "@/hooks/use-device";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
+import { usePendingReferral } from "@/hooks/use-pending-referral";
+import { normalizeReferralCode } from "@/lib/fewer/referral";
 import { useSettingsSync } from "@/hooks/use-settings";
+import { usePendingPasskey } from "@/hooks/use-pending-passkey";
 import { loadSettingsLocal, applyUserSettings, withSyncGuard, pinThemeLink } from "@/lib/fewer/userSettings";
 import { shouldDeferHashForAuth, PENDING_AUTH_HASH_KEY } from "@/lib/fewer/authGate";
 import { loadLayoutFromStorage, defaultLayout } from "@/lib/fewer/panelLayout";
@@ -57,6 +60,7 @@ const BatchRenameDialog = dynamic(() => import("./BatchRenameDialog").then((m) =
 const ParentPickerDialog = dynamic(() => import("./ParentPickerDialog").then((m) => m.ParentPickerDialog), { ssr: false });
 const NotificationPanel = dynamic(() => import("./NotificationPanel").then((m) => m.NotificationPanel), { ssr: false });
 const AuthDialog = dynamic(() => import("./AuthDialog").then((m) => m.AuthDialog), { ssr: false });
+const PasskeyOnboardingDialog = dynamic(() => import("./PasskeyOnboardingDialog").then((m) => m.PasskeyOnboardingDialog), { ssr: false });
 
 export function FewerApp() {
   // Cloud + local persistence of the user's app settings (theme, layout,
@@ -69,16 +73,24 @@ export function FewerApp() {
   const device = useDevice();
   const { user } = useAuth();
   const profile = useProfile();
+  // Spends a referral code parked at signup (email confirmation / OAuth) once
+  // the account is signed in.
+  usePendingReferral();
 
   const [importFlowOrigin, setImportFlowOrigin] = useState<ImportOrigin>("folder");
   const [importFlowMounted, setImportFlowMounted] = useState(false);
   const [tutorialRestartKey, setTutorialRestartKey] = useState(0);
   const [hashLoaded, setHashLoaded] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(280);
+  const [referralCode, setReferralCode] = useState("");
   const resizingRef = useRef(false);
 
-  const { importFlowOpen, setImportFlowOpen, addChildOpen, setAddChildOpen, addStandaloneOpen, setAddStandaloneOpen, addParentOpen, setAddParentOpen, notificationOpen, setNotificationOpen, authOpen, setAuthOpen, sidebarSide } = useDialogState();
+  const { importFlowOpen, setImportFlowOpen, addChildOpen, setAddChildOpen, addStandaloneOpen, setAddStandaloneOpen, addParentOpen, setAddParentOpen, notificationOpen, setNotificationOpen, authOpen, setAuthOpen, passkeyOnboardingOpen, setPasskeyOnboardingOpen, sidebarSide } = useDialogState();
   const { panelTree } = useViewState();
+
+  // Offers a passkey right after a new account is created (email confirmation
+  // parks the intent in AuthDialog; OAuth signups reach Settings instead).
+  usePendingPasskey({ setOpen: setPasskeyOnboardingOpen });
 
   // On mobile, start with sidebar closed
   useEffect(() => {
@@ -102,6 +114,20 @@ export function FewerApp() {
 
     useGraphStore.setState({ searchHistory, tutorialBeginnerDone, tutorialDismissed });
   }, []);
+
+  // A ?ref=CODE link (settings → Invite friends) prefills the signup form and
+  // opens the auth dialog on it. The code is not redeemed here: redemption needs
+  // a session, so AuthDialog either spends it after signup or parks it for
+  // usePendingReferral. The param is stripped so closing the dialog sticks.
+  useEffect(() => {
+    const ref = normalizeReferralCode(new URLSearchParams(window.location.search).get("ref"));
+    if (!ref) return;
+    setReferralCode(ref);
+    setAuthOpen(true);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("ref");
+    window.history.replaceState(null, "", url.toString());
+  }, [setAuthOpen]);
 
   // Tier: who is the visitor? Derived from auth + profile, never persisted.
   // Panel layout hydration is keyed on tier — Pro gets their stored workspace,
@@ -284,17 +310,28 @@ export function FewerApp() {
         toast({ title: "Shared graph loaded", description: `${(data.nodes as unknown[]).length} card${(data.nodes as unknown[]).length === 1 ? "" : "s"} from share link` });
       };
 
-      import("@/lib/fewer/share").then(async ({ classifyShareHash, decodeShareData, UNSUPPORTED_LINK_MESSAGE }) => {
+      import("@/lib/fewer/share").then(async ({ classifyShareHash, decodeShareData, parseDbShare, parseInviteHash, UNSUPPORTED_LINK_MESSAGE }) => {
         const kind = classifyShareHash(hash);
+        // Encrypted shares carry their per-share key in the fragment; the
+        // payload arrives as an envelope and is opened here, in the browser.
+        const openPayload = async (payload: unknown, key: string | null) => {
+          const { openSharePayload } = await import("@/lib/fewer/e2eeShare");
+          return openSharePayload(payload, key);
+        };
 
         if (kind === "invite") {
-          const token = hash.slice(2);
-          if (!token) { toast({ title: "Invalid invite link", description: "Could not load the graph.", variant: "destructive" }); return; }
+          const target = parseInviteHash(hash);
+          if (!target) { toast({ title: "Invalid invite link", description: "Could not load the graph.", variant: "destructive" }); return; }
           try {
-            const res = await fetch(`/api/share/invite/${token}`);
+            const res = await fetch(`/api/share/invite/${target.token}`);
             const json = await res.json();
             if (!res.ok || !json.data) { toast({ title: "Invite link invalid", description: json.error || "Could not load the graph.", variant: "destructive" }); return; }
-            applyData(json.data);
+            const opened = await openPayload(json.data, target.key);
+            if (opened == null) {
+              toast({ title: "Encrypted invite", description: "This invite link is missing its key. Ask the sender for the full link.", variant: "destructive" });
+              return;
+            }
+            applyData(opened as { nodes: unknown[]; edges: unknown[]; localRootPath?: string | null });
           } catch { toast({ title: "Invite link error", description: "Could not load the graph from the server.", variant: "destructive" }); }
           return;
         }
@@ -319,17 +356,26 @@ export function FewerApp() {
         }
 
         if (kind === "db") {
-          const id = hash.slice(2);
-          if (!id) { toast({ title: "Invalid share link", description: "Could not load the graph from the URL.", variant: "destructive" }); return; }
+          const target = parseDbShare(hash);
+          if (!target) { toast({ title: "Invalid share link", description: "Could not load the graph from the URL.", variant: "destructive" }); return; }
           try {
-            const res = await fetch(`/api/share/${id}`);
+            const res = await fetch(`/api/share/${target.id}`);
             const json = await res.json();
             if (!res.ok || !json.data) {
               if (res.status === 403) { toast({ title: "Invite-only graph", description: json.error || "Sign in with an invited email to view it.", variant: "destructive" }); setAuthOpen(true); }
               else { toast({ title: "Share link expired", description: json.error || "Could not load the graph.", variant: "destructive" }); }
               return;
             }
-            applyData(json.data);
+            const opened = await openPayload(json.data, target.key);
+            if (opened == null) {
+              toast({
+                title: "Encrypted share",
+                description: "This link is missing its key — encrypted links only open with the full URL (including everything after the last colon).",
+                variant: "destructive",
+              });
+              return;
+            }
+            applyData(opened as { nodes: unknown[]; edges: unknown[]; localRootPath?: string | null });
           } catch { toast({ title: "Share link error", description: "Could not load the graph from the server.", variant: "destructive" }); }
           return;
         }
@@ -612,7 +658,19 @@ export function FewerApp() {
         mode="parent"
       />
 
-      {cloudFeature("accounts") && <AuthDialog open={authOpen} onOpenChange={setAuthOpen} />}
+      {cloudFeature("accounts") && (
+        <>
+          <AuthDialog
+            open={authOpen}
+            onOpenChange={setAuthOpen}
+            initialReferralCode={referralCode}
+          />
+          <PasskeyOnboardingDialog
+            open={passkeyOnboardingOpen}
+            onOpenChange={setPasskeyOnboardingOpen}
+          />
+        </>
+      )}
     </div>
   );
 }

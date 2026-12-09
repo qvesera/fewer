@@ -19,6 +19,22 @@ let _cachedProfile: Profile | null = null;
 let _cachedUserId: string | null = null;
 let _fetching: Promise<Profile | null> | null = null;
 
+/**
+ * Drop the session cache so the next caller re-fetches. Used after a plan
+ * change the server performed (referral redemption) — the navbar badge and the
+ * Account card read this cache, so subscribers are told to refetch in place.
+ */
+export const PROFILE_INVALIDATED_EVENT = "fewer:profile-invalidated";
+
+export function invalidateProfileCache(): void {
+  _cachedProfile = null;
+  _cachedUserId = null;
+  _fetching = null;
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(PROFILE_INVALIDATED_EVENT));
+  }
+}
+
 function fetchProfileOnce(uid: string): Promise<Profile | null> {
   if (_cachedUserId === uid && _cachedProfile) return Promise.resolve(_cachedProfile);
   if (_fetching) return _fetching;
@@ -55,6 +71,21 @@ function fetchProfileOnce(uid: string): Promise<Profile | null> {
 export function useProfile(): Profile {
   const { user } = useAuth();
   const [profile, setProfile] = useState<Profile>(_cachedProfile ?? EMPTY_PROFILE);
+  const userId = user?.id;
+
+  // A plan may change server-side while this is mounted (referral redemption,
+  // checkout). invalidateProfileCache fires this event so the badge follows
+  // without a reload.
+  useEffect(() => {
+    if (!userId) return;
+    const refetch = () => {
+      void fetchProfileOnce(userId).then((p) => {
+        if (p) setProfile(p);
+      });
+    };
+    window.addEventListener(PROFILE_INVALIDATED_EVENT, refetch);
+    return () => window.removeEventListener(PROFILE_INVALIDATED_EVENT, refetch);
+  }, [userId]);
 
   useEffect(() => {
     if (!user) {
