@@ -9182,3 +9182,26 @@ tasks:
     effort: {commits: 1, files: 3, insertions: 147, deletions: 22}
   spent_min: 7
   session_count: 1
+- id: "T-319"
+  title: "Promote v0.10.0 to main: the dev-to-main release PR and the migration catch-up on prod"
+  status: "review"
+  type: "infra"
+  area: "growth"
+  tier: 2
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 691
+  pr: 690
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-09T18:15:46Z"
+  notes: ["2026-12-09T18:17:04Z · The dev-to-main promotion for 0.10.0: PR #690 carries 155 commits and 12 migrations (prod is at 0066); apply-prod waits on the prod environment reviewer, and the app must not deploy before the migrations land (voucher/referral routes 500 until then). Post-deploy smoke checklist is in the PR body."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
