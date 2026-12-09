@@ -9207,14 +9207,14 @@ tasks:
   session_count: 0
 - id: "T-320"
   title: "Component tests: give every file a replaceable clipboard stub so ShareDialog copy stops dying at the 1s waitFor"
-  status: "triaged"
+  status: "review"
   type: "fix"
   area: "infra"
   tier: 0
   estimate_min: 30
   estimate_basis: "cli"
   issue: 694
-  pr: null
+  pr: 695
   internal: false
   milestone: null
   blocked_by: []
