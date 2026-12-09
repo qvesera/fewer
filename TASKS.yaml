@@ -9155,7 +9155,7 @@ tasks:
   session_count: 1
 - id: "T-318"
   title: "Crawl guard rejects every hostname: isBlockedIp is applied to names before DNS, so /api/crawl fails with resolves to a private address"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "security"
   tier: 1
