@@ -17,16 +17,18 @@ export interface AutoIndexEntry {
   size?: number;
 }
 
-const SIZE_RE = /([\d.]+)\s*([KMG]?)(?:i?B)?/i;
+const SIZE_RE = /([\d.]+)\s*([KMGTP]?)(?:i?B)?/i;
+
+/** Binary unit → exponent. `T` and `P` matter: a 2.0T entry in an auto-index
+ *  listing used to parse as 2 bytes (T-271). */
+const UNIT_EXPONENT: Record<string, number> = { "": 0, K: 1, M: 2, G: 3, T: 4, P: 5 };
 
 function parseSize(raw: string): number | undefined {
   const m = raw.match(SIZE_RE);
   if (!m) return undefined;
   const n = parseFloat(m[1]);
   if (Number.isNaN(n)) return undefined;
-  const unit = m[2].toUpperCase();
-  const mult = unit === "K" ? 1024 : unit === "M" ? 1024 ** 2 : unit === "G" ? 1024 ** 3 : 1;
-  return Math.round(n * mult);
+  return Math.round(n * 1024 ** UNIT_EXPONENT[m[2].toUpperCase()]);
 }
 
 /**

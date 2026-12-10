@@ -461,6 +461,21 @@
   box-shadow: 0 0 8px 2px rgba(34, 211, 238, 0.4);
 }
 
+/* Wide hit target, small dot (T-276). The connection dot and the resize corner
+   stay 8px — they are drawn exactly on the card's anchor — but an 8px target is
+   untouchable with a mouse and hopeless on a trackpad or a touch screen. A
+   transparent `::after` overlay grows what accepts the pointer without changing
+   the element's own rect, so React Flow's handle-bounds measurement (and every
+   edge endpoint that relies on it) is unaffected. The overlay inherits
+   `pointer-events` from the handle: a non-connectable handle stays inert. */
+.react-flow__handle::after,
+.gm-resizer-handle::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 999px;
+}
+
 /* ── Scrollbar (sidebars / panels) ─────────────────────────────────────────── */
 
 .gm-scroll::-webkit-scrollbar,

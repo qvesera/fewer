@@ -172,7 +172,7 @@ Fewer can also visualize any public directory listing that uses Apache or nginx 
 - `https://example.com/data/`
 - `https://www.sidc.be/EUI/data/`
 
-The server crawls the index (breadth-first, up to 200 pages and 6 levels deep), parses folder/file entries and sizes, and builds the graph. Large listings are truncated with a notice. Results are cached for 24 hours, so repeat imports of the same URL load instantly.
+The server crawls the index (breadth-first, up to 200 pages and 6 levels deep), parses folder/file entries and sizes (K, M, G, T and P suffixes, as Apache publishes them), and builds the graph. Large listings are truncated with a notice. Results are cached for 24 hours, so repeat imports of the same URL load instantly.
 
 ### Internet Archive URLs
 

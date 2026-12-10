@@ -23,7 +23,7 @@ import { normalizeReferralCode } from "@/lib/fewer/referral";
 import { useSettingsSync } from "@/hooks/use-settings";
 import { usePendingPasskey } from "@/hooks/use-pending-passkey";
 import { loadSettingsLocal, applyUserSettings, withSyncGuard, pinThemeLink } from "@/lib/fewer/userSettings";
-import { shouldDeferHashForAuth, PENDING_AUTH_HASH_KEY } from "@/lib/fewer/authGate";
+import { decideHashForAuth, PENDING_AUTH_HASH_KEY } from "@/lib/fewer/authGate";
 import { loadLayoutFromStorage, defaultLayout } from "@/lib/fewer/panelLayout";
 import { tierOf, can } from "@/lib/fewer/tiers";
 import { cloudFeature } from "@/lib/fewer/features";
@@ -71,7 +71,10 @@ export function FewerApp() {
   const setSidebarOpen = useGraphStore((s) => s.setSidebarOpen);
   const { toast } = useToast();
   const device = useDevice();
-  const { user } = useAuth();
+  // `loading` is part of the deep-link decision: useAuth starts at
+  // { user: null, loading: true }, so a hash handled before it resolves must be
+  // left unclaimed and re-asked, not treated as a signed-out visitor (T-274).
+  const { user, loading: authLoading } = useAuth();
   const profile = useProfile();
   // Spends a referral code parked at signup (email confirmation / OAuth) once
   // the account is signed in.
@@ -279,7 +282,12 @@ export function FewerApp() {
       // Auth gate: gallery deep links that carry ?auth=open are held until
       // sign-in succeeds. Must run BEFORE handledHashRef is claimed, or the
       // post-login replay would be skipped as a duplicate.
-      if (shouldDeferHashForAuth(window.location.search, hash, !!user)) {
+      const decision = decideHashForAuth(window.location.search, hash, !!user, authLoading);
+      // Session still resolving: claim nothing, show nothing, and let the
+      // effect below re-ask once `authLoading` clears. Deciding here is what
+      // opened the sign-in dialog for a signed-in visitor (T-274).
+      if (decision === "wait") return;
+      if (decision === "hold") {
         pendingAuthHashRef.current = hash;
         try {
           sessionStorage.setItem(PENDING_AUTH_HASH_KEY, hash);
@@ -391,10 +399,11 @@ export function FewerApp() {
         toast({ title: "Unsupported link", description: UNSUPPORTED_LINK_MESSAGE, variant: "destructive" });
       });
     },
-    [hashLoaded, toast, setHashLoaded, setAuthOpen, user],
+    [hashLoaded, toast, setHashLoaded, setAuthOpen, user, authLoading],
   );
 
-  // Load shared graph from URL hash on mount.
+  // Load shared graph from URL hash on mount — and again when the auth session
+  // resolves, since a hash parked on "wait" was never claimed (T-274).
   useEffect(() => { handleHashLink(); }, [handleHashLink]);
 
   // Re-run on hashchange (e.g. same-document navigation to a new deep link).

@@ -23,12 +23,12 @@ export const CATEGORY_ICON: Record<FileCategory, ComponentType<{ className?: str
   text: FileType,
 };
 
-export function formatSize(bytes: number): string {
-  if (!bytes) return "";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
+/**
+ * Card-level size text. The scale itself lives in bytes.ts (T-271) so the
+ * exporter, the sidebar and the auto-index share one formatter; this name stays
+ * because every card call site and the context-menu model already use it.
+ */
+export { formatBytes as formatSize } from "./bytes";
 
 /**
  * Map a dataSource prefix to a display label for "Open in provider".
