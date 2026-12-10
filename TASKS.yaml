@@ -7846,7 +7846,7 @@ tasks:
   session_count: 0
 - id: "T-271"
   title: "Size display stops at MB - 2 GB renders as 2000.0 MB; scale formatter to PB across cards, export, stats and auto-index parsing"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "ux"
   tier: 0
@@ -7921,7 +7921,7 @@ tasks:
   session_count: 0
 - id: "T-274"
   title: "Gallery deep links mint ?auth=open while the auth session is still loading"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "auth"
   tier: 0
@@ -7973,7 +7973,7 @@ tasks:
   session_count: 0
 - id: "T-276"
   title: "Connection and resize handles: 8px hit area is untouchable - enlarge hitbox, keep the dot"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "ux"
   tier: 0
@@ -8002,7 +8002,7 @@ tasks:
   session_count: 1
 - id: "T-277"
   title: "Import flow Upload file button reads as background - use accent styling"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "ux"
   tier: 0
@@ -9272,7 +9272,7 @@ tasks:
   session_count: 1
 - id: "T-321"
   title: "Google sign-up returns to /app?code=<uuid> and stays signed out until the user signs in a second time"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "auth"
   tier: null
@@ -9353,7 +9353,7 @@ tasks:
   session_count: 0
 - id: "T-324"
   title: "Flaky components CI: the ShareDialog clipboard guard asserts a starting state it does not control"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "test"
   tier: 0
