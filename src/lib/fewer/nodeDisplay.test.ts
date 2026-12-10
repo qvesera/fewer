@@ -11,7 +11,7 @@ describe("node display decisions", () => {
     expect(String(getHandlePositions(direction).source)).toBe(source);
     expect(String(getHandlePositions(direction).target)).toBe(target);
   });
-  test.each([[0, ""], [1, "1 B"], [1023, "1023 B"], [1024, "1.0 KB"], [1536, "1.5 KB"], [1048576, "1.0 MB"]] as const)("formats %s bytes", (bytes, text) => {
+  test.each([[0, ""], [1, "1 B"], [1023, "1023 B"], [1024, "1.0 KB"], [1536, "1.5 KB"], [1048576, "1.0 MB"], [2 * 1024 ** 3, "2.0 GB"], [2 * 1024 ** 4, "2.0 TB"], [2 * 1024 ** 5, "2.0 PB"]] as const)("formats %s bytes", (bytes, text) => {
     expect(formatSize(bytes)).toBe(text);
   });
   test.each([
