@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A sign-in or sign-up that comes back to /app with the auth code instead of /auth/callback now finishes signing in on the first try, and a failed hop says why instead of silently landing signed out
+
 ## [0.10.0] - 2026-12-09
 
 ### Fixed
