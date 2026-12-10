@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -13,13 +13,25 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { getBrowserSupabase } from "@/lib/supabase";
 import type { Session } from "@supabase/supabase-js";
-import { Loader2, LogIn, UserPlus, KeyRound, Mail, Info, Check, X, Eye, EyeOff } from "lucide-react";
+import { Loader2, LogIn, UserPlus, KeyRound, Mail, Info, Check, X, Eye, EyeOff, Fingerprint } from "lucide-react";
 import {
   Tooltip,
   TooltipTrigger,
   TooltipContent,
 } from "@/components/ui/tooltip";
 import { PASSWORD_HINTS } from "@/lib/fewer/passwordPolicy";
+import { loginWithPasskey, passkeyAuthOf } from "@/lib/fewer/passkeyLogin";
+import { prfEvalSalt } from "@/lib/fewer/e2eePasskey";
+import { adoptPasskeyAdk } from "@/lib/fewer/e2eeKeys";
+import { writePendingPasskey } from "@/lib/fewer/pendingPasskey";
+import {
+  REFERRAL_CODE_LENGTH,
+  REFERRAL_REFEREE_MONTHS,
+  isValidReferralCode,
+  normalizeReferralCode,
+  writePendingReferral,
+} from "@/lib/fewer/referral";
+import { invalidateProfileCache } from "@/hooks/use-profile";
 import {
   errMessage,
   isValidEmail,
@@ -31,12 +43,25 @@ import {
 interface AuthDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Pre-fills the signup referral field (a `?ref=` link or a pasted code). */
+  initialReferralCode?: string;
+  /** Mode the dialog opens in — a `?ref=` landing opens straight on signup. */
+  initialMode?: AuthMode;
 }
 
-export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
+export function AuthDialog({ open, onOpenChange, initialReferralCode, initialMode }: AuthDialogProps) {
   const { toast } = useToast();
-  const [mode, setMode] = useState<AuthMode>("signin");
+  const [mode, setMode] = useState<AuthMode>(initialMode ?? "signin");
   const [email, setEmail] = useState("");
+  const [referralCode, setReferralCode] = useState(normalizeReferralCode(initialReferralCode));
+
+  // A ?ref= link can land after this dialog has mounted (the URL is read in an
+  // effect on the app shell), so adopt the code and open on the signup form.
+  useEffect(() => {
+    if (!initialReferralCode) return;
+    setReferralCode(normalizeReferralCode(initialReferralCode));
+    setMode("signup");
+  }, [initialReferralCode]);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -123,9 +148,61 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
       close();
     }, "Could not send reset link");
 
+  /**
+   * Spend the referral code the moment the account exists, or park it when the
+   * signup has no session yet (email confirmation) — usePendingReferral picks it
+   * up on the first signed-in load. OAuth signups never reach here, so the
+   * parked copy is what covers them.
+   */
+  const redeemOrPark = async (hasSession: boolean) => {
+    const code = normalizeReferralCode(referralCode);
+    if (!isValidReferralCode(code)) return;
+    if (!hasSession) {
+      writePendingReferral(code);
+      return;
+    }
+    try {
+      const res = await fetch("/api/referral/redeem", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const json = (await res.json().catch(() => null)) as
+        | { error?: string; months?: number }
+        | null;
+      if (res.ok) {
+        invalidateProfileCache();
+        const months = json?.months ?? 1;
+        toast({
+          title: "Referral applied",
+          description: `Pro is on for ${months} month${months === 1 ? "" : "s"}.`,
+        });
+      } else if (res.status !== 409) {
+        toast({
+          title: "Referral code not applied",
+          description: json?.error ?? "That code could not be redeemed.",
+          variant: "destructive",
+        });
+      }
+    } catch {
+      // Keep the code for the signed-in retry rather than losing the reward.
+      writePendingReferral(code);
+    }
+  };
+
   const submitSignup = () =>
     run(async () => {
-      const { data, error } = await getBrowserSupabase().auth.signUp({ email, password });
+      // Signup confirmation must land on the callback route, exactly like the
+      // magic link above: @supabase/ssr uses PKCE, so the link arrives carrying
+      // `?code=` and only /auth/callback exchanges it for a session. Without
+      // this Supabase falls back to the project Site URL (the app root), the
+      // code is never exchanged, and a freshly confirmed account arrives
+      // signed out.
+      const { data, error } = await getBrowserSupabase().auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      });
       if (error) throw error;
       // Anti-enumeration: when the email is already registered Supabase
       // returns user: null (and no error) instead of rejecting. Surface it.
@@ -138,6 +215,12 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
         switchMode("signin");
         return;
       }
+      await redeemOrPark(Boolean(data.session));
+      // The passkey ceremony needs a live session, so park the intent when the
+      // signup ends in "check your email" — usePendingPasskey shows the
+      // onboarding dialog on the first signed-in load. OAuth and instant
+      // sessions skip this; Settings → Account → Passkeys covers them.
+      if (!data.session) writePendingPasskey();
       toast({ title: "Check your email", description: "Confirm your email to finish signing up." });
       close();
     }, "Authentication failed");
@@ -164,6 +247,50 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
       toast({ title: "Signed in", description: "Welcome back!" });
       close();
     }, "Authentication failed");
+
+  /** Passkey sign-in — the primary path: one gesture signs in and unlocks. */
+  const submitPasskey = () =>
+    run(async () => {
+      const auth = passkeyAuthOf(getBrowserSupabase());
+      if (!auth) {
+        toast({
+          title: "Passkey sign-in is unavailable",
+          description:
+            "This build's auth client has no passkey API. Sign in with your password — passkeys may need a newer deployment.",
+          variant: "destructive",
+        });
+        return;
+      }
+      const outcome = await loginWithPasskey(auth, await prfEvalSalt());
+      if (!outcome.ok) {
+        // A dismissed prompt is not an error; the rest needs explaining.
+        const title =
+          outcome.reason === "cancelled"
+            ? "Passkey prompt cancelled"
+            : outcome.reason === "not-registered"
+              ? "That passkey isn't set up for sign-in"
+              : outcome.reason === "origin-rejected"
+                ? "This site's passkey settings are wrong"
+                : "Passkey sign-in failed";
+        toast({
+          title,
+          description:
+            outcome.reason === "cancelled"
+              ? outcome.message
+              : `${outcome.message}${outcome.reason === "origin-rejected" ? "" : " You can also sign in with your password below."}`,
+          variant: outcome.reason === "cancelled" ? undefined : "destructive",
+        });
+        return;
+      }
+      // Same credential, two jobs: the session is already issued by Supabase,
+      // and the PRF secret from the same assertion unlocks the saved graphs.
+      const userId = (outcome.session as { user?: { id?: string } } | null)?.user?.id;
+      if (outcome.prfSecret && userId) {
+        await adoptPasskeyAdk(outcome.credentialId, outcome.prfSecret, userId);
+      }
+      toast({ title: "Signed in", description: "Welcome back!" });
+      close();
+    }, "Passkey sign-in failed");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -206,6 +333,24 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
 
         {(mode === "signin" || mode === "signup") && (
           <div className="flex flex-col gap-1.5">
+            {mode === "signin" && (
+              <>
+                <Button
+                  type="button"
+                  className="w-full gap-1.5 cursor-pointer"
+                  disabled={loading}
+                  onClick={submitPasskey}
+                >
+                  <Fingerprint className="h-4 w-4" />
+                  Sign in with a passkey
+                </Button>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground/70">
+                  <span className="h-px flex-1 bg-border" />
+                  or use another method
+                  <span className="h-px flex-1 bg-border" />
+                </div>
+              </>
+            )}
             <div className="grid grid-cols-2 gap-2">
               <Button type="button" variant="outline" className="gap-1.5 cursor-pointer" disabled={loading} onClick={() => handleOAuth("google")}>
                 <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden><path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81"/></svg>
@@ -370,6 +515,33 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
                   <p className="text-xs text-muted-foreground/70">Passwords do not match yet.</p>
                 )
               )}
+            </div>
+          )}
+
+          {mode === "signup" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="auth-referral" className="text-xs font-medium">
+                Referral code{" "}
+                <span className="font-normal text-muted-foreground/70">(optional)</span>
+              </Label>
+              <Input
+                id="auth-referral"
+                type="text"
+                value={referralCode}
+                onChange={(e) => setReferralCode(normalizeReferralCode(e.target.value))}
+                placeholder="ABCD2345"
+                maxLength={REFERRAL_CODE_LENGTH}
+                autoComplete="off"
+                spellCheck={false}
+                className="font-mono uppercase tracking-wider"
+              />
+              <p className="text-xs text-muted-foreground/70">
+                Invited by a friend? Paste their code for{" "}
+                {REFERRAL_REFEREE_MONTHS === 1
+                  ? "a month"
+                  : `${REFERRAL_REFEREE_MONTHS} months`}{" "}
+                of Pro.
+              </p>
             </div>
           )}
 

@@ -3,7 +3,7 @@ title: Settings, Power User Mode & Notifications
 description: Configure Fewer via the Settings dialog: theme, minimap, card dimensions, power user mode, notifications, and the About/Help tabs.
 ---
 
-The gear icon in the top navbar opens **Settings**, a dialog with tabs for **Account**, **About**, **Appearance**, **Accessibility**, **Watched** (Power User), **Cloud** (Power User), **Advanced** and **Help**.
+The gear icon in the top navbar opens **Settings**, a dialog with tabs for **Account**, **About**, **Appearance**, **Accessibility**, **Watched** (Pro only), **Cloud** (Power User), **Advanced** and **Help**.
 
 ## About
 
@@ -92,6 +92,13 @@ The **Your Directories** section lists your saved graphs. Each row lets you:
 - **Delete** (trash icon)
 
 Saving is always user-initiated. Fewer never auto-uploads your graph.
+
+### End-to-end encryption
+
+The **Account** tab also carries **End-to-end encryption**: a passphrase, a
+one-time recovery code, remember-on-this-device, passkey unlock, and a button to
+encrypt graphs you already saved. Encrypted graphs are unreadable to the server;
+see [End-to-End Encryption](/docs/encryption).
 
 ## Notifications
 

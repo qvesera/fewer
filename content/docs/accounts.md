@@ -9,6 +9,7 @@ Fewer works fully without an account. Signing in is optional and unlocks saving 
 
 Click the **Sign in** button in the top navbar to open the auth dialog. You can:
 
+- **Sign in with a passkey**: one tap signs you in, and unlocks your encrypted graphs too when the authenticator supports it. New accounts are offered one right after signing up; you can also add or remove them anytime under **Settings → Account → Passkeys** (no encryption needed)
 - **Create an account** with an email and password (typed twice to confirm)
 - **Sign in** to an existing account with your email or username and password
 - **Sign in with Google or GitHub** using one tap
@@ -27,13 +28,25 @@ Your avatar is the profile picture from Google or GitHub when you signed up with
 
 In **Settings → Account**, use the **Email** card to enter a new address and click **Change**. A confirmation link is emailed to the new address; your email (and login) only changes after you confirm it. The old address keeps working until then.
 
+## Your Plan and Renewal Date
+
+**Settings → Account** shows your current plan and, when it has an end date, when Pro runs out. A referral grant reads **“Pro ends 30 Dec 2026”**; once it lapses the same line reads **“Pro ended 30 Dec 2026”** and the plan badge is Free again. A plan with no end date — a subscription, or one granted by the operator — shows **“No expiry — nothing to renew”**, so a missing date always means "this does not expire", never "unknown". Team accounts show no renewal line: your organization manages the plan.
+
+## Referral Codes
+
+**Settings → Account → Invite friends** creates your code (one per account) and a shareable link. A friend who signs up with it gets a month of Pro, and so do you for each one who joins. A code can be pasted on the signup form, or an invite link fills it in for you; the upgrade lands as soon as the account exists, including after an email confirmation. See [Plans](/docs/plans#referrals) for the exact rules.
+
+## Redeem a Voucher
+
+**Settings → Account → Redeem a voucher** takes a code fewer gave you — a launch offer, a conference, a sale — and adds Pro time to your account straight away. One account can redeem each voucher once, and different vouchers stack on top of each other. The plan row above the card shows the new end date, and a receipt email names the code, the months added and the date Pro now runs until. See [Plans](/docs/plans#vouchers) for the rules.
+
 ## Plan Change Emails
 
 Whenever your account's plan changes — an upgrade, a downgrade, or a change made by an operator — fewer emails your account address with what changed from and to, and a reminder that plan limits apply immediately. Review your current tier and its usage anytime in **Settings → Account**.
 
 ## Delete Your Account
 
-In **Settings → Account**, the **Delete account** action schedules your account for permanent deletion in 7 days. Your saved graphs, watch lists, cloud connections, and any shared graphs you own are removed when the window lapses. **Signing in again before then cancels the deletion**: no separate restore step needed.
+In **Settings → Account**, the **Delete account** action schedules your account for permanent deletion in 7 days. It asks twice: a confirmation dialog, then you type your account email, so a stray click cannot remove an account. Your saved graphs, watch lists, cloud connections, and any shared graphs you own are removed when the window lapses. **Signing in again before then cancels the deletion**: no separate restore step needed.
 
 ## Save a Graph
 
@@ -82,6 +95,30 @@ Saved graphs can be shared as:
 - **Invite only**: only the email addresses you list can open it (recipients must sign in with an invited email)
 
 See [Sharing Graphs](/docs/sharing) for details.
+
+## End-to-End Encryption
+
+Saved graphs can be encrypted in your browser before they are stored, so the
+graph contents are unreadable to everyone but you — including this server and
+its database administrators.
+
+Settings → Account → **End-to-end encryption** gives you:
+
+- a passphrase (12+ characters) plus a **one-time recovery code** — there is no
+  reset, so store the code somewhere safe
+- **Remember on this device** so you are not asked again; **Lock now** ends the
+  session and **Forget this device** removes the remembered copy
+- **Add passkey** to sign in and unlock with Touch ID, Windows Hello or a
+  security key instead of the passphrase — one credential does both
+- **Encrypt existing graphs** to convert what you already saved
+
+Graph **names**, timestamps and card counts stay readable by the service; only
+the graph contents are sealed. While an account is locked, **Your Directories**
+still lists graphs by name and date, but opening, sharing or restoring a version
+waits for an unlock. Sharing encrypted graphs uses a per-link key, and encrypted
+graphs cannot be listed in the community gallery.
+
+Full details: [End-to-End Encryption](/docs/encryption).
 
 ## Next Steps
 

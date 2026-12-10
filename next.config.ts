@@ -18,6 +18,12 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: false,
 
+  // T-294 security upgrade: opt in to Next.js agent upgrade telemetry for the
+  // 16.4.3 → 16.4.6 security patch (published advisory).
+  experimental: {
+    agentUpgrade: "security",
+  },
+
   // T-239 diagnosis: the CPU profile's hot frames come back minified (`eV @2`),
   // and guessing at them once already produced a wrong verdict (the census
   // blamed the minimap; the A/B exonerated it). A probe build emits browser

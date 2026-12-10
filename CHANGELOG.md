@@ -7,8 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-09
+
 ### Fixed
 
+- Crawling a public index works again: the outbound guard screened the *hostname* against its private-address ranges before any DNS lookup, so every named host was refused with "resolves to a private address" while only bare IP addresses got through — the browser cannot stand in for cross-origin indexes, so the crawl was simply unusable. Names are now resolved and every address screened, and an IPv6 literal is judged on the address instead of being mistaken for a name.
 - Restored the canvas breadcrumb bar: it was left unmounted by the panel-split refactor (03166bb) even though it still shipped in the bundle, so the selected card's path no longer showed anywhere.
 - Breadcrumb bars are pane-aware again: with split canvases each pane now shows its own selected card's path (and a crumb click writes that pane's selection) instead of every pane mirroring whichever pane was touched last.
 - The folder context menu's Info submenu opened empty for folders from repository or URL imports, the file menu had no equivalent at all, and Unparent / Select Children appeared twice in the folder menu
@@ -23,6 +26,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The export panel's Download button and the active format chip no longer put white text on a light background in dark mode: the brand colour is a light pink there, so the text colour follows the background (new --fewer-file-icon-fg token).
 - Archive deletes now target the entry's post-rename path: renaming a folder inside a zip and deleting one of its children deletes the child at its new location instead of missing silently.
 - Dry-run inside an archive no longer renames or deletes entries: the embedded archive engine ignored the dry-run flag entirely.
+- Export Changes: moves between two archives are replayed, compresses run after folder renames, and archive edits are applied in two passes (edits/exports, then imports)
+- E2EE: version history dedupes encrypted snapshots by content hash instead of ciphertext (no more a new version on every save), keeps real card counts, and the saved-graphs list marks encrypted rows as locked instead of failing to load
+- Turning off end-to-end encryption now also revokes every passkey blob, so a re-enabled account never offers a passkey that can only fail
+- Passkey setup now requires user verification — the step password managers need before they will compute a key — and completes in one prompt where the authenticator supplies it at creation
+- Passkey sign-in works: the passkey API lives under the auth client's passkey namespace, so the previous call silently failed with no request sent
+- Signing out now hides the end-to-end encryption settings instead of leaving a stale locked account from the previous session
+- The locked encryption panel now explains when a passkey can sign you in but cannot unlock, instead of hiding the passkey option without a word
+- Confirming a new account now signs you in: the confirmation link returns through the auth callback instead of the site root
+- E2EE lock semantics: Lock now ends the session only and a new Forget this device removes the remembered copy (the old lock claimed the device had forgotten it, so a refresh silently re-unlocked); key state is re-read on sign-in and sign-out, so locks and unlocks take effect without a page refresh
+- **Voucher and referral receipts now send immediately.** The email was written to the outbox but only sent by a webhook or cron job — and a project without that setup (every self-hosted install, and our own dev project) received nothing. The redemption request now sends its own receipt; the outbox sweep stays as the retry path. Also pinned: one account can redeem each voucher exactly once, even when several attempts arrive at the same moment.
 
 ### Changed
 
@@ -35,6 +48,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Exports keep the fewer watermark on the free plan (a linked logo on SVG and PNG, a credit line elsewhere); only Pro removes it
 - Watch digests are a Pro feature: a nightly crawl per watched index. Watches already on a free account stay saved and start again if the account becomes Pro
 - The export panel's "Shell Script" format is now "Export Folders", next to the new "Export Changes".
+- Free accounts can save up to 3 custom themes (updating an existing theme is never blocked); Pro is unlimited.
+- The Settings "Watched" tab is now Pro-only, and the Account card meters saved themes alongside saved graphs.
+- E2EE design ruling: threat model and passphrase-wrapped key envelope for saved graphs, versions and shares (no rollout yet)
+- E2EE passkey unlock design and spike: WebAuthn PRF secret expanded with HKDF to wrap the account key, per-credential e2ee_passkey_keys table
+- End-to-end encryption docs: a dedicated /docs/encryption page, pointers from accounts/sharing/settings/privacy, a README feature summary, and a downloadable recovery-code file
+- Passkey enrollment diagnostics: a manager that cannot derive a key is named as such (with the authenticators that work), a dismissed prompt is no longer reported as a failure, and the unusable credential is signalled to the password manager
+- Passkey setup now says whether an authenticator refused to derive a key, claimed support and returned nothing, or simply had its prompt dismissed
+- Turn off encryption is now a red destructive button instead of a link-style text, matching the Delete account action
 
 ### Added
 
@@ -46,10 +67,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Export Changes: a script that replays the edits you made in the graph (renames, moves, new folders and files, duplicates) onto the folder you imported. It checks the folder first, stages the moves so swaps and cycles work, and asks before it deletes.
 - Export Changes now replays edits inside an archive: import a zip, rearrange it in the graph, and the script applies the changes to the zip itself with 7-Zip (renames, moves, new entries, deletions). Archives that 7-Zip cannot rewrite (RAR, multi-volume, self-extracting) are left untouched, and a zip expanded inside a folder import is skipped with a note.
 - The archive replay script no longer needs 7-Zip: when 7-Zip is missing it offers to install it (showing the exact command, and printing it again if the install fails so it can be run by hand), and otherwise falls back to a Python 3 program that travels inside the script and rebuilds the archive atomically with the standard library. The folder replay needs neither: it never looks for an archive engine.
+- Compress a folder card into a .zip and extract an archive back into a folder from the context menu; Export Changes replays both directions and moves entries across the archive boundary
+- Referral program: every account can create a code in Settings → Account and share it; a new account that signs up with the code gets a month of Pro, and the code's owner earns a month for each referral. The grant expires on its own (profiles.pro_until), so no cleanup is needed.
+- End-to-end encryption for saved graphs: passphrase setup with one-time recovery code, remember-on-device, passkey unlock (WebAuthn PRF), bulk encrypt/disable, and Settings -> Account panel
+- E2EE share links: per-share key in the URL fragment (#s:<id>:<key>), encrypted invite emails, client-side path stripping and card metadata, and a gallery listing block for encrypted graphs
+- Passkey sign-in: one passkey now both signs you in and unlocks your encrypted graphs, and it is the primary button on the sign-in form
+- Passkeys are now added from Settings -> Account, without turning encryption on; they sign in first and only seal the account key when encryption is unlocked
+- New accounts are offered a passkey as part of signup, so first sign-in can be a tap instead of a password
+- **Voucher codes**: a code from a promotion, a sale or an event now adds Pro time in **Settings → Account → Redeem a voucher** — one redemption per account per code, months that stack on existing Pro, and an operator-side ledger of who redeemed what.
+- **Voucher receipts**: redeeming a voucher now emails the code, the months added and the date Pro now runs until. A voucher that only extends an existing Pro account — or lands on a Team account, where nothing is added — is no longer silent, and one redemption sends exactly one email instead of a generic plan-change note.
+- **Referral receipts**: a successful referral now emails both sides — the person who used the code gets "ABCD2345 applied — 1 month of Pro added", and the code owner gets "Someone joined with ABCD2345 — 1 month of Pro added" (never naming who joined). Both name the new end date, so a referral that only extends an existing Pro account is no longer silent.
 
 ### Performance
 
 - Zooming across the LOD seam stays smooth on large graphs: the pill flip is deferred until the zoom animation settles and runs in a transition, pill-size dimension reports are dropped instead of written back (that store → render → re-measure loop was the multi-second stall), only painted folders re-measure once the DOM settles, the dimension merge looks changes up in a Map instead of scanning nodes × changes, and collapsed pills skip the child-row sort they throw away
+
+### Security
+
+- The crawl guard now recognises IPv4-mapped IPv6 addresses in the form the URL parser actually produces (`[::ffff:169.254.169.254]` arrives as `[::ffff:a9fe:a9fe]`; the old check only knew the dotted form), and refuses 6to4 and Teredo, which tunnel an arbitrary IPv4 address through a relay. Without it, a localhost or cloud-metadata address wrapped that way passed as public.
+- Turning off encryption and deleting your account now both ask twice: a confirmation dialog plus your passphrase (or recovery code) and your account email respectively, so neither can happen from a stray click
 
 ## [0.9.0] - 2026-11-08
 

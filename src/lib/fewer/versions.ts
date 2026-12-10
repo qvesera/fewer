@@ -3,10 +3,18 @@
 // and the explicit version endpoint. It dedupes identical consecutive saves
 // and prunes to a bounded window so history doesn't grow unbounded.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isEnvelope } from "./e2ee";
 
 export const MAX_VERSIONS_PER_GRAPH = 50;
 
 export const DAY_MS = 86_400_000;
+
+/** Content hash carried by an E2EE envelope, or null for legacy plaintext.
+ *  Two envelopes of the same document share `h`; their ciphertexts never match
+ *  because every encryption draws a fresh IV. */
+export function envelopeHashOf(data: unknown): string | null {
+  return isEnvelope(data) ? data.h : null;
+}
 
 /** ISO timestamp `days` before now — the plan retention cutoff. */
 export function retentionCutoffIso(days: number): string {
@@ -46,12 +54,25 @@ export interface GraphVersionMeta {
   created_at: string;
 }
 
-/** Count `data.nodes` when the payload carries a nodes array, else 0. */
-function nodeCountOf(data: unknown): number {
+/** Count `data.nodes` when the payload carries a nodes array, else 0. Encrypted
+ *  payloads have no readable nodes, so the client passes the count explicitly. */
+function nodeCountOf(data: unknown, explicit?: number): number {
+  if (typeof explicit === "number" && Number.isFinite(explicit) && explicit >= 0) {
+    return Math.min(Math.floor(explicit), 1_000_000);
+  }
   return typeof data === "object" && data !== null
     && Array.isArray((data as { nodes?: unknown[] }).nodes)
     ? (data as { nodes: unknown[] }).nodes.length
     : 0;
+}
+
+/** True when both payloads describe the same document: envelopes compare by
+ *  content hash, plaintext keeps the order-independent deep compare. */
+function sameSnapshot(a: unknown, b: unknown): boolean {
+  const hashA = envelopeHashOf(a);
+  const hashB = envelopeHashOf(b);
+  if (hashA !== null || hashB !== null) return hashA !== null && hashA === hashB;
+  return graphDataEqual(a, b);
 }
 
 /** Fetch the most recent graph_versions row for a saved graph (or null). */
@@ -105,12 +126,14 @@ export async function recordVersion(
   saved_graph_id: string,
   data: unknown,
   retentionDays: number,
+  explicitNodeCount?: number,
 ): Promise<{ recorded: boolean; error?: string }> {
-  const nodeCount = nodeCountOf(data);
+  const nodeCount = nodeCountOf(data, explicitNodeCount);
 
-  // Dedup: if the latest recorded version matches, skip.
+  // Dedup: if the latest recorded version matches, skip. Encrypted payloads
+  // compare by content hash — the ciphertext differs on every save.
   const latestRow = await fetchLatestRow(supabase, saved_graph_id);
-  if (latestRow && graphDataEqual(latestRow.data, data)) {
+  if (latestRow && sameSnapshot(latestRow.data, data)) {
     return { recorded: false };
   }
 

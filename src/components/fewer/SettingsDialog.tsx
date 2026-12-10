@@ -17,6 +17,8 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { EditableNumber } from "@/components/ui/editable-number";
 import { Switch } from "@/components/ui/switch";
+import { E2eePanel } from "./E2eePanel";
+import { PasskeyPanel } from "./PasskeyPanel";
 import {
   Accessibility,
   Contrast,
@@ -55,6 +57,9 @@ import {
   KeyRound,
   Download,
   Type,
+  Gift,
+  Copy,
+  Ticket,
 } from "lucide-react";
 import type { ThemeMode, EdgeStyle, EdgeStrokeStyle } from "@/lib/fewer/types";
 import type { SortKey, SortDir } from "@/lib/fewer/sorting";
@@ -97,7 +102,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { limitsFor, formatUsage } from "@/lib/fewer/plans";
+import {
+  REFERRAL_REFEREE_MONTHS,
+  REFERRAL_REFERRER_MONTHS,
+  referralInviteUrl,
+} from "@/lib/fewer/referral";
+import { VOUCHER_CODE_MAX_LENGTH, isValidVoucherCode, normalizeVoucherCode } from "@/lib/fewer/voucher";
 import { useAuth } from "@/hooks/use-auth";
+import { invalidateProfileCache } from "@/hooks/use-profile";
 import { useBilling } from "@/hooks/use-billing";
 import { getBrowserSupabase } from "@/lib/supabase";
 import { can } from "@/lib/fewer/tiers";
@@ -108,6 +120,7 @@ import {
   classifyAccountDelete,
   minimapBounds,
   normalizeProfileResponse,
+  planRenewalLabel,
   profileIsDirty,
   runProfileSave,
   strokeStyleOptions,
@@ -149,11 +162,18 @@ function AccountTab() {
   const BILLING_UI = process.env.NEXT_PUBLIC_BILLING_ENABLED === "true";
   const [deleting, setDeleting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // Typed confirmation for the irreversible delete. The account email is the
+  // phrase because it works for password and OAuth accounts alike.
+  const [deleteConfirm, setDeleteConfirm] = useState("");
   const [saving, setSaving] = useState(false);
   const [newEmail, setNewEmail] = useState("");
   const [changingEmail, setChangingEmail] = useState(false);
   const [plan, setPlan] = useState<"free" | "pro" | "team">("free");
-  const [usage, setUsage] = useState<{ savedGraphs: number; watchedIndexes: number } | null>(null);
+  const [usage, setUsage] = useState<{
+    savedGraphs: number;
+    savedThemes: number;
+    watchedIndexes: number;
+  } | null>(null);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [username, setUsername] = useState("");
@@ -163,18 +183,37 @@ function AccountTab() {
     last_name: "",
     username: "",
   });
+  // Referral card: the code is minted on demand, so this starts as null and is
+  // filled by GET /api/referral (null code = "you have not created one yet").
+  const [referral, setReferral] = useState<{ code: string | null; usedCount: number } | null>(
+    null,
+  );
+  const [creatingCode, setCreatingCode] = useState(false);
+  // Voucher card (T-313): the operator mints codes, the account spends one.
+  const [voucherCode, setVoucherCode] = useState("");
+  const [redeeming, setRedeeming] = useState(false);
+  // Referral-granted Pro expiry, shown next to the plan badge (null = no expiry).
+  const [proUntil, setProUntil] = useState<string | null>(null);
   // Derived after the state declarations: plan is a hook state above.
   const billingEnabledUi = BILLING_UI;
   const planLabel =
     plan === "pro" ? "Pro plan" : plan === "team" ? "Team plan" : "Free plan";
+  const monthsLabel = (n: number) => `${n} month${n === 1 ? "" : "s"}`;
+  // When Pro runs out — the referral grant's pro_until, or "nothing to renew"
+  // for a subscription / operator grant (no expiry stored).
+  const renewalLabel = planRenewalLabel(plan, proUntil, (date) =>
+    date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }),
+  );
   const limits = limitsFor(plan);
   const savedMeter = usage === null ? null : usageMeter(usage.savedGraphs, limits.savedGraphs);
+  const themesMeter = usage === null ? null : usageMeter(usage.savedThemes, limits.savedThemes);
   const watchedMeter = usage === null ? null : usageMeter(usage.watchedIndexes, limits.watchedIndexes);
 
   // Load the stored profile for the signed-in user, if any.
   useEffect(() => {
     if (tier === "guest") {
       setPlan("free");
+      setProUntil(null);
       setUsage(null);
       return;
     }
@@ -189,6 +228,7 @@ function AccountTab() {
           setLastName(normalized.last_name);
           setUsername(normalized.username);
           setPlan(normalized.plan);
+          setProUntil(normalized.proUntil);
           setUsage(normalized.usage);
           setSavedProfile({
             first_name: normalized.first_name,
@@ -206,6 +246,111 @@ function AccountTab() {
   }, [user?.id]);
 
   const profileUnchanged = !profileIsDirty({ firstName, lastName, username }, savedProfile);
+
+  // Referral card: read the caller's own code + how many people joined with it.
+  useEffect(() => {
+    if (tier === "guest") {
+      setReferral(null);
+      return;
+    }
+    let mounted = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/referral");
+        const json = (await res.json()) as { code?: string | null; usedCount?: number };
+        if (mounted && res.ok) {
+          setReferral({ code: json.code ?? null, usedCount: json.usedCount ?? 0 });
+        }
+      } catch {
+        /* ignore — the card falls back to "create my code" */
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [tier, user?.id]);
+
+  /** Mint the caller's code (idempotent server-side: an existing code returns). */
+  const handleCreateCode = async () => {
+    if (creatingCode) return;
+    setCreatingCode(true);
+    try {
+      const res = await fetch("/api/referral", { method: "POST" });
+      const json = (await res.json().catch(() => null)) as
+        | { code?: string | null; usedCount?: number; error?: string }
+        | null;
+      if (!res.ok || !json?.code) throw new Error(json?.error ?? "Could not create a code");
+      setReferral({ code: json.code, usedCount: json.usedCount ?? 0 });
+    } catch (err) {
+      toast({
+        title: "Could not create a referral code",
+        description: errMessage(err, "Try again in a moment."),
+        variant: "destructive",
+      });
+    } finally {
+      setCreatingCode(false);
+    }
+  };
+
+  /**
+   * Redeem an operator-issued voucher (T-313). The server owns every rule — the
+   * card only refuses an obviously incomplete code so the button stays honest.
+   */
+  const handleRedeemVoucher = async () => {
+    const code = normalizeVoucherCode(voucherCode);
+    if (redeeming || !isValidVoucherCode(code)) return;
+    setRedeeming(true);
+    try {
+      const res = await fetch("/api/voucher/redeem", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const json = (await res.json().catch(() => null)) as
+        | {
+            plan?: "free" | "pro" | "team";
+            proUntil?: string | null;
+            months?: number;
+            error?: string;
+          }
+        | null;
+      if (!res.ok) throw new Error(json?.error ?? "That voucher could not be redeemed.");
+
+      setVoucherCode("");
+      // The route reads the grant back, so the plan row and the navbar badge
+      // follow without a second round trip.
+      if (json?.plan) setPlan(json.plan);
+      setProUntil(json?.proUntil ?? null);
+      invalidateProfileCache();
+
+      const months = json?.months ?? 0;
+      toast({
+        title: "Voucher applied",
+        description:
+          months > 0
+            ? `Pro is on for ${monthsLabel(months)}. Enjoy.`
+            : "This account keeps its higher plan, so nothing changed.",
+      });
+    } catch (err) {
+      toast({
+        title: "Voucher not applied",
+        description: errMessage(err, "Try again in a moment."),
+        variant: "destructive",
+      });
+    } finally {
+      setRedeeming(false);
+    }
+  };
+
+  const copyToClipboard = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ title: `${label} copied`, description: text });
+    } catch {
+      // Clipboard API can be blocked by permissions; show the value instead.
+      toast({ title: "Copy failed", description: text, variant: "destructive" });
+    }
+  };
 
   // Fetch the live profile from the server; used to re-sync state after a
   // failed save. Returns null on network failure — the caller keeps its
@@ -425,9 +570,14 @@ function AccountTab() {
                   <Hint id="hint-plan" label={planLabel}>
                     {billingEnabledUi && plan !== "free"
                       ? "Update card, view invoices, or cancel anytime"
-                      : "Tier limits apply to saved graphs, history, watches, and sharing"}
+                      : "Tier limits apply to saved graphs, saved themes, history, watches, and sharing"}
                   </Hint>
                 </div>
+                {/* Renewal / expiry: the date a referral grant lapses, or that
+                    there is nothing to renew on a permanent plan. */}
+                {renewalLabel && (
+                  <span className="text-xs text-muted-foreground/80">{renewalLabel}</span>
+                )}
               </div>
             </div>
             {billingEnabledUi ? (
@@ -493,23 +643,48 @@ function AccountTab() {
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground/80">Watched indexes</span>
+                <span className="text-muted-foreground/80">Saved themes</span>
                 <span className="font-medium text-foreground/80">
-                  {usage === null ? "…" : formatUsage(usage.watchedIndexes, limits.watchedIndexes)}
+                  {usage === null ? "…" : formatUsage(usage.savedThemes, limits.savedThemes)}
                 </span>
               </div>
-              {watchedMeter?.visible && (
+              {themesMeter?.visible && (
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted/60">
                   <div
                     className={cn(
                       "h-full rounded-full transition-all",
-                      watchedMeter.over ? "bg-destructive" : "bg-primary/70",
+                      themesMeter.over ? "bg-destructive" : "bg-primary/70",
                     )}
-                    style={{ width: `${watchedMeter.pct}%` }}
+                    style={{ width: `${themesMeter.pct}%` }}
                   />
                 </div>
               )}
             </div>
+
+            {/* Watch digests are Pro-only, and the Watched tab is hidden below
+                Pro — a "0 of 0" meter for a tab that isn't there would just
+                read as a broken quota. */}
+            {limits.watchedIndexes > 0 && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground/80">Watched indexes</span>
+                  <span className="font-medium text-foreground/80">
+                    {usage === null ? "…" : formatUsage(usage.watchedIndexes, limits.watchedIndexes)}
+                  </span>
+                </div>
+                {watchedMeter?.visible && (
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted/60">
+                    <div
+                      className={cn(
+                        "h-full rounded-full transition-all",
+                        watchedMeter.over ? "bg-destructive" : "bg-primary/70",
+                      )}
+                      style={{ width: `${watchedMeter.pct}%` }}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground/80">Version history</span>
@@ -539,6 +714,133 @@ function AccountTab() {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Referral card — Pro months for the referee and the referrer (T-280) */}
+      {!loading && user && (
+        <div className="rounded-2xl border border-border/50 bg-card/40 p-3.5 space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 border border-primary/20 text-primary">
+              <Gift className="h-4 w-4" />
+            </div>
+            <div className="flex flex-col">
+              <span className="text-xs font-medium text-foreground">Invite friends</span>
+              <span className="text-xs text-muted-foreground/80">
+                They get {monthsLabel(REFERRAL_REFEREE_MONTHS)} of Pro; you get{" "}
+                {monthsLabel(REFERRAL_REFERRER_MONTHS)} for each one who joins.
+              </span>
+            </div>
+          </div>
+
+          {referral?.code ? (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <code className="flex-1 min-w-[9rem] rounded-lg border border-border/50 bg-background/60 px-2.5 py-1.5 font-mono text-sm tracking-wider">
+                  {referral.code}
+                </code>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={() => copyToClipboard(referral.code ?? "", "Code")}
+                >
+                  <Copy className="h-3.5 w-3.5" /> Code
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={() =>
+                    copyToClipboard(
+                      referralInviteUrl(window.location.origin, referral.code ?? ""),
+                      "Link",
+                    )
+                  }
+                >
+                  <ExternalLink className="h-3.5 w-3.5" /> Link
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground/70">
+                {referral.usedCount === 0
+                  ? "No one has used it yet."
+                  : `${referral.usedCount} friend${referral.usedCount === 1 ? "" : "s"} joined with it.`}
+              </p>
+            </>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 text-xs"
+              disabled={creatingCode}
+              onClick={handleCreateCode}
+            >
+              {creatingCode ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Gift className="h-3.5 w-3.5" />
+              )}
+              Create my code
+            </Button>
+          )}
+        </div>
+      )}
+
+      {/* Voucher card — operator-issued Pro months, redeemed here (T-313) */}
+      {!loading && user && (
+        <div className="rounded-2xl border border-border/50 bg-card/40 p-3.5 space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 border border-primary/20 text-primary">
+              <Ticket className="h-4 w-4" />
+            </div>
+            <div className="flex flex-col">
+              <div className="flex items-center gap-1">
+                <span className="text-xs font-medium text-foreground">Redeem a voucher</span>
+                <Hint id="hint-voucher" label="Redeem a voucher">
+                  A voucher code from a promotion, a sale or an event adds Pro time to this
+                  account. Codes are handed out by the fewer team.
+                </Hint>
+              </div>
+              <span className="text-xs text-muted-foreground/80">
+                Got a code? Redeeming it extends Pro right away.
+              </span>
+            </div>
+          </div>
+
+          <form
+            className="flex flex-wrap items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleRedeemVoucher();
+            }}
+          >
+            <Input
+              aria-label="Voucher code"
+              aria-describedby="hint-voucher"
+              value={voucherCode}
+              onChange={(e) => setVoucherCode(e.target.value)}
+              placeholder="LAUNCH2027"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={VOUCHER_CODE_MAX_LENGTH + 8}
+              className="flex-1 min-w-[9rem] font-mono uppercase tracking-wider"
+            />
+            <Button
+              type="submit"
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 text-xs"
+              disabled={redeeming || !isValidVoucherCode(voucherCode)}
+            >
+              {redeeming ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Ticket className="h-3.5 w-3.5" />
+              )}
+              {redeeming ? "Redeeming…" : "Redeem"}
+            </Button>
+          </form>
         </div>
       )}
 
@@ -584,6 +886,8 @@ function AccountTab() {
           )
         )}
       </div>
+      {!loading && user && <PasskeyPanel />}
+      {!loading && user && <E2eePanel />}
       {/* Change Email — only shown to signed-in users */}
       {!loading && user && (
         <div className="rounded-2xl border border-border/50 bg-card/40 p-3.5 space-y-2.5">
@@ -638,7 +942,13 @@ function AccountTab() {
               </div>
             </div>
           </div>
-          <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+          <AlertDialog
+            open={confirmOpen}
+            onOpenChange={(open) => {
+              setConfirmOpen(open);
+              if (!open) setDeleteConfirm("");
+            }}
+          >
             <AlertDialogTrigger asChild>
               <Button
                 variant="destructive"
@@ -659,11 +969,27 @@ function AccountTab() {
                   Signing in again before that cancels the deletion.
                 </AlertDialogDescription>
               </AlertDialogHeader>
+              <div className="space-y-1.5">
+                <Label htmlFor="delete-account-confirm" className="text-xs">
+                  Type <span className="font-mono text-foreground">{user?.email ?? "DELETE"}</span> to confirm
+                </Label>
+                <Input
+                  id="delete-account-confirm"
+                  className="h-8 text-xs"
+                  autoComplete="off"
+                  placeholder={user?.email ?? "DELETE"}
+                  value={deleteConfirm}
+                  onChange={(e) => setDeleteConfirm(e.target.value)}
+                />
+              </div>
               <AlertDialogFooter>
                 <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
                 <AlertDialogAction
-                  className="gap-1.5"
-                  disabled={deleting}
+                  className="gap-1.5 bg-destructive text-white hover:bg-destructive/90"
+                  disabled={
+                    deleting ||
+                    deleteConfirm.trim().toLowerCase() !== (user?.email ?? "DELETE").toLowerCase()
+                  }
                   onClick={(e) => {
                     e.preventDefault();
                     handleDeleteAccount();

@@ -22,6 +22,18 @@ enabled = true
 site_url = "http://localhost:3000"
 additional_redirect_urls = ["http://localhost:3000"]
 
+# Passkeys (T-300 spike). The hosted projects are configured in the Dashboard
+# (Authentication → Passkeys); this stanza keeps `supabase start` in step with
+# them. The relying-party id must equal the page's hostname — our PRF call uses
+# location.hostname, and passkeys are bound to the RP id they were created with.
+[auth.passkey]
+enabled = true
+
+[auth.webauthn]
+rp_display_name = "fewer"
+rp_id = "localhost"
+rp_origins = "http://localhost:3000,http://127.0.0.1:3000"
+
 [auth.email]
 enable_signup = true
 double_confirm_changes = false

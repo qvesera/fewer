@@ -1,0 +1,130 @@
+---
+title: End-to-End Encryption
+description: Encrypt saved graphs in your browser so only you can read them. Passphrase, recovery code and passkey unlock, what stays visible, and how shares work.
+---
+
+Fewer can encrypt a saved graph **in your browser before it is stored**. The key
+never reaches the server, so nobody with database access — us included — can
+read the graph contents.
+
+This page covers what the encryption does, how to set it up, how to get back in
+after a lost device or forgotten passphrase, and what it deliberately does not
+hide.
+
+## What is protected
+
+Encrypted: cards, connections, tags, groups and the imported baseline of every
+saved graph, plus the graph payload of a share link.
+
+Still readable by the service:
+
+- graph **names** and timestamps (the list needs them to sort)
+- per-graph **card counts** and favorite flags
+- **share settings** (public or invite-only, invited addresses)
+- **gallery metadata** for non-encrypted graphs
+
+Encryption is **per account and opt-in**. Turning it on does not change how
+fewer looks or behaves; it changes what the server can read.
+
+## Turn it on
+
+1. Open **Settings → Account → End-to-end encryption**
+2. Click **Turn on encryption** and choose a passphrase (12+ characters)
+3. **Save the recovery code** it shows you — copy it, or use **Download**
+4. Click **Encrypt existing graphs** to convert what you already saved
+
+New saves are encrypted from that point on. Graphs saved before you turned it on
+stay plaintext until step 4 runs.
+
+## Unlock, lock, remember
+
+The key is unlocked for the session; the app keeps it in memory only.
+
+- **Remember on this device** stores the unlocked key in this browser profile as
+  a non-extractable key, so reopening fewer does not ask again
+- **Lock now** ends the session. If the key is remembered here it unlocks again
+  on your next visit; **Forget this device** removes the remembered copy, so the
+  next visit asks for the passphrase
+- A different browser or device asks for an unlock the first time
+
+While an account is locked, **Your Directories** still lists graphs by name and
+date, but opening, sharing or restoring a version waits for an unlock.
+
+## Unlock without typing: passkeys
+
+With the account unlocked, click **Add passkey** and use Touch ID, Windows
+Hello, or a security key. After that, unlocking is a tap.
+
+Passkeys need a browser with the WebAuthn PRF extension: Chrome/Edge 133+,
+Firefox 139+, Safari 18+. Fewer detects this; where it is missing, the
+passphrase keeps working. A lost passkey only removes that passkey — the
+passphrase and recovery code are unaffected.
+
+### Which authenticators work
+
+Deriving a key needs the authenticator to return a **PRF** value, and not every
+passkey provider does:
+
+- **Work:** Apple Passwords (iCloud Keychain, macOS 15+/iOS 18.4+), Google
+  Password Manager, Windows Hello (Windows 11 24H2/25H2, Feb-2026 update), and
+  security keys with `hmac-secret` (e.g. YubiKey 5.2+).
+- **Varies:** third-party password managers, and they vary *per platform* — the
+  same manager can return a key in one browser and not in another. Bitwarden is
+  the common example. If a passkey cannot derive a key, try the manager in a
+  different browser (**Firefox** often differs) or its **desktop app** instead
+  of the browser extension before concluding it cannot.
+
+Fewer asks for user verification (Touch ID, Windows Hello, your manager's
+master password) at every step, because that is when the authenticator releases
+the PRF value — a passkey prompt you dismiss returns no key. Where an
+authenticator supplies the key during the first prompt, setup completes with a
+single gesture.
+
+A passkey is added for **both** jobs at once: it signs you in *and* unlocks your
+graphs, because both use the same credential. When the authenticator cannot
+return a PRF value, the passkey still signs you in and unlocking falls back to
+the passphrase — you are never left without a way in.
+
+## If you forget the passphrase
+
+Enter the **recovery code** from when you turned encryption on, via **Use a
+recovery code** on the locked panel. It is a one-time secret: store it somewhere
+it cannot be lost with the device.
+
+There is **no reset**. Fewer holds only a locked copy of your key, so a lost
+passphrase and a lost recovery code mean the encrypted graphs are permanently
+unreadable. That is the property you are buying.
+
+## Sharing an encrypted graph
+
+Share links for an encrypted account carry their own key, in the part of the URL
+after `#` — `#s:<id>:<key>`. Browsers never send that fragment to a server, so
+the key stays between you and whoever you send the full link to.
+
+- Send the **whole** URL; a link without the key cannot open the graph
+- Invite-only emails include the key in the link. The key passes through the
+  server when the email is sent and is never stored
+- Re-sharing generates a **new** key for that share; the old link stops working
+- Encrypted graphs **cannot be listed in the community gallery** — a public
+  listing would have to publish the key
+
+## Turn it off
+
+**Turn off encryption** in the same panel decrypts every saved graph back to
+plaintext, then drops the stored key **and every passkey blob** (each passkey is
+a second way into the same key, so turning encryption off revokes them too). It
+refuses if any graph fails to decrypt, so a half-converted account is not left
+behind.
+
+Because it cannot be undone, the button asks twice: a confirmation dialog, then
+the **passphrase** (or recovery code). The passphrase is checked by actually
+unwrapping the key, so a wrong or mistyped one stops there with nothing changed
+— which also proves this device really holds the key before the graphs are
+rewritten. Turning encryption back on afterwards starts from a new key and a new
+passphrase.
+
+## Next Steps
+
+- [Accounts & Saved Graphs](/docs/accounts)
+- [Sharing Graphs](/docs/sharing)
+- [Privacy Policy](/docs/privacy)

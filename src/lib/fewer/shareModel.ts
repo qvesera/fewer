@@ -41,6 +41,78 @@ export function normalizeInvitedEmails(value: unknown): string[] {
     : [];
 }
 
+/* -------------------------------------------------------------------------- */
+/*  Encrypted-share metadata (client-derived, server-validated)               */
+/* -------------------------------------------------------------------------- */
+
+/** Gallery categories the listing can filter on — mirrors galleryCategories. */
+const GALLERY_CATEGORIES = new Set([
+  "code", "config", "image", "document", "archive", "data", "media", "binary", "text",
+]);
+
+const MAX_PREVIEW_CHILDREN = 6;
+const MAX_CATEGORIES = 8;
+
+export interface SharePayloadMeta {
+  nodeCount: number;
+  gallery_category: string | null;
+  gallery_categories: Record<string, number> | null;
+  gallery_preview: { root: string; children: string[]; nodeCount: number } | null;
+}
+
+/** Integer card count, clamped. Invalid input counts as 0. */
+export function parseNodeCount(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return 0;
+  return Math.min(Math.floor(value), 1_000_000);
+}
+
+/**
+ * Validate the card metadata a client sends for an **encrypted** share. The
+ * server has no key, so it cannot derive any of this — it therefore trusts
+ * nothing: counts are clamped, categories come from the closed allowlist, the
+ * preview is capped, and every string passes the same text guard as stored
+ * gallery fields.
+ */
+export function parseShareMeta(body: unknown): SharePayloadMeta {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const nodeCount = parseNodeCount(b.node_count);
+
+  const rawCats = b.gallery_categories;
+  let gallery_categories: Record<string, number> | null = null;
+  if (rawCats && typeof rawCats === "object" && !Array.isArray(rawCats)) {
+    const entries = Object.entries(rawCats as Record<string, unknown>)
+      .filter(([cat, n]) => GALLERY_CATEGORIES.has(cat) && typeof n === "number" && Number.isFinite(n) && n > 0)
+      .sort((a, b2) => (b2[1] as number) - (a[1] as number))
+      .slice(0, MAX_CATEGORIES)
+      .map(([cat, n]) => [cat, Math.floor(n as number)] as const);
+    if (entries.length > 0) gallery_categories = Object.fromEntries(entries);
+  }
+
+  const rawPreview = b.gallery_preview as { root?: unknown; children?: unknown } | undefined;
+  let gallery_preview: SharePayloadMeta["gallery_preview"] = null;
+  if (rawPreview && typeof rawPreview === "object" && typeof rawPreview.root === "string" && !isDangerousText(rawPreview.root)) {
+    const children = Array.isArray(rawPreview.children)
+      ? rawPreview.children
+          .filter((c): c is string => typeof c === "string" && !isDangerousText(c))
+          .slice(0, MAX_PREVIEW_CHILDREN)
+      : [];
+    const preview = { root: rawPreview.root.slice(0, 120), children, nodeCount };
+    if (JSON.stringify(preview).length <= 512) gallery_preview = preview;
+  }
+
+  const primary =
+    typeof b.gallery_category === "string" && GALLERY_CATEGORIES.has(b.gallery_category)
+      ? b.gallery_category
+      : null;
+
+  return { nodeCount, gallery_category: primary, gallery_categories, gallery_preview };
+}
+
+/** A per-share key: 32 raw bytes as base64url (43 chars, unpadded). */
+export function parseShareKey(value: unknown): string | null {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value) ? value : null;
+}
+
 /** Static rejection for gallery opt-in text before it reaches the database —
  *  the same broken-token guard every user-text route enforces. Returns the
  *  400 error message, or null when the text is safe. */

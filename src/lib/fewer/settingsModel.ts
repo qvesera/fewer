@@ -29,11 +29,14 @@ export interface ProfileFields {
 
 export interface UsageCounts {
   savedGraphs: number;
+  savedThemes: number;
   watchedIndexes: number;
 }
 
 export interface NormalizedProfile extends ProfileFields {
   plan: PlanId;
+  /** Referral-granted Pro expiry (ISO string), null = no expiry (0069). */
+  proUntil: string | null;
   usage: UsageCounts;
 }
 
@@ -55,11 +58,45 @@ export function normalizeProfileResponse(json: unknown): NormalizedProfile | nul
     last_name: str(raw.profile.last_name),
     username: str(raw.profile.username),
     plan: raw.profile.plan === "pro" || raw.profile.plan === "team" ? (raw.profile.plan as PlanId) : "free",
+    proUntil: str(raw.profile.pro_until) || null,
     usage: {
       savedGraphs: count(counts.savedGraphs),
+      savedThemes: count(counts.savedThemes),
       watchedIndexes: count(counts.watchedIndexes),
     },
   };
+}
+
+/**
+ * One line under the plan badge telling the account when Pro runs out — or that
+ * it never does. `pro_until` is a referral grant's expiry (0069); a NULL means
+ * permanent (Stripe subscription or an operator grant), so there is nothing to
+ * renew and the line says so rather than inventing a date.
+ *
+ * `formatDate` is injected so the caller owns the locale: the tests stay stable
+ * across environments and the dialog can use the browser's `toLocaleDateString`.
+ * Returns null when there is nothing worth showing (Team is set by an
+ * organization; a free account that never had a grant).
+ */
+export function planRenewalLabel(
+  plan: PlanId,
+  proUntil: string | null | undefined,
+  formatDate: (date: Date) => string,
+  now: Date = new Date(),
+): string | null {
+  if (plan === "team") return null;
+
+  const parsed = proUntil ? new Date(proUntil) : null;
+  const until = parsed && !Number.isNaN(parsed.getTime()) ? parsed : null;
+
+  // A plan the server reports as free with an expiry in the row is a grant that
+  // lapsed — the row keeps the timestamp so the card can say when.
+  if (plan === "free") {
+    return until ? `Pro ended ${formatDate(until)}` : null;
+  }
+
+  if (!until) return "No expiry — nothing to renew";
+  return until > now ? `Pro ends ${formatDate(until)}` : `Pro ended ${formatDate(until)}`;
 }
 
 /** Body for the PUT /api/profile request: trimmed names and a lowercased
@@ -210,7 +247,7 @@ export interface UsageMeter {
   over: boolean;
 }
 
-/** One usage meter (saved graphs / watched indexes). */
+/** One usage meter (saved graphs / saved themes / watched indexes). */
 export function usageMeter(used: number, limit: number): UsageMeter {
   const visible = limit !== Infinity;
   return {
@@ -221,8 +258,9 @@ export function usageMeter(used: number, limit: number): UsageMeter {
 }
 
 /**
- * Which settings tabs exist for the current viewer, in tab-strip order. The
- * Watched and Cloud exist only for signed-in users (tier !== "guest").
+ * Which settings tabs exist for the current viewer, in tab-strip order. Cloud
+ * exists for signed-in users; Watched is Pro-only (watch digests cost a nightly
+ * crawl per index, T-256).
  */
 export function visibleTabs(opts: {
   tier: string;
@@ -230,7 +268,8 @@ export function visibleTabs(opts: {
   advancedMode: boolean;
 }): SettingsTabId[] {
   const tabs: SettingsTabId[] = ["account", "about", "appearance", "accessibility"];
-  if (opts.tier !== "guest") tabs.push("watched", "cloud");
+  if (opts.tier === "pro") tabs.push("watched");
+  if (opts.tier !== "guest") tabs.push("cloud");
   if (opts.advancedMode || !opts.isMobile) tabs.push("advanced");
   tabs.push("help");
   return tabs;

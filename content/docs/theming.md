@@ -140,7 +140,8 @@ directly linkable at [`/gallery?tab=themes`](https://fewer.directory/gallery?tab
 (the home page's Themes feature points there), and its Apply button tries a
 theme on the whole gallery page — the fastest way to see a theme before saving it.
 
-**Publishing** (must be signed in, and saved themes are a Pro feature):
+**Publishing** (must be signed in; a free account saves up to 3 themes, Pro is
+unlimited):
 
 1. Open the **Custom Theme** editor and click **Save**
 2. Tick **Share to the community gallery** and optionally add a gallery title

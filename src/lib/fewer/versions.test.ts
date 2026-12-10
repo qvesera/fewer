@@ -94,6 +94,35 @@ test("recordVersion inserts node_count from data.nodes and prunes nothing when f
   expect(state.deletedIds).toBeNull();
 });
 
+test("recordVersion dedupes encrypted snapshots by content hash, not ciphertext", async () => {
+  // Same document → same `h`, but a fresh IV makes the ciphertext differ every
+  // save. Comparing ciphertext would append a version row on every save.
+  const sealed = (h: string, ct: string) => ({ e2ee: 1, alg: "A256GCM", dv: 2, h, iv: "aXY", ct });
+  const { supabase, state } = fakeSupabase([
+    { id: "v1", created_at: nowIso(), data: sealed("hash-a", "cipher-1") },
+  ]);
+  const res = await recordVersion(supabase, "u1", "g1", sealed("hash-a", "cipher-2"), 30);
+  expect(res).toEqual({ recorded: false });
+  expect(state.inserted).toHaveLength(0);
+});
+
+test("recordVersion records a changed encrypted snapshot with the client node count", async () => {
+  const sealed = (h: string) => ({ e2ee: 1, alg: "A256GCM", dv: 2, h, iv: "aXY", ct: "c" });
+  const { supabase, state } = fakeSupabase([
+    { id: "v1", created_at: nowIso(), data: sealed("hash-a") },
+  ]);
+  const res = await recordVersion(supabase, "u1", "g1", sealed("hash-b"), 30, 37);
+  expect(res.recorded).toBe(true);
+  expect(state.inserted[0]).toMatchObject({ node_count: 37 });
+});
+
+test("recordVersion clamps a bogus client node count", async () => {
+  const { supabase, state } = fakeSupabase([]);
+  const sealed = { e2ee: 1, alg: "A256GCM", dv: 2, h: "h", iv: "aXY", ct: "c" };
+  await recordVersion(supabase, "u1", "g1", sealed, 30, 9e9);
+  expect(state.inserted[0]).toMatchObject({ node_count: 1_000_000 });
+});
+
 test("recordVersion surfaces insert errors and skips the prune", async () => {
   const { supabase, state } = fakeSupabase([], { insertError: "boom" });
   const res = await recordVersion(supabase, "u1", "g1", { nodes: [] }, 30);

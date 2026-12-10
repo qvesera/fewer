@@ -7,6 +7,8 @@ import {
   inviteEmailHtml,
   inviteEmailText,
   normalizeInvitedEmails,
+  parseShareKey,
+  parseShareMeta,
   shareResponseBody,
   shouldSendInvites,
   stripShareLocalPaths,
@@ -14,6 +16,58 @@ import {
 
 // The /api/share route's pure decisions: payload normalisation, static
 // validation, invite-email composition and response shaping.
+
+// ── Encrypted-share metadata (T-297) ───────────────────────────────────────
+
+describe("parseShareMeta", () => {
+  it("keeps an allowlisted category histogram, capped and sorted", () => {
+    const meta = parseShareMeta({
+      node_count: 42,
+      gallery_category: "code",
+      gallery_categories: { code: 10, bogus: 99, text: 3, config: -1 },
+    });
+    expect(meta.nodeCount).toBe(42);
+    expect(meta.gallery_category).toBe("code");
+    expect(meta.gallery_categories).toEqual({ code: 10, text: 3 });
+  });
+
+  it("drops an unknown primary category instead of storing it", () => {
+    expect(parseShareMeta({ gallery_category: "<script>" }).gallery_category).toBeNull();
+  });
+
+  it("clamps a bogus node count", () => {
+    expect(parseShareMeta({ node_count: 9e9 }).nodeCount).toBe(1_000_000);
+    expect(parseShareMeta({ node_count: -5 }).nodeCount).toBe(0);
+    expect(parseShareMeta({ node_count: "12" }).nodeCount).toBe(0);
+  });
+
+  it("caps the preview children and rejects dangerous text", () => {
+    const meta = parseShareMeta({
+      node_count: 3,
+      gallery_preview: {
+        root: "project",
+        children: ["a", "b", "c", "d", "e", "f", "g", "h"],
+      },
+    });
+    expect(meta.gallery_preview?.children).toHaveLength(6);
+    expect(meta.gallery_preview?.nodeCount).toBe(3);
+
+    const bad = parseShareMeta({ gallery_preview: { root: "ok", children: ["[object Object]"] } });
+    expect(bad.gallery_preview?.children).toEqual([]);
+    expect(parseShareMeta({ gallery_preview: { root: 42 } }).gallery_preview).toBeNull();
+  });
+});
+
+describe("parseShareKey", () => {
+  it("accepts a 32-byte base64url key and nothing else", () => {
+    const key = "A".repeat(43);
+    expect(parseShareKey(key)).toBe(key);
+    expect(parseShareKey("A".repeat(42))).toBeNull();
+    expect(parseShareKey("A".repeat(44))).toBeNull();
+    expect(parseShareKey("not a key!")).toBeNull();
+    expect(parseShareKey(null)).toBeNull();
+  });
+});
 
 describe("normalizeInvitedEmails", () => {
   it("keeps string entries only, trimmed and lowercased", () => {

@@ -3,57 +3,17 @@
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useWatch } from "@/hooks/use-watch";
-import { Button } from "@/components/ui/button";
-import { Loader2, Trash2, Globe, Lock } from "lucide-react";
-import { useAuth } from "@/hooks/use-auth";
-import { useGraphStore } from "@/store/graphStore";
-import { can } from "@/lib/fewer/tiers";
+import { Loader2, Trash2, Globe } from "lucide-react";
 
+/**
+ * The Settings → Watched tab. Pro-only: `visibleTabs` drops the tab for every
+ * other tier, so this panel never needs its own gate — `/api/watch` still
+ * enforces the cap server-side.
+ */
 export function WatchedIndexesPanel() {
-  const { user } = useAuth();
-  const tier = useGraphStore((s) => s.tier);
   const { watched, loading, remove } = useWatch();
   const { toast } = useToast();
   const [removing, setRemoving] = useState<string | null>(null);
-
-  if (!can("watchIndexes", tier)) {
-    // Two locks, two messages: a guest is asked to sign in, a signed-in
-    // account is told watch digests are a Pro feature (T-256). The Pro line
-    // names no purchase path, because there is no checkout while billing is
-    // being finished.
-    if (!user) {
-      return (
-        <div className="flex flex-col gap-4 py-1">
-          <p className="text-xs text-muted-foreground/80 leading-relaxed">
-            Sign in to watch public file indexes and get a daily digest when they change.
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5 w-fit text-xs cursor-pointer"
-            onClick={() => {
-              useGraphStore.getState().setSettingsOpen(false);
-              setTimeout(() => useGraphStore.getState().setAuthOpen(true), 150);
-            }}
-          >
-            <Lock className="h-3.5 w-3.5" />
-            Sign in to watch indexes
-          </Button>
-        </div>
-      );
-    }
-    return (
-      <div className="flex flex-col gap-4 py-1">
-        <p className="text-xs text-muted-foreground/80 leading-relaxed">
-          Watch digests are a Pro feature: a nightly crawl per index, and an email whenever
-          the index changes.
-        </p>
-        <p className="text-xs text-muted-foreground/80 leading-relaxed">
-          Pro is granted by hand while billing is being finished. Ask and we will set it up.
-        </p>
-      </div>
-    );
-  }
 
   const handleRemove = async (url: string) => {
     setRemoving(url);

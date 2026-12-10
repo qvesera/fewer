@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthedClient } from "@/lib/fewer/apiAuth";
 import { safeText } from "@/lib/fewer/textValidation";
 import {profileFieldsRejected, serverError } from "@/lib/fewer/apiHelpers";
-import { countOwned } from "@/lib/fewer/plans";
+import { countOwned, effectivePlan } from "@/lib/fewer/plans";
 
 export async function GET() {
   const authed = await getAuthedClient();
@@ -12,19 +12,35 @@ export async function GET() {
   const { data, error } = await supabase
     .from("profiles")
     // plan is SELECT-able by its owner (0022 only column-revoked INSERT/UPDATE)
-    .select("first_name, last_name, username, plan")
+    .select("first_name, last_name, username, plan, pro_until")
     .eq("user_id", user.id)
     .maybeSingle();
 
   if (error) return serverError(error);
 
+  // The plan the UI shows is the one in force now: a lapsed referral grant
+  // (pro_until in the past) reads as free without the row being rewritten.
+  const profile = data
+    ? {
+        first_name: data.first_name,
+        last_name: data.last_name,
+        username: data.username,
+        plan: effectivePlan(data.plan, data.pro_until),
+        pro_until: data.pro_until,
+      }
+    : null;
+
   // Usage counters for the Account-status card (head-count, fails -1 on error).
-  const [savedGraphs, watchedIndexes] = await Promise.all([
+  const [savedGraphs, savedThemes, watchedIndexes] = await Promise.all([
     countOwned(supabase, "saved_graphs", user.id),
+    countOwned(supabase, "saved_themes", user.id),
     countOwned(supabase, "watched_indexes", user.id),
   ]);
 
-  return NextResponse.json({ profile: data ?? null, counts: { savedGraphs, watchedIndexes } });
+  return NextResponse.json({
+    profile,
+    counts: { savedGraphs, savedThemes, watchedIndexes },
+  });
 }
 
 export async function PUT(request: Request) {

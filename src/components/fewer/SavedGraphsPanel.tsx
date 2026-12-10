@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { useE2ee } from "@/hooks/use-e2ee";
 import { safeText, validateTextField } from "@/lib/fewer/textValidation";
 import { useProfile } from "@/hooks/use-profile";
 import { useGraphStore } from "@/store/graphStore";
@@ -68,6 +69,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
   const { toast } = useToast();
   const tier = useGraphStore((s) => s.tier);
   const nodes = useGraphStore((s) => s.nodes);
+  const { status: e2eeStatus } = useE2ee();
   const [graphs, setGraphs] = useState<SavedGraph[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -100,6 +102,18 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
   useEffect(() => {
     loadGraphs();
   }, [loadGraphs]);
+
+  // A lock, an unlock, or an account switch invalidates the rows this panel is
+  // holding: they were decrypted under the previous key state, so a locked
+  // session would keep opening plaintext it no longer has the key for. Re-read
+  // on every transition after the first resolution (the mount load covers that).
+  const prevE2ee = useRef<string | null>(null);
+  useEffect(() => {
+    const prev = prevE2ee.current;
+    prevE2ee.current = e2eeStatus;
+    if (prev === null || prev === "unknown" || prev === e2eeStatus) return;
+    void loadGraphs();
+  }, [e2eeStatus, loadGraphs]);
 
   /** Close the save dialog and reset it back to "save as new". */
   const closeSaveDialog = () => {
@@ -170,6 +184,14 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
   }, [tier, nodes.length, onRequireAuth, toast]);
 
   const handleLoad = (graph: SavedGraph) => {
+    if (graph.locked) {
+      toast({
+        title: "Graph is encrypted",
+        description: "Unlock end-to-end encryption in Settings → Account to open it.",
+        variant: "destructive",
+      });
+      return;
+    }
     try {
       applySnapshot(graph.data);
       toast({ title: "Loaded", description: `"${graph.name}" loaded.` });
@@ -211,7 +233,19 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     }
   };
 
-  const nodeCount = (g: SavedGraph) => g.data?.nodes?.length ?? 0;
+  const openShare = (graph: SavedGraph) => {
+    if (graph.locked) {
+      toast({
+        title: "Unlock first",
+        description: "Encrypted graphs cannot be shared until you unlock them in Settings → Account.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setSharing(graph);
+  };
+
+  const nodeCount = (g: SavedGraph) => (g.locked ? 0 : g.data?.nodes?.length ?? 0);
 
   const handleFavorite = async (graph: SavedGraph) => {
     if (tier === "guest") return;
@@ -304,7 +338,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
                     )}
                     {g.name}
                     <span className="ml-1 text-2xs text-muted-foreground/60">
-                      {nodeCount(g)} cards · {timeAgo(g.updated_at)}
+                      {g.locked ? "Encrypted · unlock to open" : `${nodeCount(g)} cards`} · {timeAgo(g.updated_at)}
                     </span>
                   </span>
                 )}
@@ -362,7 +396,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
                     </button>
                   <button
                       type="button"
-                      onClick={() => setSharing(g)}
+                      onClick={() => openShare(g)}
                       className="h-5 w-5 shrink-0 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-foreground/10 cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
                       title="Share"
                     >
@@ -517,14 +551,19 @@ function ShareGraphDialog({
     let cancelled = false;
     fetch(`/api/share?saved_graph_id=${graph.id}`)
       .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
+      .then(async (json) => {
         if (cancelled || !json?.share) return;
         setExistingId(json.share.id);
         setAccess(json.share.access);
         if (json.share.access === "invite" && Array.isArray(json.share.invited_emails)) {
           setEmails(json.share.invited_emails.join(", "));
         }
-        setShareUrl(buildDbShareUrl(json.share.id));
+        // A stored share row cannot tell us whether its payload is encrypted,
+        // and the per-share key is never stored — so an encrypted account
+        // cannot rebuild an existing link. Regenerating rotates the key and
+        // rewrites the row, which is the documented re-share behaviour.
+        const { shareEncryptionAvailable } = await import("@/lib/fewer/e2eeShare");
+        setShareUrl(shareEncryptionAvailable() ? "" : buildDbShareUrl(json.share.id));
         setGallery(json.share.in_gallery === true);
         setGalleryTitle(json.share.gallery_title ?? "");
         setGalleryDescription(json.share.gallery_description ?? "");
@@ -546,10 +585,11 @@ function ShareGraphDialog({
     return [];
   };
 
-  /** Record the created share and confirm it in the mode that was chosen. */
-  const applyShareResult = (id: string, invitedEmails: string[]) => {
+  /** Record the created share and confirm it in the mode that was chosen.
+   *  `key` is the per-share key for encrypted shares (null for plaintext). */
+  const applyShareResult = (id: string, invitedEmails: string[], key?: string | null) => {
     setExistingId(id);
-    setShareUrl(buildDbShareUrl(id));
+    setShareUrl(buildDbShareUrl(id, key));
     const confirmation = shareCreatedToast({
       access,
       gallery,
@@ -581,12 +621,25 @@ function ShareGraphDialog({
     setBuilding(true);
     setShareUrl("");
     try {
+      // Encrypted accounts send an envelope + a fresh per-share key. The key
+      // rides the link fragment (and, for invites, the email) and is never
+      // stored; gallery listing is refused for encrypted graphs.
+      const { sealSharePayload } = await import("@/lib/fewer/e2eeShare");
+      const sealed = await sealSharePayload(graph.data);
+      if (sealed.key && gallery) {
+        toast({
+          title: "Cannot list an encrypted graph",
+          description: "The public gallery needs a readable payload. Turn encryption off for this graph or untick the gallery box.",
+          variant: "destructive",
+        });
+        return;
+      }
       const res = await fetch("/api/share", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          buildShareRequestBody({
-            data: graph.data,
+        body: JSON.stringify({
+          ...buildShareRequestBody({
+            data: sealed.data,
             access,
             invitedEmails: invited_emails,
             savedGraphId: graph.id,
@@ -595,7 +648,9 @@ function ShareGraphDialog({
             galleryTitle,
             galleryDescription,
           }),
-        ),
+          share_key: sealed.key,
+          node_count: graph.data?.nodes?.length ?? 0,
+        }),
       });
       const json = await res.json();
       const shareError = shareCreateError(res, json);
@@ -603,7 +658,7 @@ function ShareGraphDialog({
         toast({ title: "Could not share", description: shareError, variant: "destructive" });
         return;
       }
-      applyShareResult(json.id, invited_emails);
+      applyShareResult(json.id, invited_emails, sealed.key);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Share failed";
       toast({ title: "Could not share", description: msg, variant: "destructive" });

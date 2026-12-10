@@ -424,3 +424,53 @@ decisions:
   - 'Spike T-251 run log and verdict in implementation_plan.md; Google restricted-scopes list (support.google.com/cloud/answer/13464325)
     includes drive.metadata.readonly; drive.file classified non-sensitive by the Drive API scope guide
     (updated 2026-09-03).'
+- id: 57d216cd148cca69c5e3627f77eb0513
+  title: 'End-to-end encryption for saved graphs with a passphrase-wrapped account key'
+  decision: 'Saved graph payloads (saved_graphs, graph_versions, shared_graphs) are encrypted client-side under a per-account data key (ADK) with AES-256-GCM before being stored as jsonb envelopes {e2ee, alg, dv, h, iv, ct}. The ADK is wrapped under a KEK derived from the user passphrase with PBKDF2-SHA256 at 600k iterations, and the wrapped blob (v, kdf, iter, salt, iv, ct) lives in a new e2ee_keys table with owner-only RLS. The server stores but never unwraps the ADK. Share links use a fresh per-share key carried only in the URL fragment, rotated on every re-share. Envelopes carry SHA-256 of canonical plaintext (h) so server version dedup works without decryption, and AAD (v1|<surface>|<userId>) binds ciphertext to surface and account. Metadata (names, timestamps, node counts, titles, share access mode) stays plaintext by design. E2EE is opt-in per account with a recovery code; lost passphrase means permanent loss. Forward secrecy and key rotation are deferred.'
+  reason: 'The privacy page already promises at-rest encryption, but a DB dump, backup, or Supabase operator read exposes every saved graph plaintext today (audit finding F-3 covered share rows; payloads were never encrypted). A server-wrapped key would add nothing over existing at-rest storage, so the key must never be available to the server. PBKDF2-SHA256 at 600k iterations via WebCrypto needs no new dependency and was verified in bun. Sharing needs its own key so unsharing never touches the account key and share ids stay unguessable (already randomBytes(12) from T-229). h inside the envelope preserves the existing version-dedup behavior (versions.ts) without server-side decryption, and per-surface AAD blocks cross-row ciphertext copying. The design is spelled out in .agents/doc/2026-12-01-e2ee-design.md with the threat model, weak spots, and rollout.'
+  scope:
+  - .agents/doc/2026-12-01-e2ee-design.md
+  - src/lib/fewer/e2ee.ts
+  - supabase/migrations/0070_e2ee_keys.sql
+  - src/app/api/graphs/route.ts
+  - src/app/api/share/route.ts
+  - src/lib/fewer/versions.ts
+  - content/docs/privacy.md
+  - content/docs/sharing.md
+  currency: active
+  source: cli
+  accepted_at: '2026-12-01T12:30:00Z'
+  accepted_by: qvesera
+  evidence:
+  - 'Task row T-279 (issue #631, milestone v1.0.0); threat model and key-envelope spec in .agents/doc/2026-12-01-e2ee-design.md; e2ee.ts unit tests (8) pass; migration 0070_e2ee_keys.sql passes scripts/migrations.py verify.'
+- id: a29e5f85916a0964ee11aeeb53731fb1
+  title: 'Passkey unlock for E2EE graphs uses the WebAuthn PRF extension, not passkey login'
+  decision: 'An optional passkey unlock path wraps the account data key under a KEK expanded with HKDF-SHA256 from the WebAuthn PRF extension output of one credential, stored per credential in e2ee_passkey_keys with owner-only RLS (0071). Blob shape and AAD match the passphrase blob, so one unwrapAdk opens both. Enrollment requires an unlocked ADK (passphrase first) and evaluates PRF through credentials.get after create, because create-time PRF results are not universal. The passphrase plus recovery code remain the root of recovery: a lost passkey cannot reproduce its PRF output and only kills its own blob. Passkey as a login method and passkey-only accounts stay out of scope.'
+  reason: 'A passkey alone proves possession to the server and yields a signature, so it gives no secret the server lacks: wrapping with it would be encryption at rest in disguise. The PRF extension is the one part of WebAuthn whose output is computable only by the authenticator (deterministic 32 bytes per credential), which makes it real client-side key material. HKDF over that output reuses the existing AEAD and AAD contract instead of adding a second envelope format. Support is broad enough to ship behind feature detection (Chromium 133+, Firefox 139+, Safari 18+, with iCloud Keychain, Google Password Manager and Windows Hello returning PRF), but not universal, so passphrase unlock must stay first-class rather than becoming a fallback nobody exercises. Recovery cannot move to passkeys for the same reason they are secure: the PRF output dies with the credential.'
+  scope:
+  - .agents/doc/2026-12-01-e2ee-design.md
+  - src/lib/fewer/e2ee.ts
+  - src/lib/fewer/e2ee.test.ts
+  - supabase/migrations/0071_e2ee_passkey_keys.sql
+  currency: active
+  source: cli
+  accepted_at: '2026-12-01T13:10:00Z'
+  accepted_by: qvesera
+  evidence:
+  - 'Task row T-299 (issue #656) under umbrella T-279; section 9 of .agents/doc/2026-12-01-e2ee-design.md; e2ee.test.ts passkey cases (3) pass alongside the 8 envelope cases; 0071_e2ee_passkey_keys.sql passes scripts/migrations.py verify; PRF support matrix from corbado.com/blog/passkeys-prf-webauthn (2026-09-29) and shwcs.net/capability/webauthn-prf (2026-09-23).'
+- id: 8025e0eab426a186e923b7c9a9b41f6f
+  title: 'Passkey login rides Supabase Auth two-step WebAuthn, with the PRF secret from the same gesture'
+  decision: 'Passkey sign-in uses Supabase Auth passkeys through the two-step API (startAuthentication then verifyAuthentication; startRegistration then verifyRegistration), not the one-shot signInWithPasskey helper, because the two-step form hands the caller navigator.credentials.get/create. We deserialize the server options, attach extensions.prf, run one ceremony, read getClientExtensionResults().prf.results.first for the E2EE unwrap, and hand the serialized response to verifyAuthentication for the session. The relying-party id is fixed at fewer.directory in the Dashboard before any enrollment, and rpIdProblem() fails the flow when the server id differs from the page hostname. e2ee_passkey_keys keeps the WebAuthn credential id as its key. Passkeys are gated behind the experimental Supabase flag, and email/password stays a first-class path.'
+  reason: 'A passkey alone yields a signature the server can already verify, so it is not key material; only the PRF extension gives a secret the server cannot compute. The one-shot signInWithPasskey wraps the ceremony and returns no extension results, which would force a second prompt for decryption; the two-step API is documented for callers that handle the ceremony themselves and it ships deserializeCredentialRequestOptions plus serializeCredentialRequestResponse, so PRF can ride the same gesture and verification still consumes only the signed response (extension inputs change what the authenticator returns to the client, never what it signs). The RP id is the one irreversible decision: passkeys are bound to it, Supabase warns that changing it makes every passkey unusable, and our own unlock ceremony uses location.hostname, so both must be set to the app domain once and guarded in code. Login is provider-independent while decryption needs PRF, so third-party managers without PRF (Bitwarden on some platforms) can sign in but must fall back to the passphrase for decryption; that asymmetry is documented rather than hidden. Supabase passkeys are experimental, so the whole surface stays behind one adapter module with email/password kept working.'
+  scope:
+  - .agents/doc/2026-12-04-passkey-login-spike.md
+  - src/lib/fewer/passkeyLogin.ts
+  - src/lib/fewer/passkeyLogin.test.ts
+  - supabase/config.toml
+  - content/docs/encryption.md
+  currency: active
+  source: cli
+  accepted_at: '2026-12-04T18:20:00Z'
+  accepted_by: qvesera
+  evidence:
+  - 'Task row T-300 (issue #658). SDK evidence read from the installed package: @supabase/auth-js 2.118.0 types.d.ts exposes startAuthentication/verifyAuthentication with challenge_id plus options, and lib/webauthn.d.ts exports deserializeCredentialRequestOptions and serializeCredentialRequestResponse. Supabase docs (guides/auth/passkeys, updated 2026-11-23) confirm the two-step flow is for callers handling the ceremony, that the RP id must be chosen before enrollment, and that SSO and anonymous users cannot register. 6 unit tests cover the option augmentation and the RP-id guard; the live ceremony still needs a Dashboard enable plus one real device.'

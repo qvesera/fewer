@@ -70,14 +70,18 @@ export function ShareDialog() {
       return;
     }
     try {
+      // Encrypted accounts share an envelope plus a fresh per-share key; the
+      // key goes in the fragment (`#s:<id>:<key>`) and is never stored.
+      const { sealSharePayload } = await import("@/lib/fewer/e2eeShare");
+      const sealed = await sealSharePayload(data);
       const res = await fetch("/api/share", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data }),
+        body: JSON.stringify({ data: sealed.data, share_key: sealed.key, node_count: nodes.length }),
       });
       const json = await res.json();
       if (json.id) {
-        setShareUrl(buildDbShareUrl(json.id));
+        setShareUrl(buildDbShareUrl(json.id, sealed.key));
       } else {
         // Fall back to the (long) hash URL if DB store fails.
         setShareUrl(buildShareUrl(encoded));
