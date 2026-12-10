@@ -8,6 +8,7 @@ import {
   type LayoutDirection,
 } from "./types";
 import { sortedChildRows } from "./nodeDisplay";
+import { formatBytes as formatSize } from "./bytes";
 import { isGroupPillNodeId } from "./groupLayout";
 import { plural } from "./plural";
 import { maxVisibleRows } from "./visibleRange";
@@ -165,13 +166,6 @@ export function truncateToWidth(s: string, maxPx: number, fontSize: number, weig
   }
   const cut = i > 0 ? i : s.length;
   return `${s.slice(0, cut)}…`;
-}
-
-function formatSize(bytes: number): string {
-  if (!bytes) return "";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
 /** A folder the active view shows as a collapsed pill (legacy per-node flag or

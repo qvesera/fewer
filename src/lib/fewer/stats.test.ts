@@ -1,10 +1,20 @@
 import { test, expect } from "bun:test";
-import { computeStats } from "./stats";
+import { computeStats, formatBytes } from "./stats";
 import type { FewerNode } from "./types";
 
 function makeNode(id: string, data: Partial<FewerNode["data"]>): FewerNode {
   return { id, position: { x: 0, y: 0 }, data: { label: id, path: id, type: "file", ...data } } as FewerNode;
 }
+
+test("formatBytes keeps the sidebar's 0 B and shares the app scale past TB", () => {
+  // The sidebar prints a grand total, so "nothing" is a number, not a blank.
+  expect(formatBytes(0)).toBe("0 B");
+  expect(formatBytes(1048576)).toBe("1.0 MB");
+  expect(formatBytes(2 * 1024 ** 3)).toBe("2.0 GB");
+  expect(formatBytes(2 * 1024 ** 4)).toBe("2.0 TB");
+  // The old table stopped at TB: a PB total indexed `undefined`.
+  expect(formatBytes(2 * 1024 ** 5)).toBe("2.0 PB");
+});
 
 test("computeStats counts symlink nodes separately from files/folders", () => {
   const stats = computeStats(

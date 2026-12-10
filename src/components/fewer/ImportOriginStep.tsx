@@ -47,6 +47,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatBytes } from "@/lib/fewer/bytes";
 import { isFileSystemAccessSupported } from "@/lib/fewer/fileSystem";
 import { LOCAL_FS_FEATURES } from "@/lib/fewer/features";
 import {
@@ -608,13 +609,16 @@ function FileSource({
         onChange={handleFileSelect}
         className="hidden"
       />
+      {/* The primary action of this step: it picks the file the whole flow is
+          built around, so it wears the accent — an outline/muted button on a
+          dark panel reads as inert background (T-277). The archive origin's
+          "Choose a different file" stays outline because that one is secondary. */}
       <Button
-        variant="outline"
         size="sm"
-        className="h-10 w-full gap-2 border-border/80 text-xs font-medium text-foreground hover:bg-muted/40"
+        className="h-10 w-full gap-2 text-xs font-medium"
         onClick={pickFile}
       >
-        <Upload className="h-4 w-4 text-muted-foreground" />
+        <Upload className="h-4 w-4" />
         Upload file
       </Button>
 
@@ -1224,9 +1228,3 @@ function CloudSource({
   );
 }
 
-function formatBytes(bytes: number): string {
-  if (!bytes) return "";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}

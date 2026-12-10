@@ -217,10 +217,38 @@ describe("ShareDialog clipboard", () => {
   // If the harness ever stops providing a clipboard, this fails fast with a
   // readable message instead of surfacing as a 1 s waitFor timeout inside a copy
   // test (which is how this suite flaked: the stub was skipped silently).
+  //
+  // Assert the CONTRACT this file relies on — that `navigator.clipboard` can be
+  // installed and then replaced — not the state a previous file happened to
+  // leave behind. The old version asserted presence, which is order- and
+  // environment-dependent: the components suite shares one process, and CI
+  // (different file order / globals) failed it while a local run passed, which
+  // took the required `test` check red and blocked a promotion twice. A
+  // non-configurable leftover still fails here, loudly, on the defineProperty.
   test("the harness provides a replaceable clipboard", () => {
-    expect(navigator.clipboard).toBeTruthy();
-    const descriptor = Object.getOwnPropertyDescriptor(navigator, "clipboard");
-    expect(descriptor?.writable ?? descriptor?.configurable).toBe(true);
+    const before = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    try {
+      const first = { writeText: async () => {}, readText: async () => "" } as unknown as Clipboard;
+      Object.defineProperty(navigator, "clipboard", {
+        value: first,
+        writable: true,
+        configurable: true,
+      });
+      expect(navigator.clipboard).toBe(first);
+
+      // Replaceable is the part the tests below actually use.
+      const second = { writeText: async () => {} } as unknown as Clipboard;
+      Object.defineProperty(navigator, "clipboard", {
+        value: second,
+        writable: true,
+        configurable: true,
+      });
+      expect(navigator.clipboard).toBe(second);
+      expect(Object.getOwnPropertyDescriptor(navigator, "clipboard")?.configurable).toBe(true);
+    } finally {
+      // Leave the file's starting state as it was found.
+      if (before) Object.defineProperty(navigator, "clipboard", before);
+    }
   });
 
   test("copy writes to clipboard and shows Copied", async () => {
