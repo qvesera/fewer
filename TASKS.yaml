@@ -5138,14 +5138,14 @@ tasks:
   session_count: 1
 - id: "T-183"
   title: "Auto-hide cap re-derives when the background scan lands"
-  status: "backlog"
+  status: "wontfix"
   type: "fix"
   area: "perf"
   tier: null
   estimate_min: 120
   estimate_basis: "type-default"
   issue: 446
-  pr: null
+  pr: 698
   internal: false
   milestone: null
   blocked_by: []
@@ -5155,7 +5155,7 @@ tasks:
   reporter: "qvesera"
   assignee: "qvesera"
   created_at: "2026-10-23T18:23:14Z"
-  notes: ["2026-10-26T06:23:48Z · adopted at intake from GitHub (open)"]
+  notes: ["2026-10-26T06:23:48Z · adopted at intake from GitHub (open)", "2026-12-10T12:11:45Z · Obsolete on dev: the background scan it describes was reverted with PR #447 (9d540b5e); progressiveOpen.ts + appendGraphBatch no longer exist and 2f03a44 is not an ancestor of HEAD. Cap now applies once in setGraph (computeImportedHideSets) and re-derives only on user actions (threshold/sort/folder refresh). Closing #446; the re-land must carry 2f03a44's fix."]
   sessions: []
   spent_min: 0
   session_count: 0
@@ -7846,27 +7846,33 @@ tasks:
   session_count: 0
 - id: "T-271"
   title: "Size display stops at MB - 2 GB renders as 2000.0 MB; scale formatter to PB across cards, export, stats and auto-index parsing"
-  status: "backlog"
+  status: "review"
   type: "fix"
   area: "ux"
   tier: 0
   estimate_min: 90
   estimate_basis: "cli"
   issue: 623
-  pr: null
+  pr: 698
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:41:59Z"
   notes: ["2026-11-24T08:42:38Z · Three duplicated formatters + one parser: nodeVisuals.formatSize (cards; re-exported by nodeDisplay), graphRenderer.formatBytes (SVG/PNG export), stats.formatBytes (sidebar; array stops at TB so a PB value indexes undefined), ImportOriginStep.formatBytes (disk/cloud listing). autoIndex.parseSize accepts only K/M/G, so 2.0T in an auto-index listing parses as 2 bytes. Collapse to one helper, extend to PB, keep the existing 1024-based unit labels, and update nodeDisplay.test / stats tests."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-10T11:49:49Z"
+    end: "2026-12-10T11:57:18Z"
+    measured: true
+    note: "size scale: bytes.ts, four formatters collapsed, auto-index T/P, tests + docs"
+    proof: ["9f713176"]
+    effort: {commits: 1, files: 14, insertions: 111, deletions: 35}
+  spent_min: 7
+  session_count: 1
 - id: "T-272"
   title: "Automation rules engine (v1): account-scoped triggers, conditions and actions for auto-tagging, segregation and organization"
   status: "backlog"
@@ -7915,27 +7921,33 @@ tasks:
   session_count: 0
 - id: "T-274"
   title: "Gallery deep links mint ?auth=open while the auth session is still loading"
-  status: "backlog"
+  status: "review"
   type: "fix"
   area: "auth"
   tier: 0
   estimate_min: 60
   estimate_basis: "cli"
   issue: 626
-  pr: null
+  pr: 698
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:42:24Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-10T11:57:26Z"
+    end: "2026-12-10T12:00:15Z"
+    measured: true
+    note: "auth gate: tri-state decision, wait until session resolves, 13 gate cases"
+    proof: ["4192c461"]
+    effort: {commits: 1, files: 5, insertions: 79, deletions: 42}
+  spent_min: 3
+  session_count: 1
 - id: "T-275"
   title: "Docs search: wire DocsSearch into /docs and search page bodies"
   status: "backlog"
@@ -7961,50 +7973,62 @@ tasks:
   session_count: 0
 - id: "T-276"
   title: "Connection and resize handles: 8px hit area is untouchable - enlarge hitbox, keep the dot"
-  status: "backlog"
+  status: "review"
   type: "fix"
   area: "ux"
   tier: 0
   estimate_min: 60
   estimate_basis: "cli"
   issue: 628
-  pr: null
+  pr: 698
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:42:24Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-10T12:00:17Z"
+    end: "2026-12-10T12:05:13Z"
+    measured: true
+    note: "handle hitbox: ::after overlay on connection + resize dots, verified in the running app"
+    proof: ["6616c8b8"]
+    effort: {commits: 1, files: 2, insertions: 16, deletions: 0}
+  spent_min: 5
+  session_count: 1
 - id: "T-277"
   title: "Import flow Upload file button reads as background - use accent styling"
-  status: "backlog"
+  status: "review"
   type: "fix"
   area: "ux"
   tier: 0
   estimate_min: 30
   estimate_basis: "cli"
   issue: 629
-  pr: null
+  pr: 698
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:42:27Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-10T12:05:17Z"
+    end: "2026-12-10T12:10:37Z"
+    measured: true
+    note: "upload CTA accent; verified computed background = --primary"
+    proof: ["1127783f"]
+    effort: {commits: 1, files: 2, insertions: 10, deletions: 3}
+  spent_min: 5
+  session_count: 1
 - id: "T-278"
   title: "In-app gallery browser: browse and open gallery graphs and themes from a dock panel"
   status: "backlog"
@@ -8411,7 +8435,7 @@ tasks:
   session_count: 1
 - id: "T-294"
   title: "Upgrade Next.js 16.4.3 → 16.4.6 for published security advisory"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "deps"
   tier: 0
@@ -8424,14 +8448,20 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "reconstructed"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-01T09:00:42Z"
   notes: []
-  sessions: []
+  sessions:
+  - start: "2026-12-01T09:16:47Z"
+    end: "2026-12-01T09:16:47Z"
+    measured: false
+    note: "PR #650 merged with no live session open; reconstructed at the merge timestamp, zero measured effort"
+    proof: ["#650"]
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-295"
   title: "E2EE unlock UI: passphrase setup, recovery code, lock, bulk encrypt/disable"
   status: "done"

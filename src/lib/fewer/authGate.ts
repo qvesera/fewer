@@ -12,20 +12,35 @@
 export const PENDING_AUTH_HASH_KEY = "fewer-pending-auth-hash";
 
 /**
- * True when a gallery deep link must NOT be processed yet — it arrived with
- * `?auth=open` (the gallery only adds that when the visitor is signed out), so
- * the theme/graph is held until sign-in succeeds.
+ * What to do with a deep-link hash, given the auth session's state.
  *
- * Reads the query string rather than the user state: `useAuth()` resolves the
- * session asynchronously, so `user` is null at mount even for a signed-in
- * visitor. Once the sign-in effect clears the param, this can no longer defer.
+ * - `apply` — load it now.
+ * - `hold`  — a gallery link (`?auth=open`) arrived for a visitor we know is
+ *             signed out: park the hash until sign-in succeeds.
+ * - `wait`  — the session has not resolved yet, so neither answer is right.
+ *
+ * `wait` is why this is a tri-state (T-274). `useAuth()` starts at
+ * `{ user: null, loading: true }`, so treating a null user as "signed out"
+ * opened the sign-in dialog for visitors who were already signed in — and for a
+ * visitor who really was signed out, the hash was parked and the handler never
+ * ran again once loading cleared, so the link was silently dropped. The caller
+ * leaves the hash unclaimed on `wait` and re-asks when `loading` flips.
+ *
+ * The query string is read rather than the user alone: the gallery only adds
+ * `?auth=open` when it believed the visitor was signed out, and that belief is
+ * a snapshot from render time.
  */
-export function shouldDeferHashForAuth(
+export type HashAuthDecision = "apply" | "hold" | "wait";
+
+export function decideHashForAuth(
   search: string,
   hash: string,
   hasUser: boolean,
-): boolean {
-  if (!hash) return false;
-  if (hasUser) return false;
-  return new URLSearchParams(search).get("auth") === "open";
+  authLoading: boolean,
+): HashAuthDecision {
+  if (!hash) return "apply";
+  if (hasUser) return "apply";
+  if (authLoading) return "wait";
+  return new URLSearchParams(search).get("auth") === "open" ? "hold" : "apply";
 }
+

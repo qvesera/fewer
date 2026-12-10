@@ -57,7 +57,7 @@ breaks down.
 ### File Cards (Purple)
 
 - **Filename + extension**: displayed with category icon
-- **Size**: file size in bytes/KB/MB
+- **Size**: file size, scaling B → KB → MB → GB → TB → PB (1024-based)
 - **Category**: auto-detected from extension (image, code, doc, etc.)
 - **No children**: source handle hidden
 - **Resizable**: horizontal only (width)
