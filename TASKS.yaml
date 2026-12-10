@@ -9272,14 +9272,14 @@ tasks:
   session_count: 1
 - id: "T-321"
   title: "Google sign-up returns to /app?code=<uuid> and stays signed out until the user signs in a second time"
-  status: "in-progress"
+  status: "review"
   type: "fix"
   area: "auth"
   tier: null
   estimate_min: 120
   estimate_basis: "type-default"
   issue: 699
-  pr: null
+  pr: 700
   internal: false
   milestone: null
   blocked_by: []
