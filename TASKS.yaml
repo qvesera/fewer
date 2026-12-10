@@ -9384,5 +9384,11 @@ tasks:
     note: "tsc: stub objects cast to Clipboard for the identity assertions"
     proof: ["21b8d3c2", "#705"]
     effort: {commits: 1, files: 2, insertions: 11, deletions: 5}
-  spent_min: 2
-  session_count: 2
+  - start: "2026-12-10T19:41:44Z"
+    end: "2026-12-10T19:42:39Z"
+    measured: true
+    note: "root cause was AuthDialog mocking use-profile without spreading; 7 suites now import the real userDisplayName"
+    proof: ["2e9642ff", "#705"]
+    effort: {commits: 1, files: 1, insertions: 10, deletions: 0}
+  spent_min: 3
+  session_count: 3
