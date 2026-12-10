@@ -9353,30 +9353,30 @@ tasks:
   session_count: 0
 - id: "T-324"
   title: "Flaky components CI: the ShareDialog clipboard guard asserts a starting state it does not control"
-  status: "in-progress"
+  status: "review"
   type: "fix"
   area: "test"
   tier: 0
   estimate_min: 30
   estimate_basis: "cli"
   issue: null
-  pr: null
+  pr: 705
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-10T19:14:38Z"
   notes: []
   sessions:
   - start: "2026-12-10T19:14:53Z"
-    end: null
+    end: "2026-12-10T19:17:23Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "guard asserts install+replace, restores descriptor; negative check pins the non-configurable case"
+    proof: ["eb055357", "#705"]
+    effort: {commits: 1, files: 2, insertions: 106, deletions: 3}
+  spent_min: 2
   session_count: 1
