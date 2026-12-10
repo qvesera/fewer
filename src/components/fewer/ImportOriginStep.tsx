@@ -47,6 +47,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatBytes } from "@/lib/fewer/bytes";
 import { isFileSystemAccessSupported } from "@/lib/fewer/fileSystem";
 import { LOCAL_FS_FEATURES } from "@/lib/fewer/features";
 import {
@@ -1224,9 +1225,3 @@ function CloudSource({
   );
 }
 
-function formatBytes(bytes: number): string {
-  if (!bytes) return "";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}

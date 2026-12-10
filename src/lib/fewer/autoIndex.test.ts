@@ -27,6 +27,14 @@ test("parseAutoIndex extracts dirs and files, skips sort + parent", () => {
   ]);
 });
 
+test("parseAutoIndex reads a T size as terabytes, not as bare bytes", () => {
+  // T-271: the unit class stopped at G, so "2.0T" parsed as 2 bytes.
+  const html = `<pre><a href="huge.bin">huge.bin</a>   2026-06-02 10:31   2.0T   Archive</pre>`;
+  expect(parseAutoIndex(html)).toEqual([
+    { name: "huge.bin", type: "file", size: 2 * 1024 ** 4 },
+  ]);
+});
+
 test("parseAutoIndex returns [] for non-index page", () => {
   expect(parseAutoIndex("<html><body>hello</body></html>")).toEqual([]);
 });

@@ -1,4 +1,5 @@
 import type { FewerNode, FewerEdge, DirectoryStats } from "../fewer/types";
+import { formatBytes as formatBytesOrEmpty } from "./bytes";
 
 export function computeStats(
   nodes: FewerNode[],
@@ -42,12 +43,14 @@ export function computeStats(
   };
 }
 
+/**
+ * Sidebar-stats variant: a grand total of nothing is a number worth printing
+ * ("0 B"), where a card with no size stays blank. Everything else shares the
+ * app's one scale (bytes.ts, T-271) — including the PB range that the old
+ * TB-only array left as `undefined`.
+ */
 export function formatBytes(bytes: number): string {
-  if (bytes === 0) return "0 B";
-  const k = 1024;
-  const sizes = ["B", "KB", "MB", "GB", "TB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${(bytes / Math.pow(k, i)).toFixed(i === 0 ? 0 : 1)} ${sizes[i]}`;
+  return formatBytesOrEmpty(bytes) || "0 B";
 }
 
 /** Fuzzy match a query against a target string. Returns true if every char
