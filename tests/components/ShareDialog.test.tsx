@@ -228,7 +228,7 @@ describe("ShareDialog clipboard", () => {
   test("the harness provides a replaceable clipboard", () => {
     const before = Object.getOwnPropertyDescriptor(navigator, "clipboard");
     try {
-      const first = { writeText: async () => {}, readText: async () => "" };
+      const first = { writeText: async () => {}, readText: async () => "" } as unknown as Clipboard;
       Object.defineProperty(navigator, "clipboard", {
         value: first,
         writable: true,
@@ -237,7 +237,7 @@ describe("ShareDialog clipboard", () => {
       expect(navigator.clipboard).toBe(first);
 
       // Replaceable is the part the tests below actually use.
-      const second = { writeText: async () => {} };
+      const second = { writeText: async () => {} } as unknown as Clipboard;
       Object.defineProperty(navigator, "clipboard", {
         value: second,
         writable: true,
