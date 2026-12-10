@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Size labels scale past megabytes: 2 GB reads 2.0 GB (not 2000.0 MB), the stats panel handles TB/PB totals instead of printing garbage, and auto-index listings parse T sizes instead of reading them as bytes
 - Gallery 'Open in app' links are no longer decided before the auth session resolves: a signed-in visitor is not asked to sign in again, and a link opened during the initial session load loads instead of being silently dropped
 - Canvas connection dots and resize corners are grabbable: the 8px dot is unchanged, its hit area now reaches about 24px
+- A sign-in or sign-up that comes back to /app with the auth code instead of /auth/callback now finishes signing in on the first try, and a failed hop says why instead of silently landing signed out
 
 ### Changed
 
