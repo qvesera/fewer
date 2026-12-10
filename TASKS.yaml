@@ -9272,7 +9272,7 @@ tasks:
   session_count: 1
 - id: "T-321"
   title: "Google sign-up returns to /app?code=<uuid> and stays signed out until the user signs in a second time"
-  status: "review"
+  status: "in-progress"
   type: "fix"
   area: "auth"
   tier: null
@@ -9297,5 +9297,11 @@ tasks:
     note: "auth code landing on /app: server-side forward to /auth/callback, failures surfaced as ?authError, page verified by live 307 checks"
     proof: ["11b47b3f", "31ff4015", "8e72c25c", "#700"]
     effort: {commits: 3, files: 7, insertions: 209, deletions: 11}
+  - start: "2026-12-10T18:20:19Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 14
-  session_count: 1
+  session_count: 2
