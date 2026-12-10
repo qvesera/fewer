@@ -5138,7 +5138,7 @@ tasks:
   session_count: 1
 - id: "T-183"
   title: "Auto-hide cap re-derives when the background scan lands"
-  status: "backlog"
+  status: "wontfix"
   type: "fix"
   area: "perf"
   tier: null
@@ -5155,7 +5155,7 @@ tasks:
   reporter: "qvesera"
   assignee: "qvesera"
   created_at: "2026-10-23T18:23:14Z"
-  notes: ["2026-10-26T06:23:48Z · adopted at intake from GitHub (open)"]
+  notes: ["2026-10-26T06:23:48Z · adopted at intake from GitHub (open)", "2026-12-10T12:11:45Z · Obsolete on dev: the background scan it describes was reverted with PR #447 (9d540b5e); progressiveOpen.ts + appendGraphBatch no longer exist and 2f03a44 is not an ancestor of HEAD. Cap now applies once in setGraph (computeImportedHideSets) and re-derives only on user actions (threshold/sort/folder refresh). Closing #446; the re-land must carry 2f03a44's fix."]
   sessions: []
   spent_min: 0
   session_count: 0
@@ -7921,7 +7921,7 @@ tasks:
   session_count: 0
 - id: "T-274"
   title: "Gallery deep links mint ?auth=open while the auth session is still loading"
-  status: "in-progress"
+  status: "triaged"
   type: "fix"
   area: "auth"
   tier: 0
@@ -7934,19 +7934,19 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:42:24Z"
   notes: []
   sessions:
   - start: "2026-12-10T11:57:26Z"
-    end: null
+    end: "2026-12-10T12:00:15Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "auth gate: tri-state decision, wait until session resolves, 13 gate cases"
+    proof: ["4192c461"]
+    effort: {commits: 1, files: 5, insertions: 79, deletions: 42}
+  spent_min: 3
   session_count: 1
 - id: "T-275"
   title: "Docs search: wire DocsSearch into /docs and search page bodies"
@@ -7986,14 +7986,20 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:42:24Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-10T12:00:17Z"
+    end: "2026-12-10T12:05:13Z"
+    measured: true
+    note: "handle hitbox: ::after overlay on connection + resize dots, verified in the running app"
+    proof: ["6616c8b8"]
+    effort: {commits: 1, files: 2, insertions: 16, deletions: 0}
+  spent_min: 5
+  session_count: 1
 - id: "T-277"
   title: "Import flow Upload file button reads as background - use accent styling"
   status: "triaged"
@@ -8009,14 +8015,20 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:42:27Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-10T12:05:17Z"
+    end: "2026-12-10T12:10:37Z"
+    measured: true
+    note: "upload CTA accent; verified computed background = --primary"
+    proof: ["1127783f"]
+    effort: {commits: 1, files: 2, insertions: 10, deletions: 3}
+  spent_min: 5
+  session_count: 1
 - id: "T-278"
   title: "In-app gallery browser: browse and open gallery graphs and themes from a dock panel"
   status: "backlog"
