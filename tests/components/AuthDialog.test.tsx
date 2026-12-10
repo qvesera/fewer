@@ -13,7 +13,17 @@ import { clearPendingPasskey } from "@/lib/fewer/pendingPasskey";
 
 const toast = mock((_arg?: unknown) => {});
 mock.module("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
+// bun's mock.module registry is process-wide: a partial factory replaces the
+// module for every later test file too. GlobalNavbar imports
+// `userDisplayName` from this module, so a factory that listed only
+// `useProfile`/`invalidateProfileCache` made 7 component suites die with
+// "Export named 'userDisplayName' not found" whenever this file ran first
+// (reproducible: `bun test --preload ./tests/setup-dom.ts
+// ./tests/components/AuthDialog.test.tsx ./tests/components/GlobalNavbar.test.tsx`).
+// Spread the real module and override only what this suite stubs.
+const actualProfile = await import("@/hooks/use-profile");
 mock.module("@/hooks/use-profile", () => ({
+  ...actualProfile,
   invalidateProfileCache: () => {},
   useProfile: () => ({ profile: null, loading: false }),
 }));
