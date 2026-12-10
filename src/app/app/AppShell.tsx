@@ -1,7 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useEffect } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useToast } from "@/hooks/use-toast";
+import { AUTH_ERROR_PARAM } from "@/lib/fewer/authRedirect";
 
 /**
  * The interactive app shell.
@@ -26,7 +29,23 @@ const FewerApp = dynamic(() => import("@/components/fewer").then((m) => m.FewerA
   loading: () => <div className="min-h-dvh w-screen bg-background" />,
 });
 
-export function AppShell() {
+export function AppShell({ authError }: { authError?: string | null }) {
+  const { toast } = useToast();
+
+  // A failed sign-in hop used to be indistinguishable from "signed out" — say
+  // what went wrong, then drop the param so a reload does not repeat it (T-321).
+  useEffect(() => {
+    if (!authError) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete(AUTH_ERROR_PARAM);
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    toast({
+      title: "Sign-in did not complete",
+      description: authError,
+      variant: "destructive",
+    });
+  }, [authError, toast]);
+
   return (
     <TooltipProvider delayDuration={0}>
       <FewerApp />
