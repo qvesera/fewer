@@ -7846,7 +7846,7 @@ tasks:
   session_count: 0
 - id: "T-271"
   title: "Size display stops at MB - 2 GB renders as 2000.0 MB; scale formatter to PB across cards, export, stats and auto-index parsing"
-  status: "in-progress"
+  status: "triaged"
   type: "fix"
   area: "ux"
   tier: 0
@@ -7859,19 +7859,19 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:41:59Z"
   notes: ["2026-11-24T08:42:38Z · Three duplicated formatters + one parser: nodeVisuals.formatSize (cards; re-exported by nodeDisplay), graphRenderer.formatBytes (SVG/PNG export), stats.formatBytes (sidebar; array stops at TB so a PB value indexes undefined), ImportOriginStep.formatBytes (disk/cloud listing). autoIndex.parseSize accepts only K/M/G, so 2.0T in an auto-index listing parses as 2 bytes. Collapse to one helper, extend to PB, keep the existing 1024-based unit labels, and update nodeDisplay.test / stats tests."]
   sessions:
   - start: "2026-12-10T11:49:49Z"
-    end: null
+    end: "2026-12-10T11:57:18Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "size scale: bytes.ts, four formatters collapsed, auto-index T/P, tests + docs"
+    proof: ["9f713176"]
+    effort: {commits: 1, files: 14, insertions: 111, deletions: 35}
+  spent_min: 7
   session_count: 1
 - id: "T-272"
   title: "Automation rules engine (v1): account-scoped triggers, conditions and actions for auto-tagging, segregation and organization"
@@ -7921,7 +7921,7 @@ tasks:
   session_count: 0
 - id: "T-274"
   title: "Gallery deep links mint ?auth=open while the auth session is still loading"
-  status: "triaged"
+  status: "in-progress"
   type: "fix"
   area: "auth"
   tier: 0
@@ -7939,9 +7939,15 @@ tasks:
   assignee: "qvesera"
   created_at: "2026-11-24T08:42:24Z"
   notes: []
-  sessions: []
+  sessions:
+  - start: "2026-12-10T11:57:26Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-275"
   title: "Docs search: wire DocsSearch into /docs and search page bodies"
   status: "backlog"
