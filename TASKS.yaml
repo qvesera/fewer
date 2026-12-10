@@ -9289,7 +9289,7 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-10T15:04:19Z"
-  notes: []
+  notes: ["2026-12-10T16:57:25Z · backport open as PR #701 into release/prod (commit 972ba55e, code only + one changelog line); prod's deployed build 2bf7f79 predates even the signUp emailRedirectTo fix, and its branch tip d369633b has the redirect request but no /app recovery"]
   sessions:
   - start: "2026-12-10T15:04:29Z"
     end: "2026-12-10T15:18:28Z"
