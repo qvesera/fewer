@@ -9270,3 +9270,38 @@ tasks:
     effort: {commits: 1, files: 3, insertions: 43, deletions: 3}
   spent_min: 1
   session_count: 1
+- id: "T-321"
+  title: "Google sign-up returns to /app?code=<uuid> and stays signed out until the user signs in a second time"
+  status: "review"
+  type: "fix"
+  area: "auth"
+  tier: null
+  estimate_min: 120
+  estimate_basis: "type-default"
+  issue: 699
+  pr: 700
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#699"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-10T15:04:19Z"
+  notes: ["2026-12-10T16:57:25Z · backport open as PR #701 into release/prod (commit 972ba55e, code only + one changelog line); prod's deployed build 2bf7f79 predates even the signUp emailRedirectTo fix, and its branch tip d369633b has the redirect request but no /app recovery"]
+  sessions:
+  - start: "2026-12-10T15:04:29Z"
+    end: "2026-12-10T15:18:28Z"
+    measured: true
+    note: "auth code landing on /app: server-side forward to /auth/callback, failures surfaced as ?authError, page verified by live 307 checks"
+    proof: ["11b47b3f", "31ff4015", "8e72c25c", "#700"]
+    effort: {commits: 3, files: 7, insertions: 209, deletions: 11}
+  - start: "2026-12-10T18:20:19Z"
+    end: "2026-12-10T18:23:15Z"
+    measured: true
+    note: "root cause: dual-host callback left the authenticated host (origin=primary domain behind Netlify) -> relative Location; backported to release/prod as PR #701 (d75bf39b)"
+    proof: ["0fce6d37", "f8ee5d8c", "#700"]
+    effort: {commits: 2, files: 3, insertions: 35, deletions: 13}
+  spent_min: 17
+  session_count: 2
