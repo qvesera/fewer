@@ -609,13 +609,16 @@ function FileSource({
         onChange={handleFileSelect}
         className="hidden"
       />
+      {/* The primary action of this step: it picks the file the whole flow is
+          built around, so it wears the accent — an outline/muted button on a
+          dark panel reads as inert background (T-277). The archive origin's
+          "Choose a different file" stays outline because that one is secondary. */}
       <Button
-        variant="outline"
         size="sm"
-        className="h-10 w-full gap-2 border-border/80 text-xs font-medium text-foreground hover:bg-muted/40"
+        className="h-10 w-full gap-2 text-xs font-medium"
         onClick={pickFile}
       >
-        <Upload className="h-4 w-4 text-muted-foreground" />
+        <Upload className="h-4 w-4" />
         Upload file
       </Button>
 
