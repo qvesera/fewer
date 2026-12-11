@@ -9392,3 +9392,26 @@ tasks:
     effort: {commits: 1, files: 1, insertions: 10, deletions: 0}
   spent_min: 3
   session_count: 3
+- id: "T-325"
+  title: "The Link-issue + metadata check cannot run in CI: pr-metadata have_gh() runs `gh auth status`, which exits non-zero with only a GH_TOKEN in the environment"
+  status: "backlog"
+  type: "fix"
+  area: "infra"
+  tier: null
+  estimate_min: 120
+  estimate_basis: "type-default"
+  issue: null
+  pr: null
+  internal: true
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-11T06:39:46Z"
+  notes: ["2026-12-11T06:39:52Z · Evidence: the \"Link issue + metadata\" job failed on PR #709 three times (19:58:15Z, 20:03:35Z, and again on re-run at 20:08Z) with: ERROR: pr-metadata needs an authenticated gh.\n\nCause: have_gh() in scripts/tasks.py runs \"gh auth status\" and requires exit 0. The job environment carries GH_TOKEN (logged as ***), and gh auth status exits non-zero in that arrangement (no hosts.yml entry / scope validation), even though gh api and gh pr work fine with GH_TOKEN.\n\nWhy it matters here and not elsewhere: the same check passes on dev PRs (#700, #705) and passed on #701, so what differs needs pinning down - base branch (release/prod), the promote branch being a merge commit, or token scopes at that moment. Do not assume transience: it reproduced on a clean re-run.\n\nAlso recorded: GET /repos/qvesera/fewer/branches/release/prod/protection returns 404, so release/prod has no branch protection and this check gates nothing on prod today. #709 was merged with it red.\n\nFix direction: make have_gh() not depend on gh auth status (presence of GH_TOKEN/GITHUB_TOKEN, or fall back to \"gh api user\"), or authenticate the workflow in the shape gh auth status accepts; then add \"Link issue + metadata\" to the release/prod ruleset required checks so a red one actually blocks a promotion."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
