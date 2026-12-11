@@ -21,10 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The import flow's Upload file button wears the accent: it is the step's primary action, not a background control
 - Clicking a breadcrumb segment now zooms the pane to frame that card, not just selects it
+- Search understands globs: *.svg (or ?ndex.ts) matches the whole name, so filtering by extension needs no regex
 
 ### Added
 
 - Search accepts regular expressions: wrap a query in slashes (/^test_.*\.ts$/i) and the canvas dims exactly the cards the pattern matches
+- A Filter toggle in the search panel hides the cards that do not match instead of only dimming them, and the panel shows whether it read the query as Text, Glob or Regex
 
 ## [0.10.0] - 2026-12-09
 

@@ -34,6 +34,7 @@ function isNode(value: FewerNode | FewerNodeData): value is FewerNode {
 }
 
 const KEYWORD_RE = /^\/(.+)\/([a-z]*)$/;
+const WILDCARD_RE = /[*?]/;
 
 /**
  * `/pattern/flags` → RegExp, or null when the query is plain text or the
@@ -48,6 +49,44 @@ export function parseKeywordRegex(query: string): RegExp | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * `*.svg` / `?ndex.ts` → an anchored, case-insensitive RegExp, or null when the
+ * query has no wildcard. Anchored because a glob describes the whole name:
+ * `*.svg` must not match `logo.svg.bak`. Everything but `*` and `?` is literal,
+ * so `README (1).md` needs no escaping from the caller.
+ */
+export function parseKeywordGlob(query: string): RegExp | null {
+  const pattern = query.trim();
+  if (!WILDCARD_RE.test(pattern)) return null;
+  const body = pattern
+    .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+    .replace(/\*/g, ".*")
+    .replace(/\?/g, ".");
+  try {
+    return new RegExp(`^${body}$`, "i");
+  } catch {
+    return null;
+  }
+}
+
+/** How a query is read: `/regex/`, a `*`/`?` glob, or plain text. */
+export type KeywordMode = "regex" | "glob" | "text";
+
+/** The mode the search box advertises, so the UI can say what it understood. */
+export function keywordMode(query: string): KeywordMode {
+  if (parseKeywordRegex(query)) return "regex";
+  if (parseKeywordGlob(query)) return "glob";
+  return "text";
+}
+
+/**
+ * The matcher a query compiles to: a RegExp for `/pattern/flags` and for a glob,
+ * null for plain text. Never throws — an unusable pattern is plain text.
+ */
+export function compileKeyword(query: string): RegExp | null {
+  return parseKeywordRegex(query) ?? parseKeywordGlob(query);
 }
 
 function fieldValues(fields: KeywordFields): string[] {
@@ -67,12 +106,13 @@ export function matchesKeywordFields(fields: KeywordFields, re: RegExp): boolean
 }
 
 /**
- * The keyword rule: regex when the query is one, else a case-insensitive
- * substring over the same fields. An empty query matches nothing — callers
- * treat "no query" as "no highlighting" before they get here.
+ * The keyword rule: a regex when the query is `/pattern/flags`, a glob when it
+ * has `*`/`?`, else a case-insensitive substring over the same fields. An empty
+ * query matches nothing — callers treat "no query" as "no filtering" before
+ * they get here.
  */
 export function keywordMatches(fields: KeywordFields, query: string): boolean {
-  const re = parseKeywordRegex(query);
+  const re = compileKeyword(query);
   if (re) return matchesKeywordFields(fields, re);
   const q = query.trim().toLowerCase();
   if (!q) return false;

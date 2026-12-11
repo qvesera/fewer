@@ -2,6 +2,7 @@ import { test, expect } from "bun:test";
 import {
   keywordFieldsOf,
   keywordMatches,
+  keywordMode,
   matchesKeywordFields,
   parseKeywordRegex,
 } from "./keywordMatch";
@@ -61,6 +62,25 @@ test("a query that is not slash-delimited stays plain text", () => {
   expect(parseKeywordRegex("/readme")).toBeNull();
   expect(parseKeywordRegex("/")).toBeNull();
   expect(keywordMatches({ label: "a/b" }, "a/b")).toBe(true);
+});
+
+// `*.svg` is how everybody writes "all the svg files" — it has to work without
+// knowing about `/pattern/flags` (T-329 follow-up).
+test("*.ext is a glob: anchored, case-insensitive, wildcards only where typed", () => {
+  const svg = { label: "logo.svg", path: "assets/logo.svg", extension: "svg" };
+  const png = { label: "logo.png", path: "assets/logo.png", extension: "png" };
+  expect(keywordMatches(svg, "*.svg")).toBe(true);
+  expect(keywordMatches({ label: "LOGO.SVG" }, "*.svg")).toBe(true);
+  expect(keywordMatches({ label: "logo.svg.bak" }, "*.svg")).toBe(false); // anchored
+  expect(keywordMatches(png, "*.svg")).toBe(false);
+  expect(keywordMatches({ label: "index.ts" }, "?ndex.ts")).toBe(true);
+  expect(keywordMatches({ label: "index.ts" }, "?ndex.js")).toBe(false);
+  // Everything except * and ? is literal, so no escaping is needed.
+  expect(keywordMatches({ label: "README (1).md" }, "README (1).*")).toBe(true);
+  expect(keywordMatches({ label: "readmeX1Y.md" }, "README (1).*")).toBe(false);
+  expect(keywordMode("*.svg")).toBe("glob");
+  expect(keywordMode("/svg$/")).toBe("regex");
+  expect(keywordMode("svg")).toBe("text");
 });
 
 test("keywordFieldsOf reads a node or its data", () => {

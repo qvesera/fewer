@@ -242,8 +242,10 @@ Fuzzy search across filenames, paths, and extensions.
 
 - **Click result** → zoom to card
 - **Hidden matches** appear with badge; clicking reveals the match **and all its hidden ancestors** up to root — releasing whatever hide layer holds them, including the active view's **Hide Files** — then zooms
-- **Regex**: wrap the query in slashes to match a pattern instead — `/^test_.*\.ts$/i` is a JavaScript regular expression (flags after the closing slash), tested against the label, path, extension and a symlink's target; an invalid pattern is searched as plain text instead of failing
-- **Highlight/dim** matched/unmatched cards — the same rule the result list uses, so a regex dims exactly the cards it lists
+- **Glob**: `*.svg`, `?ndex.ts` — `*` is any run of characters and `?` one character, matched against the whole name, path, extension or a symlink's target (case-insensitive). `*.svg` is every svg file; `logo.svg.bak` is not one of them
+- **Regex**: `/^test_.*\.ts$/i` is a JavaScript regular expression (flags after the closing slash), matched against the same fields; an invalid pattern is searched as plain text instead of failing. The panel shows which reading it used — **Text**, **Glob** or **Regex**
+- **Filter**: the toggle next to that badge hides every file the query does not match instead of only dimming it (folders stay, so the tree keeps its anchors). Turning it off, clearing the query or closing search brings every card back
+- **Highlight/dim** matched/unmatched cards — the same rule the result list uses, so a glob or regex dims exactly the cards it lists
 - **Recent searches**: committed terms are kept per browser session (sessionStorage) and shown when reopening search; clear them from the panel
 
 ## Multiple Graph Views

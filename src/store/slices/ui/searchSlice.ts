@@ -4,7 +4,11 @@ import type { GraphState } from "../types";
 import type { FileCategory } from "@/lib/fewer/types";
 import { categoryHiddenNodeIds } from "@/lib/fewer/categorize";
 import { SEARCH_HISTORY_KEY, withSearchEntry } from "@/lib/fewer/searchHistory";
+import { searchHiddenNodeIds } from "@/lib/fewer/searchModel";
 import { captureViewState, viewStateOp } from "../historySlice";
+// The layer merge is generic (one layer's ids in, the rest untouched) — the tag
+// filter named it first; the search filter is a second caller.
+import { mergeTagHiddenLayers } from "../tags/shared";
 
 export type SearchSliceCreator = StateCreator<
   GraphState,
@@ -13,6 +17,10 @@ export type SearchSliceCreator = StateCreator<
   {
     searchQuery: string;
     searchHistory: string[];
+    /** When on, non-matching files are HIDDEN instead of dimmed. */
+    searchFilter: boolean;
+    /** Ids the search filter has added to hiddenIds. */
+    searchHiddenIds: string[];
     /** Active file-type filters (OR semantics; empty = no filter). */
     categoryFilter: FileCategory[];
     /** Ids that the active category filter has added to hiddenIds. */
@@ -21,6 +29,8 @@ export type SearchSliceCreator = StateCreator<
     setSearchQuery: (q: string) => void;
     commitSearch: (q: string) => void;
     clearSearchHistory: () => void;
+    setSearchFilter: (on: boolean) => void;
+    toggleSearchFilter: () => void;
     setCategoryFilter: (cats: FileCategory[]) => void;
     toggleCategoryFilter: (cat: FileCategory) => void;
     clearCategoryFilter: () => void;
@@ -30,16 +40,58 @@ export type SearchSliceCreator = StateCreator<
 export const createSearchSlice: SearchSliceCreator = (set, get) => ({
   searchQuery: "",
   searchHistory: [] as string[],
+  searchFilter: false,
+  searchHiddenIds: [],
   categoryFilter: [],
   categoryHiddenIds: [],
 
-  setSearchQuery: (query) => { set({ searchQuery: query }); get().applySearch(); },
+  setSearchQuery: (query) => {
+    set({ searchQuery: query });
+    get().applySearch();
+    // The filter layer derives from the query, so it has to follow every
+    // keystroke — and go away entirely once there is nothing to filter by.
+    if (get().searchFilter) get().setSearchFilter(query.trim() !== "");
+  },
   commitSearch: (q) => {
     const next = withSearchEntry(get().searchHistory, q);
     set({ searchHistory: next });
     if (typeof window === "undefined") return;
     try { sessionStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(next)); } catch { /* ignore */ }
   },
+  /**
+   * Toggle "filter" mode for the search box: matching files stay on the canvas,
+   * everything else is hidden instead of merely dimmed. The layer is rebuilt
+   * from the current query and released on the way out, and it records no undo
+   * op — a transient view filter, not an edit (a per-keystroke history entry
+   * would swamp the stack).
+   */
+  setSearchFilter: (on) => {
+    const {
+      nodes,
+      hiddenIds,
+      searchHiddenIds,
+      searchQuery,
+      independentlyHiddenIds,
+      autoHiddenIds,
+      categoryHiddenIds,
+      tagFilterHiddenIds,
+    } = get();
+    const active = on && searchQuery.trim() !== "";
+    const nextHidden = active ? searchHiddenNodeIds(nodes, searchQuery) : [];
+    const finalHidden = mergeTagHiddenLayers(hiddenIds, searchHiddenIds, [
+      ...independentlyHiddenIds,
+      ...autoHiddenIds,
+      ...categoryHiddenIds,
+      ...tagFilterHiddenIds,
+    ], nextHidden);
+    set({
+      searchFilter: active,
+      searchHiddenIds: nextHidden,
+      hiddenIds: finalHidden,
+      graphVersion: get().graphVersion + 1,
+    });
+  },
+  toggleSearchFilter: () => get().setSearchFilter(!get().searchFilter),
   clearSearchHistory: () => {
     set({ searchHistory: [] });
     if (typeof window === "undefined") return;
@@ -50,6 +102,7 @@ export const createSearchSlice: SearchSliceCreator = (set, get) => ({
       nodes,
       hiddenIds,
       categoryHiddenIds,
+      searchHiddenIds,
       independentlyHiddenIds,
       autoHiddenIds,
       tagFilterHiddenIds,
@@ -59,12 +112,13 @@ export const createSearchSlice: SearchSliceCreator = (set, get) => ({
     // Drop the ids the previous category filter hid, then add the ids this one
     // hides. A node can be hidden by more than one layer, so an id the category
     // filter added is only dropped when no other layer still owns it — manual
-    // hides (Hidden panel), auto-hide and the tag filter all survive a
-    // category-filter change.
+    // hides (Hidden panel), auto-hide, the tag filter and the search filter all
+    // survive a category-filter change.
     const otherLayers = new Set([
       ...independentlyHiddenIds,
       ...autoHiddenIds,
       ...tagFilterHiddenIds,
+      ...searchHiddenIds,
     ]);
     const baseHidden = hiddenIds.filter((id) => !prevCatSet.has(id) || otherLayers.has(id));
     const finalHidden = [...new Set([...baseHidden, ...nextCatHidden])];
