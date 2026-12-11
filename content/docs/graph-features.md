@@ -204,7 +204,9 @@ radius for angled connections also lives in Connection Styling.
 
 ## Breadcrumb Bar
 
-Shows selected card's full path. Click any segment to navigate to that ancestor.
+Shows selected card's full path. Click any segment to navigate to that ancestor —
+the click selects that card and zooms the pane to frame it, the same way a search
+hit does.
 
 With split panes (the Pro panel workspace) the bar is **per pane**: each canvas
 shows the path of the card selected in *that* pane, and clicking a segment

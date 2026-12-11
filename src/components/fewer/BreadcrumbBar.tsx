@@ -34,6 +34,7 @@ export function BreadcrumbBar({ selectedIds, leafId }: BreadcrumbBarProps) {
   const setSelectedNodeIds = useGraphStore((s) => s.setSelectedNodeIds);
   const setSelectionForLeaf = useGraphStore((s) => s.setSelectionForLeaf);
   const setFocusedNodeId = useGraphStore((s) => s.setFocusedNodeId);
+  const setZoomToNode = useGraphStore((s) => s.setZoomToNode);
 
   const selected = selectedIds ?? sharedSelection;
 
@@ -73,6 +74,9 @@ export function BreadcrumbBar({ selectedIds, leafId }: BreadcrumbBarProps) {
               if (leafId) setSelectionForLeaf(leafId, [crumb.id]);
               else setSelectedNodeIds([crumb.id]);
               setFocusedNodeId(crumb.id);
+              // Selecting alone leaves the card wherever the viewport is; a
+              // crumb is also a "take me there", same as a search hit (T-327).
+              setZoomToNode(crumb.id);
             }}
             className={cn(
               "rounded px-1.5 py-0.5 text-xs transition-colors hover:bg-foreground/10",

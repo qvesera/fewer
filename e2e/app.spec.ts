@@ -834,8 +834,14 @@ test("the canvas breadcrumb bar shows the selected card's path (T-244)", async (
   await expect(bar).toContainText("src");
 
   // The crumb buttons navigate: picking the root leaves root alone.
+  const viewport = page.locator(".react-flow__viewport");
+  const before = await viewport.getAttribute("style");
   await bar.getByRole("button", { name: "fewer" }).click();
   await expect(bar.getByRole("button")).toHaveCount(1);
   await expect(bar).toContainText("fewer");
+
+  // …and it frames that card, not just selects it (T-327): the viewport
+  // transform has to move, the way a search hit does.
+  await expect.poll(() => viewport.getAttribute("style"), { timeout: 5000 }).not.toBe(before);
 });
 
