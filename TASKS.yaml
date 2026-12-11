@@ -9529,5 +9529,11 @@ tasks:
     note: "keywordMatch (regex + text fallback), searchModel.matchesQuery and searchHighlight rewired, docs + changelog"
     proof: ["b2a4d0fe"]
     effort: {commits: 1, files: 8, insertions: 200, deletions: 7}
-  spent_min: 4
-  session_count: 1
+  - start: "2026-12-11T17:48:39Z"
+    end: "2026-12-11T17:55:13Z"
+    measured: true
+    note: "glob queries (*.svg, ?) + Filter toggle with derived hiddenIds layer, panel mode badge, tests, docs"
+    proof: ["1251fd0a"]
+    effort: {commits: 1, files: 11, insertions: 298, deletions: 18}
+  spent_min: 11
+  session_count: 2
