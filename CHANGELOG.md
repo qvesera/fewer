@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The import flow's Upload file button wears the accent: it is the step's primary action, not a background control
 - Clicking a breadcrumb segment now zooms the pane to frame that card, not just selects it
 
+### Added
+
+- Search accepts regular expressions: wrap a query in slashes (/^test_.*\.ts$/i) and the canvas dims exactly the cards the pattern matches
+
 ## [0.10.0] - 2026-12-09
 
 ### Fixed

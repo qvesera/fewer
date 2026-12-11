@@ -98,6 +98,23 @@ describe("matchesQuery", () => {
     // Non-link nodes with a similar label still behave normally.
     expect(matchesQuery(node("latest", { label: "latest" }), "v012")).toBe(false);
   });
+
+  // T-329: a slash-delimited query is a RegExp over the same fields, and the
+  // invalid-pattern path must not swallow the whole result list.
+  it("treats /pattern/flags as a RegExp over label, path, extension and target", () => {
+    expect(matchesQuery(node("main", { label: "main.ts", path: "src/app/main.ts" }), "/^main/")).toBe(true);
+    expect(matchesQuery(node("main", { label: "main.ts", path: "src/app/main.ts" }), "/^app/")).toBe(false); // \b-free anchor hits the whole field
+    expect(matchesQuery(node("main", { label: "main.ts", path: "src/app/main.ts" }), "/app\\/main/")).toBe(true);
+    expect(matchesQuery(node("up", { label: "UP.TS", extension: "TS" }), "/^up\\.ts$/i")).toBe(true);
+    expect(matchesQuery(node("up", { label: "UP.TS", extension: "TS" }), "/^up\\.ts$/")).toBe(false);
+    expect(matchesQuery(node("l", { label: "latest", symlink: { target: "v012", insideTree: true } }), "/^v\\d+$/")).toBe(true);
+  });
+
+  it("an invalid pattern falls back to plain text instead of matching nothing", () => {
+    // Fuzzy still applies: `/(/` is not a regex, so it is searched as text.
+    expect(matchesQuery(node("a", { label: "a/(/b" }), "/(/")).toBe(true);
+    expect(matchesQuery(node("a", { label: "index.ts" }), "/(/")).toBe(false);
+  });
 });
 
 describe("searchNodes", () => {

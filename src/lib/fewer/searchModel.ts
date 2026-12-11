@@ -1,5 +1,10 @@
 import type { FewerNode } from "./types";
 import { fuzzyMatch } from "./stats";
+import {
+  keywordFieldsOf,
+  matchesKeywordFields,
+  parseKeywordRegex,
+} from "./keywordMatch";
 
 /**
  * Pure model for the search panel (src/components/fewer/SearchPanel.tsx).
@@ -59,9 +64,15 @@ export function matchesCategoryFilter(node: FewerNode, categoryFilter: string[])
  * Query predicate: an empty query matches everything; otherwise the query must
  * fuzzily match the label or the path, appear in the extension, or match a
  * symlink's target (so searching "v012" finds the `latest → v012` link).
+ *
+ * A `/pattern/flags` query is a RegExp instead and has to match one of those
+ * fields literally — fuzzy ranking cannot be applied to a pattern, and the
+ * canvas dims by the same rule (T-329).
  */
 export function matchesQuery(node: FewerNode, query: string): boolean {
   if (!query) return true;
+  const re = parseKeywordRegex(query);
+  if (re) return matchesKeywordFields(keywordFieldsOf(node), re);
   const q = query.toLowerCase();
   return (
     fuzzyMatch(query, node.data.label) ||

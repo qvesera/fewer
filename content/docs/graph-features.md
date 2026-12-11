@@ -242,7 +242,8 @@ Fuzzy search across filenames, paths, and extensions.
 
 - **Click result** → zoom to card
 - **Hidden matches** appear with badge; clicking reveals the match **and all its hidden ancestors** up to root — releasing whatever hide layer holds them, including the active view's **Hide Files** — then zooms
-- **Highlight/dim** matched/unmatched cards
+- **Regex**: wrap the query in slashes to match a pattern instead — `/^test_.*\.ts$/i` is a JavaScript regular expression (flags after the closing slash), tested against the label, path, extension and a symlink's target; an invalid pattern is searched as plain text instead of failing
+- **Highlight/dim** matched/unmatched cards — the same rule the result list uses, so a regex dims exactly the cards it lists
 - **Recent searches**: committed terms are kept per browser session (sessionStorage) and shown when reopening search; clear them from the panel
 
 ## Multiple Graph Views

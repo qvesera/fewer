@@ -157,6 +157,7 @@ docker run -p 3000:3000 fewer
 <summary><b>Search</b></summary>
 
 - **Fuzzy search** across filenames, paths, extensions
+- **Regex search**: wrap the query in slashes (`/^test_.*\.ts$/i`) — a JavaScript pattern, with an invalid one falling back to plain text
 - **Click result** → zoom to card
 - **Hidden cards** appear with badge: clicking shows the card **and its whole hidden ancestor chain** up to root, then zooms
 - **Highlight/dim** matched/unmatched cards
