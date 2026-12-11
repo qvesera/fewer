@@ -9415,3 +9415,95 @@ tasks:
   sessions: []
   spent_min: 0
   session_count: 0
+- id: "T-326"
+  title: "Version-history restore silently fails under E2EE (AAD surface mismatch)"
+  status: "triaged"
+  type: "fix"
+  area: "security"
+  tier: 0
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 713
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-11T10:45:21Z"
+  notes: ["2026-12-11T11:12:13Z · AAD surface mismatch: rows are sealed for saved_graphs but restore asks graph_versions (regression from T-296 / d2b98624). Fix: openEnvelopeWithSurfaces + openVersionData trying graph_versions then saved_graphs; refreshE2ee guard; real-crypto test."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-327"
+  title: "Breadcrumb crumb click should zoom to that folder/card"
+  status: "triaged"
+  type: "feat"
+  area: "ux"
+  tier: 0
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 714
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-11T10:50:17Z"
+  notes: ["2026-12-11T11:12:13Z · Crumb click calls setFocusedNodeId only; add setZoomToNode(crumb.id) so the active pane frames the card (SearchPanel already does this). Test asserts store.zoomToNode."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-328"
+  title: "Tutorial dialog cannot be moved and blocks small viewports"
+  status: "triaged"
+  type: "fix"
+  area: "ux"
+  tier: 0
+  estimate_min: 120
+  estimate_basis: "cli"
+  issue: 715
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-11T11:00:07Z"
+  notes: ["2026-12-11T11:12:13Z · Welcome screen has no drag/grip/minimize and no height cap; checklist grip is invisible and both cards lack max-h; useDialogDrag clamps once at drag start so a resize leaves the card off-screen. Plan: clampDialogOffset pure helper, resize re-clamp, grip on both cards, max-h/scroll."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-329"
+  title: "Keyword filter with regex support for canvas cards"
+  status: "triaged"
+  type: "feat"
+  area: "ux"
+  tier: 0
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 716
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-11T11:05:41Z"
+  notes: ["2026-12-11T11:12:13Z · Reuse the existing search box: auto-detect /pattern/flags (JS RegExp), non-matching cards dim. New pure keywordMatch.ts (label/path/extension/symlink, invalid pattern falls back to text, never throws), rewires searchHighlight + searchModel.matchesQuery. No new UI surface, no new store state."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
