@@ -9417,14 +9417,14 @@ tasks:
   session_count: 0
 - id: "T-326"
   title: "Version-history restore silently fails under E2EE (AAD surface mismatch)"
-  status: "triaged"
+  status: "review"
   type: "fix"
   area: "security"
   tier: 0
   estimate_min: 90
   estimate_basis: "cli"
   issue: 713
-  pr: null
+  pr: 717
   internal: false
   milestone: null
   blocked_by: []
@@ -9446,14 +9446,14 @@ tasks:
   session_count: 1
 - id: "T-327"
   title: "Breadcrumb crumb click should zoom to that folder/card"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 0
   estimate_min: 45
   estimate_basis: "cli"
   issue: 714
-  pr: null
+  pr: 717
   internal: false
   milestone: null
   blocked_by: []
@@ -9475,14 +9475,14 @@ tasks:
   session_count: 1
 - id: "T-328"
   title: "Tutorial dialog cannot be moved and blocks small viewports"
-  status: "triaged"
+  status: "review"
   type: "fix"
   area: "ux"
   tier: 0
   estimate_min: 120
   estimate_basis: "cli"
   issue: 715
-  pr: null
+  pr: 717
   internal: false
   milestone: null
   blocked_by: []
@@ -9504,14 +9504,14 @@ tasks:
   session_count: 1
 - id: "T-329"
   title: "Keyword filter with regex support for canvas cards"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 0
   estimate_min: 180
   estimate_basis: "cli"
   issue: 716
-  pr: null
+  pr: 717
   internal: false
   milestone: null
   blocked_by: []
