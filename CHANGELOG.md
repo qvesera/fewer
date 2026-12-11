@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A sign-in or sign-up that comes back to /app with the auth code instead of /auth/callback now finishes signing in on the first try, and a failed hop says why instead of silently landing signed out
 - The auth callback stays on the host it signed in on: fewer runs on both fewer.directory and app.fewer.directory, and the callback used to redirect to the primary domain, dropping the freshly set session cookies — which is why a Google sign-up looked signed out until the second attempt
 - Restoring a version from history now works with end-to-end encryption on (the snapshot is sealed for the saved graph, so restore tries both surfaces instead of reporting the version as unreadable)
+- The tutorial no longer blocks a small screen: the welcome card and the checklist both drag by a visible grip, minimize to a pill, and re-clamp themselves when the window shrinks
 
 ### Changed
 

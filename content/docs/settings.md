@@ -58,7 +58,7 @@ Settings in Advanced:
 - **Keyboard Shortcuts**: open the shortcuts dialog
 - **Bug Report**: open the bug report dialog with auto-collected diagnostics
 - **Export Settings**: saves a JSON snapshot of every Fewer setting on this device (theme, layout, search history, license), useful as a backup or as the file to attach when reporting a bug
-- **Restart Tutorial**: replay the interactive walkthrough
+- **Restart Tutorial**: replay the interactive walkthrough. Both cards drag by their grip and minimize to a pill, and they scroll instead of outgrowing a short viewport
 - **GitHub Issues** link
 - **Website** link
 
