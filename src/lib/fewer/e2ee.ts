@@ -431,3 +431,22 @@ export async function decryptEnvelope(
     return null;
   }
 }
+
+/**
+ * Open one envelope under any of `surfaces`, first match wins, null when none
+ * authenticates. The surface is not stored in the envelope — it rides the AAD —
+ * so a reader that may see the same ciphertext under two contexts (a graph
+ * snapshot copied into a version row, T-326) has to try them in order.
+ */
+export async function openEnvelopeWithSurfaces(
+  adk: CryptoKey,
+  env: Envelope,
+  surfaces: readonly E2eeSurface[],
+  userId: string,
+): Promise<unknown | null> {
+  for (const surface of surfaces) {
+    const opened = await decryptEnvelope(adk, env, surface, userId);
+    if (opened != null) return opened;
+  }
+  return null;
+}

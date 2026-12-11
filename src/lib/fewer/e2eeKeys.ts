@@ -16,6 +16,7 @@ import {
   generateAdk,
   isEnvelope,
   openAdkWithSecret,
+  openEnvelopeWithSurfaces,
   unwrapAdk,
   wrapAdk,
   b64uToBytes,
@@ -384,6 +385,23 @@ export async function openGraphData(
   if (!adk || !userId) return null;
   return decryptEnvelope(adk, data, surface, userId);
 }
+
+/** Surfaces a version row can carry. The save flow seals the snapshot for
+ *  `saved_graphs` and the version row stores that same envelope verbatim, so
+ *  restore has to try its own surface first and fall back (T-326). */
+export const VERSION_SURFACES: readonly E2eeSurface[] = ["graph_versions", "saved_graphs"];
+
+/** Open a version-history snapshot. Refreshes the key state first when it is
+ *  still unknown, so a remembered device does not report a readable version as
+ *  encrypted just because the dialog mounted before the key fetch. */
+export async function openVersionData(data: unknown): Promise<unknown | null> {
+  if (!isEnvelope(data)) return data;
+  if (state.status === "unknown") await refreshE2ee();
+  const { adk, userId } = state;
+  if (!adk || !userId) return null;
+  return openEnvelopeWithSurfaces(adk, data, VERSION_SURFACES, userId);
+}
+
 
 /** Adopt an ADK obtained out-of-band (passkey unlock) after checking it against
  *  the stored check envelope, so a mismatched key never silently takes over. */
