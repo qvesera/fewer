@@ -9,8 +9,11 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 
 const toast = mock((_arg?: unknown) => {});
 mock.module("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
+// Mutable so one test can render the panel with encryption still off; the
+// factory closes over it, so the value is read at render time.
+let e2eeStatus: "unlocked" | "locked" | "disabled" | "unknown" = "unlocked";
 mock.module("@/hooks/use-e2ee", () => ({
-  useE2ee: () => ({ status: "unlocked", remembered: false, userId: "u1" }),
+  useE2ee: () => ({ status: e2eeStatus, remembered: false, userId: "u1" }),
 }));
 
 const unlockE2ee = mock(async (_pass: string) => false);
@@ -45,6 +48,7 @@ beforeEach(() => {
   rewrapAllGraphs.mockClear();
   disableE2ee.mockClear();
   toast.mockClear();
+  e2eeStatus = "unlocked";
   globalThis.fetch = (async () => Response.json({ passkeys: [] })) as unknown as typeof fetch;
 });
 
@@ -63,6 +67,39 @@ async function openDisableDialog() {
 function confirmButton(dialog: HTMLElement): HTMLButtonElement {
   return within(dialog).getAllByRole("button", { name: /turn off encryption/i }).at(-1) as HTMLButtonElement;
 }
+
+// The warning is the price of the feature, so it has to be impossible to miss:
+// bold, above the state-specific controls, and in the tense that matches the
+// account right now (off → "once you turn this on").
+describe("The encryption warning", () => {
+  const boldText = (re: RegExp) => screen.getByText(re);
+
+  test("says what the server can still read, and that a lost passphrase loses the graphs", () => {
+    render(<E2eePanel />);
+    const sealed = boldText(/your saved graphs are encrypted on this device before they are uploaded/i);
+    expect(sealed.textContent).toContain("so the server can't read them.");
+    expect(sealed.textContent).toContain("Only technical details like IDs and timestamps stay unencrypted.");
+    expect(sealed.className).toContain("font-bold");
+
+    const lost = boldText(/synced graphs can't be recovered/i);
+    expect(lost.textContent).toContain("You enter this passphrase once on each new device.");
+    expect(lost.textContent).toContain("Save it in your password manager");
+    expect(lost.className).toContain("font-bold");
+
+    // Both live in the one block, so a tight layout cannot drop half of it.
+    const block = screen.getByTestId("e2ee-warning");
+    expect(block.contains(sealed)).toBe(true);
+    expect(block.contains(lost)).toBe(true);
+  });
+
+  test("uses the future tense while encryption is still off", () => {
+    e2eeStatus = "disabled";
+    render(<E2eePanel />);
+    expect(boldText(/^Once you turn this on/i)).toBeTruthy();
+    expect(screen.queryByText(/^Your saved graphs are encrypted on this device/i)).toBeNull();
+  });
+});
+
 
 describe("Turning encryption off", () => {
   test("asks first, and does nothing until it is confirmed", async () => {
