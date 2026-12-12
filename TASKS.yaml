@@ -9614,7 +9614,7 @@ tasks:
   session_count: 1
 - id: "T-333"
   title: "Encryption panel: action-first layout, compressed limits strip with disclosure, passkey jargon demoted"
-  status: "review"
+  status: "done"
   type: "refactor"
   area: "ux"
   tier: 0
