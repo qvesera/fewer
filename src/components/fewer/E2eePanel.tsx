@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { useE2ee } from "@/hooks/use-e2ee";
@@ -58,10 +59,18 @@ const ICON_TILE =
   "flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 border border-primary/20 text-primary";
 
 /**
- * Bold on purpose: these two sentences are the price of the feature, not fine
- * print. One says what the server can still read, the other that losing the
- * passphrase for good loses the data — the support answer nobody can undo.
+ * The two facts a user must not learn the hard way, as one-line claims with only
+ * the load-bearing phrase in bold and the explanation a click away. Shown when
+ * encryption is on, where it is reassurance next to the state's real job.
  */
+const LIMIT_SEALED_CLAIM = "Sealed on your device";
+const LIMIT_SEALED_REST =
+  " — the server can't read your graphs. Names, IDs and timestamps stay visible.";
+const LIMIT_RESET_CLAIM = "No reset";
+const LIMIT_RESET_REST =
+  " — lose the passphrase and every device, and the synced graphs are gone.";
+
+/** The same facts in full, kept for the decision moment and the disclosure. */
 const WARNING_SEALED =
   "Your saved graphs are encrypted on this device before they are uploaded, so the server can't read them. Only technical details like IDs and timestamps stay unencrypted.";
 const WARNING_SEALED_WHEN_ON =
@@ -69,21 +78,60 @@ const WARNING_SEALED_WHEN_ON =
 const WARNING_PASSPHRASE =
   "You enter this passphrase once on each new device. Save it in your password manager: if you lose it and all your devices, your synced graphs can't be recovered.";
 
-/** The warning block, shown in every state so it is read before the passphrase
- *  is chosen, not after something went wrong. */
-function EncryptionWarning({ enabled }: { enabled: boolean }) {
+/**
+ * Full-strength form, for `disabled` only: that is the one screen where these
+ * facts can still change the decision, so they are loud and in the future tense.
+ */
+function WarningBlock() {
   return (
     <div
       className="space-y-1.5 rounded-lg border border-primary/25 bg-primary/5 p-2.5"
       data-testid="e2ee-warning"
     >
-      <p className="text-xs font-bold text-foreground">
-        {enabled ? WARNING_SEALED : WARNING_SEALED_WHEN_ON}
-      </p>
+      <p className="text-xs font-bold text-foreground">{WARNING_SEALED_WHEN_ON}</p>
       <p className="text-xs font-bold text-foreground">{WARNING_PASSPHRASE}</p>
     </div>
   );
 }
+
+/**
+ * Once encryption is on the same facts are reassurance, not a warning: two
+ * one-line claims (bold claim, normal explanation) and a native `<details>` for
+ * the paragraphs, so the unlock action stays the first thing on the card.
+ */
+function LimitsStrip() {
+  return (
+    <div className="space-y-1.5" data-testid="e2ee-limits">
+      <p className="text-xs text-muted-foreground/80">
+        <strong className="font-bold text-foreground">{LIMIT_SEALED_CLAIM}</strong>
+        {LIMIT_SEALED_REST}
+      </p>
+      <p
+        id="e2ee-no-reset"
+        className="rounded-lg border border-amber-500/40 bg-amber-500/5 px-2.5 py-1.5 text-xs text-foreground/90"
+      >
+        <strong className="font-bold text-foreground">{LIMIT_RESET_CLAIM}</strong>
+        {LIMIT_RESET_REST}
+      </p>
+      <details className="group">
+        <summary className="cursor-pointer text-2xs text-muted-foreground/70 hover:text-foreground">
+          What exactly stays readable?
+        </summary>
+        <div className="mt-1.5 space-y-1.5 text-2xs text-muted-foreground/70">
+          <p>{WARNING_SEALED}</p>
+          <p>{WARNING_PASSPHRASE}</p>
+          <a
+            href="/docs/encryption#what-is-protected"
+            className="inline-block underline underline-offset-2 hover:text-foreground"
+          >
+            The full list in the docs
+          </a>
+        </div>
+      </details>
+    </div>
+  );
+}
+
 
 /**
  * Settings → Account: turn end-to-end encryption on, unlock it, remember it on
@@ -308,14 +356,13 @@ export function E2eePanel() {
         </div>
         <div className="flex flex-col">
           <span className="text-xs font-medium text-foreground">End-to-end encryption</span>
-          <span className="text-xs text-muted-foreground/70">{statusLabel(status, remembered)}</span>
+          <span className="text-2xs text-muted-foreground/70">{statusLabel(status, remembered)}</span>
         </div>
       </div>
 
-      <EncryptionWarning enabled={status === "unlocked" || status === "locked"} />
-
       {status === "disabled" && (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
+          <WarningBlock />
           {!showSetup ? (
             <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => setShowSetup(true)}>
               <Lock className="h-3.5 w-3.5" />
@@ -362,15 +409,16 @@ export function E2eePanel() {
       )}
 
       {status === "locked" && (
-        <div className="space-y-2">
-          <p className="text-xs text-muted-foreground/80">
-            This account is encrypted and locked on this device. Unlock to read saved graphs.
-          </p>
+        <div className="space-y-2.5">
+          {/* The job of this state is to get back in, so it comes first: the
+              header already says "Locked", and a second sentence saying it was
+              the first thing users had to read past. */}
           <div className="flex gap-2">
             <Input
               aria-label="Passphrase"
               type="password"
               autoComplete="current-password"
+              aria-describedby="e2ee-no-reset"
               className="h-8 text-xs"
               placeholder="Passphrase"
               value={unlockPassphrase}
@@ -390,6 +438,7 @@ export function E2eePanel() {
               Unlock
             </Button>
           </div>
+
           {passkeys.length > 0 && passkeysAvailable() && (
             <Button
               variant="outline"
@@ -406,16 +455,17 @@ export function E2eePanel() {
               Use a passkey
             </Button>
           )}
-          {/* Why there is no "Use a passkey" button: a passkey that signs in but
-              cannot derive a key leaves no sealed blob, and the old panel just
-              hid the option without a word. */}
+          {/* One line instead of the old paragraph: the jargon (WebAuthn PRF,
+              hmac-secret, authenticator names) lives in the disclosure below and
+              in Account → Passkeys, which sits right above this card. */}
           {passkeys.length === 0 && (
-            <p className="text-xs text-muted-foreground/70">
+            <p className="text-2xs text-muted-foreground/70">
               {signInPasskeys > 0
-                ? `${signInPasskeys === 1 ? "1 passkey" : `${signInPasskeys} passkeys`} can sign you in, but none can unlock this account: this authenticator does not return an encryption key (no WebAuthn PRF support). Unlock with your passphrase once, then add a passkey from an authenticator that does — Apple Passwords, Google Password Manager, Windows Hello or an hmac-secret security key.`
-                : "No passkey can unlock this account yet. Unlock with your passphrase once, then add a passkey to skip this step next time."}
+                ? "Your passkeys can sign you in but can't unlock yet — see Account → Passkeys above, after one unlock with the passphrase."
+                : "Unlock once with the passphrase, then add a passkey in Account → Passkeys to skip this step."}
             </p>
           )}
+
           {recoveryMode ? (
             <div className="flex gap-2">
               <Input
@@ -442,14 +492,17 @@ export function E2eePanel() {
           ) : (
             <button
               type="button"
-              className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+              className="text-2xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
               onClick={() => setRecoveryMode(true)}
             >
               Use a recovery code
             </button>
           )}
+
+          <LimitsStrip />
+
           {remembered && (
-            <p className="text-xs text-muted-foreground/70">
+            <p className="text-2xs text-muted-foreground/70">
               This device still remembers the key, so it unlocks again on your next visit.{" "}
               <button
                 type="button"
@@ -478,6 +531,7 @@ export function E2eePanel() {
               onCheckedChange={handleRemember}
             />
           </div>
+          <Separator className="bg-border/40" />
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={handleLock}>
               <Lock className="h-3.5 w-3.5" />
@@ -510,7 +564,7 @@ export function E2eePanel() {
               Encrypt existing graphs
             </Button>
             {passkeysAvailable() && (
-              <span className="self-center text-xs text-muted-foreground/70">
+              <span className="self-center text-2xs text-muted-foreground/70">
                 Passkeys are managed in <strong className="font-medium">Account → Passkeys</strong> above.
               </span>
             )}
@@ -520,7 +574,7 @@ export function E2eePanel() {
               {passkeys.map((p) => (
                 <li
                   key={p.credential_id}
-                  className="flex items-center justify-between gap-2 text-xs text-muted-foreground/80"
+                  className="flex items-center justify-between gap-2 text-2xs text-muted-foreground/80"
                 >
                   <span className="font-mono">{p.credential_id.slice(0, 12)}…</span>
                   <Button
@@ -537,6 +591,7 @@ export function E2eePanel() {
               ))}
             </ul>
           )}
+          <Separator className="bg-border/40" />
           <AlertDialog
             open={disableOpen}
             onOpenChange={(open) => {
@@ -601,6 +656,7 @@ export function E2eePanel() {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+          <LimitsStrip />
         </div>
       )}
 

@@ -26,6 +26,11 @@ Still readable by the service:
 Encryption is **per account and opt-in**. Turning it on does not change how
 fewer looks or behaves; it changes what the server can read.
 
+The settings panel states both halves of that trade-off the moment you turn it
+on — *sealed on your device* and *no reset* — and keeps the detail behind
+**What exactly stays readable?**, so the unlock field is the first thing on the
+card rather than the last. The list here is the full version.
+
 ## Turn it on
 
 1. Open **Settings → Account → End-to-end encryption**

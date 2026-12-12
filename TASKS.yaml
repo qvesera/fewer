@@ -9612,3 +9612,32 @@ tasks:
     effort: {commits: 1, files: 4, insertions: 70, deletions: 6}
   spent_min: 3
   session_count: 1
+- id: "T-333"
+  title: "Encryption panel: action-first layout, compressed limits strip with disclosure, passkey jargon demoted"
+  status: "review"
+  type: "refactor"
+  area: "ux"
+  tier: 0
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 723
+  pr: 724
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-12T19:06:42Z"
+  notes: ["2026-12-12T19:12:37Z · Restructure only, no logic: locked state leads with passphrase+Unlock, grey duplicate sentence removed, two bold limit one-liners + native <details> for the full text, passkey PRF wall cut to one line (full text in the disclosure), unlocked grouped by intent with Separator, meta text text-2xs."]
+  sessions:
+  - start: "2026-12-12T19:17:08Z"
+    end: "2026-12-12T19:21:11Z"
+    measured: true
+    note: "locked leads with passphrase+Unlock, duplicate sentence deleted, two bold limit one-liners + native details, passkey wall to one line, unlocked grouped with Separator, meta text-2xs, 4 component tests"
+    proof: ["5a4046ed"]
+    effort: {commits: 1, files: 5, insertions: 139, deletions: 49}
+  spent_min: 4
+  session_count: 1

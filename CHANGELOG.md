@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The import flow's Upload file button wears the accent: it is the step's primary action, not a background control
 - Clicking a breadcrumb segment now zooms the pane to frame that card, not just selects it
 - Search understands globs: *.svg (or ?ndex.ts) matches the whole name, so filtering by extension needs no regex
+- Settings → End-to-end encryption now leads with the unlock field and states the limits as two one-line facts, with the full explanation behind a disclosure; the passkey paragraph became one line
 
 ### Added
 
