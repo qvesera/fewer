@@ -9614,14 +9614,14 @@ tasks:
   session_count: 1
 - id: "T-333"
   title: "Encryption panel: action-first layout, compressed limits strip with disclosure, passkey jargon demoted"
-  status: "triaged"
+  status: "review"
   type: "refactor"
   area: "ux"
   tier: 0
   estimate_min: 90
   estimate_basis: "cli"
   issue: 723
-  pr: null
+  pr: 724
   internal: false
   milestone: null
   blocked_by: []
