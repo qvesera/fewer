@@ -9643,7 +9643,7 @@ tasks:
   session_count: 1
 - id: "T-334"
   title: "Writing style rule: never write em dashes in docs or any text"
-  status: "triaged"
+  status: "review"
   type: "docs"
   area: "docs"
   tier: 0
@@ -9693,3 +9693,32 @@ tasks:
   sessions: []
   spent_min: 0
   session_count: 0
+- id: "T-336"
+  title: "CI: a broken PROJECTS_TOKEN must not block the required Link issue + metadata check"
+  status: "review"
+  type: "infra"
+  area: "infra"
+  tier: 0
+  estimate_min: 20
+  estimate_basis: "cli"
+  issue: null
+  pr: null
+  internal: true
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-12T19:53:54Z"
+  notes: ["2026-12-12T19:53:58Z · The board step of pr-metadata.yml dies on 'pr-metadata needs an authenticated gh' when PROJECTS_TOKEN is stale, and that job IS the required Link issue + metadata check, so every PR is blocked until the secret is rotated. Mark that one step continue-on-error: the board is a projection and board-reconcile heals it nightly, while step 1 (labels + link gate) keeps hard failing."]
+  sessions:
+  - start: "2026-12-12T19:53:59Z"
+    end: "2026-12-12T19:56:02Z"
+    measured: true
+    note: "continue-on-error on the board step of pr-metadata.yml, with the reasoning in the comment"
+    proof: ["9c8ba562"]
+    effort: {commits: 1, files: 1, insertions: 10, deletions: 0}
+  spent_min: 2
+  session_count: 1
