@@ -9643,7 +9643,7 @@ tasks:
   session_count: 1
 - id: "T-334"
   title: "Writing style rule: never write em dashes in docs or any text"
-  status: "review"
+  status: "done"
   type: "docs"
   area: "docs"
   tier: 0
@@ -9695,7 +9695,7 @@ tasks:
   session_count: 0
 - id: "T-336"
   title: "CI: a broken PROJECTS_TOKEN must not block the required Link issue + metadata check"
-  status: "review"
+  status: "done"
   type: "infra"
   area: "infra"
   tier: 0
