@@ -9585,7 +9585,7 @@ tasks:
   session_count: 0
 - id: "T-332"
   title: "Bold encryption warning in Settings: what stays readable, and a lost passphrase means unrecoverable graphs"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "security"
   tier: 0
