@@ -144,6 +144,13 @@ python3 scripts/decisions.py validate  # decisions.yaml structural integrity (CI
 
 **Component test isolation**: bun's `mock.module` registry is process-wide and persists across test files in one run. Component suites must not register a partial `mock.module` on a shared module (e.g. `@/lib/fewer/fileOps`) — that replaces the module for every later suite in the same process and breaks their imports. If an override is unavoidable, spread the real module first: `const actual = await import(…); mock.module(…, () => ({ …actual, override }))`. Always verify with `bun run test` (all files together), not a single file.
 
+## Writing style
+
+No em dashes (U+2014) in anything we write: docs, README, CHANGELOG, UI copy,
+comments, commit messages, PR and issue bodies, replies. Use a comma, a colon,
+parentheses, or two sentences instead. Full rule and examples:
+`.clinerules/writing-style.md`.
+
 ## Changelog
 
 `CHANGELOG.md` is Keep a Changelog + SemVer. The `## [Unreleased]` section at the top is the live accumulation point — add every user-facing change there the moment it lands (module: the `changelog` workspace skill).
