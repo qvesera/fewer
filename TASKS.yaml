@@ -9583,3 +9583,32 @@ tasks:
   sessions: []
   spent_min: 0
   session_count: 0
+- id: "T-332"
+  title: "Bold encryption warning in Settings: what stays readable, and a lost passphrase means unrecoverable graphs"
+  status: "triaged"
+  type: "feat"
+  area: "security"
+  tier: 0
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 720
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-12T09:55:25Z"
+  notes: ["2026-12-12T10:00:02Z · UI copy only, no logic: a bold two-sentence warning in Settings → Account → End-to-end encryption (all states) saying the graphs are sealed on-device before upload, only IDs/timestamps stay readable, the passphrase is entered once per device, and losing it plus every device means the synced graphs cannot be recovered.", "2026-12-12T10:00:46Z · UI copy only, no logic: a bold two-sentence warning in Settings -> Account -> End-to-end encryption (all states) saying the graphs are sealed on-device before upload, only IDs/timestamps stay readable, the passphrase is entered once per device, and losing it plus every device means the synced graphs cannot be recovered."]
+  sessions:
+  - start: "2026-12-12T10:05:24Z"
+    end: "2026-12-12T10:08:19Z"
+    measured: true
+    note: "bold warning block in E2eePanel (all states, tense-aware), duplicate muted copy removed, two component tests"
+    proof: ["9867f951"]
+    effort: {commits: 1, files: 4, insertions: 70, deletions: 6}
+  spent_min: 3
+  session_count: 1
