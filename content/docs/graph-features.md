@@ -204,7 +204,9 @@ radius for angled connections also lives in Connection Styling.
 
 ## Breadcrumb Bar
 
-Shows selected card's full path. Click any segment to navigate to that ancestor.
+Shows selected card's full path. Click any segment to navigate to that ancestor —
+the click selects that card and zooms the pane to frame it, the same way a search
+hit does.
 
 With split panes (the Pro panel workspace) the bar is **per pane**: each canvas
 shows the path of the card selected in *that* pane, and clicking a segment
@@ -240,7 +242,10 @@ Fuzzy search across filenames, paths, and extensions.
 
 - **Click result** → zoom to card
 - **Hidden matches** appear with badge; clicking reveals the match **and all its hidden ancestors** up to root — releasing whatever hide layer holds them, including the active view's **Hide Files** — then zooms
-- **Highlight/dim** matched/unmatched cards
+- **Glob**: `*.svg`, `?ndex.ts` — `*` is any run of characters and `?` one character, matched against the whole name, path, extension or a symlink's target (case-insensitive). `*.svg` is every svg file; `logo.svg.bak` is not one of them
+- **Regex**: `/^test_.*\.ts$/i` is a JavaScript regular expression (flags after the closing slash), matched against the same fields; an invalid pattern is searched as plain text instead of failing. The panel shows which reading it used — **Text**, **Glob** or **Regex**
+- **Filter**: the toggle next to that badge hides every file the query does not match instead of only dimming it (folders stay, so the tree keeps its anchors). Turning it off, clearing the query or closing search brings every card back
+- **Highlight/dim** matched/unmatched cards — the same rule the result list uses, so a glob or regex dims exactly the cards it lists
 - **Recent searches**: committed terms are kept per browser session (sessionStorage) and shown when reopening search; clear them from the panel
 
 ## Multiple Graph Views

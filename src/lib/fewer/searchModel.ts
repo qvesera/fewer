@@ -1,5 +1,11 @@
 import type { FewerNode } from "./types";
 import { fuzzyMatch } from "./stats";
+import {
+  compileKeyword,
+  keywordFieldsOf,
+  keywordMatches,
+  matchesKeywordFields,
+} from "./keywordMatch";
 
 /**
  * Pure model for the search panel (src/components/fewer/SearchPanel.tsx).
@@ -59,9 +65,15 @@ export function matchesCategoryFilter(node: FewerNode, categoryFilter: string[])
  * Query predicate: an empty query matches everything; otherwise the query must
  * fuzzily match the label or the path, appear in the extension, or match a
  * symlink's target (so searching "v012" finds the `latest → v012` link).
+ *
+ * A `/pattern/flags` query or a `*.svg` glob is a compiled RegExp instead and
+ * has to match one of those fields literally — fuzzy ranking cannot be applied
+ * to a pattern, and the canvas dims/filters by the same rule (T-329).
  */
 export function matchesQuery(node: FewerNode, query: string): boolean {
   if (!query) return true;
+  const re = compileKeyword(query);
+  if (re) return matchesKeywordFields(keywordFieldsOf(node), re);
   const q = query.toLowerCase();
   return (
     fuzzyMatch(query, node.data.label) ||
@@ -69,6 +81,19 @@ export function matchesQuery(node: FewerNode, query: string): boolean {
     (node.data.extension ?? "").toLowerCase().includes(q) ||
     fuzzyMatch(query, node.data.symlink?.target ?? "")
   );
+}
+
+/**
+ * Ids a "filter" search hides: every file the query does not match. Folders
+ * stay — they are the anchors a filtered canvas is read through, the same rule
+ * the category filter follows. The match rule is the canvas's own
+ * (`keywordMatches`), so "hidden" and "dimmed" are always the same set.
+ */
+export function searchHiddenNodeIds(nodes: FewerNode[], query: string): string[] {
+  if (!query.trim()) return [];
+  return nodes
+    .filter((n) => n.data.type !== "folder" && !keywordMatches(keywordFieldsOf(n), query))
+    .map((n) => n.id);
 }
 
 /**

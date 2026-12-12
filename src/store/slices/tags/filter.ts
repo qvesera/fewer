@@ -18,12 +18,13 @@ export function buildFilterMethods(
         independentlyHiddenIds,
         autoHiddenIds,
         categoryHiddenIds,
+        searchHiddenIds,
       } = get();
       const nextTagHidden = tagFilterHiddenNodeIds(nodes, get().edges, ids);
       const finalHidden = mergeTagHiddenLayers(
         hiddenIds,
         tagFilterHiddenIds,
-        [...independentlyHiddenIds, ...autoHiddenIds, ...categoryHiddenIds],
+        [...independentlyHiddenIds, ...autoHiddenIds, ...categoryHiddenIds, ...searchHiddenIds],
         nextTagHidden,
       );
       const before = captureViewState(get());
@@ -68,12 +69,13 @@ export function buildFilterMethods(
         independentlyHiddenIds,
         autoHiddenIds,
         categoryHiddenIds,
+        searchHiddenIds,
       } = get();
       const nextTagHidden = tagFilterHiddenNodeIds(nodes, get().edges, []);
       const finalHidden = mergeTagHiddenLayers(
         hiddenIds,
         tagFilterHiddenIds,
-        [...independentlyHiddenIds, ...autoHiddenIds, ...categoryHiddenIds],
+        [...independentlyHiddenIds, ...autoHiddenIds, ...categoryHiddenIds, ...searchHiddenIds],
         nextTagHidden,
       );
       set({

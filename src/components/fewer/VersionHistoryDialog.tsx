@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useBilling } from "@/hooks/use-billing";
 import { applySnapshot } from "@/lib/fewer/snapshot";
-import { openGraphData } from "@/lib/fewer/e2eeKeys";
+import { openVersionData } from "@/lib/fewer/e2eeKeys";
 import { Loader2, History, RotateCcw, Trash2 } from "lucide-react";
 import type { SavedGraph } from "@/lib/fewer/savedGraphs";
 import type { SavedGraphData } from "@/lib/fewer/savedGraphs";
@@ -85,7 +85,9 @@ const BILLING_UI = process.env.NEXT_PUBLIC_BILLING_ENABLED === "true";
       const full = json.version as { data: unknown };
       // Version rows carry the same envelope as the graph; a locked session
       // cannot restore one, and restoring an envelope would clear the canvas.
-      const opened = await openGraphData(full.data, "graph_versions");
+      // The save flow seals for `saved_graphs`, so the version surface is only
+      // the first of the candidates the reader tries (T-326).
+      const opened = await openVersionData(full.data);
       if (opened == null) {
         throw new Error(
           "This version is encrypted. Unlock end-to-end encryption in Settings → Account to restore it.",

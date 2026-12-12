@@ -2,6 +2,7 @@ import { test, expect } from "bun:test";
 import {
   encryptEnvelope,
   decryptEnvelope,
+  openEnvelopeWithSurfaces,
   encryptWithKey,
   decryptWithKey,
   generateShareKey,
@@ -65,6 +66,20 @@ test("wrong user cannot decrypt (AAD binds surface + account)", async () => {
   expect(await decryptEnvelope(adk, env, SURFACE, "u2")).toBeNull();
   expect(await decryptEnvelope(adk, env, "graph_versions", USER)).toBeNull();
 });
+
+// T-326: the save flow seals a snapshot for `saved_graphs` and the version row
+// stores that envelope verbatim, so restoring history must not insist on the
+// `graph_versions` surface — that mismatch made every restore look "encrypted".
+test("a version sealed for saved_graphs opens through the surface fallback", async () => {
+  const { adk, env } = await sealed(); // sealed under SURFACE = saved_graphs
+  expect(await decryptEnvelope(adk, env, "graph_versions", USER)).toBeNull();
+  expect(await openEnvelopeWithSurfaces(adk, env, ["graph_versions", "saved_graphs"], USER)).toEqual(data);
+  // No fallback in the list → still unreadable, and a wrong account stays closed.
+  expect(await openEnvelopeWithSurfaces(adk, env, ["graph_versions"], USER)).toBeNull();
+  expect(await openEnvelopeWithSurfaces(adk, env, ["graph_versions", "shared_graphs"], USER)).toBeNull();
+  expect(await openEnvelopeWithSurfaces(adk, env, ["graph_versions", "saved_graphs"], "u2")).toBeNull();
+});
+
 
 test("tampered ciphertext is rejected", async () => {
   const { adk, env } = await sealed();

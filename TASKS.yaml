@@ -9415,3 +9415,125 @@ tasks:
   sessions: []
   spent_min: 0
   session_count: 0
+- id: "T-326"
+  title: "Version-history restore silently fails under E2EE (AAD surface mismatch)"
+  status: "review"
+  type: "fix"
+  area: "security"
+  tier: 0
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 713
+  pr: 717
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-11T10:45:21Z"
+  notes: ["2026-12-11T11:12:13Z · AAD surface mismatch: rows are sealed for saved_graphs but restore asks graph_versions (regression from T-296 / d2b98624). Fix: openEnvelopeWithSurfaces + openVersionData trying graph_versions then saved_graphs; refreshE2ee guard; real-crypto test."]
+  sessions:
+  - start: "2026-12-11T15:46:07Z"
+    end: "2026-12-11T15:49:21Z"
+    measured: true
+    note: "openEnvelopeWithSurfaces + openVersionData (graph_versions then saved_graphs), dialog restore rewired, real-crypto + locked-path tests"
+    proof: ["d77f4e77"]
+    effort: {commits: 1, files: 6, insertions: 71, deletions: 3}
+  spent_min: 3
+  session_count: 1
+- id: "T-327"
+  title: "Breadcrumb crumb click should zoom to that folder/card"
+  status: "review"
+  type: "feat"
+  area: "ux"
+  tier: 0
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 714
+  pr: 717
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-11T10:50:17Z"
+  notes: ["2026-12-11T11:12:13Z · Crumb click calls setFocusedNodeId only; add setZoomToNode(crumb.id) so the active pane frames the card (SearchPanel already does this). Test asserts store.zoomToNode."]
+  sessions:
+  - start: "2026-12-11T15:49:25Z"
+    end: "2026-12-11T15:51:12Z"
+    measured: true
+    note: "crumb click also calls setZoomToNode; e2e asserts viewport moves; docs + changelog"
+    proof: ["6bcf865e"]
+    effort: {commits: 1, files: 4, insertions: 14, deletions: 1}
+  spent_min: 2
+  session_count: 1
+- id: "T-328"
+  title: "Tutorial dialog cannot be moved and blocks small viewports"
+  status: "review"
+  type: "fix"
+  area: "ux"
+  tier: 0
+  estimate_min: 120
+  estimate_basis: "cli"
+  issue: 715
+  pr: 717
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-11T11:00:07Z"
+  notes: ["2026-12-11T11:12:13Z · Welcome screen has no drag/grip/minimize and no height cap; checklist grip is invisible and both cards lack max-h; useDialogDrag clamps once at drag start so a resize leaves the card off-screen. Plan: clampDialogOffset pure helper, resize re-clamp, grip on both cards, max-h/scroll."]
+  sessions:
+  - start: "2026-12-11T15:53:40Z"
+    end: "2026-12-11T15:55:46Z"
+    measured: true
+    note: "welcome card gets grip+minimize, both cards max-h+scroll, clampDialogOffset helper + resize re-clamp, tests"
+    proof: ["a5cd2457"]
+    effort: {commits: 1, files: 7, insertions: 150, deletions: 6}
+  spent_min: 2
+  session_count: 1
+- id: "T-329"
+  title: "Keyword filter with regex support for canvas cards"
+  status: "review"
+  type: "feat"
+  area: "ux"
+  tier: 0
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 716
+  pr: 717
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-11T11:05:41Z"
+  notes: ["2026-12-11T11:12:13Z · Reuse the existing search box: auto-detect /pattern/flags (JS RegExp), non-matching cards dim. New pure keywordMatch.ts (label/path/extension/symlink, invalid pattern falls back to text, never throws), rewires searchHighlight + searchModel.matchesQuery. No new UI surface, no new store state."]
+  sessions:
+  - start: "2026-12-11T15:55:50Z"
+    end: "2026-12-11T16:00:02Z"
+    measured: true
+    note: "keywordMatch (regex + text fallback), searchModel.matchesQuery and searchHighlight rewired, docs + changelog"
+    proof: ["b2a4d0fe"]
+    effort: {commits: 1, files: 8, insertions: 200, deletions: 7}
+  - start: "2026-12-11T17:48:39Z"
+    end: "2026-12-11T17:55:13Z"
+    measured: true
+    note: "glob queries (*.svg, ?) + Filter toggle with derived hiddenIds layer, panel mode badge, tests, docs"
+    proof: ["1251fd0a"]
+    effort: {commits: 1, files: 11, insertions: 298, deletions: 18}
+  spent_min: 11
+  session_count: 2

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import { useDarkBackground } from "@/hooks/use-dark-background"
 import type { DockEdge } from "@/lib/fewer/themeEditor"
 import { clampDockRaw, snapDockPosition } from "@/lib/fewer/themeEditor"
+import { clampDialogOffset, DIALOG_EDGE } from "@/lib/fewer/dialogDrag"
 
 function DialogTrigger({
   ...props
@@ -134,7 +135,7 @@ function useDialogDrag() {
     const sy = e.clientY
     const ox = offsetRef.current.x
     const oy = offsetRef.current.y
-    const EDGE = 48
+    const EDGE = DIALOG_EDGE
     const onMove = (ev: PointerEvent) => {
       const next = {
         x: Math.min(
@@ -155,6 +156,26 @@ function useDialogDrag() {
     }
     window.addEventListener("pointermove", onMove)
     window.addEventListener("pointerup", onUp)
+  }, [])
+
+  // A drag clamps once, against the rect it started from; shrink the window
+  // afterwards and the card can be left with nothing on screen. Re-clamp on
+  // resize (rotating a phone does the same through the viewport size).
+  React.useEffect(() => {
+    const onResize = () => {
+      if (!ref.current) return
+      const current = offsetRef.current
+      const rect = ref.current.getBoundingClientRect()
+      const next = clampDialogOffset(current, rect, {
+        width: window.innerWidth,
+        height: window.innerHeight,
+      })
+      if (next.x === Math.round(current.x) && next.y === Math.round(current.y)) return
+      offsetRef.current = next
+      setOffset(next)
+    }
+    window.addEventListener("resize", onResize)
+    return () => window.removeEventListener("resize", onResize)
   }, [])
 
   const resetOffset = React.useCallback(() => {

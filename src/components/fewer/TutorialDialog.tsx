@@ -7,6 +7,7 @@ import {
   Check,
   X,
   BookOpen,
+  GripHorizontal,
   Minus,
 } from "lucide-react";
 import { MinimizedDialogPill, useDialogDrag } from "@/components/ui/dialog";
@@ -230,11 +231,40 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
           // identical.
           style={{ pointerEvents: "auto" }}
         >
-  <div className="w-full max-w-[380px] overflow-hidden rounded-3xl border border-primary/40 bg-card/90 p-6 shadow-2xl shadow-primary/25 backdrop-blur-2xl transition-all animate-in fade-in zoom-in-95 duration-200">
+  <div
+    ref={ref}
+    className="w-full max-w-[380px] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-3xl border border-primary/40 bg-card/90 p-6 shadow-2xl shadow-primary/25 backdrop-blur-2xl transition-all animate-in fade-in zoom-in-95 duration-200"
+    style={offset ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : undefined}
+  >
     
     {/* Header & Logo */}
-    <div className="flex items-center gap-3.5 mb-4">
+    <div className="flex items-start justify-between gap-3 mb-4">
       <Logo size={44} showText className="[&>img]:shadow-lg [&>img]:shadow-orange-500/20" />
+      {/* A welcome card covering a small viewport is a wall: let it be moved
+          out of the way or tucked into the pill, like the checklist card. */}
+      <div className="flex shrink-0 items-center gap-0.5">
+        <button
+          type="button"
+          onPointerDown={onDragStart}
+          aria-label="Drag tutorial to move it"
+          title="Drag to move"
+          className="cursor-grab touch-none rounded p-1.5 text-muted-foreground/40 transition-colors hover:text-muted-foreground active:cursor-grabbing"
+        >
+          <GripHorizontal className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(false);
+            setMinimized(true);
+          }}
+          aria-label="Minimize tutorial"
+          title="Minimize"
+          className="rounded p-1.5 text-muted-foreground/40 transition-colors hover:text-foreground"
+        >
+          <Minus className="h-4 w-4" />
+        </button>
+      </div>
     </div>
 
     {/* Body Text */}
@@ -279,7 +309,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
 
       <div
         className={cn(
-          "fixed bottom-5 left-1/2 -translate-x-1/2 w-[calc(100vw-2rem)] sm:w-[400px] rounded-2xl border border-primary/50 p-4 shadow-2xl shadow-primary/25 backdrop-blur-xl animate-[tutorial-pop-in_0.45s_cubic-bezier(0.16,1,0.3,1),tutorial-attention_1.2s_ease-in-out_0.6s_2]",
+          "fixed bottom-5 left-1/2 -translate-x-1/2 w-[calc(100vw-2rem)] sm:w-[400px] max-h-[calc(100dvh-2.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-primary/50 p-4 shadow-2xl shadow-primary/25 backdrop-blur-xl animate-[tutorial-pop-in_0.45s_cubic-bezier(0.16,1,0.3,1),tutorial-attention_1.2s_ease-in-out_0.6s_2]",
           darkCard ? "bg-zinc-950/95 text-zinc-100" : "bg-white/95 text-zinc-900",
         )}
         style={{
@@ -293,7 +323,10 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
           <div
             className="flex items-center gap-2 cursor-grab touch-none select-none active:cursor-grabbing"
             onPointerDown={onDragStart}
+            title="Drag to move"
           >
+            {/* The whole title row drags; the grip is what says so. */}
+            <GripHorizontal className="h-3.5 w-3.5 -mr-1 opacity-40" />
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15">
               <BookOpen className="h-3.5 w-3.5 text-primary" />
             </div>

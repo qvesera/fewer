@@ -1,8 +1,11 @@
 import type { FewerNode, FileCategory } from "@/lib/fewer/types";
+import { keywordFieldsOf, keywordMatches } from "@/lib/fewer/keywordMatch";
 
 /**
- * Highlight nodes whose label or extension matches `query`, dimming the rest.
- * An empty query clears all highlight/dim flags.
+ * Highlight nodes whose label, path, extension or symlink target matches
+ * `query`, dimming the rest. An empty query clears all highlight/dim flags.
+ * The rule itself lives in keywordMatch, so a `/pattern/flags` query dims the
+ * same cards the search panel lists (T-329).
  *
  * ponytail: `categoryFilter` is accepted but unused — kept so every call site
  * keeps its shape. Upgrade path: category-aware matching when needed.
@@ -18,11 +21,8 @@ export function applySearchHighlight(
       data: { ...n.data, highlighted: false, dimmed: false },
     }));
   }
-  const q = query.toLowerCase();
   return nodes.map((n) => {
-    const matches =
-      n.data.label.toLowerCase().includes(q) ||
-      (n.data.extension ?? "").toLowerCase().includes(q);
+    const matches = keywordMatches(keywordFieldsOf(n), query);
     return {
       ...n,
       data: { ...n.data, highlighted: matches, dimmed: !matches },

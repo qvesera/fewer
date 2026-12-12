@@ -157,6 +157,8 @@ docker run -p 3000:3000 fewer
 <summary><b>Search</b></summary>
 
 - **Fuzzy search** across filenames, paths, extensions
+- **Glob and regex search**: `*.svg` or `/^test_.*\.ts$/i` — the panel says which reading it used (Text / Glob / Regex)
+- **Filter toggle** hides the cards that do not match instead of only dimming them
 - **Click result** → zoom to card
 - **Hidden cards** appear with badge: clicking shows the card **and its whole hidden ancestor chain** up to root, then zooms
 - **Highlight/dim** matched/unmatched cards
@@ -254,7 +256,7 @@ docker run -p 3000:3000 fewer
 <details>
 <summary><b>Additional</b></summary>
 
-- **Interactive tutorial**: spotlight walkthrough with user interaction
+- **Interactive tutorial**: spotlight walkthrough with user interaction — drag it by the grip or minimize it to a pill, so it never blocks a small screen
 - **Bug report dialog**: structured form with auto-collected diagnostics
 - **Error boundary**: crash recovery with retry/reload UI
 - **Device detection**: mobile/tablet/desktop with responsive sidebar overlay

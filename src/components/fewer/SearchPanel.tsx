@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, useMemo } from "react";
-import { Folder, FileIcon, EyeOff, Search, History, X, Tag as TagIcon } from "lucide-react";
+import { Folder, FileIcon, EyeOff, Search, History, X, Tag as TagIcon, Filter } from "lucide-react";
 import { useGraphStore } from "@/store/graphStore";
 import { useActiveLeaf } from "@/hooks/use-active-leaf";
 import { ancestorChainOf, parentMapOf } from "@/lib/fewer/validation";
 import { cn } from "@/lib/utils";
 import { can } from "@/lib/fewer/tiers";
+import { keywordMode } from "@/lib/fewer/keywordMatch";
 import {
   searchKeyAction,
   searchNodes,
@@ -21,6 +22,8 @@ export function SearchPanel() {
   const categoryFilter = useGraphStore((s) => s.categoryFilter);
   const clearCategoryFilter = useGraphStore((s) => s.clearCategoryFilter);
   const setQuery = useGraphStore((s) => s.setSearchQuery);
+  const searchFilter = useGraphStore((s) => s.searchFilter);
+  const toggleSearchFilter = useGraphStore((s) => s.toggleSearchFilter);
   const nodes = useGraphStore((s) => s.nodes);
   const hiddenIds = useGraphStore((s) => s.hiddenIds);
   const setSelectedNodeIds = useGraphStore((s) => s.setSelectedNodeIds);
@@ -174,6 +177,35 @@ export function SearchPanel() {
             </button>
           )}
         </div>
+
+        {/* What the box understood, and the dim ↔ filter switch. A `*.svg`
+            glob and a `/pattern/flags` regex are both live; "Filter" hides the
+            cards that do not match instead of only dimming them. */}
+        {query.trim() && (
+          <div className="flex items-center gap-1.5 text-2xs">
+            <span
+              className="rounded-full border border-border/40 bg-muted/30 px-2 py-0.5 font-medium text-muted-foreground"
+              title="How this query is read"
+            >
+              {keywordMode(query) === "regex" ? "Regex" : keywordMode(query) === "glob" ? "Glob" : "Text"}
+            </span>
+            <button
+              type="button"
+              onClick={() => toggleSearchFilter()}
+              aria-pressed={searchFilter}
+              title={searchFilter ? "Show every card again" : "Hide the files that do not match"}
+              className={cn(
+                "flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium transition-colors",
+                searchFilter
+                  ? "border-transparent bg-primary/15 text-primary"
+                  : "border-border/50 bg-card/30 text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Filter className="h-3 w-3" />
+              {searchFilter ? "Filtering" : "Filter"}
+            </button>
+          </div>
+        )}
 
         {categoryFilter.length > 0 && (
           <div className="flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-2 py-1 text-2xs text-primary">
