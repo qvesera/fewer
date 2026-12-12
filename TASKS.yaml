@@ -9417,7 +9417,7 @@ tasks:
   session_count: 0
 - id: "T-326"
   title: "Version-history restore silently fails under E2EE (AAD surface mismatch)"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "security"
   tier: 0
@@ -9446,7 +9446,7 @@ tasks:
   session_count: 1
 - id: "T-327"
   title: "Breadcrumb crumb click should zoom to that folder/card"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: 0
@@ -9475,7 +9475,7 @@ tasks:
   session_count: 1
 - id: "T-328"
   title: "Tutorial dialog cannot be moved and blocks small viewports"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "ux"
   tier: 0
@@ -9504,7 +9504,7 @@ tasks:
   session_count: 1
 - id: "T-329"
   title: "Keyword filter with regex support for canvas cards"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: 0
