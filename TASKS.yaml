@@ -9537,3 +9537,49 @@ tasks:
     effort: {commits: 1, files: 11, insertions: 298, deletions: 18}
   spent_min: 11
   session_count: 2
+- id: "T-330"
+  title: "probe"
+  status: "wontfix"
+  type: "task"
+  area: "other"
+  tier: null
+  estimate_min: 120
+  estimate_basis: "type-default"
+  issue: 683
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#683"
+  time_source: "none"
+  reporter: "qvesera"
+  assignee: "qvesera"
+  created_at: "2026-12-08T20:29:42Z"
+  notes: ["2026-12-12T09:01:56Z · adopted at intake from GitHub (closed)", "2026-12-12T09:02:31Z · Closed test issue filed from the in-app bug-report flow ('probe'); nothing to build, so it is recorded as wontfix instead of claiming shipped work."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-331"
+  title: "Port cardSize: one card-geometry contract shared by canvas, export renderer and selection bounds"
+  status: "wontfix"
+  type: "task"
+  area: "layout"
+  tier: null
+  estimate_min: 120
+  estimate_basis: "type-default"
+  issue: 638
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#638"
+  time_source: "none"
+  reporter: "qvesera"
+  assignee: "qvesera"
+  created_at: "2026-11-26T16:43:17Z"
+  notes: ["2026-12-12T09:01:59Z · adopted at intake from GitHub (closed)", "2026-12-12T09:02:31Z · Duplicate of #637, which is the live issue for T-285 (cardSize contract, open for v0.9.0). Closed out here so doctor stops reporting it as untracked; the work stays tracked on T-285."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
