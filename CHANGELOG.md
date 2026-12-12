@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Search accepts regular expressions: wrap a query in slashes (/^test_.*\.ts$/i) and the canvas dims exactly the cards the pattern matches
 - A Filter toggle in the search panel hides the cards that do not match instead of only dimming them, and the panel shows whether it read the query as Text, Glob or Regex
+- The encryption panel now states both limits in bold: saved graphs are sealed on this device before upload (only IDs and timestamps stay readable), and losing the passphrase with every device means the synced graphs cannot be recovered
 
 ## [0.10.0] - 2026-12-09
 

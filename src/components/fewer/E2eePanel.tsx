@@ -58,6 +58,34 @@ const ICON_TILE =
   "flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 border border-primary/20 text-primary";
 
 /**
+ * Bold on purpose: these two sentences are the price of the feature, not fine
+ * print. One says what the server can still read, the other that losing the
+ * passphrase for good loses the data — the support answer nobody can undo.
+ */
+const WARNING_SEALED =
+  "Your saved graphs are encrypted on this device before they are uploaded, so the server can't read them. Only technical details like IDs and timestamps stay unencrypted.";
+const WARNING_SEALED_WHEN_ON =
+  "Once you turn this on, your saved graphs are encrypted on this device before they are uploaded, so the server can't read them. Only technical details like IDs and timestamps stay unencrypted.";
+const WARNING_PASSPHRASE =
+  "You enter this passphrase once on each new device. Save it in your password manager: if you lose it and all your devices, your synced graphs can't be recovered.";
+
+/** The warning block, shown in every state so it is read before the passphrase
+ *  is chosen, not after something went wrong. */
+function EncryptionWarning({ enabled }: { enabled: boolean }) {
+  return (
+    <div
+      className="space-y-1.5 rounded-lg border border-primary/25 bg-primary/5 p-2.5"
+      data-testid="e2ee-warning"
+    >
+      <p className="text-xs font-bold text-foreground">
+        {enabled ? WARNING_SEALED : WARNING_SEALED_WHEN_ON}
+      </p>
+      <p className="text-xs font-bold text-foreground">{WARNING_PASSPHRASE}</p>
+    </div>
+  );
+}
+
+/**
  * Settings → Account: turn end-to-end encryption on, unlock it, remember it on
  * this device, enroll passkeys, and re-wrap existing graphs. The key itself
  * never leaves the browser; the server holds only sealed blobs.
@@ -284,12 +312,10 @@ export function E2eePanel() {
         </div>
       </div>
 
+      <EncryptionWarning enabled={status === "unlocked" || status === "locked"} />
+
       {status === "disabled" && (
         <div className="space-y-2">
-          <p className="text-xs text-muted-foreground/80">
-            Encrypt saved graphs in your browser so nobody else — including this server — can read
-            them. Your passphrase cannot be reset.
-          </p>
           {!showSetup ? (
             <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => setShowSetup(true)}>
               <Lock className="h-3.5 w-3.5" />
