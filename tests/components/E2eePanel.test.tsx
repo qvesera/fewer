@@ -68,35 +68,63 @@ function confirmButton(dialog: HTMLElement): HTMLButtonElement {
   return within(dialog).getAllByRole("button", { name: /turn off encryption/i }).at(-1) as HTMLButtonElement;
 }
 
-// The warning is the price of the feature, so it has to be impossible to miss:
-// bold, above the state-specific controls, and in the tense that matches the
-// account right now (off → "once you turn this on").
+// Two forms, one rule: the full block while the decision is still open (off),
+// and two one-line claims + a disclosure once encryption is on — the facts stay
+// visible, the state's actual job stays on top.
 describe("The encryption warning", () => {
-  const boldText = (re: RegExp) => screen.getByText(re);
-
-  test("says what the server can still read, and that a lost passphrase loses the graphs", () => {
+  test("an encrypted account gets two bold one-liners with the detail behind a closed disclosure", () => {
     render(<E2eePanel />);
-    const sealed = boldText(/your saved graphs are encrypted on this device before they are uploaded/i);
-    expect(sealed.textContent).toContain("so the server can't read them.");
-    expect(sealed.textContent).toContain("Only technical details like IDs and timestamps stay unencrypted.");
+    const strip = screen.getByTestId("e2ee-limits");
+
+    const sealed = within(strip).getByText("Sealed on your device");
+    expect(sealed.tagName).toBe("STRONG");
     expect(sealed.className).toContain("font-bold");
+    expect(within(strip).getByText(/the server can't read your graphs\. Names, IDs and timestamps stay visible\./)).toBeTruthy();
 
-    const lost = boldText(/synced graphs can't be recovered/i);
-    expect(lost.textContent).toContain("You enter this passphrase once on each new device.");
-    expect(lost.textContent).toContain("Save it in your password manager");
-    expect(lost.className).toContain("font-bold");
+    const reset = within(strip).getByText("No reset");
+    expect(reset.tagName).toBe("STRONG");
+    expect(reset.className).toContain("font-bold");
+    expect(within(strip).getByText(/lose the passphrase and every device, and the synced graphs are gone\./)).toBeTruthy();
 
-    // Both live in the one block, so a tight layout cannot drop half of it.
-    const block = screen.getByTestId("e2ee-warning");
-    expect(block.contains(sealed)).toBe(true);
-    expect(block.contains(lost)).toBe(true);
+    // The paragraphs are still there — collapsed, one click away, not deleted.
+    const details = strip.querySelector("details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(details.textContent).toContain("Only technical details like IDs and timestamps stay unencrypted.");
+    expect(details.textContent).toContain("You enter this passphrase once on each new device.");
+    expect(details.textContent).toContain("synced graphs can't be recovered");
+    expect(details.querySelector("a")?.getAttribute("href")).toBe("/docs/encryption#what-is-protected");
   });
 
-  test("uses the future tense while encryption is still off", () => {
+  test("while encryption is off the full block is shown, in the future tense", () => {
     e2eeStatus = "disabled";
     render(<E2eePanel />);
-    expect(boldText(/^Once you turn this on/i)).toBeTruthy();
-    expect(screen.queryByText(/^Your saved graphs are encrypted on this device/i)).toBeNull();
+    const block = screen.getByTestId("e2ee-warning");
+    expect(block.textContent).toContain("Once you turn this on");
+    expect(block.textContent).toContain("synced graphs can't be recovered");
+    expect(block.querySelectorAll("p.font-bold")).toHaveLength(2);
+    expect(screen.queryByTestId("e2ee-limits")).toBeNull();
+  });
+});
+
+// The locked state has one job: get back in. The old card opened with a bold
+// wall and a paragraph restating "Locked".
+describe("Locked state", () => {
+  test("the unlock action comes before the limits, and the duplicate sentence is gone", () => {
+    e2eeStatus = "locked";
+    render(<E2eePanel />);
+
+    expect(screen.getByRole("button", { name: /^unlock$/i })).toBeTruthy();
+    const html = screen.getByTestId("e2ee-panel").innerHTML;
+    expect(html.indexOf(">Unlock<")).toBeLessThan(html.indexOf("Sealed on your device"));
+    expect(screen.queryByText(/This account is encrypted and locked on this device/i)).toBeNull();
+  });
+
+  test("no unlockable passkey is one line, not the PRF paragraph", () => {
+    e2eeStatus = "locked";
+    render(<E2eePanel />);
+    const note = screen.getByText(/add a passkey in Account → Passkeys/i);
+    expect(note.className).toContain("text-2xs");
+    expect(screen.queryByText(/WebAuthn PRF/i)).toBeNull();
   });
 });
 
