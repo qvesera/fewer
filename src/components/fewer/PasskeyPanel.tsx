@@ -8,6 +8,7 @@ import { useE2ee } from "@/hooks/use-e2ee";
 import { getBrowserSupabase } from "@/lib/supabase";
 import { currentAdk } from "@/lib/fewer/e2eeKeys";
 import { prfEvalSalt } from "@/lib/fewer/e2eePasskey";
+import { passkeyStatusLine } from "@/lib/fewer/passkeyStatus";
 import { passkeyEvalSalt, sealAdkWithSecret } from "@/lib/fewer/e2ee";
 import {
   listPasskeys,
@@ -207,13 +208,7 @@ export function PasskeyPanel() {
       )}
 
       <p className="text-xs text-muted-foreground/70">
-        {status === "unlocked" && unlockable > 0
-          ? `${unlockable === 1 ? "1 passkey" : `${unlockable} passkeys`} can also unlock your encrypted graphs.`
-          : status === "unlocked"
-            ? "Add a passkey while encryption is unlocked to let it skip the passphrase."
-            : unlockable > 0
-              ? "These passkeys sign you in. Unlock your encryption to add one that also unlocks."
-              : "Passkeys sign you in. If you turn encryption on later, they can unlock it too."}
+        {passkeyStatusLine({ status, unlockable })}
       </p>
     </div>
   );

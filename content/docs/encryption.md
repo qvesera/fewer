@@ -85,10 +85,14 @@ the PRF value: a passkey prompt you dismiss returns no key. Where an
 authenticator supplies the key during the first prompt, setup completes with a
 single gesture.
 
-A passkey is added for **both** jobs at once: it signs you in *and* unlocks your
-graphs, because both use the same credential. When the authenticator cannot
-return a PRF value, the passkey still signs you in and unlocking falls back to
-the passphrase: you are never left without a way in.
+When you add a passkey **while encryption is unlocked**, it takes both jobs at
+once: it signs you in *and* unlocks your graphs, because that same ceremony seals
+a copy of your key. Add one while encryption is off or locked and it signs you in
+only: sealing needs the key in memory, so the passkey cannot pick it up later.
+Turn encryption on (or unlock it), then add a passkey again to make it
+tap-to-unlock. When the authenticator cannot return a PRF value, the passkey
+still signs you in and unlocking falls back to the passphrase: you are never left
+without a way in.
 
 ## If you forget the passphrase
 

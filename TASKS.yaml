@@ -9734,3 +9734,32 @@ tasks:
     effort: {commits: 1, files: 1, insertions: 10, deletions: 0}
   spent_min: 2
   session_count: 1
+- id: "T-337"
+  title: "Passkey panel copy wrongly promises that a sign-in passkey learns the encryption key later"
+  status: "review"
+  type: "fix"
+  area: "security"
+  tier: 0
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: null
+  pr: 732
+  internal: true
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-13T10:49:58Z"
+  notes: ["2026-12-13T10:50:02Z · The copy said 'If you turn encryption on later, they can unlock it too'. Sealing is opportunistic at enrollment: the ADK is wrapped with the passkey's PRF secret only when it is in memory during the same ceremony (see the component's own doc comment and the add flow). A sign-in passkey never learns the key later. Fix also covers the neighbouring locked-state line that told a user with unlockable blobs to add another one, plus the docs sentence that omitted the 'added while unlocked' precondition."]
+  sessions:
+  - start: "2026-12-13T10:50:08Z"
+    end: "2026-12-13T10:54:18Z"
+    measured: true
+    note: "passkeyStatusLine (one branch per state), panel wired to it, docs precondition, pendingPasskey test isolation, 5 unit tests"
+    proof: ["856ab715"]
+    effort: {commits: 1, files: 6, insertions: 101, deletions: 12}
+  spent_min: 4
+  session_count: 1
