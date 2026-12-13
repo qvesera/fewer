@@ -9672,7 +9672,7 @@ tasks:
   session_count: 1
 - id: "T-335"
   title: "Sweep existing em dashes out of docs, README, AGENTS.md and rule files"
-  status: "triaged"
+  status: "review"
   type: "docs"
   area: "docs"
   tier: 0
@@ -9697,8 +9697,14 @@ tasks:
     note: "scripted sweep (scripts/no_em_dash.py, 3152 occurrences in 501 files), vendor skills excluded, hand fixes for continuation lines and fences, CI check in the lint job, rule file updated"
     proof: []
     effort: {commits: 0, files: 0, insertions: 0, deletions: 0}
-  spent_min: 9
-  session_count: 1
+  - start: "2026-12-13T08:12:07Z"
+    end: "2026-12-13T08:12:48Z"
+    measured: true
+    note: "sweep commit 7fcbc6a6 (467 files), no_em_dash.py, CI gate, continuation fixes"
+    proof: ["7fcbc6a6"]
+    effort: {commits: 1, files: 467, insertions: 2780, deletions: 2506}
+  spent_min: 10
+  session_count: 2
 - id: "T-336"
   title: "CI: a broken PROJECTS_TOKEN must not block the required Link issue + metadata check"
   status: "done"
