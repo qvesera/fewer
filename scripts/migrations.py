@@ -38,7 +38,7 @@ MIGRATIONS_DIR = Path("supabase/migrations")
 FILENAME_RE = re.compile(r"^(\d{4})_([a-z0-9_]+)\.sql$")
 
 # Heuristics for "this DDL will explode if it runs twice". Warnings only: the
-# real guarantee is the idempotency rule in AGENTS.md — a script cannot prove
+# real guarantee is the idempotency rule in AGENTS.md, a script cannot prove
 # idempotency, it can only flag the usual suspects.
 IDEMPOTENCY_HINTS = [
     (re.compile(r"create\s+table\s+(?!if\s+not\s+exists)", re.I), "create table without `if not exists`"),
@@ -86,7 +86,7 @@ def git_changes(base: str) -> dict[str, str]:
     """Map of path -> status letter for migrations changed vs `base`.
 
     Two-dot diff (base against the working tree), so uncommitted local edits are
-    caught too — not just committed ones.
+    caught too: not just committed ones.
     """
     try:
         out = subprocess.run(
@@ -158,7 +158,7 @@ def matches_canonical(path: str, canonical: str) -> bool:
 #   Two files claimed `0022` (`0022_account_plans.sql` and
 #   `0022_profiles_username_normalization.sql`) and
 #   `supabase_migrations.schema_migrations` has PRIMARY KEY (version), so
-#   recording the second raised 23505 — `db push` refused it forever ("Found
+#   recording the second raised 23505: `db push` refused it forever ("Found
 #   local migration files to be inserted before the last migration on remote
 #   database") and `--include-all` could not help, because the history insert
 #   died on a duplicate key. Its effects were verified present in both projects
@@ -177,7 +177,7 @@ def sanctioned_rename(base: str, path: str) -> tuple[str, str] | None:
     """Return the (old, new) pair when `path` is one side of a sanctioned rename.
 
     Returns None when the path is unrelated, the target is missing, or the target
-    content differs from the source at `base` — an edited file, or a deletion with
+    content differs from the source at `base`: an edited file, or a deletion with
     no replacement, still fails the immutability check.
     """
     name = Path(path).name
@@ -219,7 +219,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
         added = {p.name for p in files} - base_names
         if not ref_exists(args.canonical):
             res.warn(
-                f"canonical ref {args.canonical} not found — every difference from "
+                f"canonical ref {args.canonical} not found: every difference from "
                 f"{args.base} will be treated as an edit. Fetch it (git fetch origin "
                 "main) to avoid false positives on branches that are behind."
             )
@@ -229,12 +229,12 @@ def cmd_verify(args: argparse.Namespace) -> int:
             # A sanctioned rename is a move to a free number, not an edit (see
             # SANCTIONED_RENAMES). git reports it as `R` keyed on the NEW path
             # (rename detection is on by default), or as `D` + `A` when it is off
-            # — both shapes resolve to the same pair.
+            #: both shapes resolve to the same pair.
             pair = sanctioned_rename(args.base, path)
             if pair is not None:
                 old, new = pair
                 res.warn(
-                    f"{old}: renamed to {new} — sanctioned rename, content unchanged "
+                    f"{old}: renamed to {new}: sanctioned rename, content unchanged "
                     "(see SANCTIONED_RENAMES in scripts/migrations.py)"
                 )
                 continue
@@ -242,24 +242,24 @@ def cmd_verify(args: argparse.Namespace) -> int:
             # the canonical branch, so a stale base can never explain them.
             if status in {"M", "R", "C"} and matches_canonical(path, args.canonical):
                 res.warn(
-                    f"{path}: differs from {args.base} but matches {args.canonical} — "
+                    f"{path}: differs from {args.base} but matches {args.canonical}, "
                     "the base branch is behind, not an edit made here"
                 )
                 continue
             # If the file does not exist on the canonical branch (origin/main),
             # it was never applied to production and may not have been applied to
             # dev either (e.g. a pending migration that was never pushed through).
-            # Allow editing with a warning — the immutability rule protects
+            # Allow editing with a warning, the immutability rule protects
             # *applied* migrations, not files that never left the repo.
             if not file_content_at(args.canonical, path):
                 res.warn(
-                    f"{path}: modified but not present on {args.canonical} — "
+                    f"{path}: modified but not present on {args.canonical}, "
                     "treating as unapplied (safe to edit)"
                 )
                 continue
             res.error(
                 f"{path}: an existing migration was modified or deleted. "
-                "Applied migrations are immutable — add a NEW migration instead "
+                "Applied migrations are immutable: add a NEW migration instead "
                 "(see the Migrations section in AGENTS.md)."
             )
     else:
@@ -287,7 +287,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
             if prefix is not None and int(prefix) <= highest:
                 res.error(
                     f"{name}: number {prefix} is not greater than the highest existing "
-                    f"migration ({highest:04d}) — `supabase db push` would skip it. "
+                    f"migration ({highest:04d}): `supabase db push` would skip it. "
                     f"Renumber it to {highest + 1:04d}."
                 )
 
@@ -298,7 +298,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
         text = path.read_text()
         for pattern, label in IDEMPOTENCY_HINTS:
             if pattern.search(text):
-                res.warn(f"{name}: {label} — migrations must be re-runnable")
+                res.warn(f"{name}: {label}: migrations must be re-runnable")
 
     return res.report("migration verify")
 
@@ -350,7 +350,7 @@ def cmd_baseline(args: argparse.Namespace) -> int:
     local, remote = parse_migration_list(list_path.read_text())
     if not local and not remote:
         res.error(
-            f"could not parse any rows from {list_path} — refusing to pass. "
+            f"could not parse any rows from {list_path}, refusing to pass. "
             "Run `supabase migration list --linked` manually and check the output format."
         )
         return res.report("migration baseline")
@@ -365,13 +365,13 @@ def cmd_baseline(args: argparse.Namespace) -> int:
     # Versions below the remote head are genuinely out-of-order: they can
     # never be applied by `db push` (which only appends) so they represent
     # real drift that must be repaired first.  Versions above the head are
-    # pending — exactly what `db push` is meant to apply — and must not
+    # pending (exactly what `db push` is meant to apply) and must not
     # block recovery when a prior apply failed mid-way.
     #
     # The head is therefore taken from versions present on BOTH sides.  A
     # legacy timestamp version (`20260819101337`) sorts above every `NNNN`
     # file as a string, so letting an orphan row be the head reclassifies
-    # genuinely-pending migrations as drift — and the remedy printed for
+    # genuinely-pending migrations as drift, and the remedy printed for
     # drift is to record them as applied, which skips their DDL for good.
     # The orphan row is what actually blocks `db push`, and reverting it is
     # safe precisely because no local file can ever match its version.
@@ -387,7 +387,7 @@ def cmd_baseline(args: argparse.Namespace) -> int:
             f"migration file: {', '.join(orphans)}. As strings those sort above every "
             "numbered migration, so `supabase db push` refuses to append the ones that "
             f"follow (pending now: {', '.join(pending) if pending else 'none'}). "
-            "Revert the orphan row(s) first — this rewrites history only and runs no "
+            "Revert the orphan row(s) first: this rewrites history only and runs no "
             "DDL, and nothing can be replayed because no local file can match a "
             "timestamp version:\n"
             f"    supabase migration repair --status reverted {' '.join(orphans)}\n"
@@ -410,7 +410,7 @@ def cmd_baseline(args: argparse.Namespace) -> int:
             parts.append(f"{len(added)} new in this change")
         if pending:
             parts.append(f"{len(pending)} pending")
-        print(f"baseline ok — {', '.join(parts)}")
+        print(f"baseline ok: {', '.join(parts)}")
 
     return res.report("migration baseline")
 

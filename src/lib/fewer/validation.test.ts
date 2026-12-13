@@ -177,7 +177,7 @@ test("ancestorChainOf stops at the first repeat on a cycle not through the root"
   ] as FewerEdge[];
   // `a` is untouched by the c↔d cycle.
   expect(ancestorChainOf("a", parentMapOf(edges))).toEqual([]);
-  // From `d`: only `c`, because `d` is on the cycle itself — each id is
+  // From `d`: only `c`, because `d` is on the cycle itself, each id is
   // emitted at most once and the start is never included.
   expect(ancestorChainOf("d", parentMapOf(edges))).toEqual(["c"]);
 });
@@ -213,7 +213,7 @@ test("isAncestor keeps its previous reachability on a cycle", () => {
   ] as FewerEdge[];
   // Pre-existing behaviour, deliberately preserved: on a cycle a node is
   // reachable from itself, so both directions report true. Unreachable from the
-  // UI — validateConnection rejects self-parenting before it calls this.
+  // UI: validateConnection rejects self-parenting before it calls this.
   expect(isAncestor("a", "a", edges)).toBe(true);
   expect(isAncestor("a", "b", edges)).toBe(true);
 });

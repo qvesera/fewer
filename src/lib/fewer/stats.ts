@@ -46,7 +46,7 @@ export function computeStats(
 /**
  * Sidebar-stats variant: a grand total of nothing is a number worth printing
  * ("0 B"), where a card with no size stays blank. Everything else shares the
- * app's one scale (bytes.ts, T-271) — including the PB range that the old
+ * app's one scale (bytes.ts, T-271): including the PB range that the old
  * TB-only array left as `undefined`.
  */
 export function formatBytes(bytes: number): string {

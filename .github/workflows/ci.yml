@@ -25,6 +25,9 @@ jobs:
           key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
       - run: bun install --frozen-lockfile
       - run: bun run lint
+      # Writing style: no em dash (U+2014) in anything we author. Fenced code and
+      # inline code are exempt, as are the skills pinned in skills-lock.json.
+      - run: python3 scripts/no_em_dash.py --check
       - run: python3 scripts/decisions.py validate
       - run: python3 scripts/tasks.py validate
 

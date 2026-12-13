@@ -75,7 +75,7 @@ export function normalizeSnapshot(data: SavedGraphData): SavedGraphData {
 /**
  * Capture the current graph data into a serializable snapshot.
  * Used for saving graphs to the account (cloud) and for the local
- * reload-persistence cache. Graph data only — app settings are per-account
+ * reload-persistence cache. Graph data only, app settings are per-account
  * user settings and deliberately excluded.
  */
 export function buildSnapshot(): SavedGraphData {
@@ -99,7 +99,7 @@ export interface ApplySnapshotOptions {
 /**
  * Restore a graph snapshot into the store. Graph data only: node/edge
  * positions are preserved (`preservePositions`), and no app settings are
- * touched — the viewer's current settings (direction, edge style, theme,
+ * touched: the viewer's current settings (direction, edge style, theme,
  * minimap, …) win, so loading a graph never clobbers them.
  */
 export function applySnapshot(data: SavedGraphData, opts?: ApplySnapshotOptions) {
@@ -114,7 +114,7 @@ export function applySnapshot(data: SavedGraphData, opts?: ApplySnapshotOptions)
     skipNextAutoLayout: true,
     tags: normalized.tags ?? [],
     groups: normalized.groups ?? [],
-    // A document that carries its import baseline keeps it — that is what
+    // A document that carries its import baseline keeps it, that is what
     // makes "Export Changes" still know what the folder looked like.
     baseline: normalized.baseline ?? useGraphStore.getState().baseline ?? null,
   });
@@ -123,11 +123,11 @@ export function applySnapshot(data: SavedGraphData, opts?: ApplySnapshotOptions)
 // ── Session-reload persistence cache ──────────────────────────────────────
 // Keeps the graph on canvas (imported, sample, cloud-opened, edited) across a
 // page reload / crash restore. Uses sessionStorage so each tab gets its own
-// workspace — two tabs never clobber each other's graph.
+// workspace: two tabs never clobber each other's graph.
 // ponytail: one-time migration lifts a legacy localStorage key on first load.
 
 const LOCAL_KEY = "fewer-graph";
-const LEGACY_KEY = "fewer-graph"; // same string — legacy was in localStorage
+const LEGACY_KEY = "fewer-graph"; // same string, legacy was in localStorage
 const LOCAL_VERSION = 1;
 
 interface LocalGraphSnapshot {
@@ -141,7 +141,7 @@ interface LocalGraphSnapshot {
   groups?: Group[];
   dataSource: string | null;
   localRootPath: string | null;
-  /** The import baseline — rides along so a reload keeps the pending changes. */
+  /** The import baseline: rides along so a reload keeps the pending changes. */
   baseline?: import("./importBaseline").BaselineEntry[];
 }
 
@@ -164,7 +164,7 @@ export function saveGraphLocal(snap: {
     const payload: LocalGraphSnapshot = { version: LOCAL_VERSION, dataVersion: SNAPSHOT_VERSION, ...snap };
     sessionStorage.setItem(LOCAL_KEY, JSON.stringify(payload));
   } catch {
-    /* quota/failure — just skip caching; never break the app */
+    /* quota/failure: just skip caching; never break the app */
   }
 }
 

@@ -5,7 +5,7 @@ import { LOGO_MARK_PATHS } from "./graphRenderer";
 import { LOGO_DATA_URI } from "./emailTemplate";
 
 /**
- * Brand-asset drift guard (T-173): the mark exists in several frozen forms —
+ * Brand-asset drift guard (T-173): the mark exists in several frozen forms, 
  * the vector `public/logo.svg`, the paths + gradient the SVG exporter
  * embeds, and the base64 PNG the email template carries. Each is inline on
  * purpose (exports must work offline, emails cannot fetch), and each can go

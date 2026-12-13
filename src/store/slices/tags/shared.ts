@@ -104,7 +104,7 @@ export const removeTagId = (tagId: string) => (ids: string[]) => ids.filter((t) 
  * Merge the ids a tag layer hides back into `hiddenIds`. Ids the previous tag
  * filter hid are dropped unless another layer still owns them, so manual hides
  * (Hidden panel), auto-hide and the category filter all survive a tag-filter
- * change — and nothing stays hidden on behalf of a filter that is gone.
+ * change, and nothing stays hidden on behalf of a filter that is gone.
  */
 export function mergeTagHiddenLayers(
   hiddenIds: string[],

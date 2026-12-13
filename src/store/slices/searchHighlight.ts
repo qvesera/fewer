@@ -7,7 +7,7 @@ import { keywordFieldsOf, keywordMatches } from "@/lib/fewer/keywordMatch";
  * The rule itself lives in keywordMatch, so a `/pattern/flags` query dims the
  * same cards the search panel lists (T-329).
  *
- * ponytail: `categoryFilter` is accepted but unused — kept so every call site
+ * ponytail: `categoryFilter` is accepted but unused: kept so every call site
  * keeps its shape. Upgrade path: category-aware matching when needed.
  */
 export function applySearchHighlight(

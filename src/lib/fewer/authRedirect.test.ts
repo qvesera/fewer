@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { AUTH_CALLBACK_PATH, authCallbackForward, authErrorMessage } from "./authRedirect";
 
 // T-321: Supabase falls back to the project Site URL when the requested
-// redirect is not allowlisted, so the PKCE code can land on /app — a page that
+// redirect is not allowlisted, so the PKCE code can land on /app, a page that
 // cannot exchange it. The app page forwards it to the route that can.
 
 describe("authCallbackForward", () => {
@@ -27,7 +27,7 @@ describe("authCallbackForward", () => {
     expect(authCallbackForward({ code: "" })).toBeNull();
   });
 
-  test("Next hands a repeated param as an array — the first value wins", () => {
+  test("Next hands a repeated param as an array: the first value wins", () => {
     expect(authCallbackForward({ code: ["first", "second"] })).toBe(`${AUTH_CALLBACK_PATH}?code=first`);
   });
 

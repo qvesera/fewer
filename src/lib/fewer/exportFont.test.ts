@@ -95,7 +95,7 @@ describe("toBase64", () => {
 describe("resolveFontFaceCss", () => {
   test("fails soft to an empty block when there is no document to read", async () => {
     // In the src suite there is no DOM (component tests run preloaded with
-    // happy-dom) — the export must still work, just in the fallback font.
+    // happy-dom): the export must still work, just in the fallback font.
     if (typeof document === "undefined") {
       expect(await resolveFontFaceCss("Geist, sans-serif")).toBe("");
     }

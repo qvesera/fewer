@@ -1,5 +1,5 @@
 /**
- * CSV column-mapping model — shared by the CSV importer (`parsers.parseCSVGraph`)
+ * CSV column-mapping model: shared by the CSV importer (`parsers.parseCSVGraph`)
  * and the column mapper in the import flow's file step. Pure: no DOM, no store,
  * so the UI can read headers while the parser resolves rows through the very
  * same helpers. A single definition keeps "what the UI offers" and "what the
@@ -72,7 +72,7 @@ const CSV_HEADER_ALIASES: Record<CsvMappingField, string[]> = {
   parent: ["parent", "parentid", "parentpath", "parentname"],
 };
 
-/** Headers of the CSV export — the shape the importer takes with zero mapping. */
+/** Headers of the CSV export: the shape the importer takes with zero mapping. */
 export const CSV_EXPORT_HEADERS = [
   "id",
   "label",
@@ -98,7 +98,7 @@ export function isExportCsv(headers: string[]): boolean {
 
 /**
  * Guess a mapping from the header row: first unclaimed alias per role. A lone
- * column with no matching header still maps to name — a plain list of paths is
+ * column with no matching header still maps to name: a plain list of paths is
  * a valid CSV people actually paste.
  */
 export function guessCsvMapping(headers: string[]): CsvColumnMap {
@@ -126,7 +126,7 @@ export function isCsvMappingUsable(map: CsvColumnMap): boolean {
 /**
  * Quote-aware CSV row split. The exporter quotes fields containing `"`/`\n`/
  * `,` and doubles inner quotes, so a naive line split breaks on exactly the
- * rows that matter — this walks the text instead. Strips a UTF-8 BOM (Excel).
+ * rows that matter: this walks the text instead. Strips a UTF-8 BOM (Excel).
  */
 export function parseCsvRows(text: string): string[][] {
   const src = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;

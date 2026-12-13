@@ -45,10 +45,10 @@ Invite-only links require the recipient to sign in with an invited email address
 ## Encrypted Shares
 
 If end-to-end encryption is on for your account (Settings → Account), share
-links are encrypted too — see [End-to-End Encryption](/docs/encryption) for the
+links are encrypted too: see [End-to-End Encryption](/docs/encryption) for the
 setup and recovery rules:
 
-- The link carries a **per-share key in the fragment** — `#s:<id>:<key>`. The
+- The link carries a **per-share key in the fragment**, `#s:<id>:<key>`. The
   fragment is never sent to a server, so the key stays between you and whoever
   you send the link to. Unsharing never touches your account key.
 - **Share the whole URL.** A link with the key cut off cannot open the graph.

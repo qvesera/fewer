@@ -58,7 +58,7 @@ describe("groupBounds", () => {
 
   test("uses the rendered (measured) size, so tall folder cards stay inside", () => {
     // A folder card's nominal height is ~50, but it renders taller once it
-    // lists children — reading only `style` made frames too short (cards
+    // lists children: reading only `style` made frames too short (cards
     // spilled out of the gray box).
     const tall = {
       ...node("a", 0, 0, 100, 50),
@@ -106,7 +106,7 @@ describe("groupBounds", () => {
 
   test("without a visible set, hidden members still count (collapsed anchor)", () => {
     // The pill must keep the cluster's footprint even though every member is
-    // hidden — collapse is what hides them.
+    // hidden: collapse is what hides them.
     const nodes = [node("a", 0, 0, 100, 50)];
     expect(groupBounds(nodes, ["a"], GROUP_PADDING, new Set())).toBeNull();
     expect(groupBounds(nodes, ["a"], GROUP_PADDING)).not.toBeNull();
@@ -129,9 +129,9 @@ describe("groupPill", () => {
     // TB / LR keep the historical top-left anchor (default direction included).
     expect(groupPill(bounds, "TB")).toEqual({ x: 40, y: 60, ...size });
     expect(groupPill(bounds, "LR")).toEqual({ x: 40, y: 60, ...size });
-    // BT: far corner below the cluster — bounds.bottom = cards' bottom + GROUP_PADDING.
+    // BT: far corner below the cluster: bounds.bottom = cards' bottom + GROUP_PADDING.
     expect(groupPill(bounds, "BT")).toEqual({ x: 40, y: 460, ...size });
-    // RL: far corner past the cluster's right — bounds.right = cards' right + GROUP_PADDING.
+    // RL: far corner past the cluster's right: bounds.right = cards' right + GROUP_PADDING.
     expect(groupPill(bounds, "RL")).toEqual({ x: 940, y: 60, ...size });
   });
 });
@@ -232,8 +232,8 @@ describe("nesting model (W4)", () => {
     expect(wouldCreateCycle(forest, "P", "nope")).toBe(true); // missing
     expect(wouldCreateCycle(forest, "P", "C")).toBe(true); // direct child
     expect(wouldCreateCycle(forest, "P", "G")).toBe(true); // deep descendant
-    expect(wouldCreateCycle(forest, "C", "P")).toBe(false); // move up to ancestor — valid
-    expect(wouldCreateCycle(forest, "S", "P")).toBe(false); // unrelated — valid
+    expect(wouldCreateCycle(forest, "C", "P")).toBe(false); // move up to ancestor, valid
+    expect(wouldCreateCycle(forest, "S", "P")).toBe(false); // unrelated: valid
   });
 
   describe("normalizeGroups repairs the parent links", () => {
@@ -267,7 +267,7 @@ describe("nesting model (W4)", () => {
         ],
         ids,
       );
-      // Exactly one of the two links must be severed — no 2-cycle remains.
+      // Exactly one of the two links must be severed, no 2-cycle remains.
       const a = out.find((g) => g.id === "A")!;
       const b = out.find((g) => g.id === "B")!;
       expect(!(a.parentId === "B" && b.parentId === "A")).toBe(true);
@@ -447,7 +447,7 @@ describe("cardsInsideBox (T-141)", () => {
   });
 
   test("a card straddling the border is not 'inside'", () => {
-    // Right edge at 310 — past the box's 300.
+    // Right edge at 310: past the box's 300.
     const straddling = node("edge", 210, 50);
     expect(cardsInsideBox([straddling], BOX, [])).toEqual([]);
   });
@@ -607,7 +607,7 @@ describe("groupsOpenedByReveal (T-167)", () => {
 
   test("a revealed member opens its group, and a nested one opens the suppressing ancestor too", () => {
     expect(groupsOpenedByReveal(gs, ["P"], ["pa"])).toEqual([]);
-    // "ca" is in BOTH subtrees (C's own and ancestor P's cascade) — both pills
+    // "ca" is in BOTH subtrees (C's own and ancestor P's cascade), both pills
     // must become frames or the frame would still be suppressed.
     expect(groupsOpenedByReveal(gs, ["P", "C"], ["ca"])).toEqual([]);
   });

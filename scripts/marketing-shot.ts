@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Regenerate `public/demo.png` — the hero screenshot on the marketing home
+ * Regenerate `public/demo.png`: the hero screenshot on the marketing home
  * page and in the README (T-149), so the asset stops going stale whenever the
  * canvas changes.
  *

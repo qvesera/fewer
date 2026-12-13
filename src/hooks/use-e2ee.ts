@@ -11,7 +11,7 @@ import { e2eeState, refreshE2ee, resetE2ee, subscribeE2ee } from "@/lib/fewer/e2
  *
  * The account id is part of this hook's identity: when it changes (sign-out,
  * switch user) the whole state is dropped before anything re-reads it, so one
- * account's key — or a stale "locked" flag — can never be shown to another.
+ * account's key (or a stale "locked" flag) can never be shown to another.
  */
 export function useE2ee() {
   const state = useSyncExternalStore(subscribeE2ee, e2eeState, e2eeState);

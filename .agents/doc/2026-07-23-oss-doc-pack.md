@@ -1,4 +1,4 @@
-# OSS Doc Pack — Audit & Scaffold Report
+# OSS Doc Pack: Audit & Scaffold Report
 
 **Project:** fewer
 **Date:** 2026-07-23

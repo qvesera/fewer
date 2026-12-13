@@ -35,7 +35,7 @@ describe("saveGraphName", () => {
 describe("graphSaveUnchanged", () => {
   const data = { nodes: [{ id: "n1", data: { label: "x" } }] };
 
-  it("only an update can be unchanged — a new save always writes", () => {
+  it("only an update can be unchanged: a new save always writes", () => {
     expect(graphSaveUnchanged(true, data, { nodes: [{ id: "n1", data: { label: "x" } }] })).toBe(true);
     expect(graphSaveUnchanged(false, data, { nodes: [{ id: "n1", data: { label: "x" } }] })).toBe(false);
   });

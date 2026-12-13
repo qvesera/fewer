@@ -1,12 +1,12 @@
 /**
- * Characterization suite for Sidebar — written BEFORE refactoring.
+ * Characterization suite for Sidebar: written BEFORE refactoring.
  * Tests section visibility, badge counts, and layout logic.
  */
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-// Mocks — use-auth, use-toast are single-hook modules (safe per isolation rule).
+// Mocks: use-auth, use-toast are single-hook modules (safe per isolation rule).
 // supabase and use-profile are spread-then-override (per isolation rule) because
 // SavedGraphsPanel (rendered inside Sidebar) imports both.
 const toast = mock(() => {});
@@ -89,7 +89,7 @@ describe("Sidebar rendering", () => {
   test("reset button (icon-only) is not present when no nodes", () => {
     renderSidebar({ nodes: [] });
     // Trash2 icon button is disabled when no nodes. Radix tooltip content
-    // ("Clear Canvas") only appears on hover — not findable in happy-dom.
+    // ("Clear Canvas") only appears on hover, not findable in happy-dom.
     // Instead verify the AlertDialog starts closed (no dialog content rendered).
     expect(screen.queryByText("Clear canvas?")).toBeNull();
   });

@@ -57,14 +57,14 @@ bun run dev
 ### Prerequisites
 
 - Bun 1.3+ (or Node.js 18+)
-- Any modern browser: folder import uses the `webkitdirectory` fallback everywhere. The local filesystem features (directory picker, writing back to disk) are switched off in the web build — see [Browser Support](#browser-support)
+- Any modern browser: folder import uses the `webkitdirectory` fallback everywhere. The local filesystem features (directory picker, writing back to disk) are switched off in the web build, see [Browser Support](#browser-support)
 
 ### Alternative installs
 
 <details>
 <summary><b>Desktop app</b></summary>
 
-The standalone desktop build is distributed separately — its source lives in a
+The standalone desktop build is distributed separately: its source lives in a
 private repository (`qvesera/fewer-desktop`) and is no longer built from this
 repo. This repo is the web app: `bun run build` produces the Next.js standalone
 server.
@@ -112,7 +112,7 @@ docker run -p 3000:3000 fewer
 - **Delete**: **Delete** key (cascading children)
 - **Copy/Paste**: **Ctrl+C / Ctrl+V** (duplicates with "copy" suffix)
 - **Undo/Redo**: **Ctrl+Z / Ctrl+Shift+Z** (50-step history per panel view; card moves and tag assignments/deletes included)
-- **Card menus**: every card menu opens with a header naming what you right-clicked (name + path, or the selection's count and breakdown), and one **Details** submenu — identical on folders and files — shows the card's type, path, size or contents, source, tags and link target before the actions that reach it (Open in provider, File Explorer, Refresh from Disk, symlink jumps). Right-click a connection for **Go to Parent**, **Go to Child** and **Delete Connection**
+- **Card menus**: every card menu opens with a header naming what you right-clicked (name + path, or the selection's count and breakdown), and one **Details** submenu (identical on folders and files) shows the card's type, path, size or contents, source, tags and link target before the actions that reach it (Open in provider, File Explorer, Refresh from Disk, symlink jumps). Right-click a connection for **Go to Parent**, **Go to Child** and **Delete Connection**
 - **Group** cards: select two or more, right-click → **Group N Items** (Structure cluster), and a gray frame appears with a title, a note (hover the title to read it) and a collapse toggle, on the web and in the desktop app alike. Collapsing shrinks the frame to a pill whose connections stay ordinary canvas edges (your connection style, dash and width apply, and the group's colour tints them), and you can drag the pill to move the collapsed group
 
 ## Features
@@ -121,7 +121,7 @@ docker run -p 3000:3000 fewer
 <summary><b>Graph Visualization</b></summary>
 
 - **React Flow v12** canvas with minimap + controls
-- **Folder cards** (orange): children inline, scrollable, item counts, sizes — zoom below 0.3 and they collapse to one-line pills (level of detail), with the rows coming back when you zoom past the seam
+- **Folder cards** (orange): children inline, scrollable, item counts, sizes: zoom below 0.3 and they collapse to one-line pills (level of detail), with the rows coming back when you zoom past the seam
 - **File cards** (purple): filename, extension, category icon, size
 - **4 layout directions**: Top→Bottom, Left→Right, Bottom→Top, Right→Left, and the view re-fits to the whole graph when you switch, or after Organize
 - **3 connection styles**: Curved, Angled (adjustable radius), Straight
@@ -129,7 +129,7 @@ docker run -p 3000:3000 fewer
 - **Sibling sort**: order children by Name, Size, Type, or Tag (asc/desc); applies recursively
 - **Tags** *(Pro)*: assign named, colored tags to folders and files. Tagged cards show a permanent highlight ring with each tag's color split evenly around the border; filter the canvas by tag from the search panel, manage tags in the sidebar, and assign via right-click → Tags
 - **Panel workspace** *(Pro)*: multi-view dock with split views and corner grips for side-by-side comparisons
-- **Breadcrumb bar**: selected card's full path — one bar per pane, each following its own pane's selection
+- **Breadcrumb bar**: selected card's full path: one bar per pane, each following its own pane's selection
 
 </details>
 
@@ -157,7 +157,7 @@ docker run -p 3000:3000 fewer
 <summary><b>Search</b></summary>
 
 - **Fuzzy search** across filenames, paths, extensions
-- **Glob and regex search**: `*.svg` or `/^test_.*\.ts$/i` — the panel says which reading it used (Text / Glob / Regex)
+- **Glob and regex search**: `*.svg` or `/^test_.*\.ts$/i`: the panel says which reading it used (Text / Glob / Regex)
 - **Filter toggle** hides the cards that do not match instead of only dimming them
 - **Click result** → zoom to card
 - **Hidden cards** appear with badge: clicking shows the card **and its whole hidden ancestor chain** up to root, then zooms
@@ -199,7 +199,7 @@ docker run -p 3000:3000 fewer
 - **End-to-end encryption (opt-in)**: saved graphs are encrypted in the browser (PBKDF2-SHA256 600k → AES-256-GCM) before they are stored; the key never reaches the server, so a database dump or operator read cannot decrypt a graph
 - **Unlock your way**: passphrase, one-time recovery code (downloadable), or a passkey via the WebAuthn PRF extension (Chrome/Edge 133+, Firefox 139+, Safari 18+); **remember on this device** keeps a non-extractable key in this browser profile
 - **Encrypted shares**: a share link carries its own per-link key in the URL fragment (`#s:<id>:<key>`), which browsers never send to a server; invite emails include it, and encrypted graphs cannot be listed in the community gallery
-- **Honest limits**: graph names, timestamps and card counts stay readable by the service; losing both the passphrase and the recovery code means the encrypted graphs are unrecoverable — the encryption panel states both as one-line facts, with the full explanation one click away
+- **Honest limits**: graph names, timestamps and card counts stay readable by the service; losing both the passphrase and the recovery code means the encrypted graphs are unrecoverable: the encryption panel states both as one-line facts, with the full explanation one click away
 
 </details>
 
@@ -256,7 +256,7 @@ docker run -p 3000:3000 fewer
 <details>
 <summary><b>Additional</b></summary>
 
-- **Interactive tutorial**: spotlight walkthrough with user interaction — drag it by the grip or minimize it to a pill, so it never blocks a small screen
+- **Interactive tutorial**: spotlight walkthrough with user interaction: drag it by the grip or minimize it to a pill, so it never blocks a small screen
 - **Bug report dialog**: structured form with auto-collected diagnostics
 - **Error boundary**: crash recovery with retry/reload UI
 - **Device detection**: mobile/tablet/desktop with responsive sidebar overlay
@@ -283,7 +283,7 @@ Toggle **Export Selected** to export only the selected subtree.
 **Export Changes** is the one export that writes to your machine: it replays
 the renames, moves, new folders and files you made in the graph onto the
 folder you imported, as a script you run yourself. It checks the folder
-before it touches anything and asks before it deletes — see
+before it touches anything and asks before it deletes, see
 [Import & Export](/docs/import-export#export-changes-replay-your-edits-on-disk).
 
 Exports carry a small fewer credit below the Pro plan: a linked logo on **SVG** and **PNG**, a credit line on the other formats. Pro removes it, and the toggle in the export panel turns it off.
@@ -402,7 +402,7 @@ src/
 
 **Q: Is fewer free?**
 
-A: The core is free and needs no account: open a folder, an archive, a link or a repo, search it, arrange it and export it. A free account adds saved graphs, up to 3 saved themes, version history and share links. A few power features are Pro: the panel workspace, tags, unlimited saved themes and graphs, exports without the fewer credit and watch digests. There is no checkout yet, so Pro is set up by hand — or earned: every account can invite friends from **Settings → Account**, which gives both sides a month of Pro ([how it works](/docs/plans#referrals)), and a voucher code from a promotion can be redeemed in the same tab ([vouchers](/docs/plans#vouchers)). The [pricing page](/pricing) has the numbers.
+A: The core is free and needs no account: open a folder, an archive, a link or a repo, search it, arrange it and export it. A free account adds saved graphs, up to 3 saved themes, version history and share links. A few power features are Pro: the panel workspace, tags, unlimited saved themes and graphs, exports without the fewer credit and watch digests. There is no checkout yet, so Pro is set up by hand, or earned: every account can invite friends from **Settings → Account**, which gives both sides a month of Pro ([how it works](/docs/plans#referrals)), and a voucher code from a promotion can be redeemed in the same tab ([vouchers](/docs/plans#vouchers)). The [pricing page](/pricing) has the numbers.
 
 **Q: Why does my export carry a fewer watermark?**
 

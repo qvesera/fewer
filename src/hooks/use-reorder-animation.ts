@@ -11,7 +11,7 @@ import { computeFlipOffsets, REORDER_EASE, REORDER_DURATION_MS } from "@/lib/few
  *  2. runs the mutation synchronously via flushSync,
  *  3. measures again and plays WAAPI animations to smooth the jump.
  *
- * No useLayoutEffect — avoids the SSR warning the repo deliberately avoids.
+ * No useLayoutEffect: avoids the SSR warning the repo deliberately avoids.
  * flushSync is React core (no new dep).
  */
 export function useReorderAnimation() {

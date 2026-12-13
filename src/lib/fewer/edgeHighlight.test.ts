@@ -171,7 +171,7 @@ describe("buildEdgeBase + applyEdgeHighlights", () => {
     const b = base();
     const first = applyEdgeHighlights(b, ["c"], [], lookups, THEME, 2, baseOpts());
     // A second pass over the same base (what a re-selection does) reproduces the
-    // same array contents — and, for untouched edges, the same objects.
+    // same array contents, and, for untouched edges, the same objects.
     const second = applyEdgeHighlights(b, ["c"], [], lookups, THEME, 2, baseOpts());
     expect(second.map((e) => e.id)).toEqual(first.map((e) => e.id));
     expect(second.find((e) => e.id === "e-xy")).toBe(b.find((e) => e.id === "e-xy"));

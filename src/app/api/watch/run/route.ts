@@ -6,7 +6,7 @@ import { runWatchDigest } from "@/lib/fewer/watchDigest";
  * POST /api/watch/run
  * Manual/debug trigger for the nightly watch-digest job. The production
  * schedule lives in .github/workflows/watch-digest.yml (GitHub Actions cron,
- * 23:59 UTC) which runs scripts/watch-digest.ts directly — Netlify's 10s
+ * 23:59 UTC) which runs scripts/watch-digest.ts directly. Netlify's 10s
  * free-tier function timeout can't fit a multi-index crawl. This route stays
  * as a thin, cron-secret-protected wrapper over the same shared job.
  */

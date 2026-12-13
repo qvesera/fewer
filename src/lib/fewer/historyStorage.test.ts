@@ -3,7 +3,7 @@ import { saveHistoryLocal, loadHistoryLocal, clearHistoryLocal, HISTORY_STORAGE_
 import type { HistoryEntry } from "@/store/slices/types";
 
 // ─── Test harness ─────────────────────────────────────────────
-// Bun test env has no sessionStorage — stub it, same as snapshot.test.ts.
+// Bun test env has no sessionStorage: stub it, same as snapshot.test.ts.
 //
 // localStorage comes along for the ride: bun shares one global per test run, so
 // a `window` without it made the storage-guarded suites that run later (panel

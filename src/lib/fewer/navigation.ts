@@ -89,9 +89,9 @@ export function navigate(
       // Go to first child
       const children = getChildren(currentId, nodes, edges, hiddenIds);
       if (children.length > 0) return children[0].id;
-      // No children — go to next sibling
+      // No children: go to next sibling
       if (currentIdx < siblings.length - 1) return siblings[currentIdx + 1].id;
-      // No next sibling — go to parent's next sibling (aunt/uncle)
+      // No next sibling: go to parent's next sibling (aunt/uncle)
       const parentId = getParent(currentId, edges);
       if (parentId) {
         const parentSiblings = getSiblings(parentId, nodes, edges, hiddenIds);
@@ -106,7 +106,7 @@ export function navigate(
     case "left": {
       // Previous sibling
       if (currentIdx > 0) return siblings[currentIdx - 1].id;
-      // No previous sibling — go to parent
+      // No previous sibling: go to parent
       const parentId = getParent(currentId, edges);
       return parentId;
     }
@@ -114,7 +114,7 @@ export function navigate(
     case "right": {
       // Next sibling
       if (currentIdx < siblings.length - 1) return siblings[currentIdx + 1].id;
-      // No next sibling — go to first child
+      // No next sibling: go to first child
       const children = getChildren(currentId, nodes, edges, hiddenIds);
       if (children.length > 0) return children[0].id;
       return null;

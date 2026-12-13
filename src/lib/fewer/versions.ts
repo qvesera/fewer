@@ -1,5 +1,5 @@
 // Version-history helpers. `recordVersion` is the single place that writes a
-// snapshot for a saved graph — called from the save flow (/api/graphs POST)
+// snapshot for a saved graph: called from the save flow (/api/graphs POST)
 // and the explicit version endpoint. It dedupes identical consecutive saves
 // and prunes to a bounded window so history doesn't grow unbounded.
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -16,7 +16,7 @@ export function envelopeHashOf(data: unknown): string | null {
   return isEnvelope(data) ? data.h : null;
 }
 
-/** ISO timestamp `days` before now — the plan retention cutoff. */
+/** ISO timestamp `days` before now: the plan retention cutoff. */
 export function retentionCutoffIso(days: number): string {
   return new Date(Date.now() - days * DAY_MS).toISOString();
 }
@@ -118,7 +118,7 @@ async function pruneVersions(
  * snapshot is byte-identical (re-saving without changes shouldn't spam
  * history), then prunes: at most {@link MAX_VERSIONS_PER_GRAPH} snapshots
  * per graph, and nothing older than the plan's `retentionDays` window
- * (free = 30, pro/team = 365 — see plans.ts).
+ * (free = 30, pro/team = 365, see plans.ts).
  */
 export async function recordVersion(
   supabase: SupabaseClient,
@@ -131,7 +131,7 @@ export async function recordVersion(
   const nodeCount = nodeCountOf(data, explicitNodeCount);
 
   // Dedup: if the latest recorded version matches, skip. Encrypted payloads
-  // compare by content hash — the ciphertext differs on every save.
+  // compare by content hash: the ciphertext differs on every save.
   const latestRow = await fetchLatestRow(supabase, saved_graph_id);
   if (latestRow && sameSnapshot(latestRow.data, data)) {
     return { recorded: false };

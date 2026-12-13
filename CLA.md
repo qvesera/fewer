@@ -12,7 +12,7 @@ should be reviewed by counsel before it is relied upon.
 This repository (the Fewer web application) is licensed under the
 [GNU Affero General Public License v3.0](LICENSE) and will remain freely
 available. The maintainer also develops commercially licensed products built
-from related code — for example the Fewer desktop application. To be able to
+from related code, for example the Fewer desktop application. To be able to
 incorporate community contributions into those products, the maintainer needs
 the right to relicense contributions under terms other than the AGPL-3.0.
 
@@ -22,8 +22,8 @@ relicensing rights described below.
 
 ## 1. Definitions
 
-"Contribution" means any original work of authorship — including source code,
-documentation, and design assets — intentionally submitted by you to the
+"Contribution" means any original work of authorship, including source code,
+documentation, and design assets: intentionally submitted by you to the
 maintainer for inclusion in this project, whether via pull request, issue,
 commit, or other channel. "You" (or "your") means the copyright holder of the
 Contribution, or an agent authorized to submit it on the copyright holder's
@@ -79,7 +79,7 @@ Contribution.
 - **Individual contributors:** include the sign-off line in every commit
   (`git commit -s`), which certifies that you have read and agree to this
   Agreement, and confirm it in your pull request description. The DCO-style
-  sign-off text is: `Signed-off-by: Your Name <your.email@example.com>` —
+  sign-off text is: `Signed-off-by: Your Name <your.email@example.com>`: 
   replacing it with your name and email.
 - **Corporate contributors:** having an authorized representative open the
   pull request with the sign-off line, or contact the maintainer to execute a

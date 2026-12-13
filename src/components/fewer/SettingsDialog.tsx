@@ -177,7 +177,7 @@ function AccountTab() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [username, setUsername] = useState("");
-  // Last values persisted for this user — used to detect unsaved changes.
+  // Last values persisted for this user: used to detect unsaved changes.
   const [savedProfile, setSavedProfile] = useState({
     first_name: "",
     last_name: "",
@@ -199,7 +199,7 @@ function AccountTab() {
   const planLabel =
     plan === "pro" ? "Pro plan" : plan === "team" ? "Team plan" : "Free plan";
   const monthsLabel = (n: number) => `${n} month${n === 1 ? "" : "s"}`;
-  // When Pro runs out — the referral grant's pro_until, or "nothing to renew"
+  // When Pro runs out: the referral grant's pro_until, or "nothing to renew"
   // for a subscription / operator grant (no expiry stored).
   const renewalLabel = planRenewalLabel(plan, proUntil, (date) =>
     date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }),
@@ -262,7 +262,7 @@ function AccountTab() {
           setReferral({ code: json.code ?? null, usedCount: json.usedCount ?? 0 });
         }
       } catch {
-        /* ignore — the card falls back to "create my code" */
+        /* ignore: the card falls back to "create my code" */
       }
     })();
     return () => {
@@ -293,7 +293,7 @@ function AccountTab() {
   };
 
   /**
-   * Redeem an operator-issued voucher (T-313). The server owns every rule — the
+   * Redeem an operator-issued voucher (T-313). The server owns every rule, the
    * card only refuses an obviously incomplete code so the button stays honest.
    */
   const handleRedeemVoucher = async () => {
@@ -353,7 +353,7 @@ function AccountTab() {
   };
 
   // Fetch the live profile from the server; used to re-sync state after a
-  // failed save. Returns null on network failure — the caller keeps its
+  // failed save. Returns null on network failure, the caller keeps its
   // current state then.
   const fetchProfile = async (): Promise<ProfileFields | null> => {
     try {
@@ -367,7 +367,7 @@ function AccountTab() {
   const handleSaveProfile = async () => {
     if (saving) return;
 
-    // Fast synchronous guard — fires the toast immediately so tests/assertions
+    // Fast synchronous guard: fires the toast immediately so tests/assertions
     // that check synchronously after the click don't miss it.  runProfileSave
     // re-validates internally for defence-in-depth.
     const validation = validateProfileFields({ firstName, lastName, username });
@@ -453,7 +453,7 @@ function AccountTab() {
       try {
         data = await res.json();
       } catch {
-        /* non-JSON body — treated as an empty payload */
+        /* non-JSON body: treated as an empty payload */
       }
       const outcome = classifyAccountDelete(res, data);
       toast(outcome.toast);
@@ -477,7 +477,7 @@ function AccountTab() {
 
   return (
     <div className="flex flex-col gap-5 py-1">
-      {/* Profile Card — only shown to signed-in users */}
+      {/* Profile Card: only shown to signed-in users */}
       {!loading && tier !== "guest" && (
         <div className="rounded-2xl border border-border/50 bg-card/40 p-4 shadow-sm">
           <div className="mb-3 flex items-center gap-3">
@@ -553,7 +553,7 @@ function AccountTab() {
         </div>
       )}
 
-      {/* Account status card — only shown to signed-in users */}
+      {/* Account status card: only shown to signed-in users */}
       {!loading && user && (
         <div className="rounded-2xl border border-border/50 bg-card/40 p-3.5 space-y-3">
           {/* Row 1: plan badge + billing action */}
@@ -662,7 +662,7 @@ function AccountTab() {
             </div>
 
             {/* Watch digests are Pro-only, and the Watched tab is hidden below
-                Pro — a "0 of 0" meter for a tab that isn't there would just
+                Pro: a "0 of 0" meter for a tab that isn't there would just
                 read as a broken quota. */}
             {limits.watchedIndexes > 0 && (
               <div className="space-y-1.5">
@@ -717,7 +717,7 @@ function AccountTab() {
         </div>
       )}
 
-      {/* Referral card — Pro months for the referee and the referrer (T-280) */}
+      {/* Referral card: Pro months for the referee and the referrer (T-280) */}
       {!loading && user && (
         <div className="rounded-2xl border border-border/50 bg-card/40 p-3.5 space-y-3">
           <div className="flex items-center gap-3">
@@ -786,7 +786,7 @@ function AccountTab() {
         </div>
       )}
 
-      {/* Voucher card — operator-issued Pro months, redeemed here (T-313) */}
+      {/* Voucher card: operator-issued Pro months, redeemed here (T-313) */}
       {!loading && user && (
         <div className="rounded-2xl border border-border/50 bg-card/40 p-3.5 space-y-3">
           <div className="flex items-center gap-3">
@@ -888,7 +888,7 @@ function AccountTab() {
       </div>
       {!loading && user && <PasskeyPanel />}
       {!loading && user && <E2eePanel />}
-      {/* Change Email — only shown to signed-in users */}
+      {/* Change Email: only shown to signed-in users */}
       {!loading && user && (
         <div className="rounded-2xl border border-border/50 bg-card/40 p-3.5 space-y-2.5">
           <div className="flex items-center gap-3">
@@ -926,7 +926,7 @@ function AccountTab() {
       )}
 
 
-{/* Danger Zone — only shown to signed-in users */}
+{/* Danger Zone: only shown to signed-in users */}
       {!loading && user && (
         <div className="flex items-center justify-between rounded-2xl border border-destructive/30 bg-destructive/5 p-3.5">
           <div className="flex items-center gap-3">
@@ -1345,7 +1345,7 @@ function AppearanceTab() {
 /*  Accessibility tab (T-215 / #514)                                           */
 /* -------------------------------------------------------------------------- */
 
-/** One switch row — label + info tip + switch, with the label wired to the
+/** One switch row: label + info tip + switch, with the label wired to the
  *  control (`htmlFor`/`id` derived from the text). */
 function A11yRow({
   label,
@@ -1422,7 +1422,7 @@ function AccessibilityTab() {
           <p className="text-xs text-muted-foreground/70 pt-3">
             {uiScale === null
               ? "Auto: 100% under 2000px wide, 112% from 2000px, 125% from 3000px."
-              : `${Math.round(uiScale * 100)}% — applied everywhere, on every screen size.`}
+              : `${Math.round(uiScale * 100)}%: applied everywhere, on every screen size.`}
           </p>
         </div>
       </div>
@@ -1460,7 +1460,7 @@ function AccessibilityTab() {
       <A11ySection icon={<Zap />} title="Motion">
         <A11yRow
           label="Reduce motion"
-          hint="Stops animations — marching edges, node entrances, transitions — whether or not your system asks for reduced motion."
+          hint="Stops animations (marching edges, node entrances, transitions) whether or not your system asks for reduced motion."
           checked={a11y.reduceMotion}
           onCheckedChange={(v) => setA11y({ reduceMotion: v })}
         />
@@ -1846,7 +1846,7 @@ function HelpTab() {
 
   const handleExportSettings = () => {
     // T-105: snapshot every Fewer localStorage entry (settings, themes, license)
-    // as JSON — backup on the web, and the attachment to send with a bug report.
+    // as JSON: backup on the web, and the attachment to send with a bug report.
     const snapshot = collectSettingsExport({
       keys: Object.keys(localStorage),
       read: (key) => localStorage.getItem(key),
@@ -1978,7 +1978,7 @@ export function SettingsDialog() {
           w-full + max-w-[calc(100%-2rem)], and sm:max-w-xl (36rem) caps it
           exactly where Import is capped (Import passes that same sm:max-w-xl,
           overriding the base sm:max-w-lg). The tab strip is deliberately wider
-          than the dialog — up to eight tabs ≈820px of content in a ~526px strip —
+          than the dialog (up to eight tabs ≈820px of content in a ~526px strip)
           so it scrolls horizontally on wheel (onWheel below), gliding smoothly
           behind a hidden scrollbar. rem-based so it scales with --ui-scale
           alongside the labels (T-238). */}
@@ -2002,10 +2002,10 @@ export function SettingsDialog() {
             {/* Wheel over the strip scrolls it HORIZONTALLY: the strip is wider
                 than the dialog by design (it matches Import's width), so vertical
                 wheel over it would otherwise do nothing. React's onWheel is enough
-                — the content scroller below is a SIBLING of the strip, so there is
+: the content scroller below is a SIBLING of the strip, so there is
                 no scrollable vertical ancestor to cancel (no preventDefault needed,
                 and React's wheel listener is passive anyway). scroll-smooth glides
-                each wheel step instead of jumping; the scrollbar itself is hidden —
+                each wheel step instead of jumping; the scrollbar itself is hidden, 
                 wheel plus the tab-switch scrollIntoView already reach every tab. */}
             <TabsList
               ref={listRef}

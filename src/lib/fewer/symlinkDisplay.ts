@@ -1,12 +1,12 @@
 import type { SymlinkInfo } from "./types";
 
 /**
- * Display helpers for symlink metadata — one source of truth shared by the
+ * Display helpers for symlink metadata: one source of truth shared by the
  * canvas (CustomNode) and the vector exporter (graphRenderer) so both render
  * the same badge text and tooltip.
  */
 
-/** Basename of the link target ("../v012" → "v012"); no Node `path` import —
+/** Basename of the link target ("../v012" → "v012"); no Node `path` import, 
  *  this module also runs in the browser. Handles both separators. */
 function targetBase(t: string): string {
   const trimmed = t.replace(/[\\/]+$/, "");

@@ -39,7 +39,7 @@ export function SearchPanel() {
   const activeLeaf = useActiveLeaf();
   // The active view's EFFECTIVE hidden set: global hides plus this view's own
   // layers (bulk Hide Files, individual, subtree) and collapsed groups. The
-  // global hiddenIds alone miss a file the per-view Hide Files toggle hid —
+  // global hiddenIds alone miss a file the per-view Hide Files toggle hid, 
   // which is exactly why clicking such a result never revealed or zoomed to it.
   const effectiveHidden = activeLeaf?.resolved.hiddenIds ?? hiddenIds;
   const hiddenSet = useMemo(() => new Set(effectiveHidden), [effectiveHidden]);
@@ -58,7 +58,7 @@ export function SearchPanel() {
     // the bulk Hide Files exemption, collapsed groups), then release any
     // ancestor the same hide sets still hold, so the card never lands
     // orphaned under a still-hidden parent. `showAncestors` only knew the
-    // global set, so a bulk-layer-hidden file was left invisible — and the
+    // global set, so a bulk-layer-hidden file was left invisible, and the
     // zoom below had no rendered node to land on.
     if (hiddenSet.has(nodeId)) {
       const store = useGraphStore.getState();
@@ -221,7 +221,7 @@ export function SearchPanel() {
           </div>
         )}
 
-        {/* Tag filter chips — toggle tags to filter the canvas (OR semantics). Pro workspace feature. */}
+        {/* Tag filter chips: toggle tags to filter the canvas (OR semantics). Pro workspace feature. */}
         {can("tags", tier) && tags.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
             <TagIcon className="h-3 w-3 text-muted-foreground/60" />

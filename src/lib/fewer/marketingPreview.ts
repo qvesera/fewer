@@ -274,7 +274,7 @@ export function previewPathIds(
 }
 
 /**
- * Bezier edges from a parent's right edge to a child's left edge — the same
+ * Bezier edges from a parent's right edge to a child's left edge, the same
  * routing React Flow uses (getBezierPath), controls at 40% of the gap.
  */
 export function previewEdgePaths(

@@ -1,5 +1,5 @@
 /**
- * Characterization suite for GraphCanvas — the repo's highest-dependency
+ * Characterization suite for GraphCanvas: the repo's highest-dependency
  * untested file (94 dependents). Covers CanvasOverlays, CanvasContextMenu,
  * and a GraphCanvas smoke render.
  */
@@ -155,7 +155,7 @@ describe("GraphCanvas smoke", () => {
 
   test("a leaf with no selection of its own neither claims nor rebuilds on mount (#285)", () => {
     // leafB is the canvas a split just created: another view owns the shared
-    // selection. Mounting it must not write to the store at all — no version
+    // selection. Mounting it must not write to the store at all, no version
     // bump (that re-pushes edges in every mounted view) and no stolen
     // activation, which is what looped two canvases into a crash.
     seedStore({

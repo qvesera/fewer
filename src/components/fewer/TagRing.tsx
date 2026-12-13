@@ -14,14 +14,14 @@ import {
 } from "@/lib/fewer/tags";
 
 /** Letter colour for an initials chip: dark on a light tag, white on a dark
- *  one — the 128 luma split the theme already uses for card text. */
+ *  one: the 128 luma split the theme already uses for card text. */
 function chipTextColor(color: string): string {
   return (lumaHex(color) ?? 0) > 128 ? "#111827" : "#ffffff";
 }
 
 /**
  * Tag highlight ring for a node card. Rendered INSIDE the card (which is
- * `position: relative`) as an absolutely-positioned overlay — never as a
+ * `position: relative`) as an absolutely-positioned overlay, never as a
  * wrapper. A wrapper breaks React Flow's node ref (context menus die) and a
  * padded background bleeds through translucent card bodies. The `.gm-tag-ring`
  * mask keeps only the TAG_RING_WIDTH band around the border painted, so a
@@ -41,13 +41,13 @@ export function TagRing({
   /** Tag ids assigned to this node, in display order. */
   tagIds: string[];
   selected: boolean;
-  /** Card dimensions — split the ring equally by outline length, so odd tag
+  /** Card dimensions: split the ring equally by outline length, so odd tag
    * counts stay even on wide (folder/file) cards. Optional: falls back to an
    * equal-angle split when the node isn't measured yet. */
   width?: number;
   height?: number;
 }) {
-  // The shared ring contract (tags.ts) — the same helper the SVG/PNG exporter
+  // The shared ring contract (tags.ts): the same helper the SVG/PNG exporter
   // paints from, so the two can never disagree about which tags show, or in
   // what order. Both drop unpaintable colors before applying the cap, and both
   // remap through the colour-blind-safe palette when that preference is on.
@@ -80,7 +80,7 @@ export function TagRing({
 
 /**
  * Compact row of assignment dots shown on a card corner. Each dot is a tag's
- * color; overflow collapses to a "+N" pill. Purely informational — full
+ * color; overflow collapses to a "+N" pill. Purely informational, full
  * assignment happens in the context menu.
  */
 export function TagDots({
@@ -109,7 +109,7 @@ export function TagDots({
             />
           );
         }
-        // Initials mode: a 14px chip (pitch 18 with gap-1) — the same geometry
+        // Initials mode: a 14px chip (pitch 18 with gap-1), the same geometry
         // the exporter paints, so tagDotsWidth budgets match on both sides.
         const label = tags.find((t) => t.id === id)?.label ?? "";
         return (

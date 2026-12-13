@@ -7,7 +7,7 @@
  *   bun run perf:bench
  *
  * Numbers are the baseline the CI budgets in perfBudgets.test.ts are derived
- * from — re-run after any optimization pass and tighten budgets accordingly.
+ * from: re-run after any optimization pass and tighten budgets accordingly.
  * Pure stages are hermetic (no store, no React); the setGraph stage touches
  * the shared store singleton, so run this alone, not inside `bun test`.
  */
@@ -39,7 +39,7 @@ function bench(label: string, fn: () => void): number {
   return elapsed;
 }
 
-console.log("perf bench (T-241) — sizes in directories\n");
+console.log("perf bench (T-241): sizes in directories\n");
 
 // ── 1. full open path: setGraph + layout on the real store ─────────────────
 console.log("1. open path (real store, setGraph + layout)");
@@ -52,7 +52,7 @@ for (const size of SIZES) {
 }
 
 // ── 2. child rows: cold vs warm slot, 20k folders ─────────────────────────
-console.log("\n2. child rows — first call (cold) vs repeat call (warm), 20k folders");
+console.log("\n2. child rows: first call (cold) vs repeat call (warm), 20k folders");
 const { nodes: nodes20k, edges: edges20k } = perfTree({ folders: 20_000, rootFanout: 8, fanout: 16 });
 resetCardChildSlots();
 const folderIds = nodes20k.filter((n) => n.data.type === "folder").map((n) => n.id).slice(0, MOUNTED_CARDS);
@@ -70,9 +70,9 @@ bench("  childRowsOf warm  × 125 cards (fresh arrays, same content)", () => {
 });
 
 // ── 3. height lookups: nodeByIdOf (index) vs linear find ──────────────────
-console.log("\n3. manual-height lookup — 125 cards × 500 writes, 20k nodes");
+console.log("\n3. manual-height lookup: 125 cards × 500 writes, 20k nodes");
 const lookupIds = folderIds.slice(0, MOUNTED_CARDS);
-const benchArr = nodes20k.map((n) => ({ ...n })); // one array identity, reused — mirrors `s.nodes` stable across non-node writes
+const benchArr = nodes20k.map((n) => ({ ...n })); // one array identity, reused: mirrors `s.nodes` stable across non-node writes
 bench("  nodes.find × 125 × 500 (old path)", () => {
   for (let w = 0; w < WRITES; w++) {
     for (const id of lookupIds) benchArr.find((n) => n.id === id);
@@ -85,7 +85,7 @@ bench("  nodeByIdOf × 125 × 500 (indexed path)", () => {
 });
 
 // ── 4. minimap geometry ───────────────────────────────────────────────────
-console.log("\n4. minimap path painter — buildMinimapGeometry");
+console.log("\n4. minimap path painter: buildMinimapGeometry");
 for (const size of SIZES) {
   const laid = perfLayouted({ folders: size });
   bench(`  minimap ${size.toLocaleString()} nodes`, () => {
@@ -98,14 +98,14 @@ bench(`  minimap 100k nodes (stride thinning)`, () => {
 });
 
 // ── 5. visibility filter ──────────────────────────────────────────────────
-console.log("\n5. filterVisibleNodes — 20k nodes, 5k hidden");
+console.log("\n5. filterVisibleNodes: 20k nodes, 5k hidden");
 const hidden20k = nodes20k.slice(0, 5_000).map((n) => n.id);
 bench("  filterVisibleNodes 20k / 5k hidden", () => {
   filterVisibleNodes(nodes20k, hidden20k);
 });
 
 // ── 6. hidden-cards row cap ───────────────────────────────────────────────
-console.log("\n6. capHiddenRows — 100k hidden roots, budget 300");
+console.log("\n6. capHiddenRows: 100k hidden roots, budget 300");
 const hiddenGroups = [
   {
     parentNode: { id: "ctx", data: { label: "ctx" } } as any,
@@ -118,8 +118,8 @@ bench("  capHiddenRows 100k roots × budget 300", () => {
   capHiddenRows(hiddenGroups, HIDDEN_ROW_BUDGET);
 });
 
-// ── 7. parity check — childRowsOf warm equals sortedChildRows content ─────
-console.log("\n7. parity check — childRowsOf warm equals sortedChildRows content");
+// ── 7. parity check: childRowsOf warm equals sortedChildRows content ─────
+console.log("\n7. parity check: childRowsOf warm equals sortedChildRows content");
 const sample = nodes20k.filter((n) => n.data.type === "folder").slice(0, 10);
 let mismatches = 0;
 for (const n of sample) {

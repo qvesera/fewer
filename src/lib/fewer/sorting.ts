@@ -33,7 +33,7 @@ function labelOf(n: FewerNode): string {
 /**
  * Primary comparison for `size`: unknown (0) sorts last in ascending order;
  * flip for descending so 0s still trail rather than lead. Returned value is
- * pre-inversion — the caller applies `dirMult`.
+ * pre-inversion: the caller applies `dirMult`.
  */
 function compareBySize(a: FewerNode, b: FewerNode, dir: SortDir): number {
   const sa = a.data?.size ?? UNKNOWN_SIZE;

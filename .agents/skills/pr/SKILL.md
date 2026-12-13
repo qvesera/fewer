@@ -24,7 +24,7 @@ not `review`/`done` **at HEAD**.
 
 ## 2. The PR itself
 
-- Branch from `origin/dev` (or stacked on your feature branch) —
+- Branch from `origin/dev` (or stacked on your feature branch), 
   `gh issue develop <N> --base dev … --checkout` when it closes an issue.
 - Body: `.github/PULL_REQUEST_TEMPLATE.md`, always. Title: Conventional
   (`feat|fix|refactor|perf|chore|docs:`), subject explains the change.
@@ -33,7 +33,7 @@ not `review`/`done` **at HEAD**.
   `Task: T-###` id.
 - Paste `python3 scripts/tasks.py report` totals for non-trivial PRs.
 
-## 3. Metadata — labels, milestone, assignee, project, issue link
+## 3. Metadata: labels, milestone, assignee, project, issue link
 
 ```bash
 python3 scripts/tasks.py pr-metadata <PR#> --dry-run   # show the plan first
@@ -61,13 +61,13 @@ already stamped `pr:`) and derives:
   sidebar's "Linked issue" relation (`cli/cli#11405` is blocked on it). The link has
   to come from a closing keyword in the PR body.
 - **The keyword must be ALONE on its line.** `Fixes #257` links; `Closes #186
-  (parent umbrella)` is only a mention. This repo's history shows the cost — #248
+  (parent umbrella)` is only a mention. This repo's history shows the cost: #248
   linked #244/#245/#246 and skipped #186 for exactly that reason, so pr-metadata
   writes a bare `Fixes #<issue>` line for every task row that lacks one.
 - **The default branch is the hard limit.** GitHub turns that keyword into a real
   Development link only when the PR targets the repository's default branch
   (`main`). Our PRs target `dev`, so there it is a cross-reference
-  (`willCloseTarget: false`) and the sidebar link is **one human click** — verified
+  (`willCloseTarget: false`) and the sidebar link is **one human click**, verified
   live on #258. Nothing can automate that step.
 - **The gate is therefore layered** (`link_gate`), because a gate that can never go
   green blocks every merge:
@@ -88,25 +88,25 @@ already stamped `pr:`) and derives:
   `Task:` trailer instead (the `tasks` CI job fails such a PR anyway).
 - The same `size:*` band is mirrored onto **issues** by `gh-sync`, and derived on
   adoption by `intake`, so board rows read the same everywhere.
-- `--no-write` skips the ledger `pr:` stamp — that is what CI uses, because a CI
+- `--no-write` skips the ledger `pr:` stamp: that is what CI uses, because a CI
   checkout is throwaway.
 
-### Project board — configured
+### Project board: configured
 
 - The scope is granted (`gh auth refresh -s project`) and `PROJECT_NUMBER = 1`
   is set, so plain `pr-metadata <N>` projects the PR's task rows onto their
   **issue** items (`sync-details --pr <N>`), writing only fields that differ.
   It deliberately does **not** add an item for the PR: one work unit, one item,
-  one writer — a PR item got its own Status from CI and nothing ever closed it,
+  one writer: a PR item got its own Status from CI and nothing ever closed it,
   so a merged PR sat at "In review" beside a "Done" issue.
 - **CI Status sync** still needs a PAT: add a `PROJECTS_TOKEN` secret (scope
-  `project`) and uncomment the step in `.github/workflows/pr-metadata.yml` —
+  `project`) and uncomment the step in `.github/workflows/pr-metadata.yml`: 
   `GITHUB_TOKEN` cannot reach Projects v2.
 - **Zero-token alternative** (a second safety net): the board's built-in
   **Auto-add to project** workflow filter can be widened from `is:issue` to
   `state:open` so PRs land on the board without the script.
 - If a board ever has different option names, `pr-metadata` prints
-  `Status option '…' not on this board (have: …)` — update `STATUS_TO_PROJECT`
+  `Status option '…' not on this board (have: …)`: update `STATUS_TO_PROJECT`
   to match (never rename board options from the script).
 
 ## 4. Gates
@@ -117,7 +117,7 @@ README/docs, `TO-DO.md` for major features, PR template, tests, e2e, themes.
 ## 5. Stacked PRs
 
 `ci.yml` / `e2e.yml` are scoped to `main`/`dev`/`release/prod` bases, so a PR
-stacked on another feature branch runs **no build/test** until it retargets —
+stacked on another feature branch runs **no build/test** until it retargets, 
 local gates are the interim signal, and GitHub retargets it to `dev` when its
 base merges (re-check `gh pr checks` then).
 
@@ -144,5 +144,5 @@ gh pr checks <N>
 | an old PR shows no link even with the keyword | keyword shared a line with prose (`Closes #251 (child of…)`) | `pr-metadata <PR#>` appends a bare `Fixes #N` line |
 | `project: skipped` | no board configured / no scope | path 1 above, or `gh auth refresh -s project` |
 | `project: Status option … not on this board` | board's Status options differ | set `STATUS_TO_PROJECT` in `scripts/tasks.py` |
-| CI job not running | PR base isn't `dev`/`main` | stacked PR — see §5 |
+| CI job not running | PR base isn't `dev`/`main` | stacked PR: see §5 |
 | labels drift later | row re-triaged after the PR opened | `pr-metadata <N>` again (idempotent) or `gh-sync` for issues |

@@ -14,7 +14,7 @@ import { MarketingLayout } from "@/components/marketing/MarketingLayout";
 /**
  * Set-new-password screen reached from the password-reset email link.
  * The /auth/callback route exchanges the reset code for a session and
- * redirects here (?next=/auth/reset-password) — so this page assumes the
+ * redirects here (?next=/auth/reset-password), so this page assumes the
  * visitor is signed in with a "recovery" session and lets them update
  * the password via auth.updateUser().
  */

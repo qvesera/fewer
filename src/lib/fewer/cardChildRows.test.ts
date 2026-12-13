@@ -21,7 +21,7 @@ beforeEach(() => resetCardChildSlots());
 
 describe("childRowsOf", () => {
   test("same children under fresh array identities keep the SAME rows reference", () => {
-    // A store write swaps the arrays but leaves untouched node refs alone —
+    // A store write swaps the arrays but leaves untouched node refs alone, 
     // that is the case the slot exists for.
     const nodes = [folder("root", "root"), file("a", "a.md")];
     const edges = [edge("root", "a")];

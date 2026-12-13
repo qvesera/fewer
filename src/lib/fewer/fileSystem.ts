@@ -23,7 +23,7 @@ export { pickDirectoryViaInput } from "./fsInputFallback";
  *
  * @param options Controls depth, filtering, and what to include.
  */
-// Type for the picker options — add startIn and id
+// Type for the picker options, add startIn and id
 interface PickerOpts {
   mode?: string;
   startIn?: FileSystemDirectoryHandle | "desktop" | "documents" | "downloads" | "music" | "pictures" | "videos";
@@ -59,7 +59,7 @@ export async function pickDirectoryTree(
   // Check for Brave browser (which may disable the API by default)
   const isBrave = await detectBrave();
   if (isBrave) {
-    // Try anyway — the user may have enabled the flag
+    // Try anyway: the user may have enabled the flag
     try {
       const handle = await w.showDirectoryPicker!({ ...pickerOpts, mode: "read" });
       setStoredRootHandle(handle);
@@ -81,7 +81,7 @@ export async function pickDirectoryTree(
     onProgress?.({ phase: "Reading folder" });
     return buildTreeFromHandle(handle, 0, options);
   } catch (err) {
-    // User cancelled — return null instead of throwing
+    // User cancelled: return null instead of throwing
     if (err instanceof DOMException && err.name === "AbortError") {
       return null;
     }
@@ -178,7 +178,7 @@ export async function updateDirectoryOnDisk(
           childHandle = await parentHandle.getDirectoryHandle(childNode.data.label);
           skipped.push(fullPath);
         } catch {
-          // Doesn't exist — create it
+          // Doesn't exist: create it
           childHandle = await parentHandle.getDirectoryHandle(childNode.data.label, {
             create: true,
           });

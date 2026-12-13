@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 /** Accessibility tab guards (T-215 / #514): the tab is never gated, the
  *  switches write their class on <html>, and a chosen preference survives a
- *  reload — which exercises the pre-paint init script in layout.tsx. */
+ *  reload, which exercises the pre-paint init script in layout.tsx. */
 
 async function openSettings(page: Page, tab: string) {
   await page.addInitScript(() => {
@@ -31,7 +31,7 @@ test("the Accessibility tab exposes every switch and gates none of them", async 
   ]) {
     await expect(page.getByRole("switch", { name })).toBeVisible();
   }
-  // Interface scale moved here from Appearance — it is a legibility control.
+  // Interface scale moved here from Appearance: it is a legibility control.
   await expect(page.getByRole("button", { name: "150%" })).toBeVisible();
 });
 
@@ -53,7 +53,7 @@ test("switches write their class on <html>, and a choice survives a reload", asy
   expect(await hasClass(page, "a11y-contrast")).toBe(true);
   expect(await hasClass(page, "a11y-reduce-motion")).toBe(true);
 
-  // Turning it back off removes it — applyA11yToDom clears its own set first.
+  // Turning it back off removes it: applyA11yToDom clears its own set first.
   await page.locator('[title="Settings"]').click();
   await page.getByRole("dialog").waitFor({ timeout: 15000 });
   await page.getByRole("tab", { name: "Accessibility" }).click();
@@ -70,7 +70,7 @@ test("the canvas speaks the selected card", async ({ page }) => {
   });
   await page.goto("/app");
   const load = page.getByRole("button", { name: "Load Sample" }).first();
-  // The toolbar button mounts disabled for a beat while the shell settles —
+  // The toolbar button mounts disabled for a beat while the shell settles, 
   // waiting for it beats clicking into a hang.
   await expect(load).toBeEnabled({ timeout: 15000 });
   await load.click();
@@ -79,7 +79,7 @@ test("the canvas speaks the selected card", async ({ page }) => {
   const status = page.locator('[role="status"][aria-live="polite"]');
   await expect(status).toHaveCount(1);
 
-  // Select the `src` card by its header — the root also lists "src" as a child
+  // Select the `src` card by its header: the root also lists "src" as a child
   // row, so a bare hasText would land on the root card (the same trap the
   // e2e/app spec documents).
   const srcCard = page

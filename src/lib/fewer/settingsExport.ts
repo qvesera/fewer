@@ -1,4 +1,4 @@
-// T-105: optional settings export — a JSON snapshot of every `fewer*` localStorage
+// T-105: optional settings export: a JSON snapshot of every `fewer*` localStorage
 // entry (settings, custom themes, panel layout, search history, tutorial flags,
 // license state) for backup or for attaching to a bug report. The collector is
 // pure (keys + reader injected) so the snapshot shape is unit-testable without a
@@ -13,7 +13,7 @@ export interface SettingsExport {
   version: number;
   /** ISO-8601 timestamp the snapshot was taken. */
   exportedAt: string;
-  /** Raw localStorage values keyed by storage key — only Fewer's own keys. */
+  /** Raw localStorage values keyed by storage key: only Fewer's own keys. */
   entries: Record<string, string>;
 }
 

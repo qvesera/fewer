@@ -20,7 +20,7 @@ import { useGraphStore } from "@/store/graphStore";
 
 /**
  * Apply React Flow edge changes to the live selection set. `add` changes carry
- * no id (the edge is the payload) — nothing to track.
+ * no id (the edge is the payload), nothing to track.
  */
 export function trackEdgeSelection(selectedEdgeIds: Set<string>, changes: EdgeChange<FewerEdge>[]): void {
   for (const c of changes) {
@@ -38,7 +38,7 @@ export interface CanvasEdgesHandlers {
   handleEdgesChange: (changes: EdgeChange<FewerEdge>[]) => void;
   /** Static stroke-dasharray for the canvas's default edges. */
   dashArray: string | undefined;
-  /** Live RF edge-selection ref — shared with the selection hook. */
+  /** Live RF edge-selection ref: shared with the selection hook. */
   selectedEdgeIdsRef: { current: Set<string> };
 }
 
@@ -46,17 +46,17 @@ export interface CanvasEdgesDeps {
   onEdgesChange: (changes: EdgeChange<FewerEdge>[]) => void;
   setRfEdges: Dispatch<SetStateAction<FewerEdge[]>>;
   graphVersion: number;
-  /** Bumped by selection changes only — the highlight must follow the selection
+  /** Bumped by selection changes only: the highlight must follow the selection
    *  without a graph rebuild. */
   selectionVersion: number;
   allNodes: FewerNode[];
   allEdges: FewerEdge[];
-  /** The view's visible edges (hidden already filtered) — the base style array
+  /** The view's visible edges (hidden already filtered), the base style array
    *  is derived from these and memoised, so a selection change reuses it. */
   visibleEdges: FewerEdge[];
   themeColors: EdgeThemeColors;
   vs: ResolvedViewSettings;
-  /** Content-stable effective hidden ids (see useStableHiddenIds) — the
+  /** Content-stable effective hidden ids (see useStableHiddenIds), the
    *  highlight effect rebuilds every edge, so it must not key on a per-frame
    *  array identity. */
   hiddenIds: string[];
@@ -89,10 +89,10 @@ export function useCanvasEdges({ onEdgesChange, setRfEdges, graphVersion, select
     [onEdgesChange],
   );
 
-  // One pass over the whole graph, memoised on the graph itself — it used to be
+  // One pass over the whole graph, memoised on the graph itself, it used to be
   // rebuilt on every selection change (30k nodes + 30k edges into two maps).
   const lookups = useMemo(() => buildTreeLookups(allNodes, allEdges), [allNodes, allEdges]);
-  // Ids of symlink nodes — derived, never stored: symlink edges get their
+  // Ids of symlink nodes: derived, never stored: symlink edges get their
   // contrast stroke + arrowhead from (node metadata, view settings) alone.
   const symlinkTargetIds = useMemo(
     () => {

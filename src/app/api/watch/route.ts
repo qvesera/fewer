@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid URL. Provide a public file index URL (http/https)." }, { status: 400 });
     }
 
-    // Plan cap, but only for genuinely new watches — re-watching a URL the
+    // Plan cap, but only for genuinely new watches, re-watching a URL the
     // user already watches is an update (upsert), not a new slot.
     const { data: existing } = await supabase
       .from("watched_indexes")

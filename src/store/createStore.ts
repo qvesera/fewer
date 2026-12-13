@@ -20,7 +20,7 @@ export const useGraphStore = create<GraphState>()((set, get, api) => ({
   /**
    * Record a completed drag operation so undo restores original positions.
    * Called by GraphCanvas on drag stop (single node or multi-selection).
-   * `leafId` tags the op with the canvas that recorded it — a drag in a
+   * `leafId` tags the op with the canvas that recorded it, a drag in a
    * non-active split viewport belongs to that leaf's history, and its per-view
    * position map (not the shared one) is what undo has to restore. The tag also
    * rides on the op itself so the history layer knows not to relocate the

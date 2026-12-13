@@ -1,5 +1,5 @@
 /**
- * Characterization suite for FewerApp — the app shell.
+ * Characterization suite for FewerApp: the app shell.
  * Tests shell renders, dialog open/close wiring, and key behaviors.
  */
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";

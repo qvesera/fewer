@@ -12,7 +12,7 @@ import { InfoTip } from "./InfoTip";
  * rendered without the shell (a dock area) behaves normally.
  *
  * The shell keeps its children MOUNTED while folded (the collapse is a
- * grid-rows transition), so "closed" has to be told to a body — it can't be
+ * grid-rows transition), so "closed" has to be told to a body, it can't be
  * inferred from the absence of children.
  */
 const SectionOpenContext = createContext(true);

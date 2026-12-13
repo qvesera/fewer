@@ -145,7 +145,7 @@ export function snapshotSection(
  *   so undoing restores it.
  * - Edits within `SECTION_UNDO_COALESCE_MS` of the previous edit coalesce into
  *   one step (keeps a picker drag from flooding history).
- * - When `undoing` is true, nothing is pushed — undo itself must not be
+ * - When `undoing` is true, nothing is pushed: undo itself must not be
  *   undoable.
  *
  * Returns the (possibly new) stacks + last-change timestamps. Inputs are never
@@ -199,7 +199,7 @@ export function sectionUndoDepth(
 
 /**
  * Pop the most recent snapshot off a section's undo stack. Returns the
- * snapshot to apply plus the remaining stack. Pure — input untouched.
+ * snapshot to apply plus the remaining stack. Pure, input untouched.
  */
 export function popSectionUndo(
   stack: Partial<CustomTheme>[],
@@ -210,7 +210,7 @@ export function popSectionUndo(
 }
 
 // ---------------------------------------------------------------------------
-//  Slot inspection helpers (pure — no React/store)
+//  Slot inspection helpers (pure: no React/store)
 // ---------------------------------------------------------------------------
 
 /** Whether a slot has a valid gradient end color. */
@@ -244,7 +244,7 @@ export function galleryPublishError(
 }
 
 // ---------------------------------------------------------------------------
-//  API response classifiers (pure — mirrors the pattern in shareModel / settingsModel)
+//  API response classifiers (pure: mirrors the pattern in shareModel / settingsModel)
 // ---------------------------------------------------------------------------
 
 export type ThemeApiOutcome =
@@ -267,7 +267,7 @@ export function classifyThemeApiError(
 
 /** Editable color slots grouped into the editor's display sections. */
 /**
- * The structured colour slots — CustomTheme also carries six legacy
+ * The structured colour slots. CustomTheme also carries six legacy
  * plain-string fallbacks (nodeBg, headerText, …) that the editor never touches,
  * so keying on them would force a cast at every `.color`.
  */
@@ -278,11 +278,11 @@ export type PaletteKey = Exclude<
 
 /**
  * Which surface each slot's contrast is judged against, the WCAG target for
- * that kind (4.5:1 text, 3:1 non-text UI — WCAG 1.4.11), and HOW that surface
+ * that kind (4.5:1 text, 3:1 non-text UI. WCAG 1.4.11), and HOW that surface
  * is painted:
  *
  *  - `canvas`: the theme background itself (edges, handles, rings, page text).
- *  - `card`: a card BODY — which is a TINT (0.12–0.18 opacity) over the canvas,
+ *  - `card`: a card BODY, which is a TINT (0.12–0.18 opacity) over the canvas,
  *    never the opaque accent swatch. Measuring text against the raw accent is
  *    what made the old helper invert: it reported ~1.2:1 for light text on a
  *    dark card and "Fix" darkened it into invisibility.
@@ -311,7 +311,7 @@ export const CONTRAST_PAIRS: Partial<
 };
 
 /** The canvas as painted: the background at its own opacity over an opaque
- *  backdrop (black — the conservative choice when the background is itself
+ *  backdrop (black: the conservative choice when the background is itself
  *  translucent: it can only make the measured contrast look worse, never
  *  better than what is on screen). */
 export function canvasSurface(theme: CustomTheme): string {
@@ -319,7 +319,7 @@ export function canvasSurface(theme: CustomTheme): string {
 }
 
 /** A card body as painted: its tint (gradient averaged when one is on) over the
- *  canvas. This — not the accent swatch — is what text, icons and borders sit on. */
+ *  canvas. This (not the accent swatch) is what text, icons and borders sit on. */
 export function cardSurface(theme: CustomTheme, bodyKey: PaletteKey): string {
   const body = theme[bodyKey];
   const tint = isGradientOn(body) ? mixHex(body.color, body.gradientTo!, 0.5) : body.color;
@@ -330,12 +330,12 @@ export interface SlotContrast {
   ratio: number;
   against: PaletteKey;
   target: number;
-  /** The surface the ratio was measured on, as painted (hex) — for the UI to
+  /** The surface the ratio was measured on, as painted (hex), for the UI to
    *  name, so a low number can never again be read as "the card is broken". */
   surface: string;
 }
 
-/** Live contrast of one slot against its counterpart AS PAINTED — null for
+/** Live contrast of one slot against its counterpart AS PAINTED, null for
  *  slots that have no pairing, or when either colour fails to parse. */
 export function slotContrast(theme: CustomTheme, key: PaletteKey): SlotContrast | null {
   const pair = CONTRAST_PAIRS[key];
@@ -352,7 +352,7 @@ export function slotContrast(theme: CustomTheme, key: PaletteKey): SlotContrast 
  * The one-click repair for a slot below target: the smallest hue-preserving
  * edit to the slot's own colour that clears the pair's target **as painted**
  * (the candidate is composited over the same surface `slotContrast` measured).
- * `reached` is false when nothing inside the budget clears it — the UI hides
+ * `reached` is false when nothing inside the budget clears it, the UI hides
  * Fix rather than applying a change that does not land.
  */
 export function fixSlotContrast(

@@ -30,7 +30,7 @@ export function saveGraphName(raw: string, existingName: string | null): string 
 
 /**
  * True when an in-place update would write a snapshot identical to the saved
- * one — the caller then skips the write and the redundant version row. A new
+ * one: the caller then skips the write and the redundant version row. A new
  * save always writes, so the flag is required to be true.
  */
 export function graphSaveUnchanged(updating: boolean, data: unknown, savedData: unknown): boolean {
@@ -41,7 +41,7 @@ export function graphSaveUnchanged(updating: boolean, data: unknown, savedData: 
  * Body for POST /api/graphs. An update carries the existing graph's id so the
  * API rewrites that row in place (keeping its share link) and records a new
  * version snapshot; a new save omits the id. `nodeCount` rides along because an
- * encrypted payload has no readable nodes — the server stores it on the version
+ * encrypted payload has no readable nodes: the server stores it on the version
  * row instead of counting.
  */
 export function buildGraphSaveBody(
@@ -138,7 +138,7 @@ export function buildShareRequestBody(params: {
 
 /**
  * Error message for a failed POST /api/share, or null on success. A 2xx reply
- * without an id is a failure too — the caller needs the id to build the link.
+ * without an id is a failure too: the caller needs the id to build the link.
  */
 export function shareCreateError(res: { ok: boolean }, json: unknown): string | null {
   const body = json as { id?: unknown; error?: unknown } | null | undefined;
@@ -149,7 +149,7 @@ export function shareCreateError(res: { ok: boolean }, json: unknown): string | 
 /**
  * Confirmation toast after a share is created, per the mode that was chosen:
  * published (public + gallery opt-in) or invites sent (invite-only). A plain
- * public link confirms nothing — the link itself appears in the dialog.
+ * public link confirms nothing: the link itself appears in the dialog.
  */
 export function shareCreatedToast(opts: {
   access: ShareAccessChoice;

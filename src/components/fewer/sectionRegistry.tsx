@@ -1,7 +1,7 @@
 /**
  * Single source of truth for sidebar section metadata.
  * Used by Sidebar (docked in sidebar) and DockArea (docked as column) so both
- * render from the same catalog. Availability is checked at render time —
+ * render from the same catalog. Availability is checked at render time, 
  * columns show an "unavailable" empty state instead of vanishing.
  */
 "use client";
@@ -70,7 +70,7 @@ export const SECTION_CATALOG: SectionMeta[] = [
   },
 ];
 
-/** Section ids that are always "in sidebar" — too core to dock. */
+/** Section ids that are always "in sidebar": too core to dock. */
 export const NON_DOCKABLE_SECTIONS: Set<string> = new Set();
 
 export function sectionMetaById(id: AreaEditor): SectionMeta | undefined {

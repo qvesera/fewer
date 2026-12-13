@@ -166,7 +166,7 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
 /**
  * Returns true when any blocking dialog/panel is currently on screen.
  * Search (slide-in panel) and sidebar (collapsible rail) are intentionally
- * excluded — they are transient UI chrome, not modal contexts, and should not
+ * excluded: they are transient UI chrome, not modal contexts, and should not
  * block keyboard shortcuts (PR #119).
  */
 export function isAnyDialogOpen(s: GraphState): boolean {

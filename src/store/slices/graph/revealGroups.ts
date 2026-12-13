@@ -1,12 +1,12 @@
 "use client";
 // Reveal ⇄ collapse seam (T-167, tightened by T-169): a reveal gesture that
-// wants one of a collapsed group's members on canvas opens that group — in the
+// wants one of a collapsed group's members on canvas opens that group, in the
 // view the gesture runs in, never globally (collapse is per-view state since
 // T-164).
 //
 // Opening a pill must NOT double as "reveal the whole cluster" (T-169): only
 // the cards the gesture actually asked for become visible, and the group's
-// OTHER members are parked in the leaf's own hide layers — keyed by group id —
+// OTHER members are parked in the leaf's own hide layers (keyed by group id)
 // so the Hidden Cards panel still lists them, the eye can bring them back one
 // by one, and the pill's chevron (the explicit "open everything" gesture)
 // releases the parked set as it expands.
@@ -26,7 +26,7 @@ export interface GroupRevealPatch {
 }
 
 /** The view a store-level reveal acts on: the active leaf, else the panel's
- *  primary — the same fallback `useActiveLeaf` resolves with. */
+ *  primary: the same fallback `useActiveLeaf` resolves with. */
 export function revealLeafId(s: GraphState): string | null {
   return s.activeLeafId ?? getPrimary(s.panelTree)?.area.id ?? null;
 }
@@ -36,7 +36,7 @@ export function revealLeafId(s: GraphState): string | null {
  * nothing changes (nothing collapsed, nothing intersecting, no view).
  *
  * The park list is the T-169 rule: every member of an OPENED group that the
- * gesture did not reveal — and that no OTHER layer already hides — stays hidden
+ * gesture did not reveal (and that no OTHER layer already hides) stays hidden
  * in this leaf, keyed by the group id so the chevron-expand of that group can
  * release exactly what the pill had been standing in for. Callers merge the
  * patch into their own write so one gesture stays one write.
@@ -57,7 +57,7 @@ export function openedCollapsedGroupsForLeaf(
   const groups = s.groups ?? [];
   const byId = groupsIndexOf(groups);
   // Cards hidden by a NON-collapse source (global hides, this leaf's layers)
-  // are already invisible after the pill opens — nothing to park for them.
+  // are already invisible after the pill opens: nothing to park for them.
   const leafVs = s.viewSettings[leaf];
   const fileIds = s.nodes.filter((n) => n.data.type === "file").map((n) => n.id);
   const hiddenElsewhere = new Set(computeEffectiveHidden(s.hiddenIds, leafVs?.hideLayers, fileIds));
@@ -73,7 +73,7 @@ export function openedCollapsedGroupsForLeaf(
 }
 
 /** The leaf's hide layers with the patch's parked members merged in, keyed by
- *  group id — for seams that already build the layers object themselves. */
+ *  group id, for seams that already build the layers object themselves. */
 export function parkInLayers(
   layers: HideLayers,
   park: GroupRevealPatch["park"],

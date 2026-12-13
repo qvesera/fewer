@@ -6,9 +6,9 @@ import { effectivePlan } from "@/lib/fewer/plans";
 import { generateReferralCode } from "@/lib/fewer/referral";
 
 /**
- * GET  /api/referral — the signed-in account's code (null until one is minted)
+ * GET  /api/referral: the signed-in account's code (null until one is minted)
  *                      plus how many people it has brought in and the Pro expiry.
- * POST /api/referral — mint the code (idempotent: an existing code is returned).
+ * POST /api/referral: mint the code (idempotent: an existing code is returned).
  *
  * referral_codes has no grants for `authenticated` (0069), so the row is read
  * and written with the service role. RLS is not involved: the route only ever
@@ -77,7 +77,7 @@ export async function POST() {
     if (existing) return await response(service, userId, existing);
 
     // owner is unique, so a second concurrent POST loses the race and lands in
-    // the 23505 branch — which returns the winner instead of an error.
+    // the 23505 branch, which returns the winner instead of an error.
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const { error } = await service
         .from("referral_codes")

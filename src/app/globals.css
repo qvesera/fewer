@@ -149,7 +149,7 @@
   --brand-amber-500: #ffbf00;
   --brand-orange-500: #ff8c00;
 
-  /* fewer node colors — light mode defaults */
+  /* fewer node colors: light mode defaults */
   --fewer-background: #ffffff;
   --fewer-text: #1e293b;
   --fewer-text-subtle: #64748b;
@@ -163,7 +163,7 @@
   --fewer-folder-border: rgba(249, 115, 22, 0.35);
   --fewer-folder-icon: #f97316;
   /* Group frames share the card design language (rounded-xl shell, tile, stat
-     sub-line) but keep the group's neutral slate identity — so a collapsed
+     sub-line) but keep the group's neutral slate identity, so a collapsed
      group pill reads as the same product as a collapsed folder pill without
      stealing the folder's orange. T-139. */
   --fewer-group-bg: rgba(148, 163, 184, 0.08);
@@ -182,7 +182,7 @@
 /* Viewport-aware default (T-216): a wide window is a big panel viewed from
    across a desk, so the UI starts a step up instead of making the user find a
    setting before they can read it. Same `:root` specificity but later in the
-   file, so it beats the `--ui-scale: 1` above — and loses to an inline value:
+   file, so it beats the `--ui-scale: 1` above, and loses to an inline value:
    the Interface Scale control writes --ui-scale on <html>, while Auto removes
    it so these queries apply again. */
 @media (min-width: 2000px) {
@@ -237,7 +237,7 @@
   --brand-amber-500: #ffbf00;
   --brand-orange-500: #ff8c00;
 
-  /* fewer node colors — dark mode defaults (Open Color palette) */
+  /* fewer node colors: dark mode defaults (Open Color palette) */
   --fewer-background: #0b0b13;
   --fewer-text: #f8f9fa;
   --fewer-text-subtle: #adb5bd;
@@ -270,8 +270,8 @@
   body {
     @apply bg-background text-foreground;
     /* next/font hangs `--font-geist-sans` off <body>, but Tailwind v4's
-       preflight only ever reads `--default-font-family` — on <html>, and
-       nothing set it — so every page rendered in the system stack while
+       preflight only ever reads `--default-font-family`: on <html>, and
+       nothing set it, so every page rendered in the system stack while
        Geist was preloaded and never drawn (T-221). The exporter reads this
        same computed value, and inlines the matching @font-face into the
        scene, so canvas, PNG and .svg all set their text in one face. */
@@ -292,7 +292,7 @@
 /* ── Keyframes ─────────────────────────────────────────────────────────────── */
 
 /* Subtle entrance animation for nodes.
-   ⚠ DO NOT animate `transform` on `.react-flow__node` — React Flow uses
+   ⚠ DO NOT animate `transform` on `.react-flow__node`. React Flow uses
    `transform: translate(x,y)` to position each node. Animating transform
    here will override React Flow's positioning and stack all nodes at (0,0).
    We animate opacity + filter on the INNER div only. */
@@ -327,7 +327,7 @@
     background-position: 0 0;
   }
   to {
-    /* One 14px period per step — the hatch advances seamlessly. */
+    /* One 14px period per step: the hatch advances seamlessly. */
     background-position: 28px 0;
   }
 }
@@ -399,7 +399,7 @@
      `.react-flow__edge.animated path`), which restarts on edge remount and,
      with a non-5 dash pattern, jumps every loop. Driven instead by a single
      rAF loop (dashClock.ts) writing --gm-dash-offset on <html>, so edge
-     (re)mounts pick up the current phase — no reset, no jerk. */
+     (re)mounts pick up the current phase: no reset, no jerk. */
   animation: none;
   stroke-dashoffset: var(--gm-dash-offset, 0);
 }
@@ -421,14 +421,14 @@
 .react-flow__node:active {
   cursor: grabbing;
 }
-/* Remove default selection outline — we use .gm-selected-ring instead */
+/* Remove default selection outline: we use .gm-selected-ring instead */
 .react-flow__node.selected {
   outline: none;
 }
 /* #180: after a Shift+drag box select, React Flow paints the group-selection
    rect (.react-flow__nodesselection-rect) over the selected cards with
    `pointer-events: all`. It sits above them (z-index 3, later in DOM order), so
-   every click — Ctrl+click included — lands on the rect and the cards never see
+   every click (Ctrl+click included) lands on the rect and the cards never see
    it: nothing could be deselected until you clicked empty canvas. Make it
    click-through. The group is still movable by dragging any selected card (RF
    drags all selected nodes together, getDragItems) and arrow keys still nudge
@@ -444,7 +444,7 @@
 /* ── Handle Micro-interactions ─────────────────────────────────────────────── */
 
 .react-flow__handle {
-  /* The position classes place handles via `transform` (translate) — that
+  /* The position classes place handles via `transform` (translate), that
      must NOT be transitioned, or class swaps on layout-direction change
      animate while the rAF-delayed handle-bounds re-measure reads mid-flight,
      leaving edges offset from the settled dot. Hover growth uses the
@@ -462,7 +462,7 @@
 }
 
 /* Wide hit target, small dot (T-276). The connection dot and the resize corner
-   stay 8px — they are drawn exactly on the card's anchor — but an 8px target is
+   stay 8px (they are drawn exactly on the card's anchor) but an 8px target is
    untouchable with a mouse and hopeless on a trackpad or a touch screen. A
    transparent `::after` overlay grows what accepts the pointer without changing
    the element's own rect, so React Flow's handle-bounds measurement (and every
@@ -527,7 +527,7 @@ aside::-webkit-scrollbar-thumb:hover {
   border: 1px solid var(--border);
 }
 
-/* Floating panel — for toolbar, breadcrumbs, search, bottom bar */
+/* Floating panel, for toolbar, breadcrumbs, search, bottom bar */
 .gm-float {
   background: var(--background);
   background: color-mix(in srgb, var(--background) 80%, transparent);
@@ -562,7 +562,7 @@ aside::-webkit-scrollbar-thumb:hover {
 
 /* ── Node card utilities ───────────────────────────────────────────────────── */
 
-/* Hover lift for node cards — subtle vertical translation + deeper shadow */
+/* Hover lift for node cards: subtle vertical translation + deeper shadow */
 .gm-node-hover {
   transition:
     box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
@@ -575,7 +575,7 @@ aside::-webkit-scrollbar-thumb:hover {
   filter: brightness(1.04);
 }
 
-/* Static selection ring — replaces the old pulsing glow + aurora breath. No
+/* Static selection ring: replaces the old pulsing glow + aurora breath. No
    animation: survives prefers-reduced-motion and light theme. Mirrors the
    accent ring the SVG/PNG exporter draws. :hover variant keeps the pop under
    the hover filter (same specificity, later in cascade → wins). */
@@ -597,20 +597,20 @@ aside::-webkit-scrollbar-thumb:hover {
 
 /* Amber highlight ring for node cards (global search matches + sidebar Hidden-panel
    hover). Uses `outline` (like .gm-selected-ring) instead of Tailwind's box-shadow
-   ring so it survives the custom .shadow-node-folder/.shadow-node-file box-shadow —
+   ring so it survives the custom .shadow-node-folder/.shadow-node-file box-shadow, 
    unlayered custom CSS overrides layered utilities, which silently killed the ring. */
 .gm-highlight-ring,
 .gm-highlight-ring:hover {
-  outline: 2px solid #fbbf24; /* amber-400 — matches the SVG/PNG exporter highlight */
+  outline: 2px solid #fbbf24; /* amber-400: matches the SVG/PNG exporter highlight */
   outline-offset: 2px;
 }
 
-/* Tag highlight ring — a conic-gradient (set inline via --tag colors) painted as a
+/* Tag highlight ring: a conic-gradient (set inline via --tag colors) painted as a
    thin band around the card. The mask keeps ONLY the padding band visible, so
    the gradient never bleeds through a translucent card body. The element is an
    absolutely-positioned overlay inside the card so it adds no layout size and
    never interferes with React Flow's node ref/handles. `inset` + `padding` (the
-   band width) come from TAG_RING_WIDTH inline — see TagRing.tsx. */
+   band width) come from TAG_RING_WIDTH inline, see TagRing.tsx. */
 .gm-tag-ring {
   position: absolute;
   /* `inset` + `padding` (the band width) are set inline from TAG_RING_WIDTH so
@@ -645,7 +645,7 @@ aside::-webkit-scrollbar-thumb:hover {
 /* ── Tauri shell rendering (T-091) ─────────────────────────────────────
    WebKitGTK does not render backdrop-filter behind transformed React Flow
    nodes (every node is transform-positioned), so the glass card look can't
-   work there — cards must read solid from their tint alone. themeColors
+   work there: cards must read solid from their tint alone. themeColors
    floors the folder/file tint at 0.92 in the shell (applyCustomThemeToDOM +
    the layout bootstrap script); this rule drops the dead blur (same policy
    as gm-perf). html[data-shell] is set by FewerApp when isTauri(). */
@@ -685,12 +685,12 @@ html[data-shell] .react-flow__node > div {
 }
 
 /* ── Accessibility preferences (T-215 / #514) ──────────────────────────────
-   One class per preference on <html> — written only by applyA11yToDom and the
+   One class per preference on <html>: written only by applyA11yToDom and the
    pre-paint init script (a11ySettings.ts owns the names). The OS gets the same
    treatment through prefers-contrast / prefers-reduced-transparency below, so a
    user who set it in the OS never has to set it here. */
 
-/* High contrast — light: darken muted text, harden the hairlines, and take the
+/* High contrast: light: darken muted text, harden the hairlines, and take the
    node sub-lines from "hint" back to readable. */
 @media (prefers-contrast: more) {
   :root:not(.dark) {
@@ -756,7 +756,7 @@ html[data-shell] .react-flow__node > div {
   background: var(--background) !important;
 }
 
-/* Reduce motion — the same treatment as the prefers-reduced-motion rule above,
+/* Reduce motion: the same treatment as the prefers-reduced-motion rule above,
    keyed to the class so it can be forced on without touching the OS setting.
    dashClock.ts reads this class too, so marching edges freeze with it. */
 .a11y-reduce-motion *,
@@ -859,7 +859,7 @@ html[data-shell] .react-flow__node > div {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Aurora Haze — ethereal glow system                                         */
+/*  Aurora Haze: ethereal glow system                                         */
 /*  Soft radial blurs behind active elements. Dark mode only.                  */
 /*  ::before pseudo never affects layout or React Flow's transform.            */
 /* -------------------------------------------------------------------------- */
@@ -886,7 +886,7 @@ html[data-shell] .react-flow__node > div {
   opacity: 0.45;
 }
 
-/* Brand aurora — root node only (fuchsia). The per-node gm-aurora-warm/cool
+/* Brand aurora: root node only (fuchsia). The per-node gm-aurora-warm/cool
    variants were removed: they had no background and opacity 0, so per-node
    haze painted nothing yet cost a pseudo-element + transition on every card
    (>1000 nodes). */
@@ -900,7 +900,7 @@ html[data-shell] .react-flow__node > div {
   opacity: 0.85;
 }
 
-/* Ambient canvas aurora — large fixed radial gradients for atmosphere */
+/* Ambient canvas aurora: large fixed radial gradients for atmosphere */
 .gm-canvas-aurora {
   position: absolute;
   inset: 0;
@@ -959,7 +959,7 @@ html[data-shell] .react-flow__node > div {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Marketing home — motion tokens, canvas dot backdrop, reveal system (T-150) */
+/*  Marketing home: motion tokens, canvas dot backdrop, reveal system (T-150) */
 /* -------------------------------------------------------------------------- */
 
 :root {
@@ -1004,7 +1004,7 @@ html[data-shell] .react-flow__node > div {
   background-image: radial-gradient(var(--marketing-dot) 1.5px, transparent 1.5px);
   background-size: 24px 24px;
 }
-/* Softer than the raw token — the un-veiled page reads too loud at full
+/* Softer than the raw token: the un-veiled page reads too loud at full
    alpha (T-150 follow-up). */
 .mk-dotgrid {
   opacity: 0.6;

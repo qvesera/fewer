@@ -123,7 +123,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
   const { isTouch } = useDevice();
   const beginnerItems = getBeginnerChecklist(isTouch);
   // Invert against the real page background: dark card on light pages,
-  // light card on dark pages — including custom themes, which carry no
+  // light card on dark pages: including custom themes, which carry no
   // Tailwind `dark`/`light` class on <html>. (Hook must run before the
   // early returns below.)
   const darkCard = !useDarkBackground();
@@ -193,7 +193,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
     }
   };
 
-  // If dismissed or local closed (and not minimized — pill renders below), show nothing.
+  // If dismissed or local closed (and not minimized: pill renders below), show nothing.
   if (!open && !minimized) {
     return null;
   }

@@ -47,7 +47,7 @@ describe("seedRfInternals", () => {
     expect(shouldSeedRfInternals(folder(), opts())).toBe(true);
   });
 
-  test("TB geometry: source Bottom, target Top — 8px handles centered on the card edges", () => {
+  test("TB geometry: source Bottom, target Top: 8px handles centered on the card edges", () => {
     const [seeded] = seedRfInternals([folder()], opts("TB"));
     const source = seeded.handles!.find((h) => h.type === "source")!;
     const target = seeded.handles!.find((h) => h.type === "target")!;

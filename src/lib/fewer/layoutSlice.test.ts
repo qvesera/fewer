@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach, afterEach } from "bun:test";
 // NOTE: never register a bun mock.module on a shared module (e.g.
-// "@/store/graphStore") in this suite — mocks leak across test files in the
+// "@/store/graphStore") in this suite: mocks leak across test files in the
 // shared process and replace other files' bindings with stubs.
 import { useGraphStore } from "@/store/graphStore";
 import { defaultDirection } from "@/store/slices/layoutSlice";
@@ -167,7 +167,7 @@ describe("setDirection", () => {
       expect(after[i]).toMatch(/^e-[^-]+-[^-]+-[0-9]+$/);
     });
     // No two edges may share an id after a direction switch (parallel edges
-    // included) — the counter guarantees it.
+    // included): the counter guarantees it.
     expect(new Set(after).size).toBe(after.length);
   });
 
@@ -479,7 +479,7 @@ describe("setShynessScale", () => {
   });
 
   it("re-runs the layout so the new intensity is visible", () => {
-    // Regression: writing the value and stopping made the slider look inert —
+    // Regression: writing the value and stopping made the slider look inert, 
     // Crown Shyness is only observable through a relayout.
     s().setShynessScale(2);
     expect(relayoutCount).toBe(1);

@@ -139,7 +139,7 @@ function ShortcutRow({ shortcut }: { shortcut: Shortcut }) {
       : null;
   // The keys array carries the interchangeable modifier names (e.g. "⌘" and
   // "Ctrl", or "Alt"). Only intermediate keys that are real extras (Shift)
-  // belong between the mod label and the final key — render just those.
+  // belong between the mod label and the final key, render just those.
   const extraKeys = keys.filter(
     (k) =>
       k !== mod &&

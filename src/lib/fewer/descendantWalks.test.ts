@@ -12,7 +12,7 @@ import type { FewerNode, FewerEdge } from "./types";
 //   - a cycle must terminate the walk.
 // Both are reachable from a raw graph import: `setGraph` (used by saved-graph
 // load and JSON/CSV import) stores edges verbatim, with no validateConnection
-// pass — and validateConnection is the only thing that enforces single-parent
+// pass, and validateConnection is the only thing that enforces single-parent
 // and acyclicity.
 
 function makeNode(id: string, type: "folder" | "file"): FewerNode {

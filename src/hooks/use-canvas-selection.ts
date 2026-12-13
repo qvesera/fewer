@@ -12,7 +12,7 @@ import { nodeAbsolutePath } from "@/lib/fewer/filePaths";
 export interface CanvasSelectionHandlers {
   /** Merge RF's live selection into the store (per-leaf aware). */
   onSelectionChange: (params: OnSelectionChangeParams) => void;
-  /** Card click: write the selection directly — RF's report arrives after pointerup. */
+  /** Card click: write the selection directly. RF's report arrives after pointerup. */
   onNodeClick: (event: unknown, node: { id: string }) => void;
   /** Double-click: guard the selection from RF's stale snapshot + zoom to node. */
   onNodeDoubleClick: (event: unknown, node: { id: string }) => void;
@@ -22,7 +22,7 @@ export interface CanvasSelectionHandlers {
   selectAll: () => void;
   /** Claim the store's selection for a drag that is about to begin. */
   seedSelectionForDrag: (ids: string[]) => void;
-  /** The drag ended — stop defending its selection against RF reports. */
+  /** The drag ended: stop defending its selection against RF reports. */
   endSelectionDrag: () => void;
 }
 
@@ -33,20 +33,20 @@ export interface CanvasSelectionDeps {
   /** Live RF edge-selection ref (owned by useCanvasEdges). */
   selectedEdgeIdsRef: { current: Set<string> };
   fitView: (opts: { nodes?: Array<{ id: string }>; duration?: number; padding?: number; maxZoom?: number }) => void;
-  /** Set the viewport directly — the bounds-based fit for selections with
+  /** Set the viewport directly: the bounds-based fit for selections with
    *  groups in them (T-143); RF's fitView({nodes}) can't see hidden members. */
   setViewport: (v: { x: number; y: number; zoom: number }, opts?: { duration?: number }) => void;
-  /** Pane the canvas paints into — bounds-based fits need its size. */
+  /** Pane the canvas paints into: bounds-based fits need its size. */
   containerRef: { current: HTMLDivElement | null };
   leafId?: string | null;
   /**
-   * IDs of nodes visible in the current view — select-all is scoped to these,
+   * IDs of nodes visible in the current view: select-all is scoped to these,
    * not every node in the store (which may span multiple leaves/views).
    */
   visibleNodeIds: string[];
   /**
    * True while a pointer gesture is live in this canvas (CanvasInner tracks it).
-   * React Flow's selection subscription is advisory — see onSelectionChange.
+   * React Flow's selection subscription is advisory, see onSelectionChange.
    */
   pointerActiveRef: { current: boolean };
 }
@@ -66,7 +66,7 @@ export function useCanvasSelection({ setSelectedNodeIds, boxSelectBaseRef, selec
   // highlight: until the store has this view's own selection, the canvas paints
   // the dragged card unselected on its next push, React Flow reports an empty
   // selection back, and store → canvas → React Flow → store repeats until React
-  // gives up with "Maximum update depth exceeded" — the #281 crash, which only
+  // gives up with "Maximum update depth exceeded": the #281 crash, which only
   // happened when the drag was the FIRST interaction (clicking a card first
   // leaves `leafSelections[leafId]` populated and the write becomes a no-op).
   const dragSelectionRef = useRef<string[] | null>(null);
@@ -87,7 +87,7 @@ export function useCanvasSelection({ setSelectedNodeIds, boxSelectBaseRef, selec
    * A card click writes the selection itself.
    *
    * React Flow's selection subscription fires *after* pointerup, so the gesture
-   * gate above (rightly) treats that report as advisory and drops it — which
+   * gate above (rightly) treats that report as advisory and drops it, which
    * would leave the store empty while RF paints the clicked card. The click is
    * the one input we can observe synchronously and unambiguously, so it carries
    * the intent directly: a plain click selects the card, Shift adds to the
@@ -123,9 +123,9 @@ export function useCanvasSelection({ setSelectedNodeIds, boxSelectBaseRef, selec
       selectedEdgeIdsRef.current = new Set(selectedEdges.filter((e) => e.selected).map((e) => e.id));
       // React Flow's selection subscription is ADVISORY. It re-emits whenever
       // this canvas pushes a new node array, and those echoes trail our own push
-      // by a frame — the report describes the PREVIOUS stamp. Writing them into
+      // by a frame: the report describes the PREVIOUS stamp. Writing them into
       // the store made the selection oscillate: push [card], RF echoes [], push
-      // [], RF echoes [card] — store -> canvas -> RF -> store until React hit its
+      // [], RF echoes [card]: store -> canvas -> RF -> store until React hit its
       // 50-nested-update limit and tore the tree down (#285, splitting while a
       // card was selected). Only a pointer gesture in this canvas (click, box
       // select, drag) carries user intent; anything else is RF re-deriving the
@@ -134,7 +134,7 @@ export function useCanvasSelection({ setSelectedNodeIds, boxSelectBaseRef, selec
       const prevIds = useGraphStore.getState().selectedNodeIds;
       const base = boxSelectBaseRef.current;
       // Mid-drag, an empty report means "the canvas painted the card unselected",
-      // not "the user deselected" — keep the drag's selection (see dragSelectionRef).
+      // not "the user deselected": keep the drag's selection (see dragSelectionRef).
       const newIds = nextSelectionIds({
         prevIds, selected: cardNodes, selectedIds, base,
         dragSelection: dragSelectionRef.current,
@@ -160,7 +160,7 @@ export function useCanvasSelection({ setSelectedNodeIds, boxSelectBaseRef, selec
   );
 
   const fitToSelection = useCallback(() => {
-    // Everything selected — cards AND groups (T-143). Group selection is
+    // Everything selected: cards AND groups (T-143). Group selection is
     // mutually exclusive with card selection, so a card-only read fit the
     // whole graph whenever a group was selected. The bounds path also covers
     // what RF's fitView({nodes}) cannot: hidden (collapsed) members and
@@ -174,7 +174,7 @@ export function useCanvasSelection({ setSelectedNodeIds, boxSelectBaseRef, selec
       activeLeafId: st.activeLeafId,
       viewSettings: st.viewSettings,
       direction: st.direction,
-      // The active leaf's collapsed pills are layout slots (T-179) — the canvas
+      // The active leaf's collapsed pills are layout slots (T-179), the canvas
       // publishes them, and the painted pill is what must be centered.
       pillRects: st.pillRectsByLeaf?.[st.activeLeafId ?? ""],
     });
@@ -190,7 +190,7 @@ export function useCanvasSelection({ setSelectedNodeIds, boxSelectBaseRef, selec
   }, [fitView, setViewport, containerRef]);
 
   const selectAll = useCallback(() => {
-    // Select everything visible in the current view — scoped to visibleNodeIds
+    // Select everything visible in the current view, scoped to visibleNodeIds
     // rather than every node in the store (which may span multiple leaves).
     // Uses the store action (not raw setState) so it mirrors into
     // leafSelections[activeLeafId] and bumps selectionVersion for repaint.

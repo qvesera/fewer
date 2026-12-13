@@ -45,7 +45,7 @@ export function normalizeInvitedEmails(value: unknown): string[] {
 /*  Encrypted-share metadata (client-derived, server-validated)               */
 /* -------------------------------------------------------------------------- */
 
-/** Gallery categories the listing can filter on — mirrors galleryCategories. */
+/** Gallery categories the listing can filter on, mirrors galleryCategories. */
 const GALLERY_CATEGORIES = new Set([
   "code", "config", "image", "document", "archive", "data", "media", "binary", "text",
 ]);
@@ -68,7 +68,7 @@ export function parseNodeCount(value: unknown): number {
 
 /**
  * Validate the card metadata a client sends for an **encrypted** share. The
- * server has no key, so it cannot derive any of this — it therefore trusts
+ * server has no key, so it cannot derive any of this, it therefore trusts
  * nothing: counts are clamped, categories come from the closed allowlist, the
  * preview is capped, and every string passes the same text guard as stored
  * gallery fields.
@@ -113,7 +113,7 @@ export function parseShareKey(value: unknown): string | null {
   return typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value) ? value : null;
 }
 
-/** Static rejection for gallery opt-in text before it reaches the database —
+/** Static rejection for gallery opt-in text before it reaches the database, 
  *  the same broken-token guard every user-text route enforces. Returns the
  *  400 error message, or null when the text is safe. */
 export function galleryTextError(body: unknown): string | null {
@@ -157,10 +157,10 @@ function isAbsolutePath(p: string): boolean {
  * link never publishes the author's directory layout:
  *   - `localRootPath` is nulled (the one absolute field in every snapshot);
  *   - a node `data.path` that is absolute is relativized against that root
- *     when it matches — label-derived relative paths (the normal case) and
+ *     when it matches: label-derived relative paths (the normal case) and
  *     hand-imported absolute paths without a known root are untouched;
  *   - an absolute `symlink.resolvedPath` is dropped (viewers cannot use it).
- * Non-object payloads pass through unchanged. Pure — safe for client dialogs
+ * Non-object payloads pass through unchanged. Pure, safe for client dialogs
  * (hash shares) and the server route (DB shares) alike.
  */
 export function stripShareLocalPaths<T>(data: T): T {
@@ -209,7 +209,7 @@ export function stripShareLocalPaths<T>(data: T): T {
 }
 
 /** Graph name and inviter fallbacks for the invite email subject/body.
- *  The name is capped, never trimmed — it goes straight into the email. */
+ *  The name is capped, never trimmed: it goes straight into the email. */
 export function inviteContext(
   body: unknown,
   userEmail: string | undefined,

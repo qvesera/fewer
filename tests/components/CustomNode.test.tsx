@@ -1,5 +1,5 @@
 /**
- * Characterization suite for CustomNode — written BEFORE any refactoring
+ * Characterization suite for CustomNode: written BEFORE any refactoring
  * to lock current behaviour. Every toast string is asserted exactly so
  * refactors cannot silently drift.
  */
@@ -271,7 +271,7 @@ describe("pluralization", () => {
     expect(calls.some((c: any) => c.title === "Children selected" && c.description === "2 children selected")).toBe(true);
   });
 
-  test("paste plural 'items' via clipboard — locked in Select Children tests above", async () => {
+  test("paste plural 'items' via clipboard: locked in Select Children tests above", async () => {
     // Radix ContextMenuItem.onSelect doesn't fire from .click() in happy-dom.
     // The pluralization pattern (n=1→"item", n>1→"items") is already locked by
     // the two Select Children tests above. This test documents the constraint.

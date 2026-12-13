@@ -28,7 +28,7 @@ const DEFAULTS = {
   direction: "TB", hiddenIds: [],
 } as unknown as ResolvedViewSettings;
 
-/** What THIS leaf actually hides — a collapsed group's members derive in. */
+/** What THIS leaf actually hides: a collapsed group's members derive in. */
 function resolvedHidden(leafId: string): string[] {
   const s = useGraphStore.getState();
   return resolveViewSettings(s.viewSettings, leafId, DEFAULTS, s.hiddenIds, [], s.groups).hiddenIds;
@@ -155,7 +155,7 @@ test("undo of an add removes the group, redo restores it", () => {
 });
 
 // Collapse is per-view state (T-164): there is no undo for it, exactly like
-// folder collapse — the toggle writes viewSettings and records no history op.
+// folder collapse: the toggle writes viewSettings and records no history op.
 
 // ── Nesting (W5/W6) ────────────────────────────────────────────────────────
 function seedNested() {
@@ -184,7 +184,7 @@ test("setGroupParent nests a group under another, one undo op", () => {
 test("setGroupParent refuses a cycle (ancestor under descendant) with NO undo entry", () => {
   seedNested(); // A → B → C
   const before = useGraphStore.getState().past.length;
-  useGraphStore.getState().setGroupParent("A", "C"); // C is A's descendant — cycle
+  useGraphStore.getState().setGroupParent("A", "C"); // C is A's descendant, cycle
   const state = useGraphStore.getState();
   expect(state.groups.find((g) => g.id === "A")?.parentId).toBeUndefined(); // unchanged
   expect(state.past).toHaveLength(before); // refused move records nothing
@@ -242,7 +242,7 @@ function collapsedIds(leafId: string): string[] {
   return useGraphStore.getState().viewSettings[leafId]?.collapsedGroupIds ?? [];
 }
 
-test("Reveal All after collapse expands the group — the reported bug (T-167)", () => {
+test("Reveal All after collapse expands the group: the reported bug (T-167)", () => {
   useGraphStore.setState({ activeLeafId: "leaf-1" });
   const id = useGraphStore.getState().addGroup(["n1", "n2"], "Cluster")!;
   useGraphStore.getState().toggleGroupCollapsedForLeaf("leaf-1", id);
@@ -255,7 +255,7 @@ test("showNode on a card hidden ONLY by the collapse opens the group instead of 
   useGraphStore.setState({ activeLeafId: "leaf-1" });
   const id = useGraphStore.getState().addGroup(["n1", "n2"], "Cluster")!;
   useGraphStore.getState().toggleGroupCollapsedForLeaf("leaf-1", id);
-  useGraphStore.getState().showNode("n2"); // in no hide set — the group is the hiding
+  useGraphStore.getState().showNode("n2"); // in no hide set: the group is the hiding
   expect(collapsedIds("leaf-1")).toEqual([]);
   // T-169: only the asked-for card comes back; the sibling is PARKED (still in
   // the panel, eye-revealable), not revealed along with it.
@@ -288,7 +288,7 @@ test("Show Children opens the group when a descendant is a member", () => {
   expect(collapsedIds("leaf-1")).toEqual([]);
 });
 
-test("Reveal All opens only the TARGET view's groups — another pane keeps its collapse", () => {
+test("Reveal All opens only the TARGET view's groups: another pane keeps its collapse", () => {
   useGraphStore.setState({ activeLeafId: "leaf-1" });
   const id = useGraphStore.getState().addGroup(["n1", "n2"], "Cluster")!;
   useGraphStore.getState().toggleGroupCollapsedForLeaf("leaf-1", id);
@@ -317,7 +317,7 @@ test("a single-card reveal parks the SIBLINGS: only the asked-for card comes bac
   expect(collapsedIds("leaf-1")).toEqual([]); // the frame is back
   expect(resolvedHidden("leaf-1")).toEqual(["n2", "n3"]); // siblings stay hidden
   // The parked set lives in the leaf's layers keyed by group, so the eye takes
-  // them one by one — and each of those is its own scoped reveal.
+  // them one by one, and each of those is its own scoped reveal.
   useGraphStore.getState().eyeRevealForLeaf("leaf-1", "n2");
   expect(resolvedHidden("leaf-1")).toEqual(["n3"]);
 });

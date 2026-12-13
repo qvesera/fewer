@@ -1,5 +1,5 @@
 // Node creation, position finding, duplicate, move.
-// Split from nodes.ts — verbatim method bodies, wrapped in builder.
+// Split from nodes.ts: verbatim method bodies, wrapped in builder.
 import { categorizeByExtension, getFileExtension } from "@/lib/fewer/categorize";
 import { getDescendants } from "@/lib/fewer/validation";
 import { applySearchHighlight } from "../../searchHighlight";

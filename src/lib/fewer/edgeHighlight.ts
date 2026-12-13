@@ -35,7 +35,7 @@ export interface EdgeThemeColors {
 }
 
 export interface EdgeAnimationOptions {
-  /** Global motion toggle (sidebar) — drives non-selected edges when selectedOnly is on, otherwise all edges. */
+  /** Global motion toggle (sidebar): drives non-selected edges when selectedOnly is on, otherwise all edges. */
   animated: boolean;
   /** Animate only the ancestor-path edges of selected nodes. */
   selectedOnly: boolean;
@@ -53,7 +53,7 @@ export type ParentEdgeMap = Map<string, FewerEdge>;
  *   - typeByNodeId: node id → its entry type
  *   - parentEdgeOf: target id → the incoming edge (the node's "parent" edge)
  * The graph is a tree (at most one parent edge per node), so walking this map
- * upward from a node yields exactly the ancestor-path edges — child edges are
+ * upward from a node yields exactly the ancestor-path edges, child edges are
  * never visited.
  */
 export function buildTreeLookups(
@@ -117,7 +117,7 @@ export function buildEdgeBase(
   edgeAnimation: EdgeAnimationOptions,
   /**
    * Ids of nodes that are symlinks (edges pointing INTO one get the contrast
-   * stroke + a target-end arrowhead). Derived per graph by the caller — the
+   * stroke + a target-end arrowhead). Derived per graph by the caller, the
    * appearance is a pure function of node metadata + view settings, never
    * stored on the edge.
    */
@@ -125,7 +125,7 @@ export function buildEdgeBase(
 ): FewerEdge[] {
   const defaultStroke = themeColors.edge;
   const anim = edgeAnimation.animated;
-  // The base dash is the BASE stroke style whether or not motion is on — with
+  // The base dash is the BASE stroke style whether or not motion is on, with
   // motion off the old one-shot builder still dashed the edges per that style,
   // and a "dashed"/"dotted" base must keep looking dashed when still.
   const dash = edgeDashPattern(edgeAnimation.baseStrokeStyle);
@@ -157,7 +157,7 @@ export function buildEdgeBase(
  * pill's inherited connections are ordinary edges now, and the group's own
  * accent carries onto them the way the drawn stubs used to. Apply right after
  * `buildEdgeBase` (which owns the default stroke) and before the highlight pass
- * (which owns selection) — a coloured group's wires then keep the colour in
+ * (which owns selection): a coloured group's wires then keep the colour in
  * every state a plain edge would have.
  *
  * `colorByPillId` maps pill node id → group colour, and only groups WITH a
@@ -190,7 +190,7 @@ export interface TreeLookups {
  * Copy-on-write: an edge that is not on a path is returned BY IDENTITY, so a
  * selection change allocates a handful of objects instead of one per edge, and
  * React Flow can skip the untouched ones. The highlighted edges are moved to the
- * end with an O(E) partition — the same result as the stable "non-highlighted
+ * end with an O(E) partition: the same result as the stable "non-highlighted
  * first, then highlighted" sort this replaced, without the O(E log E).
  *
  * Returns `base` unchanged when nothing is highlighted, which is the common
@@ -204,7 +204,7 @@ export function applyEdgeHighlights(
   themeColors: EdgeThemeColors,
   edgeWidth: number,
   edgeAnimation: EdgeAnimationOptions,
-  /** See buildEdgeBase — keeps the contrast stroke + recolors the arrowhead
+  /** See buildEdgeBase: keeps the contrast stroke + recolors the arrowhead
    *  under highlight, so a symlink edge never loses its identity. */
   symlinkTargetIds?: ReadonlySet<string>,
 ): FewerEdge[] {
@@ -221,7 +221,7 @@ export function applyEdgeHighlights(
   );
 
   // Hover path (sidebar Hidden-panel hover): amber, matching the node ring and
-  // the exporter's highlight — distinct from selection so the two don't conflate.
+  // the exporter's highlight: distinct from selection so the two don't conflate.
   const hoverHighlight = ancestorPathHighlight(
     hoverIds,
     parentEdgeOf,
@@ -235,7 +235,7 @@ export function applyEdgeHighlights(
 
   const out = base.map((e) => {
     const sel = selectedHighlight.get(e.id);
-    // Hover wins on overlap — it's the user's current focus; selection styling
+    // Hover wins on overlap: it's the user's current focus; selection styling
     // returns on mouse-leave once the hover recompute drops these edges.
     const h = hoverHighlight.get(e.id) ?? sel;
     if (!h) return e;
@@ -269,7 +269,7 @@ export function applyEdgeHighlights(
 }
 
 /**
- * Style the edges on the ancestor path of EVERY selected node — i.e. each edge
+ * Style the edges on the ancestor path of EVERY selected node, i.e. each edge
  * from a selected node up to its root parent (child edges are NOT highlighted).
  * Each path edge is colored by its target node type (folder vs file) so
  * multi-selection shows every selected node's path, not just the last-picked
@@ -311,7 +311,7 @@ export function buildSelectedEdgeHighlight(
  * Merge React Flow's live edge-selection state onto a freshly-rebuilt edge array.
  *
  * `buildSelectedEdgeHighlight` reconstructs edges from the store, which never
- * carries a `selected` flag — so every rebuild (theme change, hover, node
+ * carries a `selected` flag, so every rebuild (theme change, hover, node
  * selection, graphVersion sync) would otherwise wipe RF's selection. Call this
  * right before `setRfEdges` to restore the flags RF is tracking internally.
  */

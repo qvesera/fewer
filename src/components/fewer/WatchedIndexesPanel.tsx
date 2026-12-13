@@ -7,7 +7,7 @@ import { Loader2, Trash2, Globe } from "lucide-react";
 
 /**
  * The Settings → Watched tab. Pro-only: `visibleTabs` drops the tab for every
- * other tier, so this panel never needs its own gate — `/api/watch` still
+ * other tier, so this panel never needs its own gate, `/api/watch` still
  * enforces the cap server-side.
  */
 export function WatchedIndexesPanel() {

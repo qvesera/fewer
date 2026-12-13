@@ -191,7 +191,7 @@ describe("accessibleLayout", () => {
 
 describe("saveLayoutToStorage keepStoredTree", () => {
   it("keepStoredTree preserves previously stored panelTree", () => {
-    if (typeof window === "undefined") return; // SSR guard — no localStorage
+    if (typeof window === "undefined") return; // SSR guard, no localStorage
     clearLayoutStorage();
     // Seed a stored tree (split with layout leaf).
     const stored = defaultTree();

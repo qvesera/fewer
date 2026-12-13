@@ -10,7 +10,7 @@ export const APP_ORIGIN =
 export const APP_URL = `${APP_ORIGIN}/app`;
 
 const NAV = [
-  // The home page itself owns the #features anchor — /welcome used to be a
+  // The home page itself owns the #features anchor: /welcome used to be a
   // byte-for-byte duplicate of it (T-149), so the link no longer hops off-page.
   { label: "Features", href: "/#features" },
   // The FAQ is a section of the home page too, and its answers live in the

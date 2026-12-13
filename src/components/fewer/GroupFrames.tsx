@@ -3,7 +3,7 @@
 // Canvas group frames (T-125): the gray box a group draws behind its member
 // cards, with the title strip above it. Rendered through ViewportPortal so the
 // layer lives in flow coordinates (it pans/zooms with the canvas) and stays out
-// of `nodes` entirely — layout, search, stats and export never see it.
+// of `nodes` entirely: layout, search, stats and export never see it.
 //
 // Only the header strip takes pointer events: the gray area itself is inert, so
 // dragging, selecting and right-clicking cards inside a group behave exactly as
@@ -59,7 +59,7 @@ function handleStyle(id: GroupHandleId): React.CSSProperties {
   }
 }
 
-/** A live frame gesture (move or resize-scale). One pointer, one gesture —
+/** A live frame gesture (move or resize-scale). One pointer, one gesture, 
  *  module scope keeps the keyboard listener (in each frame) aware of it
  *  without prop drilling. */
 type FrameGesture = {
@@ -67,11 +67,11 @@ type FrameGesture = {
   groupId: string;
   pointerId: number;
   startScreen: { x: number; y: number };
-  /** Member positions when the gesture began — the restore point for Escape
+  /** Member positions when the gesture began: the restore point for Escape
    *  and the absolute base for every frame's target positions (no drift). */
   startPositions: Map<string, { x: number; y: number }>;
   /** Collapsed COMPACT pill: its own start position (a layout-owned slot only
-   *  a per-view override can move — see `onFramePointerMove`). */
+   *  a per-view override can move, see `onFramePointerMove`). */
   startPill?: { x: number; y: number };
   /** Scale only: the frame box and the fixed origin captured on press. */
   startBox?: { width: number; height: number };
@@ -109,7 +109,7 @@ function restoreGestureIfLive(
   const g = gestureRef.get();
   if (!g || !g.moved || g.cancelled) return false;
   if (leafId) {
-    // startPositions is a Map — spread it; Object.entries() on a Map is [].
+    // startPositions is a Map: spread it; Object.entries() on a Map is [].
     const batch = [...g.startPositions].map(([id, pos]) => ({ id, pos }));
     if (g.startPill) batch.push({ id: groupPillNodeId(g.groupId), pos: g.startPill });
     act.setNodePositionsBatch(leafId, batch);
@@ -129,7 +129,7 @@ function ungroupSelection(act: ReturnType<typeof useGraphStore.getState>): void 
 /**
  * Shared inputs for the frame pointer handlers: the component owns viewport
  * routing (screenToFlow, the per-view vs shared position writes), the handlers
- * own gesture math. Extracted so `framePointerMove`'s complexity stands alone —
+ * own gesture math. Extracted so `framePointerMove`'s complexity stands alone, 
  * inside the component it was a CCN-16 method.
  */
 type FramePointerCtx = {
@@ -236,7 +236,7 @@ function framePointerEnd(ctx: FramePointerCtx, e: React.PointerEvent<HTMLElement
   gestureRef.set(null);
   try { e.currentTarget.releasePointerCapture?.(e.pointerId); } catch { /* pointer already gone */ }
   if (!g.moved || g.cancelled) return; // a click is a selection, not a gesture
-  // One history entry for the whole gesture, exactly like a card drag stop —
+  // One history entry for the whole gesture, exactly like a card drag stop, 
   // tagged with the leaf when the gesture wrote the per-view map, so undo
   // restores that map instead of the shared positions it never touched.
   const state = useGraphStore.getState();
@@ -248,7 +248,7 @@ function framePointerEnd(ctx: FramePointerCtx, e: React.PointerEvent<HTMLElement
  * All group frames for one canvas.
  *
  * `nodes` is the canvas's PAINTED array (`positionedNodes` from GraphCanvas:
- * derived layout + per-view positions + collapsed-pill geometry) — the frame
+ * derived layout + per-view positions + collapsed-pill geometry), the frame
  * must measure exactly what this canvas paints, or the box disagrees with the
  * cards in any view that derives its own layout (T-138, the last sizing bug:
  * reading shared store nodes here made Organize detach frames from clusters).
@@ -271,19 +271,19 @@ export function GroupFrames({
   const groups = useGraphStore((s) => s.groups) ?? [];
   const { direction } = useGraphViewScope();
   // T-240: the painted set comes from THIS component's `nodes` prop (the view's
-  // positioned/painted list) instead of the scope's old `visibleIds` — same
+  // positioned/painted list) instead of the scope's old `visibleIds`, same
   // contents, and it no longer forces the shared scope to carry a per-write
   // array (the scope now exposes only content-stable `hiddenIds`).
   const paintedIds = useMemo(() => new Set(nodes.map((n) => n.id)), [nodes]);
   // Collapsed pills anchor on the store's full list (hidden members), with this
-  // leaf's per-view positions overlaid — built once for every group (T-138).
+  // leaf's per-view positions overlaid: built once for every group (T-138).
   const allNodes = useGraphStore((s) => s.nodes);
   const leafPositions = useGraphStore((s) => (leafId ? s.viewSettings[leafId]?.positions : undefined));
   // Collapse is per-view state on the leaf (T-164): read the same way positions
-  // are — the raw leafId, never the scope's "primary" fallback label.
+  // are: the raw leafId, never the scope's "primary" fallback label.
   const collapsedGroupIds = useGraphStore((s) => (leafId ? s.viewSettings[leafId]?.collapsedGroupIds : undefined));
 
-  // Nesting (W5): compute every frame's rect here — parents contain children,
+  // Nesting (W5): compute every frame's rect here, parents contain children,
   // a collapsed ancestor suppresses its subtree, and `order` paints parents
   // first so children render above. One pass, then each frame just draws.
   const { rects, order } = useMemo(() => {
@@ -345,7 +345,7 @@ export function GroupFrame({
    *  cascade applied). Falls back to a local single-group box when rendered
    *  standalone (tests). */
   rect?: GroupBounds;
-  /** This group's pill rect, read from the painted PILL NODE (T-179/T-180) —
+  /** This group's pill rect, read from the painted PILL NODE (T-179/T-180), 
    *  the rect, the node and its edge handles are the same box. */
   pillRect?: GroupBounds;
 }): ReactNode {
@@ -368,14 +368,14 @@ export function GroupFrame({
   // the historical top-left placement.
   const direction = useGraphViewDirection();
 
-  // The painted array only contains VISIBLE members — but a collapsed group's
+  // The painted array only contains VISIBLE members, but a collapsed group's
   // pill must anchor on every member (collapse is what hides them, and
   // visible-only bounds would delete the pill's own handle). So the collapsed
   // anchor reads the store's full list, with this leaf's position map overlaid
   // where one exists, so hidden members keep their per-view coords (T-138).
   const allNodes = useGraphStore((s) => s.nodes);
   const leafPositions = useGraphStore((s) => (leafId ? s.viewSettings[leafId]?.positions : undefined));
-  // Collapse is per-view state on the leaf (T-164) — the same read as positions.
+  // Collapse is per-view state on the leaf (T-164): the same read as positions.
   const collapsed = useGraphStore((s) =>
     leafId ? (s.viewSettings[leafId]?.collapsedGroupIds ?? []).includes(group.id) : false,
   );
@@ -388,7 +388,7 @@ export function GroupFrame({
     });
   }, [collapsed, group.memberIds, allNodes, leafPositions, nodes]);
 
-  // Group keyboard (T-135) — one listener per mounted frame, every handler
+  // Group keyboard (T-135): one listener per mounted frame, every handler
   // reads live state, so with several groups the first one to act wins and the
   // rest no-op. Escape cancels a live move (restore, no history) or clears the
   // selection; Delete ungroups every selected group. An editable target keeps
@@ -414,14 +414,14 @@ export function GroupFrame({
   const visibleCount = group.memberIds.filter((id) => visible.has(id)).length;
   const hiddenCount = group.memberIds.length - visibleCount;
   // Expanded: frame the visible members only, so a group of hidden cards is an
-  // empty box (T-134 edge case) — and drawing nothing at all when none is
+  // empty box (T-134 edge case), and drawing nothing at all when none is
   // visible. Collapsed: anchor the pill on EVERY member, because collapse is
-  // what hides them — visible-only bounds would delete the pill's own handle.
+  // what hides them: visible-only bounds would delete the pill's own handle.
   const allGroups = useGraphStore((s) => s.groups) ?? [];
   const localVisible = groupBounds(nodes, group.memberIds, GROUP_PADDING, visible);
   const localAll = collapsed ? groupBounds(anchorNodes, group.memberIds) : null;
   const localAnchor = collapsed ? (localAll ?? localVisible) : localVisible;
-  // Collapsed: the layout's own pill rect wins (T-179 — same coordinates the
+  // Collapsed: the layout's own pill rect wins (T-179, same coordinates the
   // canvas paints); the store-coords corner anchor is the standalone fallback.
   // Every member gone (deleted, or the graph changed under it): nothing to draw.
   const localBox = collapsed
@@ -455,7 +455,7 @@ export function GroupFrame({
   const frameStyle = tinted
     ? { borderColor: accent, background: `${accent}14` }
     : undefined;
-  // Collapsed: min-width is the FLOOR — the rendered width is content-driven
+  // Collapsed: min-width is the FLOOR: the rendered width is content-driven
   // (w-max on the header), so a long name widens the pill instead of truncating
   // inside a static 240px (T-142).
   const headerStyle = tinted
@@ -477,14 +477,14 @@ export function GroupFrame({
   // header press selects (shift toggles) and drags every member; a handle press
   // scales the arrangement around the handle's origin (cards keep their size).
   // Both record ONE move-positions op on release, and both compute targets from
-  // the captured start — never incremented — so a lost pointermove or a mid-
+  // the captured start (never incremented) so a lost pointermove or a mid-
   // gesture re-render cannot drift the cluster.
   const screenToFlow = (sx: number, sy: number) => ({ x: (sx - vpX) / zoom, y: (sy - vpY) / zoom });
 
   /** Write member positions where THIS canvas reads them: the per-view map when
    *  the leaf owns one (seeding it first, the way a card drag does), shared
    *  nodes otherwise. The old shared-only write slid the frame away from the
-   *  cards the moment a view had its own map — the cards stayed painted from
+   *  cards the moment a view had its own map: the cards stayed painted from
    *  the map while only the invisible shared coords moved (T-137). */
   const writeMemberPositions = (positions: Record<string, { x: number; y: number }>) => {
     const s = act();
@@ -502,7 +502,7 @@ export function GroupFrame({
     s.setGroupMemberPositions(group.id, positions);
   };
 
-  /** Write the COMPACT pill's own per-view position (the drag's live visual —
+  /** Write the COMPACT pill's own per-view position (the drag's live visual, 
    *  the layout is not re-run because pill ids never enter `layoutInput`). */
   const writePillPosition = (pos: { x: number; y: number }) => {
     if (!leafId) return;
@@ -521,7 +521,7 @@ export function GroupFrame({
     // Effective positions: the painted array IS what this canvas shows, so the
     // members' start coords are their painted ones (T-138). Collapsed members
     // are NOT painted (they hide by derivation), so the collapse reads the
-    // store list with this leaf's positions overlaid — `anchorNodes`.
+    // store list with this leaf's positions overlaid, `anchorNodes`.
     const source = collapsed ? anchorNodes : nodes;
     for (const n of source) {
       if (!members.has(n.id)) continue;
@@ -529,7 +529,7 @@ export function GroupFrame({
     }
     // A COMPACT pill's slot is layout-owned: moving its members cannot move it,
     // so the gesture captures the pill itself and writes a per-view override
-    // (an ANCHOR pill needs no capture — its rect derives from the members it
+    // (an ANCHOR pill needs no capture: its rect derives from the members it
     // just moved, and an override on top of that would go stale).
     const startPill =
       collapsed && pillNode && !pillIsAnchor
@@ -547,7 +547,7 @@ export function GroupFrame({
       ...extra,
     });
     // Deliberately NO pointer capture here: capturing on pointerdown retargets
-    // the whole pointer sequence — including the synthesized click — to the
+    // the whole pointer sequence (including the synthesized click) to the
     // header, which killed every button inside it (chevron, note, ×) in a real
     // browser. Capture is taken on the first move past the threshold instead,
     // so a plain click never captures and the buttons keep working (T-137).
@@ -580,18 +580,18 @@ export function GroupFrame({
       origin: handleOrigin(id, current),
       axes: handleAxes(id),
     });
-    // A handle is ~10 flow px — a few SCREEN px once zoomed out — so the
+    // A handle is ~10 flow px (a few SCREEN px once zoomed out) so the
     // pointer leaves it within one mousemove, and uncaptured moves past it go
     // to the pane: a threshold-deferred capture would kill the gesture before
     // it ever crossed the threshold (T-137: "the transform controls don't
-    // work"). Handles have no child controls, so capturing on press is safe —
+    // work"). Handles have no child controls, so capturing on press is safe, 
     // the header defers it only because its buttons need the click.
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
 
   // Viewport conversion and the position-write routing stay in the component
   // (they need vpX/vpY/zoom/leafId); the gesture math lives at module scope
-  // with the handlers — inside this component they were a CCN-16 method.
+  // with the handlers: inside this component they were a CCN-16 method.
   const pointerCtx: FramePointerCtx = {
     groupId: group.id,
     leafId,
@@ -607,7 +607,7 @@ export function GroupFrame({
   /**
    * Open a layer (popover) from a Radix menu item. The menu closes on the same
    * pointer sequence that fired onSelect, so opening synchronously makes the new
-   * layer see that press as an OUTSIDE press and close immediately — the menu
+   * layer see that press as an OUTSIDE press and close immediately, the menu
    * item looks like it does nothing. Deferring one frame lets the layer mount
    * after the sequence has finished.
    */
@@ -626,7 +626,7 @@ export function GroupFrame({
     <div
       className="pointer-events-none absolute"
       style={
-        // Collapsed: width is CONTENT-DRIVEN (T-142) — max-content off the
+        // Collapsed: width is CONTENT-DRIVEN (T-142), max-content off the
         // header, with the header's own min-width as the floor. box.width stays
         // the anchor geometry (groupPill) for anything that needs a box.
         collapsed
@@ -636,7 +636,7 @@ export function GroupFrame({
       data-group-id={group.id}
       data-selected={isSelected ? "true" : undefined}
     >
-      {/* The gray area — inert, so cards inside it stay draggable/selectable.
+      {/* The gray area: inert, so cards inside it stay draggable/selectable.
           Collapsed there is no area: the pill itself IS the frame (T-139), and
           a second coincident box under it doubles the selection outline. */}
       {!collapsed && (
@@ -647,7 +647,7 @@ export function GroupFrame({
       )}
 
       {/* Member outlines (T-141): hovering or selecting the frame rings each
-          member card — the box says "which cards are mine" without needing to
+          member card: the box says "which cards are mine" without needing to
           enclose them, which explicit membership makes impossible to promise. */}
       {(isSelected || hovered) && !collapsed && (
         <>
@@ -668,15 +668,15 @@ export function GroupFrame({
       )}
 
       {/* A collapsed pill's connections are ordinary React Flow edges bound to
-          the pill NODE (`GroupPillNode`) — same renderer, style, dash and width
+          the pill NODE (`GroupPillNode`): same renderer, style, dash and width
           as every folder→file edge (T-180). Nothing is drawn here. */}
 
       {/* Right-click the header for the group menu; the body stays out of the way.
-          Collapsed, this pill IS the whole frame — the same design language as a
+          Collapsed, this pill IS the whole frame: the same design language as a
           collapsed folder card (T-139): rounded-xl shell, backdrop blur, node
           shadow, theme tokens, icon tile and a stat sub-line. It sizes to its
           CONTENT (a long name widens it; COLLAPSED_PILL_WIDTH is only the floor
-          — T-142), so the header is in-flow here, not absolutely stretched. */}
+          (T-142)), so the header is in-flow here, not absolutely stretched. */}
       <ContextMenu>
         <ContextMenuTrigger asChild>
           <div
@@ -727,7 +727,7 @@ export function GroupFrame({
             defaultValue={group.title}
             aria-label="Group title"
             // The frame is selected by the very click that opened the editor,
-            // so an input ring stacks on the selection ring — a double-ring bug
+            // so an input ring stacks on the selection ring, a double-ring bug
             // (T-142). The selection outline IS the focus indicator here; the
             // input only rings when the frame itself is not selected.
             className={`min-w-0 flex-1 rounded-md bg-transparent px-1 font-semibold outline-none${isSelected ? "" : " ring-1 ring-primary/60"}${collapsed ? " text-sm text-fewer-group-text" : " text-xs text-foreground"}`}
@@ -741,7 +741,7 @@ export function GroupFrame({
             }}
           />
         ) : (
-          // The title carries the note on hover — the group's own annotation.
+          // The title carries the note on hover, the group's own annotation.
           <Tooltip>
             <TooltipTrigger asChild>
               <span
@@ -758,7 +758,7 @@ export function GroupFrame({
                 // outline-none: a mouse click that focuses the span must not
                 // draw a second ring beside the frame's selection ring (the
                 // reported bug, T-142); focus-visible keeps one for keyboard.
-                // Collapsed, the span is pure content — no flex/truncate — so
+                // Collapsed, the span is pure content (no flex/truncate) so
                 // the pill hugs the real name and long titles widen it (T-142).
                 className={
                   collapsed
@@ -775,7 +775,7 @@ export function GroupFrame({
           </Tooltip>
         )}
 
-        {/* Stat line: the collapsed pill shows the plain total — every member is
+        {/* Stat line: the collapsed pill shows the plain total, every member is
             hidden BY the collapse, so "0 of 2 members" read as a bug (T-139).
             "Members", not "cards": a re-flow can park non-member cards inside
             the box, and only members belong to the group (T-141). */}
@@ -854,7 +854,7 @@ export function GroupFrame({
           <ContextMenuItem
             onSelect={() =>
               // setSelectedNodeIds (not a raw setState): it bumps selectionVersion
-              // — the canvas lens stamps `selected` flags from that list — and
+              // (the canvas lens stamps `selected` flags from that list) and
               // mirrors into the active leaf's selection. A raw write left the
               // stamp invalid, so nothing lit up.
               useGraphStore.getState().setSelectedNodeIds([...group.memberIds])
@@ -863,7 +863,7 @@ export function GroupFrame({
             Select Members
           </ContextMenuItem>
           {/* A re-flow parked these cards fully inside the box but outside the
-              membership — offer to adopt them so box and membership agree
+              membership: offer to adopt them so box and membership agree
               (one `groups` op, one undo step). */}
           {insideIds.length > 0 && (
             <ContextMenuItem
@@ -919,7 +919,7 @@ export function GroupFrame({
         }}
       >
         {/* Radix Popper positions from an anchor. This popover is opened by a
-            menu item, so it has no trigger to serve as one — without this it
+            menu item, so it has no trigger to serve as one, without this it
             never got a position and the picker was unusable. The invisible div
             sits exactly over the title bar. */}
         <PopoverAnchor asChild>
@@ -933,7 +933,7 @@ export function GroupFrame({
           className="w-64 space-y-2 p-3"
           // Opened from a menu item: the press that dismissed the menu arrives
           // as an outside-press/focus on the fresh layer and Radix closes it in
-          // the same frame — the menu item looked like it did nothing. Keep it
+          // the same frame: the menu item looked like it did nothing. Keep it
           // open until Escape or Done.
           onPointerDownOutside={(e) => e.preventDefault()}
           onFocusOutside={(e) => e.preventDefault()}
@@ -986,7 +986,7 @@ export function GroupFrame({
       </Popover>
 
       {/* Resize handles (T-136): selected, expanded frames only. Each is its
-          own pointer target — dragging one scales the arrangement around the
+          own pointer target: dragging one scales the arrangement around the
           handle's origin (cards keep their size). */}
       {isSelected && !collapsed &&
         GROUP_HANDLES.map((h) => (

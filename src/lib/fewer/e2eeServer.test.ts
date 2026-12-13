@@ -4,7 +4,7 @@ import { purgeE2eeKeys } from "./e2eeServer";
 
 /**
  * Fake Supabase client: every table delete resolves with the configured outcome
- * and records the order tables were cleared in. No mock.module — bun's registry
+ * and records the order tables were cleared in. No mock.module, bun's registry
  * is process-wide and must not be shadowed for other suites.
  */
 function fakeSupabase(failOn?: string) {

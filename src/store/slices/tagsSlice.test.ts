@@ -222,7 +222,7 @@ test("setTagFilter preserves manual hides while swapping the tag-hidden ids", ()
   const s = useGraphStore.getState();
   const b = s.createTag("B");
   const a = seedParentChild();
-  s.toggleHidden("n1"); // Manual hide from the Hidden panel — its own layer.
+  s.toggleHidden("n1"); // Manual hide from the Hidden panel, its own layer.
 
   s.setTagFilter([b.id]); // n2 carries no B -> hidden; the manual hide survives.
   expect(useGraphStore.getState().hiddenIds).toEqual(expect.arrayContaining(["n1", "n2"]));
@@ -277,7 +277,7 @@ test("deleting a filtered tag keeps the ids other hide layers still own", () => 
   const s = useGraphStore.getState();
   const b = s.createTag("B");
   seedParentChild();
-  s.toggleHidden("n1"); // Manual hide — its own layer.
+  s.toggleHidden("n1"); // Manual hide: its own layer.
   s.setTagFilter([b.id]);
   expect(useGraphStore.getState().hiddenIds).toEqual(expect.arrayContaining(["n1", "n2"]));
 

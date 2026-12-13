@@ -301,7 +301,7 @@ export const azureDevOpsAdapter: CloudProviderAdapter = {
       };
     }
 
-    // Repo: items at path (oneLevel includes the folder itself — filter it out)
+    // Repo: items at path (oneLevel includes the folder itself, filter it out)
     const scopePath = r.path || "/";
     const data = await devopsJson(
       accessToken,
@@ -378,7 +378,7 @@ function storageAccount(): string {
   return acct;
 }
 
-/** Minimal XML extraction — no parser dependency (ponytail). */
+/** Minimal XML extraction: no parser dependency (ponytail). */
 function xmlTags(xml: string, tag: string): string[] {
   const out: string[] = [];
   const re = new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, "g");

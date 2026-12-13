@@ -559,7 +559,7 @@ function ShareGraphDialog({
           setEmails(json.share.invited_emails.join(", "));
         }
         // A stored share row cannot tell us whether its payload is encrypted,
-        // and the per-share key is never stored — so an encrypted account
+        // and the per-share key is never stored, so an encrypted account
         // cannot rebuild an existing link. Regenerating rotates the key and
         // rewrites the row, which is the documented re-share behaviour.
         const { shareEncryptionAvailable } = await import("@/lib/fewer/e2eeShare");
@@ -801,7 +801,7 @@ function ShareGraphDialog({
                   {gallery && (!profile.first_name.trim() || !profile.username.trim()) && (
                     <p className="text-xs text-amber-600 dark:text-amber-400">
                       Your gallery entry will show as Anonymous. Add your name in{" "}
-                      <button type="button" onClick={() => { /* handled by parent — open settings */ }} className="underline cursor-pointer">
+                      <button type="button" onClick={() => { /* handled by parent: open settings */ }} className="underline cursor-pointer">
                         Settings → Account
                       </button>{" "}
                       to show attribution.
@@ -830,7 +830,7 @@ function ShareGraphDialog({
             </Button>
           )}
 
-          {/* Manual share link — hidden in gallery mode (no link to copy; it's live at /gallery) */}
+          {/* Manual share link: hidden in gallery mode (no link to copy; it's live at /gallery) */}
           {shareUrl && access !== "none" && !(gallery && access === "public") && (
             <div className="flex items-center gap-2">
               <Input value={shareUrl} readOnly className="text-xs font-mono flex-1" onClick={(e) => (e.target as HTMLInputElement).select()} />

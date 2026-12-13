@@ -72,7 +72,7 @@ function NodeIcon({
   if (type === "folder") {
     // A linked dir keeps its folder identity; the glyph swap is the always-on
     // link signal (see graphRenderer for the export twin). An expanded archive
-    // shows the archive glyph so it is not mistaken for a real directory —
+    // shows the archive glyph so it is not mistaken for a real directory, 
     // it holds a listing, not the bytes on disk. Precedence order, weakest
     // first: plain folder < root < symlink < archive.
     let FolderComp = Folder;
@@ -117,7 +117,7 @@ function RenameInput({
     input.setSelectionRange(selStart, selEnd);
   }, [selStart, selEnd]);
 
-  // Commit only when the user clicks outside the field. Blur alone is ignored —
+  // Commit only when the user clicks outside the field. Blur alone is ignored, 
   // it fires for unrelated reasons (the context menu closing / focus restore /
   // canvas re-renders), which previously auto-closed the editor right after
   // opening it. A genuine outside click always precedes blur, so we gate on it.
@@ -180,7 +180,7 @@ function RenameInput({
         (e.target as HTMLInputElement).select();
       }}
       onKeyDown={(e) => {
-        // Any key hands selection control back to the user — stop re-applying
+        // Any key hands selection control back to the user, stop re-applying
         // the initial selection.
         untouchedRef.current = false;
         if (e.key === "Enter") {
@@ -234,9 +234,9 @@ function FolderContextMenu({
 
 /**
  * The folder menu's items. Radix mounts ContextMenuContent's children only
- * while the menu is open, so every graph read here — useGraphData, the
+ * while the menu is open, so every graph read here, useGraphData, the
  * edges.some parent/child checks, nodeByIdOf, the Visibility submenu's
- * descendant walk — is deferred to open time instead of running on every
+ * descendant walk: is deferred to open time instead of running on every
  * store write (T-240's menu-ceiling fix). The wrapper above holds no store
  * subscription, so it only re-renders when the card itself does.
  */
@@ -279,7 +279,7 @@ function FolderMenuContent({
   const node = nodeByIdOf(nodes, nodeId);
 
   // Identity first: the header says WHAT was right-clicked (name + path, or the
-  // selection size). Derived at open time — Radix mounts this subtree only while
+  // selection size). Derived at open time. Radix mounts this subtree only while
   // the menu is open (T-240), so none of it runs on store writes.
   const header = isBatchSelection
     ? selectionMenuHeader(selectionCounts(nodes, selectedNodeIds))
@@ -621,7 +621,7 @@ function FolderMenuContent({
   );
 }
 
-/** Keyboard hint for a batch action id — nothing when it has no binding in
+/** Keyboard hint for a batch action id: nothing when it has no binding in
  *  a MULTI-selection context (F2 renames one card, not a batch dialog). */
 function BatchHint({ id, mod }: { id: string; mod: string }) {
   const hint = tryMenuShortcutHint(id, mod, "batch");
@@ -632,8 +632,8 @@ function BatchHint({ id, mod }: { id: string; mod: string }) {
 /**
  * Batch action section at the top of both node context menus when the
  * right-clicked node is part of a multi-node selection. It draws the same
- * clusters the canvas selection menu draws from `groupBatchActions()` — Edit →
- * Structure → Visibility ▸ / Tags ▸ / Select ▸ → Delete — so the two menus
+ * clusters the canvas selection menu draws from `groupBatchActions()`. Edit →
+ * Structure → Visibility ▸ / Tags ▸ / Select ▸ → Delete, so the two menus
  * read as one menu (T-246 rework of the old top/more split).
  */
 function GroupedBatchSection({ nodeId }: { nodeId: string }) {
@@ -651,7 +651,7 @@ function GroupedBatchSection({ nodeId }: { nodeId: string }) {
 
   return (
     <>
-      {/* Edit — the data operations. */}
+      {/* Edit: the data operations. */}
       {edit.map((action) => (
         <ContextMenuItem
           key={action.id}
@@ -663,7 +663,7 @@ function GroupedBatchSection({ nodeId }: { nodeId: string }) {
         </ContextMenuItem>
       ))}
       <ContextMenuSeparator />
-      {/* Structure — reparenting and grouping, promoted out of the old
+      {/* Structure: reparenting and grouping, promoted out of the old
           "More Actions" drawer where Move to Folder… and Unparent hid. */}
       {structure.map((action) => (
         <ContextMenuItem
@@ -676,7 +676,7 @@ function GroupedBatchSection({ nodeId }: { nodeId: string }) {
         </ContextMenuItem>
       ))}
       <ContextMenuSeparator />
-      {/* View / Meta — the same submenu row as the single-card menu. */}
+      {/* View / Meta: the same submenu row as the single-card menu. */}
       <ContextMenuSub>
         <ContextMenuSubTrigger className="cursor-pointer">
           Visibility
@@ -763,7 +763,7 @@ function FileEntryContextMenu({
   );
 }
 
-/** The file menu's items — mounts only while the menu is open (see
+/** The file menu's items: mounts only while the menu is open (see
  *  FolderMenuContent); the wrapper holds no store subscription. */
 function FileMenuContent({
   nodeId,
@@ -789,7 +789,7 @@ function FileMenuContent({
   const tier = useGraphStore((s) => s.tier);
   const tags = useGraphStore((s) => s.tags);
   const mod = isMac() ? "⌘" : "Ctrl";
-  // A file imported from a public file index (via crawl) — not a GitHub repo.
+  // A file imported from a public file index (via crawl), not a GitHub repo.
   // For these, "open" just downloads the raw file, so offer a Download action
   // instead of navigation. Folders and GitHub files keep "Open in <provider>".
   const isCrawledFile =
@@ -1055,7 +1055,7 @@ function useVirtualScroll(containerEl: HTMLDivElement | null, totalItems: number
 function ChildEntry({ child }: { child: FewerNode }) {
   const scope = useGraphViewScope();
   const deleteNodes = useGraphStore((s) => s.deleteNodes);
-  // T-240: a value selector (number), not the whole edges array — the row
+  // T-240: a value selector (number), not the whole edges array, the row
   // re-renders only when THIS child's own count changes.
   const folderChildCount = useGraphStore(
     (s) => (child.data.type === "folder" ? childCountOf(child.id, s.edges) : 0),
@@ -1068,10 +1068,10 @@ function ChildEntry({ child }: { child: FewerNode }) {
   const renameSource = useGraphStore((s) => s.renameSource);
   const renameNode = useGraphStore((s) => s.renameNode);
   const { toast } = useToast();
-  const isDimmed = false; // search dimming disabled — canvas visibility is the sole driver
+  const isDimmed = false; // search dimming disabled: canvas visibility is the sole driver
   const isHighlighted = child.data.highlighted;
   // Every ChildEntry row is an EXISTING node (rows come from the graph), so
-  // hidden ⇔ id in the scope's hidden set — exact parity with the old
+  // hidden ⇔ id in the scope's hidden set: exact parity with the old
   // `!visibleIds.has(id)`.
   const isHidden = scope.hiddenIds.has(child.id);
   const isHovered = scope.hoverIds.has(child.id);
@@ -1189,7 +1189,7 @@ function CustomNodeImpl({
   const { source, target } = getHandlePositions(layoutDirection);
   const isFolder = data.type === "folder";
   // LOD collapse (T-250): every folder renders the one-line pill while the view
-  // is collapsed — read from the scope, NOT from a per-card zoom subscription:
+  // is collapsed: read from the scope, NOT from a per-card zoom subscription:
   // GraphCanvas defers the flip past the zoom animation, so a card re-renders
   // only when the settled flip lands (never mid-animation).
   const lodCollapsed = !!scope.lodCollapsed;
@@ -1197,12 +1197,12 @@ function CustomNodeImpl({
   const isCollapsed = isFolder && (userCollapsed || lodCollapsed);
 
   // T-240: narrow, value-stable selectors. The card used to subscribe to the
-  // store's WHOLE `nodes` and `edges` arrays — any store write re-rendered and
+  // store's WHOLE `nodes` and `edges` arrays: any store write re-rendered and
   // re-sorted every mounted card. Now each selector returns either a primitive
   // or a referentially-stable derived array (cardChildRows), so a write
   // re-renders only the cards whose OWN children changed.
   // A pill (user- or LOD-collapsed) renders no rows: skip the child sort
-  // entirely — the per-card work that used to run even though the list is
+  // entirely: the per-card work that used to run even though the list is
   // thrown away (ported from desktop's zoom-lag pass, T-267).
   const childRows = useGraphStore(
     (s) => (isFolder && !isCollapsed ? childRowsOf(id, s.nodes, s.edges) : EMPTY_ROWS),
@@ -1218,7 +1218,7 @@ function CustomNodeImpl({
   const renameNode = useGraphStore((s) => s.renameNode);
   const nodeHeight = useGraphStore((s) => s.nodeHeight);
   // Read the user's manual resize value from our store (never RF's measurement).
-  // O(1) via graphIndex's cached map — was an O(N) `nodes.find` per card per
+  // O(1) via graphIndex's cached map: was an O(N) `nodes.find` per card per
   // store write.
   const manualHeight = useGraphStore(
     (s) => nodeByIdOf(s.nodes, id)?.style?.height as number | undefined,
@@ -1320,7 +1320,7 @@ if (isCollapsed) {
               onClick={(e) => {
                 e.stopPropagation();
                 if (lodCollapsed && !userCollapsed) {
-                  // LOD pill: there is no user collapse to undo — "expand" means
+                  // LOD pill: there is no user collapse to undo, "expand" means
                   // zoom in past the threshold, where the rows come back.
                   useGraphStore.getState().setZoomToNodeIds([id]);
                   return;
@@ -1375,7 +1375,7 @@ if (isCollapsed) {
                handle drag may be recorded as an undoable resize. */
             onResizeStart={() => beginResizeGesture(id)}
             onResizeEnd={() => endResizeGesture()}
-            /* Line stays draggable but invisible — the themed select ring is
+            /* Line stays draggable but invisible: the themed select ring is
                the single visible ring on a selected folder card. */
             lineClassName="!border-transparent"
             handleClassName="!h-2 !w-2 !rounded-full gm-resizer-handle"

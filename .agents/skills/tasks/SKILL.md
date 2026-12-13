@@ -8,7 +8,7 @@ description: 'Task tracking for fewer: TASKS.yaml ledger, timed sessions, status
 `TASKS.yaml` is the single source of truth for what is being worked on, in which
 state, and how much time and effort it took. It is a *union*: rows created by
 `track`/`add` here **and** issues raised directly on GitHub (`intake`). The file
-is owned by `scripts/tasks.py` — never edit it by hand.
+is owned by `scripts/tasks.py`: never edit it by hand.
 
 ## Golden rules
 
@@ -31,7 +31,7 @@ is owned by `scripts/tasks.py` — never edit it by hand.
    knowing: `blocked` renders as **Backlog** (the board has no Blocked option and
    `gh` has no command to add one), and `item-list --format json` returns the
    custom fields **lowercase** (`status`/`size`/`estimate`) while `field-list`
-   uses the canonical names — a mismatch that reads as "the write did nothing".
+   uses the canonical names: a mismatch that reads as "the write did nothing".
 6. **Structural integrity over prose.** `validate` (and CI) enforce canonical
    form, status legality, session arithmetic, blockers and WIP.
 
@@ -44,7 +44,7 @@ backlog → triaged → in-progress → review → done
 
 | status | means | advanced by |
 | --- | --- | --- |
-| `triaged` | classified, estimated, **milestoned** — nothing started. `ready` is the gate; `validate` fails if it is not startable | `triage`, `track`, `intake` |
+| `triaged` | classified, estimated, **milestoned**: nothing started. `ready` is the gate; `validate` fails if it is not startable | `triage`, `track`, `intake` |
 | `in-progress` | a session is open (validate ⇔ exactly one open) | `start` |
 | `review` | PR open / waiting on merge | `stop` / `attach-pr` (both attach the PR to the row) |
 | `done` | merged/closed, with proof or explicit `time_source: none\|reconstructed` | `set-status`, `reconcile --apply` |
@@ -56,18 +56,18 @@ backlog → triaged → in-progress → review → done
 `readiness_issues()` is the single source; `start` refuses on it, `ready` prints
 it, `validate` fails on it. A row is startable when it is:
 
-- `triaged` (a row in `review` also qualifies — it was groomed enough to get
+- `triaged` (a row in `review` also qualifies: it was groomed enough to get
   a PR, and a follow-up session on in-review work is routine)
 - estimated (`estimate_min > 0`)
-- classified (`area` set — it becomes the `category:*` label)
+- classified (`area` set: it becomes the `category:*` label)
 - linked to an issue, or `internal: true`
-- unblocked — every `blocked_by` entry is `done` / `wontfix`
-- **milestoned** — the linked issue carries a milestone, because that is where
+- unblocked: every `blocked_by` entry is `done` / `wontfix`
+- **milestoned**: the linked issue carries a milestone, because that is where
   the release train actually lives (`pr-metadata` derives it from the issue)
 
 `--force` on `start` overrides. `ready --demote` moves a triaged row back to
-`backlog` when a missing milestone is its *only* problem — triage picks the
-train — and reports (never moves) any row with other gaps.
+`backlog` when a missing milestone is its *only* problem, triage picks the
+train, and reports (never moves) any row with other gaps.
 
 `ready` scans the **triaged** set by default: the triaged queue is the
 "startable now" set, and a `backlog` row is ungroomed *by design*, so reporting
@@ -134,13 +134,13 @@ acyclic and `gh-sync` mirrors the link as a native GitHub sub-issue
 | rule | enforcement |
 | --- | --- |
 | decompose at **pickup**: estimate ≥ 2400 min (Tier 1+) or several independent deliverables → 2–6 subtasks, own estimates, real linked issues; **ask before creating more than three** | the rule/skill; no automatic splitting |
-| a parent never holds the session — `start` on it is refused ("decomposed umbrella") | `start` |
+| a parent never holds the session: `start` on it is refused ("decomposed umbrella") | `start` |
 | parent `done` requires every child `done`/`wontfix` | `validate` FAIL |
 | child of an issue-backed parent must have an issue (`internal: false`) | `validate` FAIL |
 | self-parent / unknown parent / parent cycle | `validate` FAIL |
 | depth > 3, parent `estimate_min` < Σ children, parent `wontfix` with live children | `validate` WARN |
 | ledger parent ↔ GitHub parent agree, both directions | `doctor` + `gh-sync [--relink]` |
-| a flat backlog is valid — nothing is pre-decomposed | `validate` (no nag) |
+| a flat backlog is valid: nothing is pre-decomposed | `validate` (no nag) |
 
 `spent_min` is always a row's **own** measured time; `rollup_min` /
 `rollup_estimate_min` (in `tree --json`, `children`) add descendants.
@@ -149,7 +149,7 @@ acyclic and `gh-sync` mirrors the link as a native GitHub sub-issue
 
 - one open session per row; one `in-progress` row overall (WIP limit);
 - a session still open after 8 h fails `validate` (forgotten `stop`);
-- a closed session over 8 h is a warning — it happened, splitting it would be
+- a closed session over 8 h is a warning: it happened, splitting it would be
   fiction;
 - overlapping sessions in a row fail;
 - `spent_min` / `session_count` are derived: disagreement fails `validate`,
@@ -177,5 +177,5 @@ acyclic and `gh-sync` mirrors the link as a native GitHub sub-issue
 | `pr-metadata: … carries no tracked task` | commit lacks a `Task:` trailer | `task:start`, amend trailers, rerun |
 | `pr-metadata: PR #N does not reference #M` | the PR body has no bare `Fixes #M` line (a closing keyword with prose on the same line is just a mention) | rerun `pr-metadata <PR#> --require-link`; the required `Link issue + metadata` check fails until the reference exists |
 | `link: NOTE #M is cross-referenced but not in the Development sidebar` | expected on `dev`: GitHub only auto-links closing keywords on default-branch PRs and the sidebar link has no API | one click: PR → right sidebar → Development |
-| `project: skipped — no board configured` | no board number / no `read:project` | set `PROJECT_NUMBER`, or flip the board's Auto-add filter to include PRs |
+| `project: skipped: no board configured` | no board number / no `read:project` | set `PROJECT_NUMBER`, or flip the board's Auto-add filter to include PRs |
 | PR labels drifted after re-triage | row changed post-PR | `pr-metadata <N>` again (idempotent) |

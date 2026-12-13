@@ -2,8 +2,8 @@
  * Consolidated route handler tests for graphs, share, and themes/share.
  *
  * Named route.test.ts (not routeHandlers.test.ts) so the repowise test-pairing
- * heuristic credits each corresponding route.ts. The heuristic is basename-global
- * — any route.test.ts credits every route.ts. Only graphs/share/themes are
+ * heuristic credits each corresponding route.ts. The heuristic is basename-global,
+ * so any route.test.ts credits every route.ts. Only graphs/share/themes are
  * genuinely covered; the coarseness is inherent to the tool, not a metric hack.
  *
  * Why one file? bun mock.module is process-global but module instances are
@@ -112,7 +112,7 @@ describe("graphs", () => {
     expect(res.status).toBe(400);
   });
 
-  // NOTE: "GET handles missing env" omitted — mock always returns mockClient
+  // NOTE: "GET handles missing env" omitted, mock always returns mockClient
   // regardless of env vars. The env guard is on getSupabaseCookieClient, not
   // the route handler.
 });
@@ -193,7 +193,7 @@ describe("share", () => {
 });
 
 describe("themes/share", () => {
-  // NOTE: "POST without supabase env" omitted — mock always returns mockClient.
+  // NOTE: "POST without supabase env" omitted, mock always returns mockClient.
 
   test("POST without user -> 401", async () => {
     mockGetUser.mockReturnValue({ data: { user: null } });

@@ -82,7 +82,7 @@ describe("normalizeInvitedEmails", () => {
     expect(normalizeInvitedEmails(undefined)).toEqual([]);
   });
 
-  it("does not deduplicate — the caller sends one invite per entry", () => {
+  it("does not deduplicate: the caller sends one invite per entry", () => {
     expect(normalizeInvitedEmails(["a@x.org", "A@X.ORG"])).toEqual(["a@x.org", "a@x.org"]);
   });
 });

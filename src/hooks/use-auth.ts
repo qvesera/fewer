@@ -20,7 +20,7 @@ export function useAuth() {
     try {
       supabase = getBrowserSupabase();
     } catch {
-      // Supabase not configured (env vars missing) — the app must still load.
+      // Supabase not configured (env vars missing): the app must still load.
       // Stay signed out; cloud/cloud-save features are simply unavailable.
       setLoading(false);
       return () => {

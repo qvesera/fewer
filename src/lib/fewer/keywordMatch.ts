@@ -4,7 +4,7 @@
 // canvas decides which cards to dim, so both must agree on what a query means.
 // A `/pattern/flags` query is a JavaScript RegExp (case-sensitive unless `i` is
 // given); anything else stays a plain, case-insensitive substring search. An
-// invalid pattern never throws — it degrades to the text rule, so a half-typed
+// invalid pattern never throws: it degrades to the text rule, so a half-typed
 // `/(` filters nothing instead of blanking the canvas.
 import type { FewerNode, FewerNodeData } from "./types";
 
@@ -83,7 +83,7 @@ export function keywordMode(query: string): KeywordMode {
 
 /**
  * The matcher a query compiles to: a RegExp for `/pattern/flags` and for a glob,
- * null for plain text. Never throws — an unusable pattern is plain text.
+ * null for plain text. Never throws: an unusable pattern is plain text.
  */
 export function compileKeyword(query: string): RegExp | null {
   return parseKeywordRegex(query) ?? parseKeywordGlob(query);
@@ -108,7 +108,7 @@ export function matchesKeywordFields(fields: KeywordFields, re: RegExp): boolean
 /**
  * The keyword rule: a regex when the query is `/pattern/flags`, a glob when it
  * has `*`/`?`, else a case-insensitive substring over the same fields. An empty
- * query matches nothing — callers treat "no query" as "no filtering" before
+ * query matches nothing: callers treat "no query" as "no filtering" before
  * they get here.
  */
 export function keywordMatches(fields: KeywordFields, query: string): boolean {

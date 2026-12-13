@@ -2,7 +2,7 @@
 
 Run:  python3 scripts/gen-seed-content.py > supabase/migrations/NNNN_<name>.sql
 
-The app never reads markdown — blog posts and docs are served from the
+The app never reads markdown: blog posts and docs are served from the
 `content_pages` table (see 0021_content_pages.sql), and the markdown under
 `content/docs/` and `content/blog/` is the source of record. Editing the
 markdown alone therefore does NOT change what users read: this script turns it
@@ -10,12 +10,12 @@ into an idempotent migration so the DB copy can be brought back in sync
 (precedent: 0027_content_pages_card_copy_reseed.sql, gen-seed-plans.py).
 
 Idempotent by construction: every row is an upsert on (type, slug).
-`published` is only set on INSERT — an existing row's visibility is never
+`published` is only set on INSERT: an existing row's visibility is never
 flipped here, so a hidden page stays hidden (docs/plans is hidden while
 self-serve billing is untested).
 
 The .sql this emits can be large (all docs + posts inline); that is the
-existing pattern — 0021 is the same shape.
+existing pattern: 0021 is the same shape.
 """
 import pathlib
 import re

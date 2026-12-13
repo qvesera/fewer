@@ -3,7 +3,7 @@
  * step 1 onto that origin's import action.
  *
  * Lives in its own module rather than in importFlow.ts (the shared contract)
- * because all four actions import importFlow — dispatching from there would be
+ * because all four actions import importFlow: dispatching from there would be
  * a cycle.
  *
  * Plain async function: no React, no toasts. Caller surfaces the result.
@@ -36,9 +36,9 @@ export async function runImport(
   // ONE seam for every origin: an option that cannot act on this source's
   // scope is forced to its no-op value before any action sees it. Without
   // this, a scan concept (depth, hidden files, extensions, empty folders)
-  // silently rewrites content the user pasted — the persisted maxDepth of 6
+  // silently rewrites content the user pasted: the persisted maxDepth of 6
   // truncated a re-imported JSON export, and a dotfile filter dropped its
-  // .github folder — and a preference saved for one origin leaked into
+  // .github folder, and a preference saved for one origin leaked into
   // another. See RELEVANT_OPTIONS in importOptions.ts for the full matrix.
   const scopedOptions = scopeOptionsToOrigin(options, source);
 
@@ -63,7 +63,7 @@ export async function runImport(
       }, onProgress);
       if (result.ok) return result;
       // The hook knows why the fetch failed (e.g. "no public index at that
-      // URL") and the runner only has a generic message — prefer the hook's.
+      // URL") and the runner only has a generic message, prefer the hook's.
       const hookError = ctx.getUrlResult().error;
       return hookError ? { ...result, error: hookError } : result;
     }

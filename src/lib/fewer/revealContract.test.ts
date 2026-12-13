@@ -10,7 +10,7 @@ import type { FewerEdge, FewerNode } from "./types";
 // recorded no exemption, while a sidebar reveal recorded its exemption (and then
 // re-ran the auto-hide reconcile, which re-hides every non-exempt child of an
 // over-threshold folder). So revealing from the sidebar wiped the canvas
-// reveals and kept its own history — and cost four version bumps, four layout
+// reveals and kept its own history, and cost four version bumps, four layout
 // passes and a localStorage write per click.
 
 const CHILDREN = 12; // > the default threshold of 10
@@ -208,7 +208,7 @@ describe("one reveal gesture is one store write", () => {
 
   it("releasing a card no layer holds leaves the leaf untouched (no write, no persist)", () => {
     // b0 lives only in the global sets; this leaf's `individual` holds someone
-    // else, so the release changes nothing — sameHideLayers must walk every
+    // else, so the release changes nothing, sameHideLayers must walk every
     // layer (bulk flag, exempt, subtrees) and find them equal.
     useGraphStore.setState({
       viewSettings: {

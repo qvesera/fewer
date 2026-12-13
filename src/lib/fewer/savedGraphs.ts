@@ -5,12 +5,12 @@ import type { Group } from "./groups";
 /**
  * Serializable snapshot of a graph for a saved graph row.
  *
- * Graph *data* only — app settings (direction, edge styling, node dims,
+ * Graph *data* only: app settings (direction, edge styling, node dims,
  * theme, minimap, display filters, scroll action) are per-account user
  * settings, synced separately, and must NOT ride along with the graph. On load
  * the viewer's current settings win, so restoring a graph never clobbers them.
  */
-/** v2 (T-124): adds the optional `groups` array. Readers tolerate both —
+/** v2 (T-124): adds the optional `groups` array. Readers tolerate both, 
  *  `normalizeSnapshot` stamps the current version and a missing `groups` is
  *  treated as "no groups", so v1 documents keep loading unchanged. */
 export const SNAPSHOT_VERSION = 2;
@@ -22,19 +22,19 @@ export interface SavedGraphData {
   edges: FewerEdge[];
   /** Tag registry (id → Tag) so assigned colors/labels survive save/load & share. */
   tags?: Tag[];
-  /** Canvas groups (T-124): titled boxes with explicit membership. Optional —
+  /** Canvas groups (T-124): titled boxes with explicit membership. Optional, 
    *  absent means "no groups" for documents saved before the layer existed. */
   groups?: Group[];
   /** Absolute path of the graph's root folder on the originating dev machine
-   *  (resolved at import time). Lets a graph opened later — including from the
-   *  cloud — open files/folders directly when the path is still there, instead
+   *  (resolved at import time). Lets a graph opened later, including from the
+   *  cloud: open files/folders directly when the path is still there, instead
    *  of searching the filesystem each time. Optional: null/absent when the
    *  graph didn't come from a locally-resolvable directory. */
   localRootPath?: string | null;
   /**
    * The tree as it was imported (see `importBaseline.ts`). The "Export
    * Changes" script diffs against it, so a saved graph keeps the edits the
-   * user made since the import — across sessions and devices.
+   * user made since the import, across sessions and devices.
    */
   baseline?: import("./importBaseline").BaselineEntry[];
 }

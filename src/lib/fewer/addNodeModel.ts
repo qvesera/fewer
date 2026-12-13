@@ -1,4 +1,4 @@
-// Pure helpers for AddNodeDialog — toast text + validation.
+// Pure helpers for AddNodeDialog: toast text + validation.
 // Extracted from AddNodeDialog.tsx to keep the component thin.
 
 /** Toast content per dialog mode/type combination. */

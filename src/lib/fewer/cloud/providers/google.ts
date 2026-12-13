@@ -38,7 +38,7 @@ async function exchange(params: Record<string, string>) {
 async function listFolder(token: string, folderId: string): Promise<DriveFile[]> {
   const files: DriveFile[] = [];
   let pageToken: string | undefined;
-  // ponytail: cap at 5 pages (5000 entries) per folder — upgrade by raising if needed
+  // ponytail: cap at 5 pages (5000 entries) per folder: upgrade by raising if needed
   for (let page = 0; page < 5; page++) {
     const q = encodeURIComponent(`'${folderId}' in parents and trashed=false`);
     const url = `${DRIVE}/files?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,webViewLink)&pageSize=1000&orderBy=folder,name${pageToken ? `&pageToken=${pageToken}` : ""}`;

@@ -61,7 +61,7 @@ function pythonAvailable(): boolean {
  * that has to do the work.
  *
  * The PATH is rebuilt from symlinks to everything that was on it, minus the
- * 7-Zip binaries — a plain empty PATH would take bash and python3 with it.
+ * 7-Zip binaries: a plain empty PATH would take bash and python3 with it.
  */
 function runWithout7z(file: string, cwd: string, args: string[]) {
   const bin = join(mkdtempSync(join(tmpdir(), "fewer-nopath-")), "bin");
@@ -132,7 +132,7 @@ describe("planChanges", () => {
   test("a delete inside a renamed folder in an archive uses the new path", () => {
     // The user's bug: the parent folder __MACOSX was renamed and one of its
     // children deleted, but the archive delete still pointed at the old
-    // path — which no longer exists once the rename has run.
+    // path, which no longer exists once the rename has run.
     const before = tree(
       [
         ["test zips/Logos.zip", "folder"],
@@ -400,7 +400,7 @@ describe("archive replay", () => {
   test("an expanded zip is edited as an archive, not skipped", () => {
     // The shape from a real export: a folder of zips, edited inside one of
     // them. The zip is a real file in that folder, so the edit belongs to
-    // the zip — it is applied to the archive with 7-Zip.
+    // the zip: it is applied to the archive with 7-Zip.
     const before = tree(
       [
         ["test zips/Logos.zip", "folder"],
@@ -741,7 +741,7 @@ test("the Python fallback replays the same changes when 7-Zip is missing", () =>
     expect(run.stderr.toString()).toBe("");
     expect(run.exitCode).toBe(0);
 
-    // The zip now holds the renamed entry and not the deleted one — the zip
+    // The zip now holds the renamed entry and not the deleted one, the zip
     // was edited in place.
     const out = join(root, "out");
     mkdirSync(out);

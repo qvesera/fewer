@@ -8,7 +8,7 @@ import { clearPendingPasskey, readPendingPasskey, writePendingPasskey } from "@/
 
 /**
  * Spends a passkey-onboarding intent parked at signup (email confirmation)
- * once the account is signed in — mirroring usePendingReferral for referral
+ * once the account is signed in, mirroring usePendingReferral for referral
  * codes.
  *
  * The intent is not cleared here: the onboarding dialog clears it on success

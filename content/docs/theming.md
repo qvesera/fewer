@@ -57,9 +57,9 @@ Each color has an independent opacity slider with live preview swatch. The edito
 
 ### Contrast badges and Fix
 
-Some slots show a WCAG ratio badge — 4.5:1 for text, 3:1 for icons, borders, handles and rings (WCAG 1.4.11). The number is measured **on the surface as painted**, never on the raw swatch: a card body is a tint (12–18% opacity) over the canvas, so "Folder Text" is judged against the folder card you actually see, and edges/handles/rings against the canvas itself. The badge's tooltip names the exact colour it measured against, so a low number always means a real on-screen problem.
+Some slots show a WCAG ratio badge: 4.5:1 for text, 3:1 for icons, borders, handles and rings (WCAG 1.4.11). The number is measured **on the surface as painted**, never on the raw swatch: a card body is a tint (12–18% opacity) over the canvas, so "Folder Text" is judged against the folder card you actually see, and edges/handles/rings against the canvas itself. The badge's tooltip names the exact colour it measured against, so a low number always means a real on-screen problem.
 
-**Fix** appears only while a slot is below target. It moves lightness alone — hue and saturation are preserved — in the direction the surface needs (a dark card gets lighter ink, a light one gets darker), and the edit lands in the per-section undo stack. When no such edit inside a small budget can reach the target, Fix is hidden rather than applying a colour that would not have landed.
+**Fix** appears only while a slot is below target. It moves lightness alone (hue and saturation are preserved) in the direction the surface needs (a dark card gets lighter ink, a light one gets darker), and the edit lands in the per-section undo stack. When no such edit inside a small budget can reach the target, Fix is hidden rather than applying a colour that would not have landed.
 
 ### Draggable & Minimizable
 
@@ -138,7 +138,7 @@ Custom themes saved to your account can be published to the community gallery at
 theme and author search, built next to the graph gallery. The themes tab is
 directly linkable at [`/gallery?tab=themes`](https://fewer.directory/gallery?tab=themes)
 (the home page's Themes feature points there), and its Apply button tries a
-theme on the whole gallery page — the fastest way to see a theme before saving it.
+theme on the whole gallery page: the fastest way to see a theme before saving it.
 
 **Publishing** (must be signed in; a free account saves up to 3 themes, Pro is
 unlimited):

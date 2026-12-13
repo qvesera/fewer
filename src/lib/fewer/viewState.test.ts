@@ -49,7 +49,7 @@ describe("computeEffectiveHidden", () => {
   });
 });
 
-describe("resolveViewSettings — override resolution", () => {
+describe("resolveViewSettings: override resolution", () => {
   test("leaf override wins; global fills the rest", () => {
     const leaf: ViewSettings = { edgeStyle: "angled", edgeWidth: 4, minimapHidden: true };
     const r = resolveViewSettings({ leaf1: leaf }, "leaf1", GLOBAL);
@@ -79,7 +79,7 @@ describe("resolveViewSettings — override resolution", () => {
   });
 });
 
-describe("parseViewSettings — sanitize + v1→v2 migration", () => {
+describe("parseViewSettings: sanitize + v1→v2 migration", () => {
   test("non-object input yields an empty map", () => {
     expect(parseViewSettings(null)).toEqual({});
     expect(parseViewSettings("nope")).toEqual({});
@@ -192,7 +192,7 @@ describe("parseViewSettings — sanitize + v1→v2 migration", () => {
   });
 });
 
-describe("mergeViewSettings — v1/v2 → v3 migration", () => {
+describe("mergeViewSettings: v1/v2 → v3 migration", () => {
   test("converts showFiles booleans into filesBulkActive layers", () => {
     const out = mergeViewSettings({ l1: true, l2: false }, undefined, undefined);
     expect(out.l1!.hideLayers!.filesBulkActive).toBe(false);
@@ -249,7 +249,7 @@ describe("resolveViewNodes", () => {
     const positions = { b: { x: 99, y: 88 } };
     const out = resolveViewNodes(nodes, [], { positions }, resolved({ positions }), global);
     expect(out.find((n) => n.id === "b")!.position).toEqual({ x: 99, y: 88 });
-    // A card the view has no position for keeps the shared one — and its identity.
+    // A card the view has no position for keeps the shared one, and its identity.
     expect(out[0]).toBe(nodes[0]);
   });
 
@@ -399,7 +399,7 @@ describe("stampSelection", () => {
     expect(out[2]).not.toBe(nodes[2]);
   });
 
-  test("a stale flag cannot survive a rebuild — the stamp is the source", () => {
+  test("a stale flag cannot survive a rebuild: the stamp is the source", () => {
     // The bug this replaces: a node rebuilt for another reason (hide, cut/paste,
     // undo) kept a stale `selected: true` and resurrected the selection. The
     // canvas re-stamps from the canonical list on every rebuild, so a flag that
@@ -417,7 +417,7 @@ describe("stampSelection", () => {
   test("a clear reaches RF as an explicit false when the canvas restamps (#285)", () => {
     // The canvas path: the store's nodes carry NO flag, and RF holds whatever
     // the previous stamp pushed. Comparing only against the bare store node made
-    // a clear a no-op — the node came back without a flag, RF kept its internal
+    // a clear a no-op: the node came back without a flag, RF kept its internal
     // `selected: true`, and it re-reported a selection the store no longer
     // listed (store → canvas → RF → store, #285).
     const storeNodes = [node("a"), node("b"), node("c")]; // no flags at all
@@ -519,7 +519,7 @@ describe("withCollapsedPillGeometry", () => {
 
   test("a collapsed folder keeps the shared node's measured height", () => {
     // React Flow re-reports the collapsed card's size forever if the array we
-    // hand it disagrees with the DOM — the canvas swallows that no-op batch
+    // hand it disagrees with the DOM: the canvas swallows that no-op batch
     // (applyDimensionChanges) instead of pinning the pill into the shared node.
     const measured = { ...node("a", "folder", 240), measured: { width: 240, height: 240 } } as FewerNode;
     const out = withCollapsedPillGeometry([measured], ["a"]);

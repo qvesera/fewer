@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * plan-change-notify.ts — CLI entry for the plan-change email sweep.
+ * plan-change-notify.ts: CLI entry for the plan-change email sweep.
  *
  * Run by .github/workflows/plan-change-notify.yml (cron every 15 min).
  * Reads the same env vars as the watch-digest job (pushed to GitHub by

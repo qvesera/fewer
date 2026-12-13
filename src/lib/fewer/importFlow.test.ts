@@ -22,12 +22,12 @@ const archive = (file: File | null) =>
 
 /**
  * Build a text source the way the panel does: the format is RESOLVED from the
- * content, never hand-set — so these tests pin what a user would actually get.
+ * content, never hand-set, so these tests pin what a user would actually get.
  */
 const textFrom = (content: string, over: Partial<TextFileSource> = {}): OriginSource =>
   ({ origin: "file", kind: "text", content, ...resolveFileFormat(content, null), ...over }) as OriginSource;
 
-describe("isSourceReady — the file origin's two payloads", () => {
+describe("isSourceReady: the file origin's two payloads", () => {
   test("text: empty content is not ready, non-empty is", () => {
     expect(isSourceReady(text({ content: "   " }))).toBe(false);
     expect(isSourceReady(text())).toBe(true);
@@ -54,7 +54,7 @@ describe("isSourceReady — the file origin's two payloads", () => {
   });
 });
 
-describe("resolveFileFormat — detection folded with the user's intent", () => {
+describe("resolveFileFormat: detection folded with the user's intent", () => {
   test("no override → the detected format", () => {
     expect(resolveFileFormat('{ "nodes": [] }', null).format).toBe("json");
     expect(resolveFileFormat("id,label,path\nr,show", null).format).toBe("csv");
@@ -66,7 +66,7 @@ describe("resolveFileFormat — detection folded with the user's intent", () => 
       format: "csv",
       formatOverride: "csv",
     });
-    // Editing keeps the override — a tweak must not flip them back to tree.
+    // Editing keeps the override: a tweak must not flip them back to tree.
     expect(resolveFileFormat("root/\n├── a\n└── b", "csv").format).toBe("csv");
   });
 
@@ -83,7 +83,7 @@ describe("resolveFileFormat — detection folded with the user's intent", () => 
   });
 });
 
-describe("sourceLabel — the step-3 summary", () => {
+describe("sourceLabel: the step-3 summary", () => {
   test("text payload reports the format and line count", () => {
     expect(sourceLabel(text({ format: "csv", content: "a\nb\nc" }))).toBe("CSV payload, 3 lines");
   });
@@ -98,7 +98,7 @@ describe("sourceLabel — the step-3 summary", () => {
   });
 });
 
-describe("defaultFileSource — the mode switch", () => {
+describe("defaultFileSource: the mode switch", () => {
   test("starts in text mode with the ASCII-tree format", () => {
     const s = defaultSourceFor("file");
     expect(s).toMatchObject({ origin: "file", kind: "text", format: "tree" });
@@ -116,7 +116,7 @@ describe("defaultFileSource — the mode switch", () => {
   });
 });
 
-describe("isArchiveFileName — the UI mode hint", () => {
+describe("isArchiveFileName: the UI mode hint", () => {
   test("matches every reader extension, including compound ones", () => {
     for (const ext of ARCHIVE_EXTENSIONS) {
       expect(isArchiveFileName(`bundle.${ext}`)).toBe(true);

@@ -1,4 +1,4 @@
-// Server-dependent features all ship on the web — the desktop shell that
+// Server-dependent features all ship on the web, the desktop shell that
 // turned them off has moved to the private fewer-desktop repo.
 
 import { describe, expect, test } from "bun:test";

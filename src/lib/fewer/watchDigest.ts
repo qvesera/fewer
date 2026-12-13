@@ -8,7 +8,7 @@ import { emailShell, escapeHtml } from "./emailTemplate";
 import { effectivePlan, type Plan } from "./plans";
 
 /**
- * Watch-digest job — crawls every active watched index, diffs against the
+ * Watch-digest job: crawls every active watched index, diffs against the
  * stored baseline, and emails each user one consolidated digest.
  *
  * Only Pro and Team accounts are crawled (T-256): watch digests cost a
@@ -218,7 +218,7 @@ export function digestText(changes: IndexChange[]): string {
 async function sendDigest(email: string, changes: IndexChange[]): Promise<boolean> {
   const resendKey = process.env.RESEND_API_KEY;
   if (!resendKey) {
-    console.warn("RESEND_API_KEY not set — skipping digest email");
+    console.warn("RESEND_API_KEY not set: skipping digest email");
     return false;
   }
   const resend = new Resend(resendKey);

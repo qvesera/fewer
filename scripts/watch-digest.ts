@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * watch-digest.ts — CLI entry for the nightly watch-digest job.
+ * watch-digest.ts: CLI entry for the nightly watch-digest job.
  *
  * Run by .github/workflows/watch-digest.yml (GitHub Actions cron, 23:59 UTC).
  * Reads the same env vars as /api/watch/run (pushed to GitHub by

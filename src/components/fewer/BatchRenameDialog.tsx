@@ -39,7 +39,7 @@ export function BatchRenameDialog() {
     return () => window.removeEventListener("fewer-batch-rename", trigger);
   }, []);
 
-  // Capture the ids at open time — the menu selection is what the user acts on.
+  // Capture the ids at open time: the menu selection is what the user acts on.
   const [ids, setIds] = useState<string[]>([]);
   useEffect(() => {
     if (open) setIds(useGraphStore.getState().selectedNodeIds);

@@ -33,7 +33,7 @@ export function useWatch() {
       const json = await res.json();
       if (res.ok && Array.isArray(json.watched)) setWatched(json.watched);
     } catch {
-      // ignore — list stays as-is
+      // ignore: list stays as-is
     } finally {
       setLoading(false);
     }

@@ -96,7 +96,10 @@ scripts/*
 !scripts/og-card.ts
 # the raster brand-asset generator (see scripts/logo-assets.ts)
 !scripts/logo-assets.ts
-# the plan-change email sweep run by .github/workflows/plan-change-notify.yml —
+# the em-dash sweep (scripts/no_em_dash.py) is a real repo tool: the lint CI job
+# runs it and the writing-style rule points at it
+!scripts/no_em_dash.py
+# the plan-change email sweep run by .github/workflows/plan-change-notify.yml:
 # without this exception scripts/* silently swallowed it and the cron failed
 # with "Module not found" on every scheduled run
 !scripts/plan-change-notify.ts
@@ -111,6 +114,6 @@ lighthouse/*
 # desktop shell builds live in the private fewer-desktop repo
 !scripts/sign-license.ts
 
-# agent/dev scratch files — command output staged by accident once, never again
+# agent/dev scratch files: command output staged by accident once, never again
 /.tmp-*
 /.g-*

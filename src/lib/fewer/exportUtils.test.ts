@@ -107,7 +107,7 @@ describe("CSV / DOT round-trip", () => {
 });
 
 describe("detection recognises every exported payload", () => {
-  // What we write must be what the detector sees — otherwise a re-import would
+  // What we write must be what the detector sees, otherwise a re-import would
   // parse our own export with the wrong parser. (Tree and script exports are
   // excluded because they call downloadBlob internally and are not pure; their
   // shapes are pinned in importDetect.test.ts.)
@@ -243,7 +243,7 @@ describe(".fwr document (T-145)", () => {
     expect(detectImportFormat(JSON.stringify(doc))).toBe("json");
   });
 
-  test("the document carries no meta/credit line — it is a document, not an export payload", () => {
+  test("the document carries no meta/credit line: it is a document, not an export payload", () => {
     const { nodes, edges } = fixture();
     const doc = buildFwrDocument(buildExportSnapshot(nodes, edges)) as Record<string, unknown>;
     const graph = doc.graph as { data: Record<string, unknown> };
@@ -265,7 +265,7 @@ describe("safeScale", () => {
     expect(safeScale(1200, 800, 1)).toBe(1);
   });
 
-  test("never returns a scale above the request — it only ever comes down", () => {
+  test("never returns a scale above the request: it only ever comes down", () => {
     expect(safeScale(10_000, 10_000, 1.5)).toBeLessThanOrEqual(1.5);
     expect(safeScale(10_000, 10_000, 1)).toBeLessThanOrEqual(1);
   });
@@ -277,7 +277,7 @@ describe("safeScale", () => {
   });
 
   test("the area cap wins on a scene that is wide and tall at once", () => {
-    // 6000×4000 at 2× = 96M px — far past any engine's canvas.
+    // 6000×4000 at 2× = 96M px: far past any engine's canvas.
     const scale = safeScale(6000, 4000, 2);
     expect(scale).toBeLessThan(2);
     expect(Math.floor(6000 * scale) * Math.floor(4000 * scale)).toBeLessThanOrEqual(

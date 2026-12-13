@@ -27,7 +27,7 @@ const ICON_TILE =
  * A passkey is an account credential first: it signs you in whether or not
  * encryption is on. Only when an account key happens to be unlocked does the
  * same ceremony *also* seal a copy of that key, which is what lets the passkey
- * skip the passphrase. Adding one therefore needs no encryption at all — the
+ * skip the passphrase. Adding one therefore needs no encryption at all, the
  * earlier UI hid this behind the encryption card because sealing was mandatory.
  */
 export function PasskeyPanel() {
@@ -79,7 +79,7 @@ export function PasskeyPanel() {
       }
 
       // Sealing is opportunistic, never a precondition: this is the whole point
-      // of the panel — you can hold a passkey on an account with no encryption.
+      // of the panel: you can hold a passkey on an account with no encryption.
       const adk = currentAdk();
       if (outcome.prfSecret && adk && userId) {
         const wrapped = await sealAdkWithSecret(
@@ -95,7 +95,7 @@ export function PasskeyPanel() {
         });
         toast({
           title: "Passkey added",
-          description: "It signs you in and unlocks your graphs — one tap, both jobs.",
+          description: "It signs you in and unlocks your graphs, one tap, both jobs.",
         });
       } else if (outcome.prfSecret) {
         toast({

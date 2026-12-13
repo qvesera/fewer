@@ -29,7 +29,7 @@ export default defineConfig({
       PORT: String(PORT),
       // Production build must honour ?tier= so the Pro-only flows (the
       // corner-grip split) are exercisable in CI. Inlined at build time, and
-      // unset in every other build — see devTier.ts (#285).
+      // unset in every other build, see devTier.ts (#285).
       NEXT_PUBLIC_ALLOW_TIER_OVERRIDE: "1",
     },
   },

@@ -81,7 +81,7 @@ export function AddNodeDialog({ open, onOpenChange, mode }: AddNodeDialogProps) 
       if (!targetId) return false;
       // The new folder takes over the target's slot (child of its current
       // parent, or root-level if the target is unparented). The target itself
-      // is excluded — it moves under the new folder, so naming the parent after
+      // is excluded: it moves under the new folder, so naming the parent after
       // the target is legal; only other cards in this scope can collide.
       const parentEdge = edges.find((e) => e.target === targetId);
       const siblingNodeIds = parentEdge
@@ -140,7 +140,7 @@ export function AddNodeDialog({ open, onOpenChange, mode }: AddNodeDialogProps) 
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (mode === "parent") {
-      // Parent cards are always folders — no type switching.
+      // Parent cards are always folders, no type switching.
       if (e.key === "Enter") { e.preventDefault(); handleConfirm(); }
       return;
     }

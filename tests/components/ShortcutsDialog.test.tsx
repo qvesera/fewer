@@ -105,7 +105,7 @@ describe("ShortcutsDialog modifier labels", () => {
   test("non-Mac shows Ctrl label", () => {
     isMacVal = false;
     render(<ShortcutsDialog />);
-    // Ctrl+I opens shortcuts — "Ctrl" label should appear
+    // Ctrl+I opens shortcuts. "Ctrl" label should appear
     expect(bodyText()).toContain("Ctrl");
   });
 

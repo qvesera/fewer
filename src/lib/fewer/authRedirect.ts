@@ -2,7 +2,7 @@
  * Where Supabase's redirect actually landed (T-321).
  *
  * Only `/auth/callback` exchanges the PKCE `code` for a session. Supabase sends
- * the code to whatever its project config accepts as a redirect — and when the
+ * the code to whatever its project config accepts as a redirect, and when the
  * requested `/auth/callback` is not in the project's Redirect URLs it silently
  * falls back to the Site URL, so a real sign-up came back to
  * `fewer.directory/app?code=…` and stayed signed out.

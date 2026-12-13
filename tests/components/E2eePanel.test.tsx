@@ -69,7 +69,7 @@ function confirmButton(dialog: HTMLElement): HTMLButtonElement {
 }
 
 // Two forms, one rule: the full block while the decision is still open (off),
-// and two one-line claims + a disclosure once encryption is on — the facts stay
+// and two one-line claims + a disclosure once encryption is on, the facts stay
 // visible, the state's actual job stays on top.
 describe("The encryption warning", () => {
   test("an encrypted account gets two bold one-liners with the detail behind a closed disclosure", () => {
@@ -86,7 +86,7 @@ describe("The encryption warning", () => {
     expect(reset.className).toContain("font-bold");
     expect(within(strip).getByText(/lose the passphrase and every device, and the synced graphs are gone\./)).toBeTruthy();
 
-    // The paragraphs are still there — collapsed, one click away, not deleted.
+    // The paragraphs are still there: collapsed, one click away, not deleted.
     const details = strip.querySelector("details") as HTMLDetailsElement;
     expect(details.open).toBe(false);
     expect(details.textContent).toContain("Only technical details like IDs and timestamps stay unencrypted.");

@@ -5,7 +5,7 @@ Usage: python3 scripts/decisions.py validate
 
 Checks (all mandatory, zero dependency on PyYAML):
   1. File exists with version: 1 and decisions: header.
-  2. No unterminated single-quoted scalar at an entry boundary — catches the
+  2. No unterminated single-quoted scalar at an entry boundary, catches the
      exact class of YAML edit that broke this file in PR #150.
   3. Every entry has the keys required by repowise decision import: id, title,
      decision, reason, scope (non-empty list).

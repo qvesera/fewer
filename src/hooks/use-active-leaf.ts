@@ -64,8 +64,8 @@ export function useActiveLeaf(): ActiveLeafResult | null {
   ]);
 
   // Content-stable, so consumers (the Hidden Cards panel) don't rebuild their
-  // whole hidden tree when an unrelated store write — a drag's per-frame view
-  // positions — replaces the resolved object.
+  // whole hidden tree when an unrelated store write, a drag's per-frame view
+  // positions: replaces the resolved object.
   const stableHiddenIds = useStableHiddenIds(resolved?.hiddenIds ?? NO_IDS);
 
   return useMemo(() => {

@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 
 /**
  * GET /api/themes/shared/[id]
- * Public fetch of one published theme — backs the `#t:<id>` deep link that the
+ * Public fetch of one published theme: backs the `#t:<id>` deep link that the
  * app uses to apply a gallery theme immediately on load. Scoped by the public
  * select RLS; banner rows that were unpublished/deleted return 404.
  */

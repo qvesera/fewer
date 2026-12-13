@@ -76,7 +76,7 @@ async function openAccount() {
   await waitFor(() => expect((screen.getByLabelText("First name") as HTMLInputElement).value).toBe("Ada"));
 }
 
-/** Delete requires typing the account email — the double confirmation. */
+/** Delete requires typing the account email, the double confirmation. */
 function typeDeleteConfirmation(value = "ada@example.org") {
   fireEvent.change(within(screen.getByRole("alertdialog")).getByLabelText(/to confirm/i), {
     target: { value },
