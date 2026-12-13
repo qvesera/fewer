@@ -75,7 +75,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
   const setSidebarOrder = useGraphStore((s) => s.setSidebarOrder);
   const tier = useGraphStore((s) => s.tier);
 
-  // Section ids currently docked in an area — these get hidden from sidebar
+  // Section ids currently docked in an area: these get hidden from sidebar
   const dockedIds = useMemo(() => sectionsDockedInTree(panelTree), [panelTree]);
 
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
@@ -108,7 +108,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
     }
   }, []);
 
-  // Drag handle factory — grip renders for all tiers (reorder always works);
+  // Drag handle factory: grip renders for all tiers (reorder always works);
   // dock behavior is gated inside SectionDragLayer via can("panelWorkspace", tier).
   const dragProps = (id: AreaEditor): { dragHandleProps: React.HTMLAttributes<HTMLButtonElement> } | undefined =>
     NON_DOCKABLE_SECTIONS.has(id) || dockedIds.has(id)
@@ -285,7 +285,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
 
   // ponytail: resolved.hiddenIds already includes file ids when files are
   // bulk-hidden (computeEffectiveHidden adds allFileIds) or when global
-  // showFiles=false (setShowFiles adds fileIds to hiddenIds) — adding
+  // showFiles=false (setShowFiles adds fileIds to hiddenIds), adding
   // fileCount here double-counted every hidden file (30 files -> badge 60).
   if (!dockedIds.has("hidden")) {
     const viewHidden = activeLeaf ? activeLeaf.resolved.hiddenIds.length > 0 : hiddenIds.length > 0;

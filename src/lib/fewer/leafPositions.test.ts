@@ -15,7 +15,7 @@ import type { FewerNode, FewerEdge } from "./types";
  * view. `resolveViewNodes` used to check "does this view have a map?" rather
  * than "does this view have a position for THIS card?", so a card created after
  * the map was seeded (handle drag, add-node dialog, a new child in a dock pane)
- * had no entry and silently fell through to the shared store position — a
+ * had no entry and silently fell through to the shared store position, a
  * coordinate from the *global* layout, sitting among siblings that a view with
  * its own direction/collapse/hide had placed with the contour engine. That is
  * the wrong-slot-in-the-secondary-pane report, and the same early return is why
@@ -83,7 +83,7 @@ function resolve(leafId: string): FewerNode[] {
   );
 }
 
-/** Resolve with the view's positions removed — same view settings otherwise,
+/** Resolve with the view's positions removed, same view settings otherwise,
  *  so the comparison isolates the positions map and nothing else. */
 function resolveDerived(leafId: string): FewerNode[] {
   const s = useGraphStore.getState();

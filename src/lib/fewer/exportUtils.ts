@@ -61,9 +61,9 @@ export interface ExportExtraOptions {
   cornerRadius?: number;
   /** Folder ids the active view renders as a collapsed pill. */
   collapsedIds?: Set<string>;
-  /** Tag registry — exported rings/dots use the same colors as the canvas. */
+  /** Tag registry: exported rings/dots use the same colors as the canvas. */
   tags?: Tag[];
-  /** Layout direction of the active view — edges anchor to it, as on canvas. */
+  /** Layout direction of the active view: edges anchor to it, as on canvas. */
   direction?: LayoutDirection;
   /** Canvas groups carried by the `.fwr` document. */
   groups?: Group[];
@@ -71,7 +71,7 @@ export interface ExportExtraOptions {
   localRootPath?: string | null;
   /**
    * T-221: inlined `@font-face` CSS for the scene. Resolved by `exportGraph`
-   * (a same-origin fetch, hence async) and handed to the renderer — neither
+   * (a same-origin fetch, hence async) and handed to the renderer, neither
    * `exportSVG` nor `exportPNG` may fetch on their own, tests drive them sync.
    */
   fontFaceCss?: string;
@@ -96,7 +96,7 @@ function imageRenderOptions(
     dashOffset: readDashOffset(),
     collapsedIds: opts.collapsedIds?.size ? opts.collapsedIds : undefined,
     tags: opts.tags,
-    // T-215: exports paint tags exactly as the canvas does — same palette
+    // T-215: exports paint tags exactly as the canvas does, same palette
     // remap, same initials, read off the store the way the UI writes them.
     a11yColorBlindSafe: useGraphStore.getState().a11y?.colorBlindSafe ?? false,
     a11yInitials: useGraphStore.getState().a11y?.tagInitials ?? false,
@@ -129,7 +129,7 @@ export function exportSVG(
  * Browser canvas ceilings. Blink/Gecko take roughly 16384² px and a 32767px
  * side; WebKit (notably iOS) refuses anything above ~16.7M px of area, and a
  * refused canvas makes `toBlob` hand back `null`. `ponytail:` conservative
- * constants used only as the *fallback* size — the exporter first tries the
+ * constants used only as the *fallback* size: the exporter first tries the
  * requested scale on whatever engine it is actually running on, so a desktop
  * keeps full resolution and only a genuinely refused size steps down (T-220).
  * Upgrade path: probe a throwaway canvas once and cache the real limits.
@@ -138,7 +138,7 @@ export const MAX_CANVAS_DIM = 8192;
 export const MAX_CANVAS_AREA = 16_777_216;
 
 /**
- * Largest raster scale that still fits those ceilings — never above
+ * Largest raster scale that still fits those ceilings, never above
  * `requested`. Pure, so the rule that decides whether an export happens at all
  * is testable without a browser.
  */
@@ -149,7 +149,7 @@ export function safeScale(width: number, height: number, requested: number): num
   return Math.min(requested, byDim, byArea);
 }
 
-/** What a PNG attempt came back with — `ok: false` carries the toast's reason. */
+/** What a PNG attempt came back with: `ok: false` carries the toast's reason. */
 export interface PngRasterResult {
   ok: boolean;
   /** Scale that produced the file (below `requestedScale` when capped). */
@@ -166,7 +166,7 @@ export interface PngRasterResult {
  * canvas that would not take the requested size retries at `safeScale` before
  * giving up, saying so when it had to step down (T-220).
  *
- * Note: the decode step only exists in a real browser — happy-dom's `Image`
+ * Note: the decode step only exists in a real browser, happy-dom's `Image`
  * fires neither `load` nor `error`, so this path is covered by the
  * well-formedness guard on the emitted SVG (graphRenderer.test.ts), not here.
  */
@@ -200,7 +200,7 @@ export async function exportPNG(
     });
     if (!decoded) {
       console.error(
-        "fewer: export scene is not a decodable image — PNG export aborted.",
+        "fewer: export scene is not a decodable image. PNG export aborted.",
         scene.svg.slice(0, 400),
       );
       return {
@@ -220,7 +220,7 @@ export async function exportPNG(
       canvas.height = h;
       scale = candidate;
       // A browser that refuses the size reports the old bitmap back instead of
-      // throwing — treat that as a failed attempt, not a blank export.
+      // throwing: treat that as a failed attempt, not a blank export.
       if (canvas.width !== w || canvas.height !== h) continue;
       const ctx = canvas.getContext("2d");
       if (!ctx) continue;
@@ -232,12 +232,12 @@ export async function exportPNG(
     if (!blob) {
       const w = Math.floor(scene.width * scale);
       const h = Math.floor(scene.height * scale);
-      console.error(`fewer: ${w}x${h} canvas could not be encoded — PNG export aborted.`);
+      console.error(`fewer: ${w}x${h} canvas could not be encoded. PNG export aborted.`);
       return {
         ...base,
         scale,
         ok: false,
-        reason: `This browser refused a ${w}×${h} canvas, so no file was downloaded — try a lower Quality.`,
+        reason: `This browser refused a ${w}×${h} canvas, so no file was downloaded, try a lower Quality.`,
       };
     }
     const url = URL.createObjectURL(blob);
@@ -255,12 +255,12 @@ export async function exportPNG(
 /* -------------------------------------------------------------------------- */
 
 /**
- * Build the JSON export payload. Pure — `exportJSON` downloads it, tests and
+ * Build the JSON export payload. Pure: `exportJSON` downloads it, tests and
  * any future importer can read it without touching the DOM.
  *
  * Reduced, structural export: cards, connections and positions, nothing that
  * maps by node id (tags, groups). The `.fwr` document below is the fidelity
- * format — re-importing a `.json` rebuilds the graph from its structure (T-145).
+ * format: re-importing a `.json` rebuilds the graph from its structure (T-145).
  */
 export function buildJsonExport(
   nodes: FewerNode[],
@@ -310,8 +310,8 @@ export function exportJSON(
 }
 
 /**
- * The document payload: a real `SavedGraphData` snapshot — cards with their
- * positions and `data`, edges, tags, groups and the local root — so importing
+ * The document payload: a real `SavedGraphData` snapshot, cards with their
+ * positions and `data`, edges, tags, groups and the local root, so importing
  * the file restores the graph exactly as it was (T-145). Pure: the caller
  * hands in what to write (full canvas or the export selection).
  */
@@ -336,8 +336,8 @@ export function buildExportSnapshot(
 
 /**
  * Fewer graph document (.fwr, T-101): `{ format_version, app, graph }` with a
- * full snapshot in `graph.data` — the same bytes the desktop library writes,
- * so an exported document and a library file are interchangeable. Pure —
+ * full snapshot in `graph.data`: the same bytes the desktop library writes,
+ * so an exported document and a library file are interchangeable. Pure, 
  * `exportFWR` downloads it, tests and the importer read exactly these bytes.
  */
 export function buildFwrDocument(
@@ -373,7 +373,7 @@ export function exportFWR(data: SavedGraphData) {
 
 /**
  * Format literals of the CSV export. The importer (`parsers.ts` +
- * `csvModel.ts`) duplicates them because parsers must not import this module —
+ * `csvModel.ts`) duplicates them because parsers must not import this module, 
  * it drags the DOM-backed graph renderer into the startup path. The round-trip
  * test in `exportUtils.test.ts` is the drift detector: exporter and importer
  * must agree on every one of these.
@@ -383,7 +383,7 @@ const CSV_EDGES_MARKER = "# edges";
 const CSV_EDGES_HEADER = "id,source,target";
 
 /**
- * Build the CSV export payload. Pure — `exportCSV` downloads it, tests and the
+ * Build the CSV export payload. Pure: `exportCSV` downloads it, tests and the
  * CSV importer (`parsers.parseCSVGraph`) read exactly these bytes.
  */
 export function buildCsvExport(
@@ -436,14 +436,14 @@ function csvEscape(value: string): string {
 /* -------------------------------------------------------------------------- */
 
 /**
- * Marker the exporter uses for "link edge" — the DOT importer reads the same
+ * Marker the exporter uses for "link edge": the DOT importer reads the same
  * token back as a symlink instead of containment (see the format-literal note
  * on the CSV constants above).
  */
 const DOT_DASHED_EDGE_ATTR = "style=dashed";
 
 /**
- * Build the DOT export payload. Pure — `exportDOT` downloads it, tests and the
+ * Build the DOT export payload. Pure: `exportDOT` downloads it, tests and the
  * DOT importer (`parsers.parseDOTGraph`) read exactly these bytes.
  */
 export function buildDotExport(
@@ -508,7 +508,7 @@ export async function exportGraph(
 ): Promise<PngRasterResult | undefined> {
   // T-221: image formats carry the app's own `@font-face` inside the scene, so
   // both the `<img>` raster and a downloaded `.svg` render in it (offline too).
-  // The lookup fails soft to `""` — the export continues in the fallback font.
+  // The lookup fails soft to `""`: the export continues in the fallback font.
   const imageOpts =
     settings.format === "svg" || settings.format === "png"
       ? { ...opts, fontFaceCss: await resolveFontFaceCss(readBodyFont()) }

@@ -69,7 +69,7 @@ test("wrong user cannot decrypt (AAD binds surface + account)", async () => {
 
 // T-326: the save flow seals a snapshot for `saved_graphs` and the version row
 // stores that envelope verbatim, so restoring history must not insist on the
-// `graph_versions` surface — that mismatch made every restore look "encrypted".
+// `graph_versions` surface: that mismatch made every restore look "encrypted".
 test("a version sealed for saved_graphs opens through the surface fallback", async () => {
   const { adk, env } = await sealed(); // sealed under SURFACE = saved_graphs
   expect(await decryptEnvelope(adk, env, "graph_versions", USER)).toBeNull();

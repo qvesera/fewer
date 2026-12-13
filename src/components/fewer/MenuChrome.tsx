@@ -8,7 +8,7 @@ import type { InfoRow, MenuHeader } from "@/lib/fewer/menuInfo";
  * Plain divs, not Radix `Label`s: the card menus render through `ContextMenu`
  * and the canvas-positioned ones (edge, background, selection) through
  * `DropdownMenu`, so a component that imported either primitive would force the
- * other side to keep its own copy — which is how the four menus drifted apart
+ * other side to keep its own copy, which is how the four menus drifted apart
  * in the first place. Both menus ignore non-item children for keyboard
  * navigation, so these never steal a press.
  */

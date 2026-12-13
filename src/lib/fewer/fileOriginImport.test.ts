@@ -1,4 +1,4 @@
-// T-145: the file origin has TWO routes and they must stay distinct —
+// T-145: the file origin has TWO routes and they must stay distinct, 
 // a Fewer graph document lands whole (ids, positions, tags, groups restored),
 // while a raw JSON export is rebuilt from its structure (fresh ids, no groups).
 // No mocks anywhere: the module registry is process-wide in bun, so this suite
@@ -46,7 +46,7 @@ function resetStore() {
 
 beforeEach(() => resetStore());
 
-describe("runFileImport — graph document route (T-145)", () => {
+describe("runFileImport: graph document route (T-145)", () => {
   test("a .fwr document restores ids, positions, tags, groups and the local root", async () => {
     const tags = [{ id: "t1", label: "art", color: "#ff0000" }];
     const groups = [{ id: "g1", title: "Assets", note: "", memberIds: ["r", "a"] }];
@@ -75,7 +75,7 @@ describe("runFileImport — graph document route (T-145)", () => {
     expect(s.dataSource).toBe("file");
   });
 
-  test("import options cannot drop cards from a document — there is no tree to filter", async () => {
+  test("import options cannot drop cards from a document: there is no tree to filter", async () => {
     const doc = buildFwrDocument(
       buildExportSnapshot([node("r"), node("a")], [], {}),
       "No Filter",
@@ -88,7 +88,7 @@ describe("runFileImport — graph document route (T-145)", () => {
   });
 });
 
-describe("runFileImport — structural JSON route", () => {
+describe("runFileImport: structural JSON route", () => {
   test("a raw JSON export is rebuilt with fresh ids and carries no groups", async () => {
     const payload = {
       meta: { application: "fewer" },

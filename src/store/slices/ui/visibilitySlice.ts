@@ -36,7 +36,7 @@ export const createVisibilitySlice: VisibilitySliceCreator = (set, get) => ({
     const next = hiding
       ? [...hiddenIds, id]
       : hiddenIds.filter((h) => h !== id);
-    // User toggled this node directly — track it as independently hidden
+    // User toggled this node directly: track it as independently hidden
     // so showSubtree won't auto-reveal it when a parent is shown.
     const nextIndie = hiding
       ? [...new Set([...independentlyHiddenIds, id])]
@@ -89,7 +89,7 @@ export const createVisibilitySlice: VisibilitySliceCreator = (set, get) => ({
     const s = get();
     const before = captureViewState(s);
     // Reveal All opens EVERY collapsed group in the target view (T-167): a
-    // pill hides cards, and "reveal everything" means them — even when the
+    // pill hides cards, and "reveal everything" means them, even when the
     // hide sets are already empty because the cards hide by derivation (the
     // per-view collapse, T-164). Other panes keep their own collapse.
     const leaf = revealLeafId(s);

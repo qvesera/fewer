@@ -1,7 +1,7 @@
 import type { FewerNode } from "./types";
 
 /**
- * One entry of the import baseline — the tree exactly as it was when it was
+ * One entry of the import baseline: the tree exactly as it was when it was
  * loaded from disk.
  *
  * The changes script diffs this manifest against the current graph, so it
@@ -9,7 +9,7 @@ import type { FewerNode } from "./types";
  * equal and produces no command at all.
  */
 export interface BaselineEntry {
-  /** Node id — stable across renames and moves, so the diff can pair entries. */
+  /** Node id: stable across renames and moves, so the diff can pair entries. */
   id: string;
   /** Path relative to the imported root's parent, root included ("project/src/main.rs"). */
   path: string;
@@ -45,7 +45,7 @@ export function captureBaseline(nodes: FewerNode[]): BaselineEntry[] {
 }
 
 /**
- * The imported root's path ("project") — the folder the graph was loaded
+ * The imported root's path ("project"): the folder the graph was loaded
  * from, and the folder the replay script expects to run inside.
  */
 export function rootLabelOf(nodes: FewerNode[]): string | null {

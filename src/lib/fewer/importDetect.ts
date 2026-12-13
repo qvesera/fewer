@@ -17,14 +17,14 @@ const DOT_HEADER = /^(?:strict\s+)?(?:di)?graph\b/i;
 const LEADING_COMMENTS = /^(\s*(?:\/\/|#)[^\n]*\n)+/;
 
 /**
- * Box-drawing characters — exactly the set `parseASCIITree` keys its depth on
+ * Box-drawing characters: exactly the set `parseASCIITree` keys its depth on
  * (`/^[\s│├└─]+/`). Checked before csv so a comma inside a tree name cannot
  * win over the glyphs, and keyed to the parser's own class so the two cannot
  * disagree about what a tree looks like.
  */
 const TREE_GLYPHS = /[│├└─]/;
 
-/** Step 1: a JSON *graph* — raw export `{ nodes, … }` or the Fewer document
+/** Step 1: a JSON *graph*: raw export `{ nodes, … }` or the Fewer document
  *  (`{ graph: { data: { nodes } } }`); a parses-but-not-a-graph document
  *  falls through so the user gets a sensible parse instead of "Invalid JSON:
  *  missing 'nodes' array". */
@@ -38,13 +38,13 @@ function looksLikeJson(trimmed: string): boolean {
         : null;
     return !!o && (Array.isArray(o.nodes) || Array.isArray(o.graph?.data?.nodes));
   } catch {
-    // Not JSON after all — fall through to the other detectors.
+    // Not JSON after all: fall through to the other detectors.
     return false;
   }
 }
 
 /** Step 2: Graphviz opens with a graph keyword at the top of the document
- *  (leading `//`/`#` comments allowed) and needs an edge — requiring both
+ *  (leading `//`/`#` comments allowed) and needs an edge, requiring both
  *  keeps prose mentioning "graph" from winning. */
 function looksLikeDot(trimmed: string): boolean {
   const withoutLeadingComments = trimmed.replace(LEADING_COMMENTS, "");
@@ -55,13 +55,13 @@ function looksLikeDot(trimmed: string): boolean {
   );
 }
 
-/** Step 3: `mkdir` lines — before csv so a comma inside a quoted path is not
+/** Step 3: `mkdir` lines: before csv so a comma inside a quoted path is not
  *  read as a column boundary. */
 function looksLikeScript(trimmed: string): boolean {
   return /^\s*mkdir\b/im.test(trimmed);
 }
 
-/** Step 4: glyph trees — before csv on purpose: a comma inside a tree name must
+/** Step 4: glyph trees: before csv on purpose: a comma inside a tree name must
  *  not win over the glyphs, and this class is exactly the one parseASCIITree
  *  keys depth on. Tests the raw content, like the original: glyphs may sit
  *  anywhere in the document. */
@@ -81,7 +81,7 @@ function looksLikeCsv(content: string): boolean {
 /**
  * Guess which parser should read `content`.
  *
- * A scanner, not a parser — the parsers already exist and are reused;
+ * A scanner, not a parser: the parsers already exist and are reused;
  * detection only has to choose between them. The steps run in the order
  * documented above: each is deliberately cheap, order decides every tie, and
  * the tree fallback loses all of them. Ceilings, named rather than built: a
@@ -100,7 +100,7 @@ export function detectImportFormat(content: string): FileImportFormat {
   if (looksLikeScript(trimmed)) return "script";
   if (looksLikeTreeGlyphs(content)) return "tree";
   if (looksLikeCsv(content)) return "csv";
-  // 6. tree — the tolerant fallback: indented text, flat lists, and anything
+  // 6. tree: the tolerant fallback: indented text, flat lists, and anything
   // the steps above did not claim. It accepts almost anything, so it loses
   // every tie.
   return "tree";

@@ -35,7 +35,7 @@ export type CoreSliceCreator = StateCreator<GraphState, [], [], {
 }>;
 
 /**
- * Action bodies at module scope, one function per action — see the note in
+ * Action bodies at module scope, one function per action, see the note in
  * folderSlice.ts. A factory wrapper would only rename the finding; top-level
  * functions each carry their own CCN. Behavior unchanged.
  */
@@ -118,8 +118,8 @@ function setGraph(
   // Everything the incoming graph cannot contain is dead: the previous graph's
   // hidden cards (per-view hide layers seeded with the whole global hidden
   // list), its collapsed folders and its dragged positions. Left in place they
-  // kept counting in the Hidden Cards badge — with no rows to click, because
-  // the panel filters to live nodes — and tripped needsLayoutDerivation into a
+  // kept counting in the Hidden Cards badge: with no rows to click, because
+  // the panel filters to live nodes, and tripped needsLayoutDerivation into a
   // per-view layout pass for a graph that never asked for one.
   const liveIds = new Set(laidFinal.map((n) => n.id));
   const keepLive = (ids: string[] | undefined) => (ids ?? []).filter((id) => liveIds.has(id));
@@ -128,10 +128,10 @@ function setGraph(
     edges: sortedEdges,
     // A fresh load (pushHistory === false) is a new import: remember the tree
     // as it arrived so the changes script can diff against it. Merges keep the
-    // existing baseline — the import did not change, the graph did.
+    // existing baseline: the import did not change, the graph did.
     baseline: pushHistory ? state.baseline : captureBaseline(nodes),
     // setGraph REPLACES the whole graph, and every structural builder mints a
-    // fresh id space (file-import-…, refresh-…, uuid) — so group membership
+    // fresh id space (file-import-…, refresh-…, uuid), so group membership
     // from the previous graph can never map onto these cards. Left in place,
     // the frames describe ids that no longer exist (T-145: snapshots set their
     // own groups immediately after, via applySnapshot).
@@ -156,7 +156,7 @@ function relayout(set: CoreSet, get: CoreGet): void {
   if (nodes.length === 0) return;
   // A collapsed group's members are NOT in hiddenIds at all since T-164
   // (collapse is per-view state on the leaf; their hidden-ness derives from
-  // the leaf's collapsedGroupIds), so they always lay out with the tree — the
+  // the leaf's collapsedGroupIds), so they always lay out with the tree, the
   // T-140 block reservation now falls out of the model instead of a filter.
   const hidden = hiddenIds as string[];
   const excludeFromLayout = hidden.length > 0 ? new Set(hidden) : undefined;
@@ -197,8 +197,8 @@ function organize(set: CoreSet, get: CoreGet, leafId?: string | null): void {
 
 /** Re-flow everything the user can see. `organize` stays per-view on
  *  purpose (Crown Shyness is documented as clearing the current view's manual
- *  card positions), but the Organize *action* — button, Alt+R, canvas context
- *  menu — is a "re-flow the tree" command. Scoping it to the active leaf left
+ *  card positions), but the Organize *action*, button, Alt+R, canvas context
+ *  menu: is a "re-flow the tree" command. Scoping it to the active leaf left
  *  every other pane pinned to positions spaced for the old tree, so a card
  *  dragged out of a parent in one view never moved in the other. */
 function organizeAll(set: CoreSet, get: CoreGet): void {
@@ -299,7 +299,7 @@ export const createCoreSlice: CoreSliceCreator = (set, get) => ({
   dataSource: null,
   localRootPath: null,
   /**
-   * The tree as it was imported — the baseline the "Export Changes" script
+   * The tree as it was imported: the baseline the "Export Changes" script
    * diffs against. Captured on every fresh load (see `setGraph`).
    */
   baseline: null,
@@ -315,7 +315,7 @@ export const createCoreSlice: CoreSliceCreator = (set, get) => ({
     set((s) => ({ savedGraphsExpandTrigger: s.savedGraphsExpandTrigger + 1 }));
   },
   // A whole-graph write invalidates every card-child slot (they pin refs from
-  // the previous graph) — drop them in the same call (T-240).
+  // the previous graph): drop them in the same call (T-240).
   setGraph: (nodes, edges, pushHistory = true, hiddenFileIds, options) => {
     resetCardChildSlots();
     return setGraph(set, get, nodes, edges, pushHistory, hiddenFileIds, options);

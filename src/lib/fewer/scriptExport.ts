@@ -202,7 +202,7 @@ function renderTree(tree: TreeNode, prefix: string, isLast: boolean, lines: stri
   const connector = isLast ? "└── " : "├── ";
   const suffix = tree.node.data.type === "folder" ? "/" : "";
   // Shell-standard link notation: `name -> target`. Folder links keep the "/"
-  // so the ASCII parser re-imports them as folders — export→import is lossless.
+  // so the ASCII parser re-imports them as folders, export→import is lossless.
   const link = tree.node.data.symlink ? ` -> ${tree.node.data.symlink.target}` : "";
   lines.push(`${prefix}${connector}${tree.node.data.label}${suffix}${link}`);
   const childPrefix = prefix + (isLast ? "    " : "│   ");

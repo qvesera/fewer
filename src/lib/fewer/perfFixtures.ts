@@ -4,12 +4,12 @@ import { layoutGraphSync } from "./layout";
 /**
  * Deterministic perf fixtures (T-241): synthetic directory trees in the same
  * shape a real import emits, so benches and budget tests drive the real code
- * paths instead of hand-rolled stand-ins. No randomness — same options always
+ * paths instead of hand-rolled stand-ins. No randomness, same options always
  * produce byte-identical graphs, so before/after numbers are comparable.
  *
  * Layout: a balanced-ish tree. Roots fan out at `rootFanout`, internal folders
  * fan out at `fanout`, and below `depth` every remaining directory budget is
- * spent on deep narrow chains — a real monorepo is shallow and wide, but the
+ * spent on deep narrow chains: a real monorepo is shallow and wide, but the
  * deep tail exercises contour layout's depth workload too.
  *
  * Files are emitted on top of folders (`filesPerFolder` each); with
@@ -38,7 +38,7 @@ function newId(kind: string, n: number): string {
   return `${kind}-${String(n).padStart(5, "0")}`;
 }
 
-/** Build a tree of `folders` directories (+ files). Positions are zero — call
+/** Build a tree of `folders` directories (+ files). Positions are zero, call
  *  `layoutGraphSync` on the result when positions matter (minimap, relayout). */
 export function perfTree(opts: PerfTreeOptions): { nodes: FewerNode[]; edges: FewerEdge[] } {
   const folders = Math.max(1, opts.folders);
@@ -100,7 +100,7 @@ export function perfTree(opts: PerfTreeOptions): { nodes: FewerNode[]; edges: Fe
     }
   }
 
-  // Deep narrow chains for the leftover budget — exercised below `depth`.
+  // Deep narrow chains for the leftover budget, exercised below `depth`.
   while (folderBudget > 0) {
     let parentId = root.id;
     for (let d = 0; d < depth && folderBudget > 0; d++) {

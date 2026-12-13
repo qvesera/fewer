@@ -14,7 +14,7 @@ export interface VisibleGraph {
  *
  * Copy-on-write on the zIndex too: a node already at 1000 keeps its identity.
  * React Flow re-adopts and re-renders every node whose userNode identity
- * changes, and the canvas re-derives this lens on every drag frame — cloning all
+ * changes, and the canvas re-derives this lens on every drag frame, cloning all
  * of them unconditionally is what made a drag cost 1–2 s per frame at 585 cards.
  */
 export function filterVisibleNodes(allNodes: FewerNode[], hiddenIds: string[]): FewerNode[] {

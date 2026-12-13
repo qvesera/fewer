@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 
 /**
  * Canvas groups, end to end (T-132): create a group from a selection, then the
- * two menu actions that shipped broken — Select Members and Color…. These run
+ * two menu actions that shipped broken. Select Members and Color…. These run
  * in a real browser against the production build, which is the only place the
  * popover's anchoring (Radix Popper needs an anchor; this one is opened by a
  * menu item, not a trigger) can actually be verified.
@@ -11,14 +11,14 @@ import { readFile } from "node:fs/promises";
 
 async function openCanvas(page: Page) {
   // tier=free: group CREATION is gated on the nodeGroups feature key (MIN_TIER
-  // free — signed-out guests are excluded, per the tiers invariant), and an e2e
+  // free: signed-out guests are excluded, per the tiers invariant), and an e2e
   // context is always signed out. The shell is never a guest.
   await page.goto("/app?tier=free");
   await page.getByRole("button", { name: "Load Sample" }).first().click();
   await expect(page.locator(".react-flow__node").first()).toBeVisible({ timeout: 15000 });
 }
 
-// The tutorial auto-opens on first visit and its overlay blocks clicks — same
+// The tutorial auto-opens on first visit and its overlay blocks clicks, same
 // suppression app.spec.ts uses (the dialog mounts a beat after the page, so it
 // lands between steps otherwise).
 test.beforeEach(async ({ page }) => {
@@ -31,7 +31,7 @@ test.beforeEach(async ({ page }) => {
 /** Wait until at least `min` cards of the sample graph are mounted.
  *  The canvas culls to the viewport since T-239 (cards mount as the initial
  *  fit lands), so a census taken at one instant can see fewer cards than the
- *  graph actually has — poll instead of sampling. `offset` measures layout px
+ *  graph actually has: poll instead of sampling. `offset` measures layout px
  *  (`offsetHeight`, zoom-independent), otherwise the scaled screen height. */
 async function waitForCards(
   page: Page,
@@ -57,7 +57,7 @@ async function waitForCards(
 
 /** Two standalone cards to group. Child rows are also `.react-flow__node` but
  *  are drawn INSIDE their parent card (13px tall) and their centres are covered
- *  by the parent's DOM, so pick real cards by height — as app.spec.ts does by
+ *  by the parent's DOM, so pick real cards by height, as app.spec.ts does by
  *  matching headers instead of nth(). */
 async function standaloneCards(page: Page) {
   await waitForCards(page, 2);
@@ -85,7 +85,7 @@ async function createGroupFromCards(page: Page, a: ReturnType<typeof page.locato
   // right-click.
   const bBox = (await b.boundingBox())!;
   await page.mouse.click(bBox.x + bBox.width / 2, bBox.y + 10, { button: "right" });
-  // force: Group now sits above the Visibility/Tags/Select submenu row — an
+  // force: Group now sits above the Visibility/Tags/Select submenu row, an
   // approach that crosses those triggers opens submenus, which flip the menu
   // content under Playwright's stability check so the hover retries forever
   // (app.spec's menu clicks force-click for the same reason).
@@ -124,7 +124,7 @@ test("header click selects the group, dragging it moves the cards in one undo st
   const headerBox = (await groupHeader(page).boundingBox())!;
   await page.mouse.click(headerBox.x + headerBox.width / 2, headerBox.y + headerBox.height / 2);
   await expect(frame).toHaveAttribute("data-selected", "true");
-  // Selection rings the MEMBER cards directly (T-141) — the box says which
+  // Selection rings the MEMBER cards directly (T-141), the box says which
   // cards belong to it without needing to enclose them.
   await expect(page.locator("[data-group-member-ring]")).toHaveCount(2);
 
@@ -156,7 +156,7 @@ test("dragging a corner handle scales the group; one undo restores it", async ({
   const handle = page.locator('[data-group-handle="se"]');
   await expect(handle).toBeVisible();
 
-  // The distance between the two member cards is the scale — it must grow.
+  // The distance between the two member cards is the scale, it must grow.
   const cardStart = (await cards[0].boundingBox())!;
   const gapBefore = (await cards[1].boundingBox())!.x - cardStart.x;
   const hb = (await handle.boundingBox())!;
@@ -180,8 +180,8 @@ test("frame hugs the painted cards after a layout re-derive (Ctrl+L direction cy
 
   // Cycle the layout direction: the canvas now DERIVES its own arrangement
   // (needsLayoutDerivation), so the painted coords stop being the shared store
-  // coords. The frame must measure the painted array, not the stale store one
-  // — the last sizing bug (T-138).
+  // coords. The frame must measure the painted array, not the stale store one,
+  // which was the last sizing bug (T-138).
   await page.keyboard.press("Control+l");
   await expect.poll(async () => (await frame.boundingBox()) !== null).toBeTruthy();
   await page.waitForTimeout(400);
@@ -189,7 +189,7 @@ test("frame hugs the painted cards after a layout re-derive (Ctrl+L direction cy
   const fb = (await frame.boundingBox())!;
   const a = (await cards[0].boundingBox())!;
   const b = (await cards[1].boundingBox())!;
-  // Union of the two painted cards, inflated by padding+header — the frame's
+  // Union of the two painted cards, inflated by padding+header, the frame's
   // top edge sits above the cards (header), its left edge within ~30px of the
   // leftmost card, and it contains both.
   const left = Math.min(a.x, b.x);
@@ -211,7 +211,7 @@ test("Organize no longer re-flows cards onto a collapsed group's pill (T-140)", 
   await expect(frame).toBeVisible();
 
   // Collapse the group: its members join hiddenIds, and relayout used to
-  // exclude every hidden node — the members froze at stale coords while cards
+  // exclude every hidden node: the members froze at stale coords while cards
   // re-flowed INTO that space, so the pill drew over them (T-140).
   await page.getByRole("button", { name: "Collapse group" }).click();
   const pill = page.locator("[data-pill-shell]");
@@ -223,7 +223,7 @@ test("Organize no longer re-flows cards onto a collapsed group's pill (T-140)", 
   const pb = (await pill.boundingBox())!;
   const rects = await page.locator(".react-flow__node").evaluateAll((els) =>
     els
-      // The pill is a NODE too (T-180) — it IS the box we check against.
+      // The pill is a NODE too (T-180): it IS the box we check against.
       .filter((e) => !(e.getAttribute("data-id") ?? "").includes("__group_pill__"))
       .map((e) => {
         const r = e.getBoundingClientRect();
@@ -254,7 +254,7 @@ test("a collapsed pill stays in the tree when the view switches layout direction
   await page.waitForTimeout(400);
 
   // The pill is one slot in the VIEW's layout, so its centre sits in the band
-  // of painted cards — one column at most: the HIDDEN members can sit in a
+  // of painted cards: one column at most: the HIDDEN members can sit in a
   // column of their own (their children ARE the painted cards, and the block
   // anchors left of them), so the band allows a layer + a card past them and
   // never the old top-down coordinates.
@@ -283,13 +283,13 @@ test("a collapsed pill stays in the tree when the view switches layout direction
 
 test("a collapsed multi-level group keeps its children in place and wires them to the pill (T-180)", async ({ page }) => {
   await openCanvas(page);
-  // React's duplicate-key console error is a real bug we shipped once — catch
+  // React's duplicate-key console error is a real bug we shipped once, catch
   // it here, not by eye.
   const keyErrors: string[] = [];
   page.on("console", (msg) => {
     if (msg.type() === "error" && msg.text().includes("same key")) keyErrors.push(msg.text());
   });
-  // Pick two FOLDER cards that both have children outside the group — the
+  // Pick two FOLDER cards that both have children outside the group, the
   // shape that used to stretch the tree (#439). Child rows are separate
   // `.react-flow__node`s drawn inside their parent card; offsetHeight (layout
   // px, unaffected by the canvas zoom) separates real folders (200) from rows
@@ -324,7 +324,7 @@ test("a collapsed multi-level group keeps its children in place and wires them t
   await page.waitForTimeout(500);
 
   // Anchor mode: the members hide, but EVERY other card keeps its exact
-  // position — no re-parenting, no promoted depth level, no stretched tree.
+  // position: no re-parenting, no promoted depth level, no stretched tree.
   const after = await snapshot();
   const byId = new Map(after.map((c) => [c.id, c]));
   const deltas: string[] = [];
@@ -340,7 +340,7 @@ test("a collapsed multi-level group keeps its children in place and wires them t
   expect(deltas, deltas.join(" ")).toEqual([]);
   expect(stillPainted).toBeGreaterThan(5); // the sample's folders + files survive
 
-  // The pill inherits the connections the hidden folders used to carry — as
+  // The pill inherits the connections the hidden folders used to carry, as
   // ORDINARY React Flow edges bound to the pill NODE (T-180): the same
   // renderer, style and width as every folder→file edge, not a separately
   // drawn stub layer.
@@ -360,7 +360,7 @@ test("a collapsed multi-level group keeps its children in place and wires them t
     page.locator('.react-flow__edge[data-id*="__group_pill__"] path').first().getAttribute("d");
   expect(await pillPathD()).toBeTruthy();
   // Connections & Style in the sidebar; the section starts collapsed. (The
-  // section's INFO tooltip shares the phrase — `.first()` is the header.)
+  // section's INFO tooltip shares the phrase, `.first()` is the header.)
   const section = page.getByRole("button", { name: /Connections & Style/ }).first();
   if ((await section.getAttribute("aria-expanded")) !== "true") await section.click();
   // Curved → a cubic, Straight → a polyline. (RF compacts its path strings:
@@ -374,7 +374,7 @@ test("a collapsed multi-level group keeps its children in place and wires them t
   expect(keyErrors).toEqual([]);
 });
 
-test("dragging a collapsed pill moves the group — one gesture, one undo (T-180)", async ({ page }) => {
+test("dragging a collapsed pill moves the group: one gesture, one undo (T-180)", async ({ page }) => {
   await openCanvas(page);
   await waitForCards(page, 3, { offset: true, minHeight: 100 });
   const folderCardIds = await page.locator(".react-flow__node").evaluateAll((els) =>
@@ -442,7 +442,7 @@ test("a group's colour tints its pill's edges (T-180)", async ({ page }) => {
   await page.getByLabel("Group color hex value").fill("#ff6600");
   await page.keyboard.press("Escape");
 
-  // The pill's ordinary edge now carries the group's colour — the rule the old
+  // The pill's ordinary edge now carries the group's colour, the rule the old
   // drawn stubs had, on the same edge every other card uses.
   await expect
     .poll(() => path.evaluate((el) => getComputedStyle(el).stroke))
@@ -469,7 +469,7 @@ test("header buttons work after selecting: collapse, expand, ungroup (T-137)", a
   await expect(frame).toBeVisible();
 
   // Pressing the header (to select) must not steal the click from the buttons
-  // inside it — pointerdown-era capture retargeted the click to the header and
+  // inside it: pointerdown-era capture retargeted the click to the header and
   // killed chevron/note/× in every real browser (T-137).
   const headerBox = (await groupHeader(page).boundingBox())!;
   await page.mouse.click(headerBox.x + headerBox.width / 2, headerBox.y + headerBox.height / 2);
@@ -480,7 +480,7 @@ test("header buttons work after selecting: collapse, expand, ungroup (T-137)", a
   await expect(page.getByRole("button", { name: "Expand group" })).toBeVisible();
 
   // The collapsed pill is a card-sized shell in the folder-pill design
-  // language — never the old near-black toolbar strip reading "0 of 2 members"
+  // language: never the old near-black toolbar strip reading "0 of 2 members"
   // (T-139).
   const pill = page.locator("[data-pill-shell]");
   await expect(pill).toBeVisible();
@@ -497,7 +497,7 @@ test("header buttons work after selecting: collapse, expand, ungroup (T-137)", a
   await expect(cards[0]).toBeVisible();
 });
 
-test("Reveal All (⇧H) expands a collapsed group — no pill over live cards (T-167)", async ({ page }) => {
+test("Reveal All (⇧H) expands a collapsed group: no pill over live cards (T-167)", async ({ page }) => {
   await openCanvas(page);
   const { cards } = await createGroup(page);
   await page.getByRole("button", { name: "Collapse group" }).click();
@@ -507,7 +507,7 @@ test("Reveal All (⇧H) expands a collapsed group — no pill over live cards (T
 
   // Since T-164 the COLLAPSE is what hides the cards (per-view state, not a
   // hiddenIds write), so the reveal has to OPEN the group: the pill becomes the
-  // frame again and the cards come back — never a pill over live cards, and
+  // frame again and the cards come back: never a pill over live cards, and
   // never a silent no-op.
   await page.keyboard.press("Shift+H");
   await expect(cards[0]).toBeVisible();
@@ -518,13 +518,13 @@ test("Reveal All (⇧H) expands a collapsed group — no pill over live cards (T
 
 test("revealing ONE card of a collapsed group opens the frame but keeps the siblings hidden (T-169)", async ({ page }) => {
   await openCanvas(page);
-  // The reload cache is written debounced after Load Sample — wait for it so
+  // The reload cache is written debounced after Load Sample, wait for it so
   // the peer pair can be computed from the real edges.
   await page.waitForFunction(() => sessionStorage.getItem("fewer-graph") !== null);
   // Only rendered CARDS are groupable, and the canvas culls to the viewport
-  // since T-239 — wait for the cards before reading the rendered set.
+  // since T-239: wait for the cards before reading the rendered set.
   await waitForCards(page, 3);
-  // Two folders that are NEITHER ancestor nor descendant of each other — an
+  // Two folders that are NEITHER ancestor nor descendant of each other, an
   // ancestor pair would make a subtree reveal legitimately un-hide both (its
   // targets include the whole subtree), which is not what this test is about.
   const peers = await page.evaluate(() => {
@@ -573,11 +573,11 @@ test("revealing ONE card of a collapsed group opens the frame but keeps the sibl
   await expect(cards[0]).toBeHidden();
   await expect(cards[1]).toBeHidden();
 
-  // The Hidden Cards panel (open by default) lists both members — as folder
+  // The Hidden Cards panel (open by default) lists both members, as folder
   // rows, so the eye reads "Show subtree". Reveal ONE: the frame must come
-  // back, but only the asked-for card — the sibling stays in the panel.
+  // back, but only the asked-for card: the sibling stays in the panel.
   await page.getByRole("button", { name: "Show subtree" }).first().click();
-  // The parked sibling keeps the panel's badge at 1 — the reveal is scoped.
+  // The parked sibling keeps the panel's badge at 1, the reveal is scoped.
   // Scope to the section HEADER (the disclosure carries aria-expanded): the
   // info tip's trigger is aria-label "About Hidden Cards" and matches this
   // name too (T-172), which fails strict mode.
@@ -602,7 +602,7 @@ test("revealing ONE card of a collapsed group opens the frame but keeps the sibl
 
 test("after a card drag (per-view map), the group moves the CARDS with the frame (T-137)", async ({ page }) => {
   await openCanvas(page);
-  // Drag a card FIRST — that seeds this canvas's per-view positions map, the
+  // Drag a card FIRST: that seeds this canvas's per-view positions map, the
   // exact state where the old gesture wrote invisible shared coords: the frame
   // slid away while the cards stayed put.
   const cards0 = (await standaloneCards(page))[0];
@@ -624,7 +624,7 @@ test("after a card drag (per-view map), the group moves the CARDS with the frame
   await page.mouse.move(headerBox.x + 140, headerBox.y + headerBox.height / 2, { steps: 8 });
   await page.mouse.up();
 
-  // The cards themselves travel — not just the frame (distance scales with
+  // The cards themselves travel: not just the frame (distance scales with
   // the canvas zoom, so assert direction + substance, not an exact figure).
   const after0 = (await cards[0].boundingBox())!;
   const after1 = (await cards[1].boundingBox())!;
@@ -688,7 +688,7 @@ test("group menu: Color… opens an anchored, on-screen color picker", async ({ 
   await expect(content).toBeVisible();
 
   // Radix writes the position on the popper WRAPPER (the content itself only
-  // carries the CSS vars), and it is driven by the PopoverAnchor — without the
+  // carries the CSS vars), and it is driven by the PopoverAnchor, without the
   // anchor the layer lands unpositioned instead of on the group.
   const wrapperTransform = await page
     .locator("[data-radix-popper-content-wrapper]")
@@ -736,7 +736,7 @@ test("renaming widens the pill to fit the name; no double ring while editing (T-
   expect(widened).toBeGreaterThan(240);
 });
 
-test("zoom to selection centers a selected group — toolbar button and Alt+F (T-143)", async ({ page }) => {
+test("zoom to selection centers a selected group: toolbar button and Alt+F (T-143)", async ({ page }) => {
   await openCanvas(page);
   const { frame } = await createGroup(page);
   await expect(frame).toBeVisible();
@@ -761,8 +761,8 @@ test("zoom to selection centers a selected group — toolbar button and Alt+F (T
   await page.mouse.click(hb.x + hb.width / 2, hb.y + hb.height / 2);
   await expect(frame).toHaveAttribute("data-selected", "true");
 
-  // Pan away from the top-right corner of the pane — empty canvas there, so a
-  // plain drag pans instead of moving a card — so centering is observable.
+  // Pan away from the top-right corner of the pane: empty canvas there, so a
+  // plain drag pans instead of moving a card, so centering is observable.
   const panAway = async () => {
     const pane = (await canvas())!;
     await page.mouse.move(pane.x + pane.width - 40, pane.y + 40);
@@ -777,7 +777,7 @@ test("zoom to selection centers a selected group — toolbar button and Alt+F (T
   await expectCentered(frame);
 
   // Keyboard path, on the collapsed pill (its box is the fit target, and its
-  // members are hidden — invisible to React Flow's measured-node fitView).
+  // members are hidden: invisible to React Flow's measured-node fitView).
   await header.locator("button").first().click(); // collapse
   await expect(page.locator("[data-pill-shell]").first()).toBeVisible();
   await panAway();
@@ -791,7 +791,7 @@ test("zoom to selection centers a selected group — toolbar button and Alt+F (T
 async function createGroupFrom(page: Page, indices: number[]) {
   const maxIdx = Math.max(...indices);
   // Cards mount as the initial fit lands (the canvas culls to the viewport
-  // since T-239) — wait for the full set before indexing into it.
+  // since T-239): wait for the full set before indexing into it.
   await waitForCards(page, maxIdx + 1);
   const ids = await page.locator(".react-flow__node").evaluateAll(
     (els, count) =>
@@ -809,7 +809,7 @@ async function createGroupFrom(page: Page, indices: number[]) {
   }
   const box = (await chosen[0].boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + 10, { button: "right" });
-  // force: see the note in createGroupFromCards — crossing the submenu row on
+  // force: see the note in createGroupFromCards: crossing the submenu row on
   // the way to this item opens submenus and never lets the click settle.
   await page.getByRole("menuitem", { name: /^Group \d+ Items$/ }).click({ force: true });
   const frames = page.locator("[data-group-id]");
@@ -864,7 +864,7 @@ test("export → re-import (.fwr) restores the group from the document (T-145)",
   await openCanvas(page);
   await createGroup(page);
 
-  // Export as FWR — an advanced format, but MIN_TIER is free (this context is
+  // Export as FWR: an advanced format, but MIN_TIER is free (this context is
   // always signed out) so the tile is there.
   await page.getByRole("button", { name: "Export" }).click();
   await page.getByRole("button", { name: /FWR/ }).click();
@@ -874,7 +874,7 @@ test("export → re-import (.fwr) restores the group from the document (T-145)",
   ]);
   const body = await readFile((await saved.path())!, "utf8");
 
-  // The document itself carries the group — that is the whole point.
+  // The document itself carries the group: that is the whole point.
   const doc = JSON.parse(body) as { graph: { data: { groups: { title: string }[] } } };
   expect(doc.graph.data.groups).toHaveLength(1);
 
@@ -889,7 +889,7 @@ test("export → re-import (.fwr) restores the group from the document (T-145)",
   // same 3-step dialog as Alt+I (the shortcut needs canvas focus after a
   // reload, the button never does).
   await page.getByRole("button", { name: "Import", exact: true }).first().click();
-  // Scope to the import dialog by text that is present in EVERY step — the
+  // Scope to the import dialog by text that is present in EVERY step, the
   // step-1 radiogroup disappears from the a11y tree once we move on.
   const dialog = page
     .getByRole("dialog")

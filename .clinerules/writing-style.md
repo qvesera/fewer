@@ -29,7 +29,11 @@ consistency beats typography.
 
 ## Scope
 
-Forward looking. Text added from now on must be clean. The existing em dashes in
-older files are tracked in `T-335` (docs sweep), so a file you touch may still
-contain some. Do not add new ones, and do not rewrite unrelated paragraphs just
-to remove the old ones unless the task is that sweep.
+Forward looking, and now enforced: the repo was swept clean in `T-335`, and
+`python3 scripts/no_em_dash.py --check` runs in the `lint` CI job, so a new one
+fails the build. Fenced code blocks and inline code spans are exempt (a sample
+may need the glyph), as are the skills pinned in `skills-lock.json` (their bytes
+are the vendor's, and an edit would break the lock hash).
+
+`TASKS.yaml` is exempt too: it is owned by `scripts/tasks.py`, and its notes are
+a record of what was written at the time.

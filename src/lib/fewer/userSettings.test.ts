@@ -131,7 +131,7 @@ describe("userSettings panelLayout", () => {
   });
 
   it("settingsChanged ignores per-leaf positions (view state, drag must not sync)", () => {
-    // ponytail: one check covers pick()'s strip — the diff and POST body share it.
+    // ponytail: one check covers pick()'s strip: the diff and POST body share it.
     const a = makeStore({ viewSettings: { leaf1: { edgeStyle: "angled" } } });
     const b = makeStore({
       viewSettings: { leaf1: { edgeStyle: "angled", positions: { n1: { x: 10, y: 20 } } } },

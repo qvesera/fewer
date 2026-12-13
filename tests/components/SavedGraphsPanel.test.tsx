@@ -95,7 +95,7 @@ async function openShareDialog() {
   await waitFor(() => expect(screen.getByLabelText("Invited emails")).toBeTruthy());
 }
 
-describe("Saved graphs panel — save path", () => {
+describe("Saved graphs panel: save path", () => {
   test("a signed-out Save asks for auth instead of saving", async () => {
     render(<SavedGraphsPanel onRequireAuth={onRequireAuth} />);
     fireEvent.click(saveButton());
@@ -144,7 +144,7 @@ describe("Saved graphs panel — save path", () => {
   });
 });
 
-describe("Saved graphs panel — list actions", () => {
+describe("Saved graphs panel: list actions", () => {
   test("delete removes the row once the API confirms", async () => {
     useGraphStore.setState({ tier: "free" });
     graphs = [savedRow()];
@@ -157,7 +157,7 @@ describe("Saved graphs panel — list actions", () => {
   });
 });
 
-describe("Saved graphs panel — share path", () => {
+describe("Saved graphs panel: share path", () => {
   test("an invite share normalises the list and posts it", async () => {
     useGraphStore.setState({ tier: "free" });
     graphs = [savedRow()];

@@ -25,10 +25,10 @@ const ASCII_TREE = `show/
 │   └── App.tsx
 └── package.json`;
 
-describe("detectImportFormat — each format from its own shape", () => {
+describe("detectImportFormat: each format from its own shape", () => {
   test("json", () => expect(detectImportFormat(JSON_GRAPH)).toBe("json"));
   test("the nested Fewer document shape (graph.data.nodes) is json too", () => {
-    // T-145: both shapes count — the importer picks fidelity vs structure from
+    // T-145: both shapes count: the importer picks fidelity vs structure from
     // the payload itself.
     const doc = `{\n  "format_version": 1,\n  "app": "fewer",\n  "graph": { "data": { "nodes": [{ "id": "a" }], "edges": [] } }\n}`;
     expect(detectImportFormat(doc)).toBe("json");
@@ -52,7 +52,7 @@ describe("detectImportFormat — each format from its own shape", () => {
   });
 });
 
-describe("detectImportFormat — the ties that matter", () => {
+describe("detectImportFormat: the ties that matter", () => {
   test("json that parses but is not a graph falls through", () => {
     expect(detectImportFormat(`{ "foo": 1, "bar": 2 }`)).toBe("tree");
   });
@@ -88,7 +88,7 @@ describe("detectImportFormat — the ties that matter", () => {
   });
 });
 
-describe("detectImportFormat — totality", () => {
+describe("detectImportFormat: totality", () => {
   test("empty and whitespace-only content is a tree", () => {
     expect(detectImportFormat("")).toBe("tree");
     expect(detectImportFormat("   \n\t  ")).toBe("tree");

@@ -6,14 +6,14 @@
  *
  *   ArchiveReader = (entry, fullPath) => Promise<Blob | null>
  *
- * `expandArchives` never touches a file API itself — it asks the reader for
+ * `expandArchives` never touches a file API itself: it asks the reader for
  * bytes. Each import channel supplies its own reader (a File map from the
  * webkitdirectory picker, `getFile()` on a File System Access handle, the
  * legacy entry API, or fs.readFile on the server-side walk). A future native
  * core (T-063) is just another reader, which is why the size caps below can be
  * relaxed in exactly one place when that lands.
  *
- * A reader returns null — never throws — for "cannot read this" (unsupported,
+ * A reader returns null (never throws) for "cannot read this" (unsupported,
  * too big, failed). The policy layer above turns those into one aggregate note
  * instead of failing the whole import.
  */
@@ -41,8 +41,8 @@ const ARCHIVE_EXTS = new Set([
 /**
  * Formats whose listing is a cheap seek (zip's central directory, tar's
  * headers), so we always try them. Everything else must read the whole
- * archive — gzip has to inflate every byte, and the wasm engine copies the
- * file into its heap — which is why those are size-capped. A native core
+ * archive: gzip has to inflate every byte, and the wasm engine copies the
+ * file into its heap, which is why those are size-capped. A native core
  * (T-063) removes the reason for the cap.
  */
 const SEEKABLE_EXTS = new Set(["zip", "tar"]);

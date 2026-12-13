@@ -47,7 +47,7 @@ function resetStore() {
 }
 
 // ─── buildSnapshot ────────────────────────────────────────────
-test("buildSnapshot contains graph data only — no settings", () => {
+test("buildSnapshot contains graph data only: no settings", () => {
   resetStore();
   useGraphStore.setState({
     nodes: [folder("a", "A", 10, 20)],
@@ -65,7 +65,7 @@ test("buildSnapshot contains graph data only — no settings", () => {
   expect(snap.nodes).toHaveLength(1);
   expect(snap.edges).toEqual([]);
   expect(snap.localRootPath).toBe("/tmp/root");
-  // Groups are graph data (T-124), so they save — unlike the settings below.
+  // Groups are graph data (T-124), so they save, unlike the settings below.
   expect(snap.groups).toEqual([{ id: "g-1", title: "Assets", note: "", memberIds: ["a"] }]);
   // Settings must not ride along with the saved graph.
   expect(Object.keys(snap).sort()).toEqual([

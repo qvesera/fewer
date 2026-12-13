@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * seed-gallery.ts — idempotent gallery seeder for curated starter templates.
+ * seed-gallery.ts: idempotent gallery seeder for curated starter templates.
  *
  * Reads TEMPLATE_GRAPHS + THEME_PRESETS from the lib, builds graph payloads
  * via treeToGraph + layoutGraphSync, and upserts rows into Supabase using
@@ -114,7 +114,7 @@ async function main() {
       });
 
       for (const row of rows) {
-        console.log(`  ${row.id} — ${row.gallery_title} (${row.node_count} cards)`);
+        console.log(`  ${row.id}: ${row.gallery_title} (${row.node_count} cards)`);
       }
 
       if (!DRY_RUN) {

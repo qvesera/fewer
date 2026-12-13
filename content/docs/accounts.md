@@ -30,7 +30,7 @@ In **Settings → Account**, use the **Email** card to enter a new address and c
 
 ## Your Plan and Renewal Date
 
-**Settings → Account** shows your current plan and, when it has an end date, when Pro runs out. A referral grant reads **“Pro ends 30 Dec 2026”**; once it lapses the same line reads **“Pro ended 30 Dec 2026”** and the plan badge is Free again. A plan with no end date — a subscription, or one granted by the operator — shows **“No expiry — nothing to renew”**, so a missing date always means "this does not expire", never "unknown". Team accounts show no renewal line: your organization manages the plan.
+**Settings → Account** shows your current plan and, when it has an end date, when Pro runs out. A referral grant reads **“Pro ends 30 Dec 2026”**; once it lapses the same line reads **“Pro ended 30 Dec 2026”** and the plan badge is Free again. A plan with no end date (a subscription, or one granted by the operator) shows **“No expiry: nothing to renew”**, so a missing date always means "this does not expire", never "unknown". Team accounts show no renewal line: your organization manages the plan.
 
 ## Referral Codes
 
@@ -38,11 +38,11 @@ In **Settings → Account**, use the **Email** card to enter a new address and c
 
 ## Redeem a Voucher
 
-**Settings → Account → Redeem a voucher** takes a code fewer gave you — a launch offer, a conference, a sale — and adds Pro time to your account straight away. One account can redeem each voucher once, and different vouchers stack on top of each other. The plan row above the card shows the new end date, and a receipt email names the code, the months added and the date Pro now runs until. See [Plans](/docs/plans#vouchers) for the rules.
+**Settings → Account → Redeem a voucher** takes a code fewer gave you (a launch offer, a conference, a sale) and adds Pro time to your account straight away. One account can redeem each voucher once, and different vouchers stack on top of each other. The plan row above the card shows the new end date, and a receipt email names the code, the months added and the date Pro now runs until. See [Plans](/docs/plans#vouchers) for the rules.
 
 ## Plan Change Emails
 
-Whenever your account's plan changes — an upgrade, a downgrade, or a change made by an operator — fewer emails your account address with what changed from and to, and a reminder that plan limits apply immediately. Review your current tier and its usage anytime in **Settings → Account**.
+Whenever your account's plan changes (an upgrade, a downgrade, or a change made by an operator) fewer emails your account address with what changed from and to, and a reminder that plan limits apply immediately. Review your current tier and its usage anytime in **Settings → Account**.
 
 ## Delete Your Account
 
@@ -99,17 +99,17 @@ See [Sharing Graphs](/docs/sharing) for details.
 ## End-to-End Encryption
 
 Saved graphs can be encrypted in your browser before they are stored, so the
-graph contents are unreadable to everyone but you — including this server and
+graph contents are unreadable to everyone but you, including this server and
 its database administrators.
 
 Settings → Account → **End-to-end encryption** gives you:
 
-- a passphrase (12+ characters) plus a **one-time recovery code** — there is no
+- a passphrase (12+ characters) plus a **one-time recovery code**, there is no
   reset, so store the code somewhere safe
 - **Remember on this device** so you are not asked again; **Lock now** ends the
   session and **Forget this device** removes the remembered copy
 - **Add passkey** to sign in and unlock with Touch ID, Windows Hello or a
-  security key instead of the passphrase — one credential does both
+  security key instead of the passphrase, one credential does both
 - **Encrypt existing graphs** to convert what you already saved
 
 Graph **names**, timestamps and card counts stay readable by the service; only

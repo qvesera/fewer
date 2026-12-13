@@ -23,7 +23,7 @@ interface ImportOptionsPanelProps {
   options: ImportOptions;
   onChange: (partial: Partial<ImportOptions>) => void;
   advancedFormats: boolean;
-  /** The source's option scope — decides which controls can exist on screen. */
+  /** The source's option scope: decides which controls can exist on screen. */
   scope: OptionScope;
 }
 
@@ -37,7 +37,7 @@ export function ImportOptionsPanel({
 
   // Per-origin scoping: show exactly the controls whose option can act on this
   // scope, and nothing else. The dispatcher scopes the values through the same
-  // map (scopeOptionsToOrigin), so what is on screen is what applies — one
+  // map (scopeOptionsToOrigin), so what is on screen is what applies, one
   // source of truth in RELEVANT_OPTIONS, so the UI and the behavior cannot
   // drift.
   const relevant = new Set(RELEVANT_OPTIONS[scope]);
@@ -46,7 +46,7 @@ export function ImportOptionsPanel({
   // Extensions are edited as raw text; binding the input directly to the
   // parsed array eats commas/spaces while typing. Commit on blur/Enter.
   const [extText, setExtText] = useState(() => options.extensions.join(", "));
-  // External change (e.g. dialog reset) — sync unless it matches what's typed.
+  // External change (e.g. dialog reset): sync unless it matches what's typed.
   useEffect(() => {
     setExtText((current) => {
       const parsed = current
@@ -71,7 +71,7 @@ export function ImportOptionsPanel({
 
   return (
     <div className="space-y-4">
-      {/* Max Scan Depth — a scan concept: only where Fewer enumerates a
+      {/* Max Scan Depth: a scan concept: only where Fewer enumerates a
           filesystem. A pasted file has no scan step, so this control has
           nothing to do and must not be shown. */}
       {show("maxDepth") && (
@@ -119,7 +119,7 @@ export function ImportOptionsPanel({
         </p>
       </div>
 
-      {/* Show Files on Canvas — display-layer, so it is never behind the
+      {/* Show Files on Canvas: display-layer, so it is never behind the
           advanced gate: it applies to every origin that can import files. */}
       {show("includeFiles") && (
         <div className="flex items-center justify-between rounded-xl border border-border/40 p-3.5 hover:border-border/80 bg-card/10 transition-colors">
@@ -209,7 +209,7 @@ export function ImportOptionsPanel({
             </div>
           )}
 
-          {/* Symlinks: consumed only by the server-side local-path walk — a
+          {/* Symlinks: consumed only by the server-side local-path walk, a
               browser folder pick can't detect links, and neither can the
               archive/url/cloud readers. Folder import only. */}
           {show("symlinks") && (

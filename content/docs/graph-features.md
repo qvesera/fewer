@@ -20,7 +20,7 @@ Fewer uses **React Flow v12** as the rendering engine. The canvas supports:
 ### Canvas Context Menu
 
 Right-click empty canvas space to open quick actions. The menu opens with a
-header naming what you hit — **Canvas**, with the card count under it (and how
+header naming what you hit. **Canvas**, with the card count under it (and how
 many are hidden):
 
 - **Select All**: select every visible card
@@ -51,7 +51,7 @@ breaks down.
 - **Item counts**: shows number of children
 - **Size display**: total size of all children
 - **Collapsible**: click to expand/collapse children
-- **Level of detail (zoom)**: zoom below 0.3 and every folder paints as its one-line pill — child rows drop away with the zoom and come back when you cross the seam again. The pill's chevron zooms you in past the seam rather than writing collapse state, so your own collapse choices (and exports) are untouched
+- **Level of detail (zoom)**: zoom below 0.3 and every folder paints as its one-line pill: child rows drop away with the zoom and come back when you cross the seam again. The pill's chevron zooms you in past the seam rather than writing collapse state, so your own collapse choices (and exports) are untouched
 - **Resizable**: drag corners to adjust (multi-direction)
 
 ### File Cards (Purple)
@@ -142,7 +142,7 @@ Tags are named, colored labels you can attach to any folder or file card. Taggin
 
 **Assign tags**: right-click any card → **Tags**. The submenu lists every tag as a checkbox (checked = assigned) and a **+ New tag** row that creates one and immediately assigns it. While naming a new tag, click a color swatch to pick that color, or press **Enter** to accept the next palette color.
 
-**Tag many at once**: select several cards, then right-click the selection → **Tags** — the very same submenu, not a separate dialog. There the checkbox is checked when *every* selected card carries the tag and shows a dash when only some do; clicking a mixed or unchecked tag assigns it to the whole selection, and clicking a fully-checked one removes it from all of them. A tag created from it is applied to every selected card in the same single undo step.
+**Tag many at once**: select several cards, then right-click the selection → **Tags**: the very same submenu, not a separate dialog. There the checkbox is checked when *every* selected card carries the tag and shows a dash when only some do; clicking a mixed or unchecked tag assigns it to the whole selection, and clicking a fully-checked one removes it from all of them. A tag created from it is applied to every selected card in the same single undo step.
 
 **The highlight ring**: every tagged card shows a permanent ring around its border, colored by its tags. With multiple tags, the ring is split into even, hard-edged segments, one per tag (up to 5; extra tags collapse into a "+N" dot), never a gradient blend. When the card is selected, the themed selection ring replaces the tag ring; deselect to see the tags again.
 
@@ -156,7 +156,7 @@ Tags are named, colored labels you can attach to any folder or file card. Taggin
 
 Tags are part of the graph data: they ride along with saved graphs, share links, version history, and the local reload cache.
 
-**Tags vs groups**: a tag classifies a card wherever it sits; a canvas **group** (Editing → Groups) boxes a set of cards on this one canvas. Reach for the label when the meaning should follow the card across the whole graph, and for the frame when the cluster itself is the point — the two are separate systems on purpose.
+**Tags vs groups**: a tag classifies a card wherever it sits; a canvas **group** (Editing → Groups) boxes a set of cards on this one canvas. Reach for the label when the meaning should follow the card across the whole graph, and for the frame when the cluster itself is the point: the two are separate systems on purpose.
 
 ## Max Display Depth
 
@@ -204,17 +204,17 @@ radius for angled connections also lives in Connection Styling.
 
 ## Breadcrumb Bar
 
-Shows selected card's full path. Click any segment to navigate to that ancestor —
+Shows selected card's full path. Click any segment to navigate to that ancestor, 
 the click selects that card and zooms the pane to frame it, the same way a search
 hit does.
 
 With split panes (the Pro panel workspace) the bar is **per pane**: each canvas
 shows the path of the card selected in *that* pane, and clicking a segment
-selects within it — panes never mirror whichever pane was touched last.
+selects within it: panes never mirror whichever pane was touched last.
 
 ## Auto-hide Large Folders
 
-Every folder shows its first **N** children — the **Auto-hide Limit** in Settings → Advanced, default 10 — in the canvas sort order. Children past that limit, and everything under them, are hidden on import. The rule **cascades**: any visible folder (including one you reveal by hand) shows its own first N and no more. Hidden cards appear in the sidebar **Hidden Cards** section as a nested tree, and the folder card keeps its `N hidden` badge.
+Every folder shows its first **N** children (the **Auto-hide Limit** in Settings → Advanced, default 10) in the canvas sort order. Children past that limit, and everything under them, are hidden on import. The rule **cascades**: any visible folder (including one you reveal by hand) shows its own first N and no more. Hidden cards appear in the sidebar **Hidden Cards** section as a nested tree, and the folder card keeps its `N hidden` badge.
 
 **Reveal a folder**: click the eye icon next to it, double-click its hidden row inside the parent card, or use **Show Children**. The folder comes up with its first N children (cascading the same way); the rest of its children stay hidden until you reveal them one by one. A reveal is not undone by the auto-hide pass afterwards, whether it came from the sidebar, a canvas double-click, **Show Children**, or a search jump. Hiding a card again gives the auto-hide its exemption back, so a later folder refresh, sort change or limit change may hide it as usual. **Reveal All** / **Shift+H** clear the cap entirely.
 
@@ -234,18 +234,18 @@ Access via sidebar. Shows all hidden cards grouped by their visible parent folde
 - One reveal is one undo step (it used to be two or three, one per internal action)
 - **Hover a row** to highlight the corresponding folder(s) on the canvas. Hovering a folder header also glows the hidden child rows inside that card and lights up the ancestor-path connections (root→folder), like global search and selection
 - **Search** filters by folder name or path as well as file name
-- **Row budget**: at most 300 rows are rendered at once (folder headers plus roots), so a graph with thousands of hidden cards stays fast. A footer shows `Showing X of Y rows` when rows were left out — use search to narrow the list, and the budget lifts for a query that matches only a few. Rows are filtered by search first, so a narrow query is never truncated
+- **Row budget**: at most 300 rows are rendered at once (folder headers plus roots), so a graph with thousands of hidden cards stays fast. A footer shows `Showing X of Y rows` when rows were left out: use search to narrow the list, and the budget lifts for a query that matches only a few. Rows are filtered by search first, so a narrow query is never truncated
 
 ## Search
 
 Fuzzy search across filenames, paths, and extensions.
 
 - **Click result** → zoom to card
-- **Hidden matches** appear with badge; clicking reveals the match **and all its hidden ancestors** up to root — releasing whatever hide layer holds them, including the active view's **Hide Files** — then zooms
-- **Glob**: `*.svg`, `?ndex.ts` — `*` is any run of characters and `?` one character, matched against the whole name, path, extension or a symlink's target (case-insensitive). `*.svg` is every svg file; `logo.svg.bak` is not one of them
-- **Regex**: `/^test_.*\.ts$/i` is a JavaScript regular expression (flags after the closing slash), matched against the same fields; an invalid pattern is searched as plain text instead of failing. The panel shows which reading it used — **Text**, **Glob** or **Regex**
+- **Hidden matches** appear with badge; clicking reveals the match **and all its hidden ancestors** up to root (releasing whatever hide layer holds them, including the active view's **Hide Files**) then zooms
+- **Glob**: `*.svg`, `?ndex.ts`: `*` is any run of characters and `?` one character, matched against the whole name, path, extension or a symlink's target (case-insensitive). `*.svg` is every svg file; `logo.svg.bak` is not one of them
+- **Regex**: `/^test_.*\.ts$/i` is a JavaScript regular expression (flags after the closing slash), matched against the same fields; an invalid pattern is searched as plain text instead of failing. The panel shows which reading it used. **Text**, **Glob** or **Regex**
 - **Filter**: the toggle next to that badge hides every file the query does not match instead of only dimming it (folders stay, so the tree keeps its anchors). Turning it off, clearing the query or closing search brings every card back
-- **Highlight/dim** matched/unmatched cards — the same rule the result list uses, so a glob or regex dims exactly the cards it lists
+- **Highlight/dim** matched/unmatched cards: the same rule the result list uses, so a glob or regex dims exactly the cards it lists
 - **Recent searches**: committed terms are kept per browser session (sessionStorage) and shown when reopening search; clear them from the panel
 
 ## Multiple Graph Views

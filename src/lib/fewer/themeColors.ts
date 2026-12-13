@@ -21,7 +21,7 @@ export function hexToRgb(hex: string): { r: number; g: number; b: number } | nul
  * Relative luminance (ITU-R BT.601 luma) of an rgb triplet, on the 0-255 scale.
  *
  * Integer inputs make this exact to three decimals, so a threshold decision can
- * never straddle a boundary through a rounding error — the legacy
+ * never straddle a boundary through a rounding error, the legacy
  * `r * 0.299 + g * 0.587 + b * 0.114` form returned 127.99999999999999 for
  * #808080, where this returns exactly 128.
  *
@@ -282,7 +282,7 @@ function migrateSlot(raw: unknown, def: CustomThemeColor): CustomThemeColor {
     if (typeof o === "number") opacity = clampOpacity(o);
   }
   const slot: CustomThemeColor = { color, opacity };
-  // Carry optional gradient fields through (lazily — only when valid), so
+  // Carry optional gradient fields through (lazily, only when valid), so
   // gradient themes survive save/load and partial updates keep their gradient.
   if (raw && typeof raw === "object") {
     const g = (raw as { gradientTo?: unknown }).gradientTo;
@@ -339,7 +339,7 @@ export const PRIMARY_FG_LUMA_THRESHOLD = 140;
 
 /**
  * `--primary-foreground`: the text color that reads on top of the primary
- * accent — black on bright accents, white otherwise. An unparseable accent
+ * accent: black on bright accents, white otherwise. An unparseable accent
  * reads as black, which lands on the white branch.
  */
 export function computePrimaryFgFinal(accent: string): string {
@@ -347,7 +347,7 @@ export function computePrimaryFgFinal(accent: string): string {
 }
 
 /**
- * Derive the shadcn/ui CSS variables from a custom theme (pure — no DOM).
+ * Derive the shadcn/ui CSS variables from a custom theme (pure, no DOM).
  * Card/muted backgrounds, border tones, and foreground contrast are computed
  * from the theme's background / text / accent slots.
  */
@@ -362,8 +362,8 @@ export function deriveShadcnVars(theme: CustomTheme): [string, string][] {
   const isLight = bgRgb ? isLightRgb(bgRgb) : true;
 
   // Derive card/muted backgrounds from the actual theme background. An
-  // unparseable background keeps the legacy split — black rgb components (the
-  // old `|| 0`) but light polarity — so it lightens upward from 0.
+  // unparseable background keeps the legacy split, black rgb components (the
+  // old `|| 0`) but light polarity, so it lightens upward from 0.
   const { r, g, b } = bgRgb ?? { r: 0, g: 0, b: 0 };
 
   // Card: slightly lighter than background for light themes, slightly darker for dark

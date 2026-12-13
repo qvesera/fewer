@@ -4,7 +4,7 @@ import { markLoop } from "@/lib/fewer/loopProbe";
 import type { GraphState } from "../types";
 import { swapLeafHistory } from "../historySlice";
 
-/** Element-wise id list equality — a selection write that changes nothing is a
+/** Element-wise id list equality: a selection write that changes nothing is a
  *  no-op, so a re-click of the same card (or a box-select frame that reports the
  *  same set) does not churn the canvas. */
 function sameIds(a: string[] | undefined, b: string[]): boolean {
@@ -22,7 +22,7 @@ export type SelectionSliceCreator = StateCreator<
     /** Ids of selected group frames (T-135). Deliberately global, not per-leaf:
      *  groups live in flow coordinates via ViewportPortal and aren't per-view
      *  nodes, so there's nothing to key a per-leaf map by. Group and card
-     *  selection are mutually exclusive — see setSelectedGroupIds. */
+     *  selection are mutually exclusive: see setSelectedGroupIds. */
     selectedGroupIds: string[];
     /** Per-leaf selection storage. Key = leafId. */
     leafSelections: Record<string, string[]>;
@@ -31,7 +31,7 @@ export type SelectionSliceCreator = StateCreator<
     /** Bumped when the SELECTION changes. Deliberately separate from
      *  `graphVersion`, which means "the graph's contents changed" and makes the
      *  canvas rebuild its whole node and edge arrays. Selection used to bump that
-     *  too, so a click — and every pointer-move of a box-select drag — replaced
+     *  too, so a click (and every pointer-move of a box-select drag) replaced
      *  every node object and renormali[z]ed every edge. */
     selectionVersion: number;
     /** Transient ids to ring on the canvas while a sidebar (Hidden panel) row is hovered.
@@ -67,16 +67,16 @@ export type SelectionSliceCreator = StateCreator<
 >;
 
 /**
- * Action bodies at module scope, one function per action — the #451 pattern.
+ * Action bodies at module scope, one function per action, the #451 pattern.
  * (A `build*Methods` factory would only rename the finding: repowise counts the
- * returned arrows' bodies into the enclosing builder — see `buildClipboardMethods`,
+ * returned arrows' bodies into the enclosing builder, see `buildClipboardMethods`,
  * CCN 73.) The creator below stays a flat dispatch table.
  */
 type SelSet = Parameters<SelectionSliceCreator>[0];
 type SelGet = () => GraphState;
 
 // The canonical selection is the id list. React Flow's own node array carries
-// the `selected` flags the canvas paints; the store's nodes do NOT — they are
+// the `selected` flags the canvas paints; the store's nodes do NOT, they are
 // stamped from this list in the canvas lens (see viewState.stampSelection),
 // because writing the flags back into the store's node array made every click
 // replace every node object, invalidating the identity-cached tree index and
@@ -89,7 +89,7 @@ function setSelectedNodeIds(set: SelSet, ids: string[]): void {
       base.leafSelections = { ...s.leafSelections, [s.activeLeafId]: ids };
     }
     // Mutual exclusion (T-135): a real card selection clears any selected
-    // group frames — and so does an empty list (Escape/blur clearing).
+    // group frames, and so does an empty list (Escape/blur clearing).
     if (s.selectedGroupIds.length > 0) base.selectedGroupIds = [];
     return base;
   });
@@ -116,12 +116,12 @@ function setSelectionForLeaf(set: SelSet, leafId: string, ids: string[]): void {
     const prev = s.leafSelections[leafId];
     // React Flow re-reports its selection whenever a view's nodes are re-pushed,
     // so every report is either an echo of what this canvas already paints or a
-    // genuinely new selection. An ECHO writes NOTHING — not the entry, not
+    // genuinely new selection. An ECHO writes NOTHING, not the entry, not
     // `selectedNodeIds`, and crucially not `activeLeafId`: two mounted canvases
     // would otherwise trade the active leaf back and forth (each flip makes the
     // other view inactive, which re-pushes its edges, which makes it report
     // again) until React hit its 50-nested-update limit and tore the tree down
-    // (#285). Activation is an input event now — a pointer landing in a canvas
+    // (#285). Activation is an input event now: a pointer landing in a canvas
     // calls setActiveLeaf before any report arrives.
     if (prev !== undefined && sameIds(prev, ids)) return {};
     // An empty report from a view that owns nothing is React Flow re-deriving
@@ -147,7 +147,7 @@ function setActiveLeaf(set: SelSet, leafId: string | null): void {
   set((s) => {
     if (!leafId || leafId === s.activeLeafId) return {};
     const ids = s.leafSelections[leafId] ?? [];
-    // Each leaf owns its own 50-step undo history — swapping the live
+    // Each leaf owns its own 50-step undo history, swapping the live
     // `past`/`future` stacks is what makes undo/redo leaf-scoped.
     return {
       ...swapLeafHistory(s, leafId),

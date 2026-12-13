@@ -3,7 +3,7 @@
  * browser-only machinery:
  *
  *  - the File System Access API (`showDirectoryPicker`, directory handles)
- *  - server-side OS openers (`/api/open-folder`, `/api/open-file` — they spawn
+ *  - server-side OS openers (`/api/open-folder`, `/api/open-file`, they spawn
  *    explorer/open/xdg-open on the machine running the dev server)
  *  - OS drag-and-drop of folders onto the canvas
  *
@@ -66,7 +66,7 @@ export function cloudFeature(feature: CloudFeature): boolean {
 // ── Passkeys (WebAuthn) ─────────────────────────────────────────────────────
 
 /**
- * The relying-party id every passkey ceremony uses — sign-in *and* decryption.
+ * The relying-party id every passkey ceremony uses, sign-in *and* decryption.
  *
  * Passkeys are cryptographically bound to it, so it has to match the value in
  * Supabase (Dashboard → Authentication → Passkeys) exactly, and it must be the
@@ -76,7 +76,7 @@ export function cloudFeature(feature: CloudFeature): boolean {
  * without HTTPS). Set `NEXT_PUBLIC_PASSKEY_RP_ID=localhost` in `.env.local`.
  *
  * Changing this invalidates every passkey already enrolled against the old id,
- * which is why it is configuration and not derived from `location.hostname` —
+ * which is why it is configuration and not derived from `location.hostname`, 
  * `passkeyLogin.rpIdProblem()` refuses a ceremony when the server disagrees.
  */
 export const PASSKEY_RP_ID = process.env.NEXT_PUBLIC_PASSKEY_RP_ID || "fewer.directory";

@@ -1,16 +1,16 @@
 "use client";
 
 /**
- * File operations facade — re-exports everything from the focused sub-modules
+ * File operations facade: re-exports everything from the focused sub-modules
  * below so existing callers keep working with zero churn:
  *
- *  - `fsPrimitives`  — pure FS Access API operations (no store, no fetch)
- *  - `folderSync`    — folder expand / refresh / local-open (store + fetch)
- *  - `filePaths`     — pure path helpers
- *  - `fileRender`    — pure browser-renderability classification
+ *  - `fsPrimitives`: pure FS Access API operations (no store, no fetch)
+ *  - `folderSync`: folder expand / refresh / local-open (store + fetch)
+ *  - `filePaths`: pure path helpers
+ *  - `fileRender`: pure browser-renderability classification
  *
  * Why this shape: the monolithic fileOps.ts was a churn hotspot (health 2.86,
- * hotspot 93%, 5 bug-fixes in 6 months, 25 co-change partners — shotgun
+ * hotspot 93%, 5 bug-fixes in 6 months, 25 co-change partners, shotgun
  * surgery). Splitting logic into the four modules above isolates the IO
  * primitives from the store-coupled sync logic, which was dragging in UI
  * components (CustomNode, KeyboardShortcuts, GraphCanvas) on every change.

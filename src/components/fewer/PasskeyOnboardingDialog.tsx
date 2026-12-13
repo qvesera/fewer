@@ -24,13 +24,13 @@ interface PasskeyOnboardingDialogProps {
  * Supabase's passkey API needs a live session, so the intent is parked during
  * signup (AuthDialog) and this dialog appears on the first signed-in load
  * (FewerApp / usePendingPasskey). "Not now" dismisses it for good on this
- * device — Settings → Account → Passkeys is always available later.
+ * device: Settings → Account → Passkeys is always available later.
  */
 export function PasskeyOnboardingDialog({ open, onOpenChange }: PasskeyOnboardingDialogProps) {
   const { toast } = useToast();
   const { userId } = useE2ee();
   const [busy, setBusy] = useState(false);
-  // True only when "Add passkey" completed — closing after that must not
+  // True only when "Add passkey" completed: closing after that must not
   // clear the intent twice (it was already cleared on success).
   const committed = useRef(false);
 
@@ -74,7 +74,7 @@ export function PasskeyOnboardingDialog({ open, onOpenChange }: PasskeyOnboardin
         });
         toast({
           title: "Passkey added",
-          description: "It signs you in and unlocks your graphs — one tap, both jobs.",
+          description: "It signs you in and unlocks your graphs, one tap, both jobs.",
         });
       } else if (outcome.prfSecret) {
         toast({
@@ -122,7 +122,7 @@ export function PasskeyOnboardingDialog({ open, onOpenChange }: PasskeyOnboardin
           </DialogTitle>
           <DialogDescription>
             One tap with Touch ID, Windows Hello, a security key or your
-            password manager — no password needed next time. It does not turn
+            password manager: no password needed next time. It does not turn
             on encryption by itself.
           </DialogDescription>
         </DialogHeader>

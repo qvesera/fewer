@@ -98,7 +98,7 @@ test("create-time PRF output is used when the authenticator returns it", () => {
 });
 
 test("prf.enabled alone is never treated as proof of support", () => {
-  // `enabled` means "PRF can be used when creating credentials" — it says
+  // `enabled` means "PRF can be used when creating credentials", it says
   // nothing about get(). Short-circuiting on false would discard credentials
   // that answer get() fine, so both variants must fall through to get().
   expect(prfFromCreate({ prf: { enabled: false } }).kind).toBe("absent");
@@ -110,7 +110,7 @@ test("prf.enabled alone is never treated as proof of support", () => {
 test("user verification is pinned to required for every PRF ceremony", () => {
   // PRF output is gated on UV; "preferred" lets a manager skip its prompt and
   // return nothing. Both ceremonies share this one constant so they cannot
-  // drift — create() and get() disagreeing can select a different hmac-secret
+  // drift: create() and get() disagreeing can select a different hmac-secret
   // and derive a different key.
   expect(PRF_USER_VERIFICATION).toBe("required");
 });

@@ -1,10 +1,10 @@
 /**
- * Pure browser-renderability logic — extracted from fileOps.ts so the
+ * Pure browser-renderability logic: extracted from fileOps.ts so the
  * MIME/extension classification can be tested without the File System Access
  * API or DOM.
  */
 
-/** Types browsers can render inline — opening a live handle for these in a new
+/** Types browsers can render inline: opening a live handle for these in a new
  *  tab is fine. Everything else should go through the OS default app, or we'd
  *  silently trigger a download for the unsupported type. */
 export const RENDERABLE_PREFIXES = ["image/", "text/", "video/", "audio/", "font/"];

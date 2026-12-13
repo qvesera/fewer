@@ -108,7 +108,7 @@ function ContextMenuContent({
           className
         )}
         // The menu content renders in a DOM portal but remains a *React-tree*
-        // child of whatever rendered it — e.g. a folder card inside a React
+        // child of whatever rendered it: e.g. a folder card inside a React
         // Flow node. Synthetic events from the menu therefore bubble through
         // that React tree into React Flow's NodeWrapper (onClick / onKeyDown),
         // which treats them as canvas interactions: the browser fires the

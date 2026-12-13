@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * purge-deleted-accounts.ts — CLI entry for the nightly account-purge job.
+ * purge-deleted-accounts.ts: CLI entry for the nightly account-purge job.
  *
  * Run by .github/workflows/purge-deleted-accounts.yml (GitHub Actions cron).
  * Reads the same env vars as /api/account (pushed to GitHub by

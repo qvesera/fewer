@@ -77,7 +77,7 @@ describe("search filter layer", () => {
     expect(s().hiddenIds).toEqual(["png"]); // the manual hide survives
   });
 
-  it("stays off with no query — there is nothing to filter by", () => {
+  it("stays off with no query: there is nothing to filter by", () => {
     s().toggleSearchFilter();
     expect(s().searchFilter).toBe(false);
     expect(s().hiddenIds).toEqual([]);

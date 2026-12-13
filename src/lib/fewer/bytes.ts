@@ -7,8 +7,8 @@
  * and the marketing preview use it without pulling the graph library in.
  *
  * 1024-based (the unit labels every existing surface already used). Bytes print
- * without a decimal, every larger unit with one. Zero — and anything that is not
- * a positive number — formats as the empty string: a card with no size has
+ * without a decimal, every larger unit with one. Zero, and anything that is not
+ * a positive number: formats as the empty string: a card with no size has
  * nothing to say, and menuInfo/the preview rely on that to drop the row.
  * `stats.formatBytes` layers the sidebar's "0 B" on top.
  */

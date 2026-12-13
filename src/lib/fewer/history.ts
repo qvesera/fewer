@@ -141,7 +141,7 @@ const doMovePositions: AnyHandler = (nodes, edges, op) => {
   const o = op as unknown as Extract<HistoryOp, { type: "move-positions" }>;
   // Leaf-tagged drag: only that view's position map moved (GraphCanvas writes
   // `viewSettings[leafId].positions`, never shared positions), so redo must not
-  // plant this view's coordinates into the shared layout seed — every view
+  // plant this view's coordinates into the shared layout seed, every view
   // without a map of its own renders from there.
   return { nodes: o.leafId ? nodes : relocate(nodes, o.moves, "to"), edges };
 };

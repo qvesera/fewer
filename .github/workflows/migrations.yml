@@ -195,7 +195,7 @@ jobs:
 
   # One-off baseline repair for history drift. `migration repair` only rewrites
   # schema_migrations; it executes no DDL. See the Migrations section in
-  # AGENTS.md — repair asserts a version is applied, so a genuinely missing
+  # AGENTS.md: repair asserts a version is applied, so a genuinely missing
   # migration must be applied BEFORE its version is recorded.
   repair-dev:
     name: repair-dev

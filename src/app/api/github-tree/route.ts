@@ -11,7 +11,7 @@ const GH_HEADERS = { "User-Agent": "fewer-app", Accept: "application/vnd.github.
 const GH_UA = { "User-Agent": "fewer-app" };
 
 /**
- * Resolve the actual branch name — "HEAD" means none was specified in the URL.
+ * Resolve the actual branch name. "HEAD" means none was specified in the URL.
  * Branch names can contain "/" (e.g. "fix/canvas-shortcuts"), so we try
  * progressively shorter branch splits until one resolves as a valid ref.
  * For "a/b/c" after "tree": try "a/b/c"+"", "a/b"+"c", "a"+"b/c".

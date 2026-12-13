@@ -1,6 +1,6 @@
 ---
 title: Import & Export
-description: Import directories from disk, GitHub, or files (Fewer graph documents, JSON, ASCII tree, CSV, DOT, shell script). Export your graph as SVG, PNG, Fewer graph (.fwr), JSON, CSV, DOT, shell scripts, or ASCII trees — or export the edits you made as a script that replays them on your disk.
+description: Import directories from disk, GitHub, or files (Fewer graph documents, JSON, ASCII tree, CSV, DOT, shell script). Export your graph as SVG, PNG, Fewer graph (.fwr), JSON, CSV, DOT, shell scripts, or ASCII trees, or export the edits you made as a script that replays them on your disk.
 ---
 
 Fewer lets you import file trees in multiple formats, whether it is directly from your disk, a github url, or from a previously exported file.
@@ -250,11 +250,11 @@ Notes:
 
 **Export Folders** writes the *shape* of your graph as `mkdir` commands.
 **Export Changes** writes the *edits* you made: the folders and files you
-renamed, moved, re-parented and duplicated, plus the ones you added — as a
+renamed, moved, re-parented and duplicated, plus the ones you added, as a
 script that applies them to the folder you imported.
 
 It answers the question the browser cannot: "I arranged these files in the
-graph — now make my machine look like that." You run the script; your device
+graph: now make my machine look like that." You run the script; your device
 does the work; nothing is written from the browser.
 
 **How it works.** Fewer remembers the tree exactly as it was imported, and
@@ -266,7 +266,7 @@ children with it. The script:
    one that was imported, and that the files it moves are really there. If
    either fails, it stops before touching anything (`--force` overrides).
 2. **Asks what to do.** Run it in a terminal and it offers
-   `[y]es / [d]ry-run / [n]o`, and — when the script contains deletions — a
+   `[y]es / [d]ry-run / [n]o`, and (when the script contains deletions) a
    second question, because deletions cannot be undone. Without a terminal
    (a scheduled run, a pipe) it applies the safe changes and skips the
    deletions.
@@ -290,7 +290,7 @@ the checks).
 
 **What it can and cannot do.** It replays *names and places*: folders created,
 files renamed, entries moved and re-parented, duplicates copied from their
-original. It does not invent file **contents** — a file you created in the
+original. It does not invent file **contents**: a file you created in the
 graph is created empty, and a file you edited outside the app is left alone.
 Entries the import never saw (excluded by the import options) are not touched.
 
@@ -299,7 +299,7 @@ panel to list them in the script; the script still asks before removing
 anything.
 
 **Archives.** When the graph *is* an archive (you imported `backup.zip`), the
-script replays your edits **inside** that archive instead of onto a folder —
+script replays your edits **inside** that archive instead of onto a folder, 
 renames, moves, new entries and deletions all land in the zip.
 
 It needs an **archive engine**, and it finds one:
@@ -307,7 +307,7 @@ It needs an **archive engine**, and it finds one:
 - **7-Zip**, when it is installed (`apt install p7zip-full`, `brew install
   p7zip`). If it is missing, the script **offers to install it**: it shows the
   exact command, asks first, and prints the command again if the install does
-  not work — so you can install it yourself and run the script again.
+  not work, so you can install it yourself and run the script again.
 - **Python 3**, when 7-Zip is not there. The script carries a small Python
   program with it and rebuilds the archive with the standard library. The
   rebuild is atomic (the new archive is moved into place only when it is
@@ -319,7 +319,7 @@ If neither is available, the script says so and leaves the archive alone.
 RAR archives, multi-volume archives and self-extracting archives are left
 untouched: 7-Zip can read them but not rewrite them.
 
-A zip that was *expanded inside* a folder import is a different thing — and it
+A zip that was *expanded inside* a folder import is a different thing, and it
 works: the zip is a **real file** in that folder, so the edits you made inside
 it are applied to the zip itself, with 7-Zip (or Python), in place:
 
@@ -333,7 +333,7 @@ The script needs an archive engine for that, and finds one:
 - **7-Zip**, when it is installed (`apt install p7zip-full`, `brew install
   p7zip`). If it is missing, the script **offers to install it**: it shows the
   exact command, asks first, and prints the command again if the install does
-  not work — so you can install it yourself and run the script again.
+  not work, so you can install it yourself and run the script again.
 - **Python 3**, when 7-Zip is not there. A small Python program travels
   *inside* the script and rebuilds the archive with the standard library. The
   rebuild is atomic (the new archive is moved into place only when it is
@@ -358,7 +358,7 @@ between two archives in one run is safe.
 
 The `.bat` version is a plain cmd script: double-click it in File Explorer (it pauses at the end so the result stays visible) or run it from a terminal the same way.
 
-**Windows** runs the `.sh` script through WSL or Git Bash — the script is bash.
+**Windows** runs the `.sh` script through WSL or Git Bash, the script is bash.
 
 ### FWR: the document, JSON: the structure
 
@@ -397,13 +397,13 @@ SVG and PNG render exactly what the active graph view shows, not the raw graph s
 - tag rings and tag dots use the same colors as the canvas
 - the current selection carries over: each selected card gets the themed selection ring outside its border, and every connection on a selected card's ancestor path is highlighted in the same folder/file colors and 3px width the canvas uses
 - the view's connection style, stroke pattern, and connection width win over the global ones, and connections anchor to the view's layout direction exactly as the canvas handles do
-- the app's typeface travels with the file: the export embeds the matching `@font-face` (as a data URI, so it works offline), which means the PNG is set in the same font you see on the canvas rather than a system fallback, and the downloaded `.svg` opens with it anywhere. The embedding fails soft — with no font to be found the export still happens, in a fallback face.
+- the app's typeface travels with the file: the export embeds the matching `@font-face` (as a data URI, so it works offline), which means the PNG is set in the same font you see on the canvas rather than a system fallback, and the downloaded `.svg` opens with it anywhere. The embedding fails soft: with no font to be found the export still happens, in a fallback face.
 
 Click the graph view you want before exporting. Data formats (JSON, CSV, DOT, script, tree) always export the full graph and ignore view settings. The active-view marker shown in a split layout is a UI affordance and is never drawn into an export.
 
 ### PNG Options
 
-- **Resolution** — canvas pixels per output pixel, 1×–2× (type an exact value or drag the slider). Exports that would not fit this browser's canvas limit are downscaled and the export note says so
+- **Resolution**: canvas pixels per output pixel, 1×–2× (type an exact value or drag the slider). Exports that would not fit this browser's canvas limit are downscaled and the export note says so
 - Transparent background toggle
 - Theme-aware background color
 

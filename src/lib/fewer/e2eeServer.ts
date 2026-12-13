@@ -1,5 +1,5 @@
-// Server-side E2EE key lifecycle. Kept out of the route so the delete order —
-// a data-safety decision — is unit-tested with a fake client (same shape as
+// Server-side E2EE key lifecycle. Kept out of the route so the delete order, 
+// a data-safety decision: is unit-tested with a fake client (same shape as
 // versions.ts).
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -8,7 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * account key.
  *
  * The order is deliberate. A passkey blob is an independent wrap of the same
- * account key, so it is a second way in — turning encryption off must revoke it
+ * account key, so it is a second way in: turning encryption off must revoke it
  * too. The account-key delete is the irreversible step for anyone still holding
  * encrypted rows, so it goes last: if it fails, the response is an error, the
  * client leaves E2EE on, and the account is still recoverable. (Deleting the

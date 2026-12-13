@@ -11,7 +11,7 @@ import { TAG_PALETTE } from "@/lib/fewer/tags";
 /**
  * Sidebar panel: create/rename/recolor/delete tags (the tag registry). Deleting
  * a tag strips it from every node. Tag assignment itself happens in each
- * node's context menu — this panel manages the shared palette.
+ * node's context menu: this panel manages the shared palette.
  */
 export function TagsPanel() {
   const tags = useGraphStore((s) => s.tags);
@@ -177,7 +177,7 @@ function TagRow({
 }) {
   return (
     <>
-      {/* Swatch doubles as the picker toggle — same affordance as the theme editor. */}
+      {/* Swatch doubles as the picker toggle: same affordance as the theme editor. */}
       <button
         type="button"
         onClick={onTogglePicker}

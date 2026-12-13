@@ -5,7 +5,7 @@ const GB = 1024 ** 3;
 const TB = 1024 ** 4;
 const PB = 1024 ** 5;
 
-describe("formatBytes — the app's one size scale", () => {
+describe("formatBytes: the app's one size scale", () => {
   test.each([
     [0, ""],
     [-5, ""],

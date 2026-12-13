@@ -1,9 +1,9 @@
 /**
- * Coverage for `src/lib/fewer/fileSystem.ts` — the file the lcov ingest
+ * Coverage for `src/lib/fewer/fileSystem.ts`: the file the lcov ingest
  * (#449) exposed as the repo's worst score (1.0 at 10% line coverage).
  *
  * Lives here (not in src/lib) because every picker path needs window/document,
- * and only this suite runs with the happy-dom preload — same arrangement as
+ * and only this suite runs with the happy-dom preload, same arrangement as
  * fsInputFallback.test.ts. No mock.module: the legacy <input> fallback is
  * driven for real by dispatching `cancel`, and the FSA feature flag is flipped
  * with a finally-restore.
@@ -63,7 +63,7 @@ async function fallbackViaInput(promise: Promise<unknown>): Promise<unknown> {
   return promise;
 }
 
-/** A directory handle with one file — buildTreeFromHandle only reads values(). */
+/** A directory handle with one file: buildTreeFromHandle only reads values(). */
 function fakeHandle(name = "picked", size = 3) {
   return {
     kind: "directory",
@@ -147,7 +147,7 @@ describe("pickDirectoryTree", () => {
 
   test("Brave branch rethrows non-Security errors (AbortError included)", async () => {
     // Deliberate asymmetry with the non-Brave path: the Brave branch has no
-    // "user cancelled → null" swallow — pin it so a future fix is a choice.
+    // "user cancelled → null" swallow: pin it so a future fix is a choice.
     await withFsa(true, async () => {
       setBrave(async () => true);
       setPicker(async () => {
@@ -184,10 +184,10 @@ describe("detection helpers", () => {
   });
 
   test("isIframeContext returns true when window access throws", () => {
-    // Restore the EXACT native descriptor in finally — a bare `delete` left a
+    // Restore the EXACT native descriptor in finally: a bare `delete` left a
     // window without its own `self` (happy-dom re-install behavior differs
     // between environments and, unreinstalled, made an unrelated GroupFrames
-    // test fail only in CI — bisect in #454). Byte-identical restore means no
+    // test fail only in CI: bisect in #454). Byte-identical restore means no
     // window for anything downstream to observe as changed.
     const native = Object.getOwnPropertyDescriptor(window, "self");
     Object.defineProperty(window, "self", {
@@ -268,7 +268,7 @@ describe("updateDirectoryOnDisk", () => {
 
   test("a failing subtree reports failed and keeps walking siblings", async () => {
     const warn = console.warn;
-    console.warn = () => {}; // the failure path logs — keep test output clean
+    console.warn = () => {}; // the failure path logs, keep test output clean
     try {
       const res = await updateDirectoryOnDisk(
         fakeRoot(["A"], ["A/B"]),

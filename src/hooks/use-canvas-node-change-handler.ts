@@ -17,17 +17,17 @@ interface NodeChangeHandlerDeps {
   /**
    * Folder ids THIS leaf paints as a compact pill (its own view state). Their
    * measured height is a pill artifact, not a user-chosen size, so it must
-   * never be pinned into the shared node — that is what used to squish the
+   * never be pinned into the shared node: that is what used to squish the
    * expanded card every other view draws.
    */
   collapsedIds?: string[];
-  /** Called before per-view position writes — CanvasInner seeds full map on first drag. */
+  /** Called before per-view position writes. CanvasInner seeds full map on first drag. */
   onBeforePositionCommit?: () => void;
 }
 
 /**
  * During a Shift+drag box select, React Flow deselects every node outside the
- * rect — including the nodes that were selected when the gesture began. Flip
+ * rect: including the nodes that were selected when the gesture began. Flip
  * those deselects back on so the box ADDS to the selection instead of
  * replacing it (onSelectionChange merges the id lists to match).
  *
@@ -51,12 +51,12 @@ export type DimensionChange = NodeChange<FewerNode> & {
 /**
  * Fold a batch of React Flow dimension reports into the store's nodes.
  *
- * Returns the SAME array (and `changed: false`) when the batch changes nothing —
+ * Returns the SAME array (and `changed: false`) when the batch changes nothing, 
  * which is the common case: React Flow re-reports a card's size on every
  * re-measure, and this handler deliberately refuses to pin a collapsed folder's
  * pill height into the shared node. An unguarded `.map()` turned those no-op
  * reports into a brand-new `nodes` array, and every mounted canvas then rebuilt
- * its node lens and pushed a fresh array back into React Flow — the round trip
+ * its node lens and pushed a fresh array back into React Flow, the round trip
  * that could chain into React's "Maximum update depth exceeded".
  *
  * `onFirstResize` fires once per node whose size actually moves, and only while
@@ -71,7 +71,7 @@ export function applyDimensionChanges(
   if (changes.length === 0) return { nodes, changed: false };
   let changed = false;
   // Map lookup, not changes.find per node: this runs over EVERY store node
-  // whenever React Flow reports a re-measure — the old O(nodes × changes) scan
+  // whenever React Flow reports a re-measure: the old O(nodes × changes) scan
   // was the heaviest line in desktop's LOD flip (T-267/T-250).
   const byId = new Map(changes.map((c) => [c.id, c] as const));
   const next = nodes.map((n) => {
@@ -113,7 +113,7 @@ export type PositionChange = NodeChange<FewerNode> & {
  * Returns the SAME array (and `changed: false`) when no card actually moved.
  * A re-report of a position that is already the store's is not a drag: writing
  * it rebuilt the store's node array, which rebuilt every mounted view's lens
- * and pushed a fresh array back into React Flow — the round trip that chains
+ * and pushed a fresh array back into React Flow: the round trip that chains
  * into React's "Maximum update depth exceeded" (#281).
  */
 export function applyPositionChanges(
@@ -136,12 +136,12 @@ export function applyPositionChanges(
  * Handle React Flow node position + dimension changes:
  *   - position changes → commit to the store immediately
  *   - dimension changes → resize via store setState; commit a resize op once
- *     the gesture settles (300ms debounce). Layout is NEVER recomputed here —
+ *     the gesture settles (300ms debounce). Layout is NEVER recomputed here, 
  *     re-layout only runs when the user clicks Organize Graph.
  *
  * Only dimensions captured while a NodeResizer gesture is live ever become
  * history ops (`resizeGesture.ts`). React Flow also re-measures on CONTENT
- * change — renaming to a longer label wraps the card — and recording those as
+ * change (renaming to a longer label wraps the card) and recording those as
  * resizes pushed phantom `resize` entries that the next undo consumed, and the
  * redo after that replayed as `height: 0`, hiding the renamed card.
  *
@@ -205,7 +205,7 @@ export function useCanvasNodeChangeHandler({
             dimensionChanges,
             collapsedSet,
             // Record the pre-resize dimensions the first time we see this node
-            // resize — but only for a real gesture. A re-measure must not be
+            // resize, but only for a real gesture. A re-measure must not be
             // captured, or the debounce below turns it into a phantom op.
             (n) => {
               if (isResizeGestureFor(n.id) && !resizeStartDimensions.current.has(n.id)) {

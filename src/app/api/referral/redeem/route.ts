@@ -14,7 +14,7 @@ import {
 /**
  * POST /api/referral/redeem  { code }
  *
- * Runs redeem_referral (0069) with the service role — the only caller allowed to
+ * Runs redeem_referral (0069) with the service role: the only caller allowed to
  * write `profiles.plan`. The referee is always the session user; the body
  * carries nothing but the code. All the anti-abuse rules (one code per account,
  * no self-referral, expiry, max uses) live in the function, in one transaction.

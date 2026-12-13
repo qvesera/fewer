@@ -10,7 +10,7 @@ import { getDescendants } from "@/lib/fewer/validation";
  */
 /**
  * Targets that lose their last remaining parent edge when `removedEdges` are
- * deleted from `edges` — each becomes a new root. `edges` still contains the
+ * deleted from `edges`: each becomes a new root. `edges` still contains the
  * removed edges at call time, so an edge in `removedEdges` does not count as
  * a surviving parent.
  */

@@ -6,7 +6,7 @@ import { categoryHiddenNodeIds } from "@/lib/fewer/categorize";
 import { SEARCH_HISTORY_KEY, withSearchEntry } from "@/lib/fewer/searchHistory";
 import { searchHiddenNodeIds } from "@/lib/fewer/searchModel";
 import { captureViewState, viewStateOp } from "../historySlice";
-// The layer merge is generic (one layer's ids in, the rest untouched) — the tag
+// The layer merge is generic (one layer's ids in, the rest untouched), the tag
 // filter named it first; the search filter is a second caller.
 import { mergeTagHiddenLayers } from "../tags/shared";
 
@@ -49,7 +49,7 @@ export const createSearchSlice: SearchSliceCreator = (set, get) => ({
     set({ searchQuery: query });
     get().applySearch();
     // The filter layer derives from the query, so it has to follow every
-    // keystroke — and go away entirely once there is nothing to filter by.
+    // keystroke, and go away entirely once there is nothing to filter by.
     if (get().searchFilter) get().setSearchFilter(query.trim() !== "");
   },
   commitSearch: (q) => {
@@ -62,7 +62,7 @@ export const createSearchSlice: SearchSliceCreator = (set, get) => ({
    * Toggle "filter" mode for the search box: matching files stay on the canvas,
    * everything else is hidden instead of merely dimmed. The layer is rebuilt
    * from the current query and released on the way out, and it records no undo
-   * op — a transient view filter, not an edit (a per-keystroke history entry
+   * op: a transient view filter, not an edit (a per-keystroke history entry
    * would swamp the stack).
    */
   setSearchFilter: (on) => {
@@ -111,7 +111,7 @@ export const createSearchSlice: SearchSliceCreator = (set, get) => ({
     const prevCatSet = new Set(categoryHiddenIds);
     // Drop the ids the previous category filter hid, then add the ids this one
     // hides. A node can be hidden by more than one layer, so an id the category
-    // filter added is only dropped when no other layer still owns it — manual
+    // filter added is only dropped when no other layer still owns it, manual
     // hides (Hidden panel), auto-hide, the tag filter and the search filter all
     // survive a category-filter change.
     const otherLayers = new Set([

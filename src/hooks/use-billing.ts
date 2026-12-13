@@ -17,7 +17,7 @@ export function useBilling() {
       const json = await res.json().catch(() => ({}));
       if (res.ok && typeof json.url === "string") {
         window.location.href = json.url;
-        return true; // navigating away — leave loading on
+        return true; // navigating away: leave loading on
       }
       throw new Error(json.error || fallbackError);
     } catch (err) {

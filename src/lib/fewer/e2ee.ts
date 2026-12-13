@@ -2,7 +2,7 @@
  * Client-side envelope for end-to-end encrypted saved graphs, versions and shares.
  *
  * The server never sees keys or passphrases: it only stores and serves ciphertext.
- * WebCrypto only — zero new dependencies, runs in bun and in the browser.
+ * WebCrypto only: zero new dependencies, runs in bun and in the browser.
  *
  * Payload envelope (stored as `data jsonb`, no payload migration needed):
  *   { e2ee:1, alg:"A256GCM", dv, h, iv, ct }
@@ -135,7 +135,7 @@ function canonicalize(value: unknown): unknown {
   return value;
 }
 
-/** SHA-256 of canonical plaintext, base64url — stable across key reordering. */
+/** SHA-256 of canonical plaintext, base64url: stable across key reordering. */
 export async function canonicalHash(value: unknown): Promise<string> {
   const canon = JSON.stringify(canonicalize(value));
   const digest = await crypto.subtle.digest(
@@ -232,7 +232,7 @@ export async function unwrapAdk(
 // credential: the authenticator derives it, the server cannot (it never holds
 // the credential's internal key). HKDF expands that secret into the same
 // AES-GCM KEK shape the passphrase path produces, so the ADK blob format and
-// the ADK AAD stay identical — only the KDF label differs.
+// the ADK AAD stay identical: only the KDF label differs.
 
 /** PRF eval salt for a credential: SHA-256("fewer-adk-v1|" + credentialId).
  *  Not secret (only the authenticator key is), but unique per credential so
@@ -311,7 +311,7 @@ export async function openAdkWithSecret(
 }
 
 /** AAD for share payloads. Shares are keyed by a random per-share key carried
- *  in the URL fragment, so the AAD needs no account id — the key itself binds
+ *  in the URL fragment, so the AAD needs no account id, the key itself binds
  *  the ciphertext to the row (a swapped ciphertext fails to decrypt). */
 const SHARE_CONTEXT = "fewer-share-v1";
 
@@ -434,7 +434,7 @@ export async function decryptEnvelope(
 
 /**
  * Open one envelope under any of `surfaces`, first match wins, null when none
- * authenticates. The surface is not stored in the envelope — it rides the AAD —
+ * authenticates. The surface is not stored in the envelope (it rides the AAD)
  * so a reader that may see the same ciphertext under two contexts (a graph
  * snapshot copied into a version row, T-326) has to try them in order.
  */

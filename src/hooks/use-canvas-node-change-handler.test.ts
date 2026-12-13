@@ -60,7 +60,7 @@ describe("applyDimensionChanges", () => {
   test("a collapsed folder's pill re-measure never rewrites the store", () => {
     // React Flow keeps reporting the pill as 38px while the shared node holds
     // the expanded measured height. The branch skips it by design, so the whole
-    // batch is a no-op — the array must stay identical.
+    // batch is a no-op: the array must stay identical.
     const nodes = [card("a", "folder", { width: 200, height: 200 }, { width: 200, height: 200 })];
     const out = applyDimensionChanges(nodes, [dims("a", 200, 38)], new Set(["a"]));
     expect(out.changed).toBe(false);

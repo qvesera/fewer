@@ -2,18 +2,18 @@
 
 This project uses **Next.js 16 + React Flow v12** for an interactive graph-based directory visualizer. Run `bun run dev` to get started.
 
-## Task Tracking — read before any work
+## Task Tracking: read before any work
 
 No work starts untracked. Full rule: `.clinerules/task-tracking.md`; verb
 reference: `.agents/skills/tasks/SKILL.md` (`bun run task:status` first).
 
-1. `bun run task:status` — resumes/closes an open session, reports how many
+1. `bun run task:status`: resumes/closes an open session, reports how many
    triaged rows are **not startable**, and lists untracked GitHub issues
    (adopt them: `python3 scripts/tasks.py intake`).
 2. Find it (`bun run task:find "<words>"`) or create + triage it
    (`bun run task:add …` → `bun run task:triage <T-###> …`, status `triaged`
    before any branch or edit exists).
-3. `bun run task:ready` — **before starting anything.** A row is startable only
+3. `bun run task:ready`: **before starting anything.** A row is startable only
    when it is `triaged`, estimated, classified (`--area`), linked to an issue,
    unblocked, and its issue carries a **milestone**. `start` refuses an unready
    row and prints why; `--force` overrides. `ready --demote` sends triaged rows
@@ -33,7 +33,7 @@ reference: `.agents/skills/tasks/SKILL.md` (`bun run task:status` first).
 6. **Decompose at pickup**: before `task:start` on a task estimated ≥ 2400 min
    (Tier 1+) or with several independent deliverables, split it into 2–6
    linked subtasks (`task:add --parent T-…`, then `gh-sync`), **asking first**
-   beyond three — then start a child, never the umbrella (`bun run task:tree` shows
+   beyond three, then start a child, never the umbrella (`bun run task:tree` shows
    the hierarchy; `--parent` / `reparent` manage it).
 
 ## Quick Reference
@@ -48,8 +48,8 @@ bun run lint           # Run ESLint
 
 ## Desktop app (private repo)
 
-The standalone desktop build — shell, packaging, release pipeline and its in-app
-docs — lives in the **private `qvesera/fewer-desktop` repo** (forked from this
+The standalone desktop build: shell, packaging, release pipeline and its in-app
+docs: lives in the **private `qvesera/fewer-desktop` repo** (forked from this
 one; history shared so upstream merges stay possible). This repo is the web app
 only: `bun run build` produces the Next.js standalone server, and there is no
 static-export / desktop build target here.
@@ -142,7 +142,7 @@ python3 scripts/migrations.py verify --base origin/dev   # migration rules (CI r
 python3 scripts/decisions.py validate  # decisions.yaml structural integrity (CI runs this too)
 ```
 
-**Component test isolation**: bun's `mock.module` registry is process-wide and persists across test files in one run. Component suites must not register a partial `mock.module` on a shared module (e.g. `@/lib/fewer/fileOps`) — that replaces the module for every later suite in the same process and breaks their imports. If an override is unavoidable, spread the real module first: `const actual = await import(…); mock.module(…, () => ({ …actual, override }))`. Always verify with `bun run test` (all files together), not a single file.
+**Component test isolation**: bun's `mock.module` registry is process-wide and persists across test files in one run. Component suites must not register a partial `mock.module` on a shared module (e.g. `@/lib/fewer/fileOps`): that replaces the module for every later suite in the same process and breaks their imports. If an override is unavoidable, spread the real module first: `const actual = await import(…); mock.module(…, () => ({ …actual, override }))`. Always verify with `bun run test` (all files together), not a single file.
 
 ## Writing style
 
@@ -153,7 +153,7 @@ parentheses, or two sentences instead. Full rule and examples:
 
 ## Changelog
 
-`CHANGELOG.md` is Keep a Changelog + SemVer. The `## [Unreleased]` section at the top is the live accumulation point — add every user-facing change there the moment it lands (module: the `changelog` workspace skill).
+`CHANGELOG.md` is Keep a Changelog + SemVer. The `## [Unreleased]` section at the top is the live accumulation point: add every user-facing change there the moment it lands (module: the `changelog` workspace skill).
 
 ```bash
 python3 scripts/changelog.py add <added|changed|fixed|performance|security|pwa> "<entry text>"
@@ -176,9 +176,9 @@ Migrations live in `supabase/migrations/` and are applied with the Supabase CLI
    records versions in `supabase_migrations.schema_migrations` and never
    re-executes them, so edits silently miss every existing environment
    (production included). Change the schema with a **new** migration. (One
-   exception: a version collision that makes a file unrecordable — see
+   exception: a version collision that makes a file unrecordable, see
    *The one sanctioned rename* below.)
-2. **Every migration must be idempotent** — safe to run twice on a database
+2. **Every migration must be idempotent**: safe to run twice on a database
    that already has the change: `if not exists`, `on conflict do nothing`,
    `create or replace`, `drop … if exists`, guarded `do $$ … $$` blocks.
 3. **Number new files above the current maximum**, `NNNN_lower_snake_case.sql`
@@ -186,7 +186,7 @@ Migrations live in `supabase/migrations/` and are applied with the Supabase CLI
    newest known one, so a lower number is silently skipped. Never reuse a
    number.
 4. **Never grant table-level INSERT/UPDATE on `profiles`.** RLS gates rows, not
-   columns, and users may update their own row — so table-level UPDATE lets a
+   columns, and users may update their own row, so table-level UPDATE lets a
    signed-in user set their own `plan`. `0022` + `0026` establish the
    column-level model: insert/update only the columns the account form owns,
    keep `plan` / `stripe_customer_id` service-role-only.
@@ -207,7 +207,7 @@ Two files claimed version `0022`, and `schema_migrations` has
 `supabase db push` refused it ("Found local migration files to be inserted before
 the last migration on remote database") and `--include-all` failed on a duplicate
 key. Giving it a free number is the only way to make it recordable, and it is
-safe precisely because it never had a recorded version to miss — its effects were
+safe precisely because it never had a recorded version to miss, its effects were
 verified present in dev and production before the move (the two
 `profiles_username_*` check constraints and `profiles_username_unique_idx`), and
 its content is byte-identical after it.
@@ -240,7 +240,7 @@ PR base that **matches `main`** is reported as a warning instead: that means the
 base branch is simply behind (e.g. `release/prod` between releases), not that
 this change edited an applied migration. `apply-*` re-checks the
 baseline against the project's recorded history and refuses to push when a local
-migration is missing from history but was not added by the change — that means
+migration is missing from history but was not added by the change, that means
 drift and `db push` would replay old migrations.
 
 Setup (Settings → Secrets and variables → Actions):
@@ -252,22 +252,22 @@ Setup (Settings → Secrets and variables → Actions):
   project moves)
 
 The jobs connect with `--db-url` through the **session pooler**, so they need
-only the database password — no Management API token. `supabase link` was
+only the database password: no Management API token. `supabase link` was
 replaced because it needs Management API capabilities that scoped personal
 access tokens (alpha) do not expose; it failed with "your account does not have
 the necessary privileges" on the dev project. Pooler hosts are pinned per project
-(`fewer-dev`: `aws-0-ap-south-1`, `fewer`: `aws-1-eu-west-1`) — the mixed `aws-0`
+(`fewer-dev`: `aws-0-ap-south-1`, `fewer`: `aws-1-eu-west-1`): the mixed `aws-0`
 / `aws-1` prefixes are why they are explicit rather than derived.
 
 Add `verify` to the required status checks of the `dev` and `main` rulesets. The
-apply/repair jobs use the existing **`dev`** and **`prod`** environments — `prod`
+apply/repair jobs use the existing **`dev`** and **`prod`** environments: `prod`
 already has a required-reviewers rule, so applies to production wait for
 approval.
 
 ### Baseline drift and repair
 
 Project history can drift from the repo when migrations were applied under
-timestamps (or renamed) — the CLI then reads local versions as "pending" and
+timestamps (or renamed): the CLI then reads local versions as "pending" and
 would replay them. To fix:
 
 ```bash
@@ -279,10 +279,10 @@ supabase migration repair --status applied 0016 0017  # history only, no DDL
 Or run the `Migrations` workflow manually with the `project` and
 `repair_versions` inputs. Repair rewrites only `schema_migrations`.
 
-> **Repair asserts a migration is applied — it does not run it.** Before marking
+> **Repair asserts a migration is applied: it does not run it.** Before marking
 > a version applied, confirm its change really exists in that database (check the
 > column/table/index). If it is genuinely missing, apply it **first** and only
-> then record the version — repairing a missing migration skips it forever.
+> then record the version: repairing a missing migration skips it forever.
 > `0024_billing` was exactly this on production: the history drift made it look
 > pending, but `profiles.stripe_customer_id` genuinely did not exist, so the
 > column had to be added before its version was recorded.
@@ -295,20 +295,20 @@ different ways:
 
 | message | cause | `--include-all` |
 | --- | --- | --- |
-| `Found local migration files to be inserted before the last migration on remote database.` | a local file sorts *before* the remote head (the usual out-of-order case) | **bypasses it** — applies the out-of-order files |
-| `Remote migration versions not found in local migrations directory.` | a remote row has no local file — e.g. legacy timestamp rows from out-of-band applies | **no** — thrown unconditionally |
+| `Found local migration files to be inserted before the last migration on remote database.` | a local file sorts *before* the remote head (the usual out-of-order case) | **bypasses it**: applies the out-of-order files |
+| `Remote migration versions not found in local migrations directory.` | a remote row has no local file: e.g. legacy timestamp rows from out-of-band applies | **no**: thrown unconditionally |
 
 Both implementations in CLI `2.117.0` agree: Go
 (`apps/cli-go/pkg/migration/apply.go`) and its documented 1:1 port
 (`apps/cli/src/command-internal/legacy-migration-pending.ts` +
 `legacy-db-push-core.ts`). Only the `missing-remote` branch consults
-`includeAll`; `missing-local` throws before it is read — so a timestamp-suffixed
+`includeAll`; `missing-local` throws before it is read, so a timestamp-suffixed
 remote head cannot be pushed through with a flag. The CLI's own suggestion is
 the remedy: `supabase migration repair --status reverted <versions>`
 (equivalently `delete from supabase_migrations.schema_migrations where
 version = any(...)`).
 
-Reverting is history-only — no DDL runs — and is safe when every reverted version
+Reverting is history-only (no DDL runs) and is safe when every reverted version
 already has a numeric counterpart recorded, because no local file can ever match
 that version, so nothing can be replayed. Production carried 14 such rows
 (`20260817173320 = saved_themes` duplicating `0016`; `20260911223849 =
@@ -338,7 +338,7 @@ the timed session (see the workflow's Steps 2/4/6).
 
 0. **Close the task first**: `bun run task:stop <T-###> --note "…"` records the
    session's time + effort (harvested from git) and `bun run task:validate`
-   must pass — CI fails a PR whose commits lack a `Task: T-###` trailer or
+   must pass: CI fails a PR whose commits lack a `Task: T-###` trailer or
    whose task is not in `review`/`done` with recorded time **at HEAD**. Commit
    the ledger close-out too (`git add TASKS.yaml && git commit …`): a commit
    staging only `TASKS.yaml` needs no open session and gets no trailer.
@@ -347,7 +347,7 @@ the timed session (see the workflow's Steps 2/4/6).
 3. **Update package.json**: Check and update the version number in `package.json` to always match the changelog (verify with `python3 scripts/changelog.py validate`).
 4. **Commit changes**: Meaningful commit message (conventional commits)
 5. **PR metadata**: `python3 scripts/tasks.py pr-metadata <PR#> --dry-run` then
-   `--apply` — labels (`status:*`, type, `category:*`, `size:*`), milestone,
+   `--apply`: labels (`status:*`, type, `category:*`, `size:*`), milestone,
    assignee (+ project item when the board scope is configured). Never raise a
    bare PR. Procedure: `.agents/skills/pr/SKILL.md`.
 6. **PUSH TO REMOTE**: This is MANDATORY

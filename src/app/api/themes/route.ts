@@ -60,7 +60,7 @@ export async function POST(request: Request) {
   }
 
   // Plan cap: creating a new saved theme is metered (updating an existing one
-  // never is — renames, recolours and gallery re-publishes skip this branch).
+  // never is: renames, recolours and gallery re-publishes skip this branch).
   // Free keeps 3, the same cap as saved graphs; Pro is unlimited.
   const limits = limitsFor(await getUserPlan(supabase, user.id));
   if (

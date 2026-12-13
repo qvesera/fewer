@@ -4,7 +4,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 
 /**
  * Build an authed Supabase client from the session cookie. Using the authed
- * client (not the anon key) attaches the user's JWT so RLS sees auth.uid() —
+ * client (not the anon key) attaches the user's JWT so RLS sees auth.uid(), 
  * required for owner-scoped policies. Null when Supabase env is missing.
  */
 export async function getSupabaseCookieClient(): Promise<SupabaseClient | null> {

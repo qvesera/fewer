@@ -65,10 +65,10 @@ const ICON_TILE =
  */
 const LIMIT_SEALED_CLAIM = "Sealed on your device";
 const LIMIT_SEALED_REST =
-  " — the server can't read your graphs. Names, IDs and timestamps stay visible.";
+  ": the server can't read your graphs. Names, IDs and timestamps stay visible.";
 const LIMIT_RESET_CLAIM = "No reset";
 const LIMIT_RESET_REST =
-  " — lose the passphrase and every device, and the synced graphs are gone.";
+  ": lose the passphrase and every device, and the synced graphs are gone.";
 
 /** The same facts in full, kept for the decision moment and the disclosure. */
 const WARNING_SEALED =
@@ -162,7 +162,7 @@ export function E2eePanel() {
       const json = (await res.json()) as { passkeys?: EnrolledPasskey[] };
       setPasskeys(Array.isArray(json.passkeys) ? json.passkeys : []);
     } catch {
-      /* passkeys are optional — a failed list just hides the section */
+      /* passkeys are optional: a failed list just hides the section */
     }
   }, []);
 
@@ -232,7 +232,7 @@ export function E2eePanel() {
       if (!ok) {
         toast({
           title: "Recovery code rejected",
-          description: "Check the code — it did not match this account.",
+          description: "Check the code: it did not match this account.",
           variant: "destructive",
         });
         return;
@@ -287,7 +287,7 @@ export function E2eePanel() {
         }
         return;
       }
-      // Turning the switch off is "forget this device" — it locks as well.
+      // Turning the switch off is "forget this device", it locks as well.
       await forgetDevice();
       toast({ title: "Forgotten", description: "This device no longer stores the key." });
     });
@@ -461,7 +461,7 @@ export function E2eePanel() {
           {passkeys.length === 0 && (
             <p className="text-2xs text-muted-foreground/70">
               {signInPasskeys > 0
-                ? "Your passkeys can sign you in but can't unlock yet — see Account → Passkeys above, after one unlock with the passphrase."
+                ? "Your passkeys can sign you in but can't unlock yet: see Account → Passkeys above, after one unlock with the passphrase."
                 : "Unlock once with the passphrase, then add a passkey in Account → Passkeys to skip this step."}
             </p>
           )}

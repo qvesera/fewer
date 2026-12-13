@@ -27,7 +27,7 @@ export interface Viewport {
 /**
  * Offset that puts the card back inside the viewport, keeping `edge` px of it
  * visible on each axis. Returns `offset` (rounded) unchanged when the card is
- * already reachable — the common case, so a resize pass writes no state.
+ * already reachable: the common case, so a resize pass writes no state.
  */
 export function clampDialogOffset(
   offset: Offset,

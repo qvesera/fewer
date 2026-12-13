@@ -78,7 +78,7 @@ export function GlobalNavbar({ onToggleNotifications, onOpenAuth }: GlobalNavbar
 
   return (
     <div className="relative w-full flex items-center justify-between gap-4 border-b border-border/40 bg-background/95 px-4 py-2.5">
-      {/* Brand Group: links home on the web. Restored (T-209) — the desktop
+      {/* Brand Group: links home on the web. Restored (T-209), the desktop
           split-out (#448) meant to drop the shell variant of this block and
           removed the whole ternary, web branch included. */}
       <Link

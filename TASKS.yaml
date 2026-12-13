@@ -1,4 +1,4 @@
-# fewer task ledger — owned by scripts/tasks.py. Never edit by hand:
+# fewer task ledger: owned by scripts/tasks.py. Never edit by hand:
 # run a verb (python3 scripts/tasks.py -h) and `validate` to check.
 version: 1
 tasks:
@@ -9672,11 +9672,11 @@ tasks:
   session_count: 1
 - id: "T-335"
   title: "Sweep existing em dashes out of docs, README, AGENTS.md and rule files"
-  status: "backlog"
+  status: "triaged"
   type: "docs"
   area: "docs"
-  tier: null
-  estimate_min: 120
+  tier: 0
+  estimate_min: 240
   estimate_basis: "cli"
   issue: 727
   pr: null
@@ -9685,14 +9685,20 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-12T19:38:56Z"
-  notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  notes: ["2026-12-13T08:02:38Z · Repo-wide sweep: 2900 occurrences (src 1639 across 373 files, .agents 603, scripts 195, content 150, CHANGELOG 147, e2e 78, tests 77, .clinerules 48, AGENTS 27, TO-DO 23, .github 13, README 11, CLA 4). Scripted with a context rule (paired dashes to parentheses, short lead-ins to a colon, else comma or full stop), then a manual review of docs, README and every em dash inside a UI string literal. TASKS.yaml is excluded because it is tool-owned."]
+  sessions:
+  - start: "2026-12-13T08:02:44Z"
+    end: "2026-12-13T08:11:41Z"
+    measured: true
+    note: "scripted sweep (scripts/no_em_dash.py, 3152 occurrences in 501 files), vendor skills excluded, hand fixes for continuation lines and fences, CI check in the lint job, rule file updated"
+    proof: []
+    effort: {commits: 0, files: 0, insertions: 0, deletions: 0}
+  spent_min: 9
+  session_count: 1
 - id: "T-336"
   title: "CI: a broken PROJECTS_TOKEN must not block the required Link issue + metadata check"
   status: "done"

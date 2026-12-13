@@ -65,7 +65,7 @@ function seedGraph() {
     categoryHiddenIds: [],
     // The cap reads the CANVAS sort order, and the store is a process-wide
     // singleton: sibling suites (e.g. layoutSlice.test) leave sortDir at
-    // "desc", and file order differs per checkout — CI failed the cascade
+    // "desc", and file order differs per checkout. CI failed the cascade
     // tests for exactly this. Pin the defaults (T-210).
     sortKey: DEFAULT_SORT_KEY,
     sortDir: DEFAULT_SORT_DIR,
@@ -91,7 +91,7 @@ describe("computeLargeFolderHiddenIds keeps the first N", () => {
   });
 
   test("the hidden ids are the last ones in the requested sort order", () => {
-    // size asc: c04(5), c02(10), c03(12) | c01(20), c00(30) — the two biggest
+    // size asc: c04(5), c02(10), c03(12) | c01(20), c00(30), the two biggest
     // fall past the limit of 3. Descending flips exactly which two hide.
     const sized = kids.map((id, i) =>
       makeNode(id, id, "f", { type: "file", size: [30, 20, 10, 12, 5][i] }),
@@ -120,7 +120,7 @@ describe("the cap cascades", () => {
   test("import-time caps every level: big keeps 3, sub's subtree hides with it", () => {
     const { nodes, edges } = s();
     const hidden = new Set(computeLargeFolderHiddenIds(nodes, edges, 3));
-    // big's children sort as k00..k04, sub — the last three are k03, k04 and
+    // big's children sort as k00..k04, sub: the last three are k03, k04 and
     // sub, and sub hides WITH its whole subtree.
     expect([...hidden].sort()).toEqual(["k03", "k04", "sub", ...ids("x", 5)].sort());
   });
@@ -153,7 +153,7 @@ describe("the cap cascades", () => {
 
   test("changing the sort re-caps the same folders", () => {
     s().autoHideLargeFolders();
-    // Descending name order: sub, k04, k03 | k02, k01, k00 — a different three
+    // Descending name order: sub, k04, k03 | k02, k01, k00, a different three
     // hidden under big, and the now-visible sub re-caps its own children as
     // x04, x03, x02 | x01, x00.
     s().setSortDir("desc");

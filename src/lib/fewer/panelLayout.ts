@@ -5,7 +5,7 @@
  */
 
 // Area primitives (the editor union, PanelArea, its constructors and width
-// defaults) are declared in panelTree.ts — the base module of the split-tree
+// defaults) are declared in panelTree.ts: the base module of the split-tree
 // data structure. They used to be declared here, which made panelTree import
 // panelLayout and vice versa: a real two-module cycle. Re-exported below so
 // existing `from "./panelLayout"` import sites keep working unchanged.
@@ -163,7 +163,7 @@ export function defaultLayout(): LayoutSnapshot {
 /**
  * Guests / non-Pro accounts get the default single-canvas layout.
  * Pro accounts get whatever tree the caller provides.
- * ponytail: avoids id churn — returns the existing tree unchanged when allowed,
+ * ponytail: avoids id churn: returns the existing tree unchanged when allowed,
  * only creates the default when gating is needed.
  */
 export function accessibleLayout(tree: PanelNode, proWorkspace: boolean): PanelNode {

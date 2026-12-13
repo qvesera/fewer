@@ -35,7 +35,7 @@ test("retentionCutoffIso lands exactly `days` in the past", () => {
 // ── recordVersion / pruneVersions ──────────────────────────────────────────
 // Fake Supabase: one chainable builder serves both query shapes the code uses
 // (fetchLatestRow ends in maybeSingle(); pruneVersions awaits .order() itself).
-// Deliberately no mock.module — bun's registry is process-wide and this suite
+// Deliberately no mock.module: bun's registry is process-wide and this suite
 // must not shadow anything for other files.
 
 type VersionRow = { id: string; created_at: string; data?: unknown };

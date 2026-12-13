@@ -17,7 +17,7 @@ export function useImport() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [truncated, setTruncated] = useState(false);
-  // Synchronous snapshot — state updates only land after re-render, but the
+  // Synchronous snapshot: state updates only land after re-render, but the
   // unified import flow reads these in the same tick `importUrl` resolves.
   const snapshotRef = useRef<UrlImportSnapshot>({ error: null, truncated: false });
 
@@ -34,7 +34,7 @@ export function useImport() {
       setError(null);
 
       try {
-        // Shell (T-102): no server exists — build the tree client-side through
+        // Shell (T-102): no server exists: build the tree client-side through
         // the host fetch bridge. Web keeps POSTing to the /api endpoints.
         const data: { tree: TreeEntry; truncated: boolean } = netFetchIsHostBacked()
           ? await importUrlLocal(url.trim())
@@ -93,7 +93,7 @@ export function useImport() {
     [loading]
   );
 
-  /** Sync read of the last import's error/truncated — safe in the same tick. */
+  /** Sync read of the last import's error/truncated: safe in the same tick. */
   const getResult = useCallback((): UrlImportSnapshot => snapshotRef.current, []);
 
   return { loading, error, setError, importUrl, truncated, getResult };

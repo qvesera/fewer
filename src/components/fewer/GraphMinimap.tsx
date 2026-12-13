@@ -12,16 +12,16 @@ import type { FewerNode } from "@/lib/fewer/types";
  * per node (T-225).
  *
  * Replaces React Flow's `<MiniMap>`, which mounted `n` components with `n`
- * store subscriptions — 4 507 rects / ~123k listeners / 74 % of the DOM on a
+ * store subscriptions: 4 507 rects / ~123k listeners / 74 % of the DOM on a
  * 5k document, and ~190k elements at 25k (the A/B exonerated it as the script
- * wall — that was the canvas force-mount, `rfInternals.ts` — but the per-node
+ * wall (that was the canvas force-mount, `rfInternals.ts`) but the per-node
  * cost stands). Here the geometry is three path strings from
  * `buildMinimapGeometry`, so the DOM cost is constant; the only
  * store subscription left is RF's own transform/size (needed for the viewport
  * rect and pan/zoom).
  *
- * Controlled by design: `nodes` is the canvas's stamped node array — the exact
- * per-view, per-position, selection-flagged list RF itself was handed — so a
+ * Controlled by design: `nodes` is the canvas's stamped node array, the exact
+ * per-view, per-position, selection-flagged list RF itself was handed, so a
  * split view paints its own layout and hidden nodes never leak in. Nothing is
  * read from the global store.
  *
@@ -36,12 +36,12 @@ import type { FewerNode } from "@/lib/fewer/types";
  *
  * Painting parity is the other half (T-247): the rewrite kept the colors of the
  * old `<MiniMap nodeColor nodeStrokeColor>` call but not its semantics, so the
- * map came out as a wireframe — 2px non-scaling outlines on chips small enough
+ * map came out as a wireframe: 2px non-scaling outlines on chips small enough
  * that the outline was all you could see, the viewport drawn as a bare orange
  * rectangle that hugs the panel at fit-zoom, and selection painted in the same
  * orange as folders. Chips are FILLS (default no stroke), selection and the
- * viewport share the selection accent, and the dim sheet outside the viewport —
- * `viewportMaskPath` — is what tells you where you are looking. Keeping it as
+ * viewport share the selection accent, and the dim sheet outside the viewport, 
+ * `viewportMaskPath`: is what tells you where you are looking. Keeping it as
  * ONE path keeps the T-239 cost profile: three chip paths + at most two more.
  */
 interface GraphMinimapProps {
@@ -53,10 +53,10 @@ interface GraphMinimapProps {
   folderColor: string;
   /** Theme ACCENT for file chips (fileIcon). */
   fileColor: string;
-  /** Selected chips and the viewport outline — distinct from both accents. */
+  /** Selected chips and the viewport outline: distinct from both accents. */
   selectionColor: string;
   /**
-   * Solid colour to dim with — pass the theme's `--background` token. Alpha is
+   * Solid colour to dim with: pass the theme's `--background` token. Alpha is
    * fixed in the component (`MASK_OPACITY`), so the value stays a plain colour.
    */
   maskColor: string;
@@ -222,7 +222,7 @@ export function GraphMinimap({
           borderRadius: 12,
           touchAction: "none",
           // React Flow's own stylesheet paints .react-flow__minimap with
-          // `background: var(--xy-minimap-background-color-default)` — #fff
+          // `background: var(--xy-minimap-background-color-default)`: #fff
           // unless its `colorMode` prop is set, which we never use (the app
           // themes itself). That white sheet covered the themed panel behind it,
           // so the map read as a white card in every dark/custom theme. We paint

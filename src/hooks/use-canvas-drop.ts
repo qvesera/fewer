@@ -51,12 +51,12 @@ export function useCanvasDrop({ screenToFlowPosition, addStandaloneNode, toast }
             addStandaloneNode(label, type, position);
             toast({ title: "Node created", description: `"${label}" dropped onto canvas` });
           }
-        } catch { /* internal drop parse failure — ignore */ }
+        } catch { /* internal drop parse failure, ignore */ }
         return;
       }
 
       // External native drop on the empty canvas → open the system folder picker
-      // (safe on every platform — no DataTransfer item access that could crash).
+      // (safe on every platform: no DataTransfer item access that could crash).
       // Shell builds never reach this: path 2 resolves above. It stays as the
       // degraded path when a host exposes no filePath helper.
       if (useGraphStore.getState().nodes.length > 0 || !LOCAL_FS_FEATURES.dragDropImport) return;

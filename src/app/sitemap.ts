@@ -3,7 +3,7 @@ import { getPublishedContent } from "./sitemap-content";
 
 // Marketing/public site. GitHub Pages / fewer.directory. The app lives on the
 // separate app.fewer.directory host (see src/app/app/sitemap.ts), so keep this
-// file to one host — Google treats a sitemap file as belonging to one host.
+// file to one host. Google treats a sitemap file as belonging to one host.
 const HOME =
   (process.env.NEXT_PUBLIC_HOME_URL ?? "https://fewer.directory").replace(/\/+$/, "") ||
   "https://fewer.directory";

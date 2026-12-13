@@ -118,7 +118,7 @@ function HandleDots() {
   );
 }
 
-/** A child row inside a folder card — the app's ChildEntry, minus its menus. */
+/** A child row inside a folder card: the app's ChildEntry, minus its menus. */
 function ChildRow({ child, childCount }: { child: PreviewNode; childCount: number }) {
   const isFolder = child.kind === "folder";
   const Icon = isFolder ? Folder : FileText;

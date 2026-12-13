@@ -102,7 +102,7 @@ test("JSON round-trip keeps file extensions (basename beats the stripped label)"
   expect(tree.children!.find((c) => c.name === "App.tsx")!.type).toBe("file");
 });
 
-test("parseJSONGraph does NOT unwrap a .fwr envelope — documents are snapshots, not structure", () => {
+test("parseJSONGraph does NOT unwrap a .fwr envelope: documents are snapshots, not structure", () => {
   // T-145: the T-101 envelope compatibility is gone on purpose. Reading a
   // document structurally would mint fresh ids and orphan its group membership;
   // documents go through parseGraphDocument + applySnapshot instead.
@@ -124,7 +124,7 @@ test("parseJSONGraph does NOT unwrap a .fwr envelope — documents are snapshots
   expect(() => parseJSONGraph(JSON.stringify(envelope))).toThrow("missing 'nodes' array");
 });
 
-describe("parseCSVGraph — our own export format", () => {
+describe("parseCSVGraph: our own export format", () => {
   const csv = [
     "id,label,path,type,extension,category,size_bytes,symlink_target",
     "r,show,show,folder,,,0,",
@@ -137,7 +137,7 @@ describe("parseCSVGraph — our own export format", () => {
     "e1,r,a",
     "e2,r,b",
     "e3,b,c",
-    "# Created with fewer — https://fewer.direct",
+    "# Created with fewer: https://fewer.direct",
   ].join("\n");
 
   test("parses nodes + edges into a tree, ignoring the credit line", () => {
@@ -171,7 +171,7 @@ describe("parseCSVGraph — our own export format", () => {
       "e3,r,c",
     ].join("\n");
     const names = parseCSVGraph(quoted).children!.map((c) => c.name);
-    // Names come from each row's `path` basename — if quoting had broken, the
+    // Names come from each row's `path` basename: if quoting had broken, the
     // comma inside `"App, the app"` would have shifted every later column and
     // these paths (and their extensions) would not survive intact.
     expect(names).toContain("App.tsx");
@@ -190,7 +190,7 @@ describe("parseCSVGraph — our own export format", () => {
   });
 });
 
-describe("parseCSVGraph — foreign CSV via column mapping", () => {
+describe("parseCSVGraph: foreign CSV via column mapping", () => {
   const map = {
     name: 1,
     path: -1,
@@ -232,7 +232,7 @@ describe("parseCSVGraph — foreign CSV via column mapping", () => {
 
   test("a bare list of slash-separated names imports as paths", () => {
     const csv = ["things", "src/App.tsx", "src/main.ts"].join("\n");
-    // No header aliases match — the single-column fallback maps it to name.
+    // No header aliases match: the single-column fallback maps it to name.
     const tree = parseCSVGraph(csv);
     expect(tree.name).toBe("src");
     expect(tree.children!.map((c) => c.name).sort()).toEqual(["App.tsx", "main.ts"]);
@@ -241,7 +241,7 @@ describe("parseCSVGraph — foreign CSV via column mapping", () => {
   test("flat rows with no hierarchy become one root with file children", () => {
     const csv = ["name", "a.ts", "b.ts"].join("\n");
     const tree = parseCSVGraph(csv);
-    // Single column: nothing contains "/", so rows are flat — first row names the root.
+    // Single column: nothing contains "/", so rows are flat: first row names the root.
     expect(tree.name).toBe("a.ts");
   });
 
@@ -265,7 +265,7 @@ describe("parseDOTGraph", () => {
       '  "r" -> "a";',
       '  "r" -> "b";',
       '  "r" -> "c" [style=dashed];',
-      "  // Created with fewer — https://fewer.direct",
+      "  // Created with fewer: https://fewer.direct",
       "}",
     ].join("\n");
     const tree = parseDOTGraph(dot);
@@ -309,7 +309,7 @@ describe("parseDOTGraph", () => {
       "}",
     ].join("\n");
     const tree = parseDOTGraph(dot);
-    // The label is the display name in DOT — it wins over the opaque id, and a
+    // The label is the display name in DOT: it wins over the opaque id, and a
     // wrapped multi-line label keeps all of its lines.
     expect(tree.name).toBe("Hello World");
     expect(tree.children!.map((c) => c.name)).toEqual(["child"]);

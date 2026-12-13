@@ -11,7 +11,7 @@ import type { FewerNode, FewerEdge } from "./types";
  * change only what is visible and the arrangement stays. Hiding never re-flowed
  * (a hidden card just leaves its slot), which is why the gate sits on the show
  * and folder-bulk paths only. What must NOT be gated: anything the user
- * explicitly asked to re-flow — Organize and Sort — or the control would read
+ * explicitly asked to re-flow (Organize and Sort) or the control would read
  * as broken.
  *
  * The trick is the sentinel: park every card at 99999,99999 and ask whether a
@@ -119,14 +119,14 @@ describe("autoRelayout gate", () => {
     expect(aPassRan()).toBe(false);
   });
 
-  it("off: Organize still re-flows — it is an explicit request", () => {
+  it("off: Organize still re-flows: it is an explicit request", () => {
     useGraphStore.getState().setAutoRelayout(false);
     park();
     useGraphStore.getState().organizeAll();
     expect(aPassRan()).toBe(true);
   });
 
-  it("off: Sort still re-flows — it is an explicit request", () => {
+  it("off: Sort still re-flows: it is an explicit request", () => {
     useGraphStore.getState().setAutoRelayout(false);
     park();
     useGraphStore.getState().setSortKey("size");

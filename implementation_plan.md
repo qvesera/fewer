@@ -2,7 +2,7 @@
 
 ## [Overview]
 
-Audit every user action in the app against the undo/redo system, then overhaul the history model so that every graph-mutating action is correctly undoable/redoable with dedicated operations. Today undo/redo only restores `nodes` and `edges`, and the `bulk-import` op is misused to record "removals for undo" even though its undo always removes its payload — so delete, cut, edge-delete, connect, and (catastrophically) node-drag are broken, while hide/show, collapse-all, resize, show-files, and max-depth have no history at all.
+Audit every user action in the app against the undo/redo system, then overhaul the history model so that every graph-mutating action is correctly undoable/redoable with dedicated operations. Today undo/redo only restores `nodes` and `edges`, and the `bulk-import` op is misused to record "removals for undo" even though its undo always removes its payload, so delete, cut, edge-delete, connect, and (catastrophically) node-drag are broken, while hide/show, collapse-all, resize, show-files, and max-depth have no history at all.
 
 ## [Audit: every action vs. undo/redo]
 
@@ -59,7 +59,7 @@ historySlice.undo/redo restores only nodes and edges. Ops live in src/lib/fewer/
 - connectNodes pushes path-changed nodes as bulk-import -> undo removes the child node.
 - commitHistory (drag stop) pushes the full current graph as bulk-import -> undo removes everything.
 
-Meanwhile the dedicated ops that would restore state — remove-node (restores subtree on undo) and move-node (position) — are defined but never used. And no op touches hiddenIds, showFiles, maxDisplayDepth, autoHideThreshold, collapsed (batch), node style/measured (resize).
+Meanwhile the dedicated ops that would restore state (remove-node (restores subtree on undo) and move-node (position)) are defined but never used. And no op touches hiddenIds, showFiles, maxDisplayDepth, autoHideThreshold, collapsed (batch), node style/measured (resize).
 
 ## [Types]
 
@@ -130,34 +130,34 @@ Every new op carries a before/after view-state sidecar so undo/redo can restore 
 
 ## [Files]
 
-- src/lib/fewer/types.ts — add the new op interfaces above; extend the HistoryOp union; add the ViewState interface.
-- src/lib/fewer/history.ts — add applyOp/undoOp cases for every new op type; extend bulk-import undo to prune restored node ids from hiddenIds; add applyViewState/undoViewState helpers that apply ViewState diffs.
-- src/store/slices/historySlice.ts — undo/redo must also restore hiddenIds, showFiles, maxDisplayDepth, autoHideThreshold in addition to nodes/edges; read the op sidecars and apply them; call relayout() after ops that change positions/collapse/dimensions.
-- src/store/createStore.ts — fix commitHistory (drag) to push a MovePositionsOp instead of a full-graph bulk-import; fix applyEdgeChanges to push RemoveEdgesOp; route the legacy applyNodeChanges/applyEdgeChanges paths through the correct ops or remove them.
-- src/store/slices/graphSlice.ts — change deleteNodes/moveNode(cut) to push RemoveSubtreeOp; connectNodes to push ConnectOp; deleteEdges/removeEdgesFromHandle to push RemoveEdgesOp; keep BulkImportOp for duplicateNodeUnderParent/pasteFromClipboard (correct) but add the view-state sidecar; collapseAll/expandAll to push CollapseBatchOp; toggleCollapse keeps ToggleCollapseOp.
-- src/store/slices/uiSlice.ts — add history pushes to hideSelected, toggleHidden, setShowFiles; route showAll/showNode/showAncestors/showSubtree/revealSubtree through a shared pushViewStateOp(before, after) helper.
-- src/store/slices/graphSlice.ts — add history pushes to hideNode/hideNodes, setMaxDisplayDepth, setAutoHideThreshold via the same ViewStateOp helper.
-- src/components/fewer/GraphCanvas.tsx — replace commitHistory on onNodeDragStop/onSelectionDragStop with a move-positions push recording before/after positions for all dragged nodes (capture positions on onNodeDragStart, diff on stop); add onNodeResizeStart/onNodeResizeStop to push a ResizeOp capturing before/after dimensions.
-- src/components/fewer/KeyboardShortcuts.tsx — no logic change; ensure Ctrl+Z/Ctrl+Shift+Z/Ctrl+Y still call undo/redo.
-- src/components/fewer/Toolbar.tsx — unchanged enabled/disabled logic (past/future lengths); verify buttons still bind to undo/redo.
+- src/lib/fewer/types.ts: add the new op interfaces above; extend the HistoryOp union; add the ViewState interface.
+- src/lib/fewer/history.ts: add applyOp/undoOp cases for every new op type; extend bulk-import undo to prune restored node ids from hiddenIds; add applyViewState/undoViewState helpers that apply ViewState diffs.
+- src/store/slices/historySlice.ts: undo/redo must also restore hiddenIds, showFiles, maxDisplayDepth, autoHideThreshold in addition to nodes/edges; read the op sidecars and apply them; call relayout() after ops that change positions/collapse/dimensions.
+- src/store/createStore.ts: fix commitHistory (drag) to push a MovePositionsOp instead of a full-graph bulk-import; fix applyEdgeChanges to push RemoveEdgesOp; route the legacy applyNodeChanges/applyEdgeChanges paths through the correct ops or remove them.
+- src/store/slices/graphSlice.ts: change deleteNodes/moveNode(cut) to push RemoveSubtreeOp; connectNodes to push ConnectOp; deleteEdges/removeEdgesFromHandle to push RemoveEdgesOp; keep BulkImportOp for duplicateNodeUnderParent/pasteFromClipboard (correct) but add the view-state sidecar; collapseAll/expandAll to push CollapseBatchOp; toggleCollapse keeps ToggleCollapseOp.
+- src/store/slices/uiSlice.ts: add history pushes to hideSelected, toggleHidden, setShowFiles; route showAll/showNode/showAncestors/showSubtree/revealSubtree through a shared pushViewStateOp(before, after) helper.
+- src/store/slices/graphSlice.ts: add history pushes to hideNode/hideNodes, setMaxDisplayDepth, setAutoHideThreshold via the same ViewStateOp helper.
+- src/components/fewer/GraphCanvas.tsx: replace commitHistory on onNodeDragStop/onSelectionDragStop with a move-positions push recording before/after positions for all dragged nodes (capture positions on onNodeDragStart, diff on stop); add onNodeResizeStart/onNodeResizeStop to push a ResizeOp capturing before/after dimensions.
+- src/components/fewer/KeyboardShortcuts.tsx: no logic change; ensure Ctrl+Z/Ctrl+Shift+Z/Ctrl+Y still call undo/redo.
+- src/components/fewer/Toolbar.tsx: unchanged enabled/disabled logic (past/future lengths); verify buttons still bind to undo/redo.
 - New test file src/lib/fewer/history.test.ts (project uses bun test).
 
 ## [Functions]
 
 New (in src/lib/fewer/history.ts):
-- applyViewState(nodes, edges, view) / undoViewState(...) — apply/restore hiddenIds/showFiles/maxDisplayDepth/autoHideThreshold.
+- applyViewState(nodes, edges, view) / undoViewState(...), apply/restore hiddenIds/showFiles/maxDisplayDepth/autoHideThreshold.
 - applyOp/undoOp cases for remove-subtree, connect, remove-edges, move-positions, resize, collapse-batch, view-state.
-- captureViewState(state) — returns current ViewState from the store (used to fill before/after sidecars).
+- captureViewState(state): returns current ViewState from the store (used to fill before/after sidecars).
 
 Modified:
-- historySlice.undo / historySlice.redo — restore nodes+edges AND the op's view-state sidecar; call relayout() after ops that change positions/collapse/dimensions.
-- graphSlice.deleteNodes — push RemoveSubtreeOp (node, edge, children, childEdges) instead of bulk-import; prune restored ids from hiddenIds on undo.
-- graphSlice.moveNode (cut) — push RemoveSubtreeOp; the paste step already pushes bulk-import, so cut+paste composes into two undoable steps.
-- graphSlice.connectNodes — push ConnectOp (edge + prevPaths); undo removes edge and restores paths (no node deletion).
-- graphSlice.deleteEdges / removeEdgesFromHandle — push RemoveEdgesOp; undo re-adds edges.
-- graphSlice.collapseAll / expandAll — push CollapseBatchOp.
-- graphSlice.hideNode / hideNodes, uiSlice.setShowFiles, setMaxDisplayDepth, setAutoHideThreshold — push ViewStateOp capturing before/after.
-- createStore.commitHistory — repurpose to push a MovePositionsOp (supplied by GraphCanvas) or remove it; no longer pushes full-graph bulk-import.
+- historySlice.undo / historySlice.redo: restore nodes+edges AND the op's view-state sidecar; call relayout() after ops that change positions/collapse/dimensions.
+- graphSlice.deleteNodes: push RemoveSubtreeOp (node, edge, children, childEdges) instead of bulk-import; prune restored ids from hiddenIds on undo.
+- graphSlice.moveNode (cut): push RemoveSubtreeOp; the paste step already pushes bulk-import, so cut+paste composes into two undoable steps.
+- graphSlice.connectNodes: push ConnectOp (edge + prevPaths); undo removes edge and restores paths (no node deletion).
+- graphSlice.deleteEdges / removeEdgesFromHandle: push RemoveEdgesOp; undo re-adds edges.
+- graphSlice.collapseAll / expandAll: push CollapseBatchOp.
+- graphSlice.hideNode / hideNodes, uiSlice.setShowFiles, setMaxDisplayDepth, setAutoHideThreshold, push ViewStateOp capturing before/after.
+- createStore.commitHistory: repurpose to push a MovePositionsOp (supplied by GraphCanvas) or remove it; no longer pushes full-graph bulk-import.
 
 Removed:
 - The broken bulk-import-as-removal usages in deleteNodes, connectNodes, deleteEdges, removeEdgesFromHandle, commitHistory, and applyEdgeChanges. BulkImportOp remains only for genuine adds (duplicate/paste) and gains a view-state sidecar.
@@ -172,7 +172,7 @@ None. Pure TypeScript refactor of existing store/history utilities.
 
 ## [Testing]
 
-- src/lib/fewer/history.test.ts (bun test): unit tests for applyOp/undoOp round-trips on each new op type — remove-subtree, connect, remove-edges, move-positions, resize, collapse-batch, view-state — asserting symmetric undo/redo and that hiddenIds/showFiles/maxDisplayDepth are restored.
+- src/lib/fewer/history.test.ts (bun test): unit tests for applyOp/undoOp round-trips on each new op type (remove-subtree, connect, remove-edges, move-positions, resize, collapse-batch, view-state) asserting symmetric undo/redo and that hiddenIds/showFiles/maxDisplayDepth are restored.
 - Manual QA checklist:
   1. Add node -> undo removes, redo restores.
   2. Rename -> undo restores name; redo re-applies.
@@ -203,28 +203,28 @@ None. Pure TypeScript refactor of existing store/history utilities.
 
 ## [Spike T-251: drive.file + Google Picker folder-grant semantics] (2026-11-09, throwaway branch `spike/drive-file-picker`)
 
-**Status: DONE — verdict: U1 FALSE, B dead for tree browsing (decision rule row 3).**
+**Status: DONE: verdict: U1 FALSE, B dead for tree browsing (decision rule row 3).**
 
 ### Hypotheses (final verdicts)
 
 | # | Hypothesis | Verdict |
 |---|---|---|
-| U1 | children/grandchildren of a picked folder listable via `files.list` | **FALSE** — picker grant covers the picked item only |
-| U2 | server-held token runs the same listing (grant per client+user+file) | TRUE but moot — server matched browser everywhere; both see only granted items |
-| U3 | entries carry `size`/`mimeType`/`webViewLink` | TRUE (file.txt size 14, webViewLink both sides) — moot |
+| U1 | children/grandchildren of a picked folder listable via `files.list` | **FALSE**: picker grant covers the picked item only |
+| U2 | server-held token runs the same listing (grant per client+user+file) | TRUE but moot: server matched browser everywhere; both see only granted items |
+| U3 | entries carry `size`/`mimeType`/`webViewLink` | TRUE (file.txt size 14, webViewLink both sides): moot |
 
 ### Decision-rule row 3: P1/P2 ❌ → **B dead** → A (keep `drive.metadata.readonly`, pay CASA) or C (fully client-side)
 
 ### Why
 
-Option B (move Google Drive to `drive.file` scope + Picker-first UX) vs Option A (keep `drive.metadata.readonly`, pay annual CASA) vs Option C (fully client-side Drive). Google's docs don't answer whether `drive.file` grants reach a *picked folder's descendants* for `files.list` — hence a spike.
+Option B (move Google Drive to `drive.file` scope + Picker-first UX) vs Option A (keep `drive.metadata.readonly`, pay annual CASA) vs Option C (fully client-side Drive). Google's docs don't answer whether `drive.file` grants reach a *picked folder's descendants* for `files.list`: hence a spike.
 
 ### Hypotheses
 
 | # | Hypothesis | Decides |
 |---|---|---|
 | U1 | After picking folder F in the Picker under `drive.file`, `files.list(q="'F' in parents")` returns F's direct children, and recursion reaches grandchildren | If false, B can't render a tree → B dead |
-| U2 | A server-held token (same client_id, `drive.file`) can run the same listing — grant is per client+user+file, not per token | If true, only the *pick* goes client-side; listing stays in `listChildren()` |
+| U2 | A server-held token (same client_id, `drive.file`) can run the same listing: grant is per client+user+file, not per token | If true, only the *pick* goes client-side; listing stays in `listChildren()` |
 | U3 | Picked/listed entries still carry `size`, `mimeType`, `webViewLink` for `CloudEntry`/`toEntry()` | If not, graph loses sizes/links |
 
 ### Decision rule (written before running)
@@ -255,36 +255,36 @@ bun run dev
 # probes P1–P4 render with PASS/FAIL + raw JSON
 ```
 
-### Temporary artifacts (DELETE after spike — all marked in-file)
+### Temporary artifacts (DELETE after spike: all marked in-file)
 
-- `src/lib/fewer/cloud/providers/google.ts` — `SCOPE` → `drive.file` (revert to `drive.metadata.readonly`)
-- `src/app/api/dev/google-token/route.ts` — dev-only (`NODE_ENV==="production"` → 404) token-to-browser route; **its existence is a finding**: B forces a token into the page, contradicting `content/docs/cloud.md` "Tokens are never sent to your browser"
-- `src/app/dev/picker/page.tsx` — GIS/gapi Picker + probes P1–P4
-- `src/components/fewer/CloudPanel.tsx` — `HIDDEN_PROVIDERS` drops `google-drive` + `onedrive` (link options re-enabled for local testing; restore both entries on revert)
+- `src/lib/fewer/cloud/providers/google.ts`: `SCOPE` → `drive.file` (revert to `drive.metadata.readonly`)
+- `src/app/api/dev/google-token/route.ts`: dev-only (`NODE_ENV==="production"` → 404) token-to-browser route; **its existence is a finding**: B forces a token into the page, contradicting `content/docs/cloud.md` "Tokens are never sent to your browser"
+- `src/app/dev/picker/page.tsx`: GIS/gapi Picker + probes P1–P4
+- `src/components/fewer/CloudPanel.tsx`: `HIDDEN_PROVIDERS` drops `google-drive` + `onedrive` (link options re-enabled for local testing; restore both entries on revert)
 
-### Side-finding (KEEP after spike revert — genuine bug)
+### Side-finding (KEEP after spike revert: genuine bug)
 
-OAuth redirects landed on `/` (marketing landing page) since the home split; the `?cloud=connected|error` params are consumed only by `FewerApp` at `/app`, so the success toast + panel refresh never fired (connection row itself persisted — `persistConnection` runs before the redirect). Fixed: all 4 redirect targets in `api/cloud/callback` + `api/cloud/connect` now point at `/app`.
+OAuth redirects landed on `/` (marketing landing page) since the home split; the `?cloud=connected|error` params are consumed only by `FewerApp` at `/app`, so the success toast + panel refresh never fired (connection row itself persisted, `persistConnection` runs before the redirect). Fixed: all 4 redirect targets in `api/cloud/callback` + `api/cloud/connect` now point at `/app`.
 
 ### P1–P4 raw results
 
-**Decisive evidence — 6 folders picked, inheritance never observed (2026-11-09):**
+**Decisive evidence: 6 folders picked, inheritance never observed (2026-11-09):**
 
 | Picked folder | Folder metadata | Actual children | Children the app saw |
 |---|---|---|---|
-| `hisoka` (picked 4×) | 200 | `astro`, `zz-test.txt` | `astro` only — **anomaly** |
+| `hisoka` (picked 4×) | 200 | `astro`, `zz-test.txt` | `astro` only: **anomaly** |
 | `spike2` (4×) | 200 | `spike-child-a/b`, `file.txt` | none |
-| `discord` | 200 | 12 items (all old: `.vscode`, `astro.exe`, `test*.py`…) | `hisoka` only — *itself directly picked earlier* |
+| `discord` | 200 | 12 items (all old: `.vscode`, `astro.exe`, `test*.py`…) | `hisoka` only: *itself directly picked earlier* |
 | `.vscode` | picked | populated | none |
 | `cogs` | picked | populated | none |
 | `Gemini Gems` | picked | populated | none |
 
-Rule that fits all six: **`drive.file` + Picker grants the picked item only. Children are visible only when themselves picked or app-created.** Verified via `files.list` (4 q-variants), name/fullText search, `files.get`, legacy v2 `children`; no propagation within 45–180 min. `astro` (created 0.7 s after `hisoka`, Aug 8) is a one-off unexplained grant — metadata clean (`shared:false`, owner-only); not a reproducible mechanism.
+Rule that fits all six: **`drive.file` + Picker grants the picked item only. Children are visible only when themselves picked or app-created.** Verified via `files.list` (4 q-variants), name/fullText search, `files.get`, legacy v2 `children`; no propagation within 45–180 min. `astro` (created 0.7 s after `hisoka`, Aug 8) is a one-off unexplained grant, metadata clean (`shared:false`, owner-only); not a reproducible mechanism.
 
-**Run logs:** run 1 (picked `hisoka`, wrong-folder name-check FAIL but P1/P3 returned `astro` — first U1 false negative), run 2 (app-created fixture — **confound**: app-created files auto-grant under `drive.file`, so P1/P2 green results were vacuous), runs 3–5 (`spike2` re-picks, `discord`, `.vscode`/`cogs`/`Gemini Gems` — all `[]` for unpicked children). P4 control: unpicked-folder metadata `404`, children `[]` (app-created marker files inside it were visible → further proof of the per-item rule).
+**Run logs:** run 1 (picked `hisoka`, wrong-folder name-check FAIL but P1/P3 returned `astro` (first U1 false negative), run 2 (app-created fixture) **confound**: app-created files auto-grant under `drive.file`, so P1/P2 green results were vacuous), runs 3–5 (`spike2` re-picks, `discord`, `.vscode`/`cogs`/`Gemini Gems`: all `[]` for unpicked children). P4 control: unpicked-folder metadata `404`, children `[]` (app-created marker files inside it were visible → further proof of the per-item rule).
 
-**Consequences for B:** even in the best case B would need a pick per tree level (unusable UX), a client-side token (breaking `content/docs/cloud.md`'s "tokens never sent to your browser"), a privacy-doc rewrite and a re-link migration — none of which it now earns. **Recommendation: A (keep `drive.metadata.readonly`, pay CASA) or C (client-side).**
+**Consequences for B:** even in the best case B would need a pick per tree level (unusable UX), a client-side token (breaking `content/docs/cloud.md`'s "tokens never sent to your browser"), a privacy-doc rewrite and a re-link migration: none of which it now earns. **Recommendation: A (keep `drive.metadata.readonly`, pay CASA) or C (client-side).**
 
 **Artifacts reverted with this close-out:** `SCOPE` → `drive.metadata.readonly`, `CloudPanel.tsx` `HIDDEN_PROVIDERS` restored, `src/app/dev/picker/` + `src/app/api/dev/google-token/` deleted. The OAuth `/app` redirect fix was split out (PR on `fix/cloud-oauth-redirect`).
 
-**Decision (2026-11-10):** do nothing until revenue justifies CASA — `drive.metadata.readonly` and the server-side Drive infrastructure stay, Google Drive linking stays **disabled** in the Cloud panel, OneDrive linking is **enabled** (Microsoft publisher verification is free). Free alternatives (service-account folder-share, Testing-mode consent with 7-day tokens, BYOK, zip import) are recorded as fallbacks in `.repowise/decisions.yaml` (id `f8944b37`).
+**Decision (2026-11-10):** do nothing until revenue justifies CASA, `drive.metadata.readonly` and the server-side Drive infrastructure stay, Google Drive linking stays **disabled** in the Cloud panel, OneDrive linking is **enabled** (Microsoft publisher verification is free). Free alternatives (service-account folder-share, Testing-mode consent with 7-day tokens, BYOK, zip import) are recorded as fallbacks in `.repowise/decisions.yaml` (id `f8944b37`).

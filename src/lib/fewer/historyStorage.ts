@@ -4,7 +4,7 @@ import type { HistoryEntry } from "@/store/slices/types";
  * sessionStorage persistence for the undo/redo history stacks (`past`/`future`).
  * The graph itself is cached separately under `fewer-graph` (see snapshot.ts);
  * this keeps the op history alongside it so a reload restores undo/redo.
- * Per-tab isolation — same rationale as the graph cache.
+ * Per-tab isolation: same rationale as the graph cache.
  */
 
 /** sessionStorage key for the persisted undo/redo history. */
@@ -36,7 +36,7 @@ export function saveHistoryLocal(past: HistoryEntry[], future: HistoryEntry[]): 
     const payload: LocalHistory = { version: HISTORY_VERSION, past, future };
     sessionStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(payload));
   } catch {
-    /* quota/failure — just skip caching; never break the app */
+    /* quota/failure: just skip caching; never break the app */
   }
 }
 

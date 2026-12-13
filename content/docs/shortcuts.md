@@ -6,7 +6,7 @@ description: Complete reference for all keyboard shortcuts in Fewer. Navigation,
 Fewer is primarily a keyboard driven application. Most of the common operations can be triggered using keyboard shortcuts. Here is a comprehensive list of all available shortcuts:
 
 > **The context menus show these keys inline.** Any menu item with a binding
-> carries it on the right — Unparent → **Alt+Shift+P**, Add Child Card → **Alt+N**,
+> carries it on the right. Unparent → **Alt+Shift+P**, Add Child Card → **Alt+N**,
 > Select All → **Ctrl+A**, Organize → **Alt+R**, Clear Canvas → **Alt+Shift+N**,
 > Open in File Explorer → **Alt+O**, Open File → **Enter**, Hide → **H**, Show All
 > → **Shift+H**. Items with no binding (Tags, Collapse Folder, Select Children,

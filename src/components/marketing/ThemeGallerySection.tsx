@@ -79,7 +79,7 @@ export function ThemeGallerySection() {
     load(0, debouncedQ);
   }, [load, debouncedQ]);
 
-  /** Apply straight to the page root — immediate, same as the app's live view. */
+  /** Apply straight to the page root: immediate, same as the app's live view. */
   const applyTheme = (item: ThemeGalleryItem) => {
     applyCustomThemeToDOM(item.theme);
     setAppliedName(item.name);

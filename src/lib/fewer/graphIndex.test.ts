@@ -116,7 +116,7 @@ describe("childrenMapOf / parentMapOf are the cached accessors", () => {
 describe("getDescendants", () => {
   // The regression this exists for: the old walk re-filtered the edge list for
   // every node it dequeued, so a folder with many descendants cost
-  // O(descendants × edges) — 1.7s on an 18k-edge graph, which is what
+  // O(descendants × edges): 1.7s on an 18k-edge graph, which is what
   // "Hide Children" freezes on. One pass, pinned by counting iterations.
   test("visits each edge once no matter how wide the subtree is", () => {
     const edges: FewerEdge[] = [edge("root", "f0")];

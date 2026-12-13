@@ -14,7 +14,7 @@ import {
  * selection live here so they can be unit-tested without a DOM. The store
  * wiring, focus handling and rendering stay in the component.
  *
- * `fuzzyMatch` is reused from stats.ts — the panel used to inline the same
+ * `fuzzyMatch` is reused from stats.ts: the panel used to inline the same
  * ranking twice (for the compared pair) and the same slice limit four times.
  */
 
@@ -67,7 +67,7 @@ export function matchesCategoryFilter(node: FewerNode, categoryFilter: string[])
  * symlink's target (so searching "v012" finds the `latest → v012` link).
  *
  * A `/pattern/flags` query or a `*.svg` glob is a compiled RegExp instead and
- * has to match one of those fields literally — fuzzy ranking cannot be applied
+ * has to match one of those fields literally: fuzzy ranking cannot be applied
  * to a pattern, and the canvas dims/filters by the same rule (T-329).
  */
 export function matchesQuery(node: FewerNode, query: string): boolean {
@@ -85,7 +85,7 @@ export function matchesQuery(node: FewerNode, query: string): boolean {
 
 /**
  * Ids a "filter" search hides: every file the query does not match. Folders
- * stay — they are the anchors a filtered canvas is read through, the same rule
+ * stay: they are the anchors a filtered canvas is read through, the same rule
  * the category filter follows. The match rule is the canvas's own
  * (`keywordMatches`), so "hidden" and "dimmed" are always the same set.
  */
@@ -108,7 +108,7 @@ export function searchNodes(nodes: FewerNode[], query: string, categoryFilter: s
 }
 
 /** The results the panel actually renders, and the only ones the keyboard can
- *  reach — both use the same cap. */
+ *  reach: both use the same cap. */
 export function visibleMatches<T>(matches: T[]): T[] {
   return matches.slice(0, SEARCH_RESULT_LIMIT);
 }

@@ -12,7 +12,7 @@ import { detectImportFormat } from "@/lib/fewer/importDetect";
 import { useGraphStore } from "@/store/graphStore";
 import { FILE_IMPORT_FORMATS, type FileImportFormat, type ImportOrigin } from "./importTypes";
 
-// The shared vocabulary lives in ./importTypes — the neutral home that breaks
+// The shared vocabulary lives in ./importTypes: the neutral home that breaks
 // the importFlow ⇄ importDetect / importOptions loops (both closed through
 // these type edges). Re-exported here so existing importers keep their home.
 export { FILE_IMPORT_FORMATS } from "./importTypes";
@@ -20,7 +20,7 @@ export type { FileImportFormat, ImportOrigin } from "./importTypes";
 
 /**
  * Extensions the archive reader accepts. ONE list serves two jobs: the file
- * input's accept attribute and the panel's mode detection — so the picker and
+ * input's accept attribute and the panel's mode detection, so the picker and
  * the UI can never drift into two disagreeing lists.
  *
  * `listArchive` sniffs magic bytes rather than extensions, so this is a UI
@@ -42,7 +42,7 @@ export const ARCHIVE_EXTENSIONS = [
   "zst",
 ] as const;
 
-/** Derived accept attribute. Always includes archives — never tier/flag gated. */
+/** Derived accept attribute. Always includes archives, never tier/flag gated. */
 export const ARCHIVE_ACCEPT = ARCHIVE_EXTENSIONS.map((e) => `.${e}`).join(",");
 
 /** Does this filename look like an archive the reader can list? */
@@ -69,7 +69,7 @@ export type OriginSource =
       /**
        * The user's choice for THIS file, kept across edits so tweaking a CSV
        * cell does not flip them back to tree. Cleared by picking a new file or
-       * by the Auto tile. Never resolved here — see `resolveFileFormat`.
+       * by the Auto tile. Never resolved here, see `resolveFileFormat`.
        */
       formatOverride: FileImportFormat | null;
       /** Set when the CSV is not our own export: which column plays which role. */
@@ -181,10 +181,10 @@ export function isSourceReady(source: OriginSource): boolean {
     case "folder":
       return true;
     case "file": {
-      // Archive mode is ready the moment a file is picked — nothing to decode.
+      // Archive mode is ready the moment a file is picked, nothing to decode.
       if (source.kind === "archive") return source.file !== null;
       if (source.content.trim().length === 0) return false;
-      // A non-export CSV needs a usable column mapping before step 2 can run —
+      // A non-export CSV needs a usable column mapping before step 2 can run, 
       // our own export carries its header and needs none. The guess is the
       // same one the mapper UI pre-fills, so the gate and the parser agree.
       if (source.format === "csv") {

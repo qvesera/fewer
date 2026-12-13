@@ -56,14 +56,14 @@ function applyViewState(state: GraphState, view: Partial<ViewState> | null): Par
   for (const key of COPIED_VIEW_KEYS) {
     if (view[key] !== undefined) Object.assign(patch, { [key]: view[key] });
   }
-  // Tags are a Pro workspace feature — skip filter restoration for non-Pro tiers
+  // Tags are a Pro workspace feature: skip filter restoration for non-Pro tiers
   // so undo/redo cannot resurrect a filter with no UI to clear it.
   if (can("tags", state.tier ?? "guest")) {
     for (const key of PRO_VIEW_KEYS) {
       if (view[key] !== undefined) Object.assign(patch, { [key]: view[key] });
     }
   }
-  // Canvas groups (T-124): same rule as tags — only the ops that change the
+  // Canvas groups (T-124): same rule as tags: only the ops that change the
   // list carry the key, so restoring an unrelated op never touches it.
   if (view.groups !== undefined) patch.groups = view.groups;
   return patch;
@@ -131,7 +131,7 @@ export function dropLeafHistory(state: GraphState, leafId: string): Partial<Grap
  * Per-leaf position patch for a drag op: leaf canvases render from
  * `viewSettings[leafId].positions`, so undoing a move also has to rewrite the
  * recording leaf's map (patching shared `nodes[].position` alone looks like a
- * no-op in panel mode — and, worse, it plants one view's private coordinates
+ * no-op in panel mode, and, worse, it plants one view's private coordinates
  * into the seed every other view renders from).
  */
 function leafPositionPatch(
@@ -163,7 +163,7 @@ export const createHistorySlice: HistorySliceCreator = (set, get) => ({
     const entry: HistoryEntry = { ops, timestamp: Date.now() };
     const target = leafId ?? (state.activeLeafId as string | null);
     if (target && target !== state.activeLeafId) {
-      // Op completed in a leaf that isn't active (drag in a split viewport) —
+      // Op completed in a leaf that isn't active (drag in a split viewport), 
       // append to that leaf's stored stack instead of the active one.
       const prev = (state.leafHistories?.[target] ?? EMPTY_STACK) as LeafStacks;
       set({

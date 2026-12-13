@@ -9,7 +9,7 @@ import { AUTH_ERROR_PARAM } from "@/lib/fewer/authRedirect";
  *
  * `new URL(request.url).origin` cannot be trusted for this: behind Netlify the
  * rewritten request reports the site's primary custom domain, so a callback
- * taken on `app.fewer.directory` answered `https://fewer.directory/app` — the
+ * taken on `app.fewer.directory` answered `https://fewer.directory/app`, the
  * exchange had set cookies for `app.fewer.directory`, the landing page was a
  * different host, and the visitor looked signed out until they tried again from
  * whichever host they had been dumped on (T-321). A relative Location makes the
@@ -20,7 +20,7 @@ function redirectTo(path: string): NextResponse {
 }
 
 /**
- * The app, told why the hop failed. Undecoded search params are not an option —
+ * The app, told why the hop failed. Undecoded search params are not an option, 
  * Supabase's descriptions carry spaces, quotes and URLs.
  */
 function appPathWithError(message: string): string {
@@ -62,7 +62,7 @@ export async function GET(request: Request) {
             try {
               cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
             } catch {
-              // Called from a Server Component — safe to ignore when middleware refreshes.
+              // Called from a Server Component: safe to ignore when middleware refreshes.
             }
           },
         },

@@ -1,13 +1,13 @@
 /**
- * T-221: an SVG loaded in an `<img>` — which is how `exportPNG` rasterizes the
- * scene — may only use fonts declared *inside* the document. It can never fetch
+ * T-221: an SVG loaded in an `<img>`, which is how `exportPNG` rasterizes the
+ * scene: may only use fonts declared *inside* the document. It can never fetch
  * the app's own woff2, so exported text silently fell back to a system sans
  * while the canvas rendered Geist.
  *
  * These helpers inline the app's matching `@font-face` rules (fetched from the
  * same origin, rewritten to base64 data URIs) into the scene. That makes the
  * raster match the canvas, and the downloaded `.svg` open with the right font
- * anywhere, offline — which is the same promise the brand mark already makes.
+ * anywhere, offline, which is the same promise the brand mark already makes.
  *
  * Everything that can be reasoned about without a browser is pure and exported
  * for `exportFont.test.ts`. The browser half fails soft: any error returns `""`
@@ -19,7 +19,7 @@ export function firstFamily(fontStack: string): string {
   return fontFamilies(fontStack)[0] ?? "";
 }
 
-/** Every family in a computed stack, quotes dropped — the candidates a rule may match. */
+/** Every family in a computed stack, quotes dropped: the candidates a rule may match. */
 export function fontFamilies(fontStack: string): string[] {
   return fontStack
     .split(",")
@@ -108,7 +108,7 @@ function collectFaces(candidates: Set<string>): FaceCandidate[] {
       if (!candidates.has(faceFamily)) continue;
       const src = style.getPropertyValue("src");
       const url = fontFileUrl(src);
-      if (!url) continue; // `local()` only — nothing to fetch
+      if (!url) continue; // `local()` only, nothing to fetch
       found.push({
         cssText,
         url,
@@ -125,7 +125,7 @@ function collectFaces(candidates: Set<string>): FaceCandidate[] {
  * `""` when the font cannot be found/fetched (offline, no rule, CORS). The
  * block is CDATA-wrapped so it stays well-formed XML inside the scene.
  *
- * Candidates are the *whole* stack the scene will name — the SVG text uses
+ * Candidates are the *whole* stack the scene will name, the SVG text uses
  * exactly this `font-family`, so the rules worth inlining are the ones that
  * stack can actually resolve to.
  */

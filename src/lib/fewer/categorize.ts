@@ -97,7 +97,7 @@ export function getFileExtension(name: string): string {
 }
 
 /**
- * Ids of file nodes to hide when category filters are active — every file whose
+ * Ids of file nodes to hide when category filters are active, every file whose
  * category is NOT in the selected set (folders are never hidden, so the tree
  * stays intact). Returns [] when no filter.
  */

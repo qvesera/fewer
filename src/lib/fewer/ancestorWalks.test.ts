@@ -10,7 +10,7 @@ import { ancestorChain, getHiddenLayerGroups } from "./hiddenGroups";
 // The property that matters here is termination. Every one of the old inline
 // walks followed `parentMap` with no visited set, so an imported cycle made it
 // spin forever and freeze the UI. The connect UI cannot build a cycle
-// (validateConnection enforces a single parent and rejects cycles) — but
+// (validateConnection enforces a single parent and rejects cycles), but
 // `setGraph`, used by saved-graph load and JSON/CSV import, stores edges
 // verbatim with no validation pass.
 
@@ -42,7 +42,7 @@ const baseState = () => ({
 
 /**
  * p → s, q → p, p → q. Walking up from `s` steps onto the p↔q cycle, which
- * contains no selected node — so the old `while (p) { … p = get(p) }` root
+ * contains no selected node, so the old `while (p) { … p = get(p) }` root
  * filters could never match and never stop. This is the rho shape: the walked
  * node is *not* itself on the cycle.
  */
@@ -85,7 +85,7 @@ describe("root filters terminate on a cycle above the walked node", () => {
   beforeEach(seedRhoCycle);
 
   // Regression: the old walk never matched (p and q are not selected) and never
-  // stopped, so this froze the UI. `s` is a genuine top-most root — its only
+  // stopped, so this froze the UI. `s` is a genuine top-most root, its only
   // ancestor chain is s → p → q → (p, already seen).
   it("unparentNodes detaches s", () => {
     expect(s().unparentNodes(["s"])).toBe(1);

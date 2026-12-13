@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * env-sync.ts — single-source environment sync for fewer.
+ * env-sync.ts: single-source environment sync for fewer.
  *
  * Source of truth is two gitignored files:
  *   .env       → production values
@@ -65,7 +65,7 @@ const REGISTRY: Record<string, {
   STRIPE_SECRET_KEY:                    { env: "both", secret: true,  scope: "functions", github: "secret", placeholder: "YOUR_STRIPE_SECRET_KEY" },
   STRIPE_WEBHOOK_SECRET:                { env: "both", secret: true,  scope: "functions", github: "secret", placeholder: "YOUR_STRIPE_WEBHOOK_SECRET" },
   STRIPE_PRO_PRICE_ID:                  { env: "both", secret: false, scope: "runtime",   github: "var", placeholder: "YOUR_STRIPE_PRO_PRICE_ID" },
-  // Desktop licensing rail (T-148): OFF by default — a shell build pins its
+  // Desktop licensing rail (T-148): OFF by default: a shell build pins its
   // tier to free and hides the License tab entirely until this is 1.
   NEXT_PUBLIC_LICENSING_ENABLED:        { env: "both", secret: false, scope: "builds",    github: "var" },
 };
@@ -96,7 +96,7 @@ function cmdCheck() {
   for (const [key, def] of Object.entries(REGISTRY)) {
     const testEnv = (env, label) => {
       if (key in srcFor(env)) return;
-      if (def.placeholder) warn(key + ": placeholder \"" + def.placeholder + "\" in " + label + " — fill in real value");
+      if (def.placeholder) warn(key + ": placeholder \"" + def.placeholder + "\" in " + label + ", fill in real value");
       else { err(key + " missing from " + label); problems++; }
     };
     if (def.env === "both") { testEnv("prod", ".env"); testEnv("dev", ".env.local"); }
@@ -105,7 +105,7 @@ function cmdCheck() {
   const ps = PROD["NEXT_PUBLIC_SUPABASE_URL"] || "";
   const ds = DEV["NEXT_PUBLIC_SUPABASE_URL"] || "";
   if (ps && ds) {
-    if (ps === ds) warn("PROD and DEV use the SAME Supabase URL — non-prod is NOT isolated!");
+    if (ps === ds) warn("PROD and DEV use the SAME Supabase URL, non-prod is NOT isolated!");
     else ok("Prod and dev use different Supabase projects (isolated).");
   }
   console.log(problems === 0 ? "\nALL required env vars defined." : "\n" + problems + " problem(s) to fix.");
@@ -144,7 +144,7 @@ async function cmdGitHub() {
     // GitHub API forbids secret/variable names starting with "GITHUB_".
     // The GitHub OAuth credentials are only used by the Netlify app, never by
     // Actions workflows, so skip them rather than fail on every sync.
-    if (key.startsWith("GITHUB_")) { warn(key + " starts with GITHUB_ (reserved by GitHub Actions) — Netlify-only, skipping"); continue; }
+    if (key.startsWith("GITHUB_")) { warn(key + " starts with GITHUB_ (reserved by GitHub Actions). Netlify-only, skipping"); continue; }
     const kind = def.github === "secret" ? "secret" : "variable";
     const args = def.github === "secret"
       ? ["secret", "set", key, "--body", val]

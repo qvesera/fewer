@@ -7,7 +7,7 @@ import { getUserPlan, limitsFor } from "@/lib/fewer/plans";
 /**
  * GET /api/graphs/[id]/versions
  * List version metadata for a saved graph (owner only). Full `data` payloads
- * are excluded here — they can be large, and the list is just a picker.
+ * are excluded here: they can be large, and the list is just a picker.
  */
 export async function GET(
   _request: Request,

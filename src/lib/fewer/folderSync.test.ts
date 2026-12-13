@@ -5,7 +5,7 @@ import type { FewerNode, FewerEdge, TreeEntry } from "./types";
 
 /**
  * refreshViaPathWalk is the only folderSync function that doesn't need the
- * live FS Access API — it resolves an absolute path, fetches from the dev
+ * live FS Access API: it resolves an absolute path, fetches from the dev
  * server, and hands the result to treeToGraph. We mock fetch + treeToGraph to
  * exercise all three return channels (ok / no-handle / error).
  */

@@ -6,15 +6,15 @@ import { isDangerousText } from "@/lib/fewer/textValidation";
 /**
  * Publish / unpublish a user's saved theme to the community gallery.
  *
- * POST { id: saved-theme-id, title?, description? } — creates or refreshes the
+ * POST { id: saved-theme-id, title?, description? }, creates or refreshes the
  * gallery row for that saved theme (one row per saved theme; idempotent via
  * saved_theme_id unique). Requires a completed profile (first name + username)
- * so gallery entries are attributable — same gate as the graph gallery.
+ * so gallery entries are attributable: same gate as the graph gallery.
  *
- * DELETE ?saved_theme_id=<id> — removes the theme from the gallery (keeps the
+ * DELETE ?saved_theme_id=<id>: removes the theme from the gallery (keeps the
  * saved theme itself).
  *
- * GET — lists the caller's published themes (share status for the theme editor).
+ * GET: lists the caller's published themes (share status for the theme editor).
  */
 export async function POST(request: Request) {
   const supabase = await getSupabaseCookieClient();
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
   if (savedErr) return NextResponse.json({ error: savedErr.message }, { status: 500 });
   if (!saved) return NextResponse.json({ error: "Saved theme not found" }, { status: 404 });
 
-  // Gallery entries are attributed to the author — first name + username are
+  // Gallery entries are attributed to the author: first name + username are
   // required before publishing (mirrors the graph gallery's profile gate).
   const { data: profile } = await supabase
     .from("profiles")

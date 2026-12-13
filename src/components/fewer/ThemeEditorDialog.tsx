@@ -42,8 +42,8 @@ import {
 /**
  * Live WCAG ratio for a slot that has a meaningful counterpart (T-215), plus a
  * one-click **Fix** while it is below target. Both the measurement and the fix
- * run on the surface AS PAINTED — a card body is a 0.12–0.18 tint over the
- * canvas, not the opaque accent swatch — so a low badge always means a real
+ * run on the surface AS PAINTED: a card body is a 0.12–0.18 tint over the
+ * canvas, not the opaque accent swatch, so a low badge always means a real
  * on-screen problem, and Fix edits only lightness (hue preserved) in the
  * direction away from that surface. `reached: false` hides Fix: better no button
  * than one that pretends to have landed.
@@ -64,7 +64,7 @@ function ContrastControls({
   return (
     <>
       <span
-        title={`Contrast ${measured.ratio.toFixed(2)}:1 — measured on the surface as painted (${measured.surface}), not the raw swatch. WCAG target ${measured.target}:1`}
+        title={`Contrast ${measured.ratio.toFixed(2)}:1: measured on the surface as painted (${measured.surface}), not the raw swatch. WCAG target ${measured.target}:1`}
         className={cn(
           "shrink-0 rounded-sm border px-1 py-px text-2xs font-semibold tabular-nums",
           pass
@@ -78,7 +78,7 @@ function ContrastControls({
         <button
           type="button"
           onClick={() => onFix(fix.color)}
-          title={`Adjust this colour to ${measured.target}:1 as painted (${measured.surface}) — lightness only, hue preserved`}
+          title={`Adjust this colour to ${measured.target}:1 as painted (${measured.surface}), lightness only, hue preserved`}
           className="shrink-0 rounded-sm border border-amber-500/50 bg-amber-500/15 px-1.5 py-0.5 text-2xs font-semibold text-amber-700 transition-colors hover:bg-amber-500/30 dark:text-amber-400"
         >
           Fix
@@ -101,7 +101,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
   const { toast } = useToast();
 
   // Saved-to-cloud custom themes (grouped under "Custom" in the preset list).
-  // Lazy-loaded only when the user opens the preset dropdown — not on mount.
+  // Lazy-loaded only when the user opens the preset dropdown, not on mount.
   const [savedThemes, setSavedThemes] = useState<SavedTheme[]>([]);
   const [themesLoading, setThemesLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -119,7 +119,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
   const [sharingId, setSharingId] = useState<string | null>(null);
 
   // Publishing to the gallery requires a completed profile (first name +
-  // username) for attribution — same gate as the graph gallery.
+  // username) for attribution: same gate as the graph gallery.
   const requireGalleryProfile = (): boolean => {
     const err = galleryPublishError(profile.first_name, profile.username);
     if (!err) return true;
@@ -184,7 +184,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
     }
     const name = safeText(saveName);
     // One skeleton for both destinations (they differed only in the body):
-    // save, close, clear, reload, then per-destination toast/publish — in that
+    // save, close, clear, reload, then per-destination toast/publish, in that
     // exact order, and with each destination's own catch default (library
     // failures describe nothing new, account failures fall back to a generic).
     setSaving(true);
@@ -334,7 +334,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
       return;
     }
     try {
-      // Rename only (upsert with existing id) — preserve the saved theme data.
+      // Rename only (upsert with existing id): preserve the saved theme data.
       const res = await fetch("/api/themes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -402,7 +402,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
   // --- per-section undo -------------------------------------------------
   // Diff-based: an effect watches the store's customTheme and records a
   // snapshot of each section *before* it changes. Coalescing collapses a
-  // picker drag into one step. History lives in component state — the dialog
+  // picker drag into one step. History lives in component state, the dialog
   // instance stays mounted (FewerApp renders it unconditionally), so undo
   // survives open/close/minimize within the session.
   const [sectionStacks, setSectionStacks] = useState<Record<string, Partial<CustomTheme>[]>>({});

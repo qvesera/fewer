@@ -4,20 +4,20 @@ Blog-post backlog. Major features merged to `dev` get a one-line entry here (see
 
 ## To write
 
-- [ ] 2026-12-08 · Vouchers: operator-minted promo codes that grant Pro months, redeemable in Settings with every redemption tracked (`redeem_voucher`, `voucher_usage`, `voucher:new`/`voucher:list`) · T-313 — write it as the bridge that let promotions run before billing existed.
+- [ ] 2026-12-08 · Vouchers: operator-minted promo codes that grant Pro months, redeemable in Settings with every redemption tracked (`redeem_voucher`, `voucher_usage`, `voucher:new`/`voucher:list`) · T-313: write it as the bridge that let promotions run before billing existed.
 
-- [ ] 2026-11-30 · Referral program: one code per account, a month of Pro for both sides, expiry folded into the plan read (`profiles.pro_until`, `redeem_referral`) · T-280 — write it as the growth story the plan model finally allowed.
+- [ ] 2026-11-30 · Referral program: one code per account, a month of Pro for both sides, expiry folded into the plan read (`profiles.pro_until`, `redeem_referral`) · T-280: write it as the growth story the plan model finally allowed.
 
-- [ ] 2026-11-13 · Export Changes: the edits you make in the graph replayed on your machine as a checked, reviewable script · T-259 — write it as the answer to "the browser can't touch my files".
+- [ ] 2026-11-13 · Export Changes: the edits you make in the graph replayed on your machine as a checked, reviewable script · T-259: write it as the answer to "the browser can't touch my files".
 
-- [ ] 2026-11-13 · Export Changes for archives: the same replay, applied inside a zip with 7-Zip · T-260 — the follow-up to T-259; worth a line in the same post if it ships together.
+- [ ] 2026-11-13 · Export Changes for archives: the same replay, applied inside a zip with 7-Zip · T-260: the follow-up to T-259; worth a line in the same post if it ships together.
 
 - [ ] 2026-10-13 · Home page redesign: interactive mini-canvas hero, tree-vs-graph comparison, canvas dot grid with a feathered pointer highlight · T-150 · write only if the marketing page becomes a story of its own.
 
-- [ ] 2026-09-14 · Theme gallery: publish saved themes to the community gallery (search, author attribution, instant Apply on the page, `#t:<id>` deep links) · feature — write alongside a future gallery/routing post.
-- [ ] 2026-09-23 · Client-side tier gating (guest/free/pro): panel workspace + tags Pro-only, feature→tier table, `can()` API · feat/pro-tier-gating PR — write alongside the plans/billing post when checkout goes live.
-- [ ] 2026-08-18 · v0.5.0 leftovers: file-type filters + cloud-synced settings & custom themes · 0.5.0 — two small features, one combined post.
-- [ ] 2026-09-12 · v0.7.x maintenance: `profiles` grants security fix, migration verify/apply CI pipeline · PR #85–#116 — optional; only if the migration rules deserve a write-up.
+- [ ] 2026-09-14 · Theme gallery: publish saved themes to the community gallery (search, author attribution, instant Apply on the page, `#t:<id>` deep links) · feature: write alongside a future gallery/routing post.
+- [ ] 2026-09-23 · Client-side tier gating (guest/free/pro): panel workspace + tags Pro-only, feature→tier table, `can()` API · feat/pro-tier-gating PR: write alongside the plans/billing post when checkout goes live.
+- [ ] 2026-08-18 · v0.5.0 leftovers: file-type filters + cloud-synced settings & custom themes · 0.5.0: two small features, one combined post.
+- [ ] 2026-09-12 · v0.7.x maintenance: `profiles` grants security fix, migration verify/apply CI pipeline · PR #85–#116: optional; only if the migration rules deserve a write-up.
 
 ## Housekeeping
 
@@ -29,17 +29,17 @@ Blog-post backlog. Major features merged to `dev` get a one-line entry here (see
 
 Goal: make fewer viable for games, VFX, and animation studio workflows. Grouped by value ÷ cost. Each item lists the exact files to touch and the core decision so someone can pick it up cold.
 
-## Tier 0 — Days each, pure data/architecture changes
+## Tier 0: Days each, pure data/architecture changes
 
 ### DCC extension taxonomy
 
-Add studio file-type categories. Today `categorize.ts` has ~80 web-dev extensions in 9 generic buckets — zero DCC awareness.
+Add studio file-type categories. Today `categorize.ts` has ~80 web-dev extensions in 9 generic buckets, zero DCC awareness.
 
 **Files:** `src/lib/fewer/categorize.ts` (EXTENSION_MAP), `src/lib/fewer/types.ts` (FileCategory union), `src/lib/fewer/categoryMeta.ts` (CATEGORY_META)
 
 **Add categories:** `geo` (usd/usda/usdc/usdz/abc/fbx/obj/gltf/glb/geo/bgeo), `texture` (exr/tif/tiff/psd/tx/rat/sbsar/mtlx), `cache` (vdb/abc/bgeo/sim), `scene` (hip/hiplc/nk/ma/mb/blend/max/c4d/aep), `comp` (nk/aep/exr → assign to most specific), `editorial` (edl/ale/otio/otioz/rv), `audio` (wav/mp3/ogg/aif). Keep existing `image` for web-standard png/jpg/gif/webp/svg.
 
-**Decision:** how many new categories — whether `comp`/`editorial`/`audio` justify their own buckets or fold into `media`. The `FileCategory` union grows, so also add labels + icons in `categoryMeta.ts` (lucide-react: `Box`, `Database`, `Film`, `Music`, `Clapperboard`, `Scissors`). One PR, pure data, zero store changes.
+**Decision:** how many new categories: whether `comp`/`editorial`/`audio` justify their own buckets or fold into `media`. The `FileCategory` union grows, so also add labels + icons in `categoryMeta.ts` (lucide-react: `Box`, `Database`, `Film`, `Music`, `Clapperboard`, `Scissors`). One PR, pure data, zero store changes.
 
 ### Frame-sequence collapsing + naming parse
 
@@ -49,7 +49,7 @@ A render/cache folder with 1000 frames currently renders as 1000 nodes. Parse na
 
 **Do:** parse `v001`/`_v1` version tokens, `####`/`%04d`/numeric frame padding, UDIM tiles (`1001`–`1010`), shot prefixes (`sq010_sh020`). Collapse sequential frames into one node: `shot_0010_comp_v001.1001-1048.exr (48 frames)`. Flag frame gaps and non-monotonic version numbering.
 
-**Decision:** where the naming parse lives (pure helper in `naming.ts` is the answer), and whether version detection happens at categorize time or at graph-build time. Frame collapsing replaces N file nodes with 1 folder-like node — must agree with `visibleRange.ts` and `graphRenderer.ts` (SVG/PNG export shows same grouping).
+**Decision:** where the naming parse lives (pure helper in `naming.ts` is the answer), and whether version detection happens at categorize time or at graph-build time. Frame collapsing replaces N file nodes with 1 folder-like node, must agree with `visibleRange.ts` and `graphRenderer.ts` (SVG/PNG export shows same grouping).
 
 ### Studio-aware import profiles
 
@@ -63,15 +63,15 @@ A render/cache folder with 1000 frames currently renders as 1000 nodes. Parse na
 
 **Decision:** how the profile is selected (dropdown in import dialog is simplest) and whether users can add custom entries. A single `Set` per profile plus a selector in the UI.
 
-## Tier 1 — Weeks each; changes what fewer is
+## Tier 1: Weeks each; changes what fewer is
 
 ### Symlink support
 
-Symlinks are dropped entirely (`localTree.ts:55` — `if (dirent.isSymbolicLink()) continue`). Studio filesystems are built on symlinks: `latest/ → v012/`, shot link farms, Prism/SGTK publishes, USD asset resolvers. Already on the roadmap.
+Symlinks are dropped entirely (`localTree.ts:55`: `if (dirent.isSymbolicLink()) continue`). Studio filesystems are built on symlinks: `latest/ → v012/`, shot link farms, Prism/SGTK publishes, USD asset resolvers. Already on the roadmap.
 
 **Files:** `src/lib/fewer/localTree.ts` (readlink + cycle detection), both FSA walks (`fsHandleWalk.ts`, `fsEntryWalk.ts`), `types.ts` (new `linkTarget` field on `TreeEntry`)
 
-**Do:** read symlink target with `fs.readlink`, emit a node with `linkTarget` field and link icon. For recursion: track visited inodes (`Set<ino_t>`) to prevent cycles. FSA walk has no readlink — symlinks appear as regular entries; note this in docs. `treeDiff.ts`: symlinks are just paths, no special logic needed.
+**Do:** read symlink target with `fs.readlink`, emit a node with `linkTarget` field and link icon. For recursion: track visited inodes (`Set<ino_t>`) to prevent cycles. FSA walk has no readlink: symlinks appear as regular entries; note this in docs. `treeDiff.ts`: symlinks are just paths, no special logic needed.
 
 **Decision:** what the node looks like (link icon badge + tooltip showing target) and whether clicking a symlink traverses it or just reveals target. Simpler version: labelled node.
 
@@ -87,13 +87,13 @@ Symlinks are dropped entirely (`localTree.ts:55` — `if (dirent.isSymbolicLink(
 
 ### Raise depth cap + add node budget
 
-`MAX_DEPTH_CAP = 8` in `localTree.ts`, default `maxDepth: 6`. Studio trees: `show/seq/shot/task/step/app/version/element/layer` = 9+ easily. No node budget — only a depth ceiling.
+`MAX_DEPTH_CAP = 8` in `localTree.ts`, default `maxDepth: 6`. Studio trees: `show/seq/shot/task/step/app/version/element/layer` = 9+ easily. No node budget, only a depth ceiling.
 
 **Files:** `src/lib/fewer/localTree.ts:96`, `src/lib/fewer/importOptions.ts` (DEFAULT_IMPORT_OPTIONS), both FSA walks
 
 **Do:** raise default `maxDepth` to 10. Make unlimited path respect a node budget (e.g. 10,000). Reuse the `truncated` pattern from `autoIndex.ts` / `crawl.ts`: return `{tree, truncated}` from `buildTreeFromPath`. Show "truncated at N nodes" toast in UI.
 
-**Decision:** default node budget (10k — large enough for a real project, small enough not to freeze the browser) and whether the depth slider goes past 8 or replaces the cap.
+**Decision:** default node budget (10k: large enough for a real project, small enough not to freeze the browser) and whether the depth slider goes past 8 or replaces the cap.
 
 ### Portable snapshot files
 
@@ -115,7 +115,7 @@ Roadmap's "dual-pane view." Studio use case: compare asset publish vs. working, 
 
 **Decision:** likely a Pro feature (workspace docking gate pattern). Diff is structural for v1, metadata-aware later.
 
-## Tier 2 — Months; fewer becomes pipeline software
+## Tier 2: Months; fewer becomes pipeline software
 
 ### Headless CLI
 
@@ -151,11 +151,11 @@ Roadmap long-term. Custom node types and parsers so studios add DCC knowledge wi
 
 **Decision:** plugins in-browser (Web Workers, safer, no filesystem access) or server-side (Node worker threads, more powerful, needs permission model).
 
-### Licensing — the strategic blocker
+### Licensing: the strategic blocker
 
-Without a permissive/commercial dual license or explicit AGPL exception for internal use, nothing in Tier 2 gets adopted by a studio regardless of code quality. Options: commercial license, self-hosted exception (AGPL already covers internal-only runs if the studio offers source to their own users — legal must confirm), or relicense.
+Without a permissive/commercial dual license or explicit AGPL exception for internal use, nothing in Tier 2 gets adopted by a studio regardless of code quality. Options: commercial license, self-hosted exception (AGPL already covers internal-only runs if the studio offers source to their own users: legal must confirm), or relicense.
 
-**Decision:** business/legal, not technical. But gates everything above it — must happen first or in parallel.
+**Decision:** business/legal, not technical. But gates everything above it: must happen first or in parallel.
 
 ---
 
@@ -171,8 +171,8 @@ diff v2 (Tier 1) ──────── needed for Watch digest to be trustwor
 # Archive (written)
 
 - [x] 2026-09-12 · v0.6.0: community gallery, version history, unified 3-step import, accounts upgrade · `content/blog/v060-release.md`
-- [x] 2026-09-05 · Tags — colored highlight rings per tag, tag filtering, tag sort · `content/docs/graph-features.md#tags` (documented, no post)
-- [x] 2026-08-18 · v0.5.0: Open/Download remote sources — GitHub repos & crawled file indexes · `content/blog/v050-remote-sources.md` (DB-only)
+- [x] 2026-09-05 · Tags: colored highlight rings per tag, tag filtering, tag sort · `content/docs/graph-features.md#tags` (documented, no post)
+- [x] 2026-08-18 · v0.5.0: Open/Download remote sources. GitHub repos & crawled file indexes · `content/blog/v050-remote-sources.md` (DB-only)
 - [x] 2026-08-10 · v0.4.0: Accounts & authentication, saved graphs, selective sharing, theme/settings sync · `content/blog/v040-accounts.md` (DB-only)
 - [x] 2026-08-08 · v0.3.x: Bundle slimming + dialogs lazy-loaded (~300KB lighter startup) · `content/blog/v031-performance.md` (DB-only)
 - [x] 2026-08-06 · v0.3.0: Theme Engine, 18 presets, lighter bundle · `content/blog/v030-release.md`

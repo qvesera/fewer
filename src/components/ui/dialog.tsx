@@ -421,7 +421,7 @@ function DialogContent({
   minimizable?: boolean
   /** When true (default), minimize closes the dialog so a later open transition
    *  (toolbar button) restores it. False keeps the dialog open and shows a local
-   *  pill — for conditionally-mounted dialogs whose onClose would unmount them. */
+   *  pill, for conditionally-mounted dialogs whose onClose would unmount them. */
   minimizeCloses?: boolean
   dialogTitle?: string
   dialogIcon?: React.ReactNode

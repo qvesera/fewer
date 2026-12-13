@@ -78,7 +78,7 @@ describe("formatUsage", () => {
 describe("effectivePlan (time-bounded Pro, 0069)", () => {
   const now = new Date("2026-11-30T12:00:00Z");
 
-  test("no expiry means permanent — every pre-existing pro row is unchanged", () => {
+  test("no expiry means permanent: every pre-existing pro row is unchanged", () => {
     expect(effectivePlan("pro", null, now)).toBe("pro");
     expect(effectivePlan("pro", undefined, now)).toBe("pro");
     expect(effectivePlan("team", null, now)).toBe("team");

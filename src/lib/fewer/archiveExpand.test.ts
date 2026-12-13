@@ -31,7 +31,7 @@ function concat(parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
-/** A stored-method zip with a central directory — enough for listArchive. */
+/** A stored-method zip with a central directory, enough for listArchive. */
 function zipOf(members: { name: string; size?: number }[]): Blob {
   const locals: Uint8Array[] = [];
   const cd: Uint8Array[] = [];
@@ -169,7 +169,7 @@ describe("expandArchives", () => {
     );
 
     expect(result.expanded).toBe(1);
-    // inner.zip is still a file — we do not recurse into a listing.
+    // inner.zip is still a file: we do not recurse into a listing.
     const innerNode = tree.children![0]!.children![0]!;
     expect(innerNode.name).toBe("inner.zip");
     expect(innerNode.type).toBe("file");
@@ -250,13 +250,13 @@ describe("expandArchives", () => {
     const zip = zipOf([{ name: "a.txt", size: 1 }]);
     const big = 65 * 1024 * 1024; // over the 64 MB whole-read limit
 
-    // .7z must be read whole by the engine — refused above the limit.
+    // .7z must be read whole by the engine, refused above the limit.
     const sevenZ = treeWith("huge.7z", zip, big);
     const r1 = await expandArchives(sevenZ, readerFor(zip), opts());
     expect(r1.expanded).toBe(0);
     expect(r1.skipped[0]).toContain("64 MB limit");
 
-    // .zip is a cheap seek — always attempted, whatever its size.
+    // .zip is a cheap seek: always attempted, whatever its size.
     const bigZip = treeWith("huge.zip", zip, big);
     const r2 = await expandArchives(bigZip, readerFor(zip), opts());
     expect(r2.expanded).toBe(1);

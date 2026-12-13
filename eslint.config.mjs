@@ -48,14 +48,14 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
   // Host engines are a backend detail (T-094 seam): feature code routes through
   // src/lib/fewer/nativeShell.ts (isHost() + hostInvoke) and never imports a
   // host package directly. The desktop host lives in the private fewer-desktop
-  // repo — neither @tauri-apps/* nor electron is importable here.
+  // repo: neither @tauri-apps/* nor electron is importable here.
   files: ["src/**/*.{ts,tsx}"],
   rules: {
     "no-restricted-imports": ["error", {
       patterns: [
         {
           group: ["@tauri-apps/*", "electron", "electron/*"],
-          message: "Host packages are banned in src/ — route through @/lib/fewer/nativeShell.ts (isHost()/hostInvoke).",
+          message: "Host packages are banned in src/, route through @/lib/fewer/nativeShell.ts (isHost()/hostInvoke).",
         },
       ],
     }],

@@ -44,7 +44,7 @@ describe("marketingHero", () => {
     for (const slide of HERO_SLIDES) {
       // Em dashes became commas in the marketing copy in T-149 and stayed that
       // way: the page is read fast, and a dash is a second thing to parse.
-      expect(`${slide.kicker} ${slide.headline} ${slide.line}`).not.toContain("—");
+      expect(`${slide.kicker} ${slide.headline} ${slide.line}`).not.toContain(": ");
     }
   });
 });

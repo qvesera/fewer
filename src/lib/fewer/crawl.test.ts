@@ -87,7 +87,7 @@ test("crawlTree sorts folders first and links files to their item URL", async ()
 //
 // The crawl is a rolling pool: a worker takes the next queued URL the moment
 // its current page finishes. The old fixed-batch form waited for the whole
-// batch, so one slow page idled the other slots until it timed out — these
+// batch, so one slow page idled the other slots until it timed out, these
 // tests pin the difference.
 
 const startAt: Record<string, number> = {};

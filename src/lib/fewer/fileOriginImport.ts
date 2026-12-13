@@ -1,5 +1,5 @@
 /**
- * File import action — step 3 of the unified 3-step import flow.
+ * File import action: step 3 of the unified 3-step import flow.
  * Plain async function: no React, no toasts. Caller surfaces the result.
  *
  * Unlike the old ImportFromFileDialog (which ignored import options),
@@ -10,7 +10,7 @@
  * `mock.module` registry is process-wide, and `importAction.test.ts` mocks that
  * path to assert origin dispatch. Keeping the implementation here means this
  * suite (fileOriginImport.test.ts) tests the real action instead of that spy
- * (T-145) — the hazard the repo's test-isolation rule warns about.
+ * (T-145): the hazard the repo's test-isolation rule warns about.
  */
 import type { ImportOptions } from "@/lib/fewer/importOptions";
 import type { ImportActionResult, ImportProgressFn, TextFileSource } from "@/lib/fewer/importFlow";
@@ -38,8 +38,8 @@ export async function runFileImport(
 
     // A Fewer graph document (`.fwr`, or any payload carrying that envelope) is
     // a full SNAPSHOT: cards keep their ids, positions, tags and groups. It
-    // bypasses the structural path — that one mints fresh ids, which would
-    // orphan the group membership — and it ignores the import options, because
+    // bypasses the structural path: that one mints fresh ids, which would
+    // orphan the group membership, and it ignores the import options, because
     // there is no tree to filter (T-145).
     const doc = parseGraphDocument(source.content);
     if (doc) {

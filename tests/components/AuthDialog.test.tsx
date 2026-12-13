@@ -2,7 +2,7 @@
  * Signup confirmation must return through /auth/callback (T-310).
  *
  * The PKCE link arrives carrying `?code=`, and only that route exchanges it for
- * a session — so signUp() has to name it explicitly. Without an emailRedirectTo
+ * a session, so signUp() has to name it explicitly. Without an emailRedirectTo
  * Supabase falls back to the project Site URL, the code is never exchanged, and
  * a confirmed account lands signed out.
  */

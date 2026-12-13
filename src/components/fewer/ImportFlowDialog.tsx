@@ -3,9 +3,9 @@
 /**
  * Unified 3-step import dialog for ALL origins (folder, file, URL, cloud):
  *
- *   step 1 — select origin (+ pick the origin's source)
- *   step 2 — configure import options (ONE shared ImportOptionsPanel)
- *   step 3 — import (per-origin action, summary + Import button)
+ *   step 1: select origin (+ pick the origin's source)
+ *   step 2: configure import options (ONE shared ImportOptionsPanel)
+ *   step 3: import (per-origin action, summary + Import button)
  *
  * Only the import action changes per origin; steps 2 is identical everywhere.
  */
@@ -70,10 +70,10 @@ interface ImportFlowDialogProps {
   /** Called once when the dialog is first opened (for lazy-mount tracking). */
   onFirstOpen?: () => void;
   /** Whether server-backed origins (URL, cloud) are reachable at all. The
-   *  desktop shell passes false — no server exists there (T-099); the parent
+   *  desktop shell passes false: no server exists there (T-099); the parent
    *  decides via cloudFeature() so this dialog stays server-agnostic. */
   cloudAvailable?: boolean;
-  /** Shell (T-102): URL + GitHub import work via the host fetch bridge —
+  /** Shell (T-102): URL + GitHub import work via the host fetch bridge, 
    *  show the "url" origin even though there is no cloud/server behind it. */
   hostImportAvailable?: boolean;
 }
@@ -218,7 +218,7 @@ export function ImportFlowDialog({
   // the run id makes the orphaned promise inert (it can no longer toast, show an
   // error, or close a freshly reopened dialog) and clears the spinner, so a
   // stuck import can never wedge the dialog again.
-  // ponytail: no AbortSignal plumbing into the walkers — an import that finishes
+  // ponytail: no AbortSignal plumbing into the walkers, an import that finishes
   // after the close still applies its result to the store. The upgrade path is a
   // signal threaded through runImport if that ever becomes a problem.
   const handleOpenChange = (next: boolean) => {
@@ -330,7 +330,7 @@ function isEditableTarget(el: HTMLElement): boolean {
 
           <div data-testid="import-options-panel" className={cn(step !== 2 && "hidden")}>
             {/* A graph document is restored whole, so the filter controls would
-                promise things they cannot do — say so instead of showing them. */}
+                promise things they cannot do: say so instead of showing them. */}
             {isGraphDocument ? (
               <div className="rounded-xl border border-primary/40 bg-primary/10 p-4 text-xs leading-relaxed text-foreground/85">
                 <p className="font-semibold">Fewer graph document</p>

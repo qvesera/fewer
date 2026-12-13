@@ -26,7 +26,7 @@ function hiddenTreeSort(a: HiddenTreeNode, b: HiddenTreeNode): number {
 /** Nearest node id that is NOT in the hidden set, walking up from `id`. Null if it
  *  is its own top-of-tree. Used to find the visible folder a hidden node sits in.
  *
- *  Stops at the FIRST visible ancestor — this runs once per hidden card, and the
+ *  Stops at the FIRST visible ancestor: this runs once per hidden card, and the
  *  ancestorChainOf it replaced built the whole chain (past the answer) and
  *  allocated an array for each one. The walk is bounded by the hidden set's size
  *  rather than a `seen` set, so an imported cycle still terminates with no
@@ -43,9 +43,9 @@ function nearestVisibleId(id: string, parentMap: Map<string, string>, hiddenSet:
 /**
  * How much of each hidden subtree to materialise.
  *
- * `roots` — only the top-most hidden node of each branch (the panel renders
+ * `roots`: only the top-most hidden node of each branch (the panel renders
  * exactly these by default; a row loads its own children when expanded).
- * `all` — the full nested tree, which the search box needs so a deep match can
+ * `all`: the full nested tree, which the search box needs so a deep match can
  * keep its ancestor path.
  */
 export type HiddenExpand = "roots" | "all";
@@ -84,14 +84,14 @@ export function hiddenChildrenOf(
  * ids: each id is attributed to the visible folder above it (its nearest
  * non-hidden ancestor), counted there, and kept as a group root when its own
  * parent is hidden. That replaces building a nested tree over every hidden node
- * and then re-walking it to count — the tree held 15k nodes at ~28ms on a 30k
+ * and then re-walking it to count: the tree held 15k nodes at ~28ms on a 30k
  * graph, and the panel renders only the roots until a row is expanded.
  *
  * `expand: "all"` materialises the full nested tree (search), `"roots"` only the
  * top level (default; the panel expands rows via `hiddenChildrenOf`).
  *
- * Count semantics are unchanged — a group's `hiddenCount` is every hidden id
- * beneath that visible folder — except that a node with two parents (an
+ * Count semantics are unchanged: a group's `hiddenCount` is every hidden id
+ * beneath that visible folder: except that a node with two parents (an
  * imported fan-in) is now counted once instead of once per path, which the
  * recursive version over-counted.
  */
@@ -106,7 +106,7 @@ export function getHiddenLayerGroups(
   const childrenMap = childrenIndexOf(edges);
 
   // Only consider hidden ids that still map to a live node. A stale id (e.g. a
-  // node deleted while hidden) must never be dereferenced below — nodeMap.get
+  // node deleted while hidden) must never be dereferenced below, nodeMap.get
   // would return undefined and hiddenTreeSort would throw on `.node.data`.
   const liveHiddenIds = hiddenIds.filter((id) => nodeMap.has(id));
   const hiddenSet = new Set(liveHiddenIds);
@@ -140,7 +140,7 @@ export function getHiddenLayerGroups(
   const groups = [...grouped.values()];
   // A group with no roots can only come from a cycle of hidden nodes (every
   // hidden id's parent is itself hidden, so none of them starts a branch). It
-  // has no revealable row, and the recursive builder dropped it too — keep that.
+  // has no revealable row, and the recursive builder dropped it too, keep that.
   const revealable = groups.filter((g) => g.roots.length > 0);
   for (const g of revealable) g.roots.sort(hiddenTreeSort);
   // A→Z by folder label keeps the list scannable and predictable for new users.
@@ -153,7 +153,7 @@ export function getHiddenLayerGroups(
 /**
  * Index a built tree's children by the CHILD-holding node's id, so a row can
  * expand from the (possibly search-pruned) tree in O(1) instead of scanning it.
- * Note a group's visible context folder is not itself a node in the tree — it
+ * Note a group's visible context folder is not itself a node in the tree, it
  * has no row and needs no entry.
  */
 export function indexHiddenTreeChildren(groups: HiddenGroup[]): Map<string, HiddenTreeNode[]> {
@@ -208,12 +208,12 @@ export function ancestorChain(id: string, edges: FewerEdge[]): string[] {
 /**
  * Node ids to ring on canvas when a Hidden-panel row is hovered: the row's node
  * itself and its full ancestor chain (so the visible folder cards up to the root
- * glow), plus — for a folder group hover — the group's hidden ROOTS.
+ * glow), plus (for a folder group hover) the group's hidden ROOTS.
  *
  * Roots only, no descent. A hidden card is painted in one of two places: as its
- * own card (it can't — it's hidden) or as a dimmed child row inside its parent's
+ * own card (it can't: it's hidden) or as a dimmed child row inside its parent's
  * folder card. So the only hidden ids a hover can visibly colour are the ones
- * whose parent is a VISIBLE folder — exactly the group roots. A deeper hidden
+ * whose parent is a VISIBLE folder: exactly the group roots. A deeper hidden
  * descendant's parent is itself hidden, so no card renders a row for it. The
  * descent it replaced therefore coloured nothing while pushing every id in the
  * subtree through the store on each hover (5,002 ids for one Hide Children
@@ -235,7 +235,7 @@ export function buildRingIds(
  *
  * A large auto-hid graph renders one `HiddenNodeRow` per root unconditionally:
  * on the 25k fixture ~11.5k roots became ~190k DOM elements, ~59k listeners and
- * seconds of script, all to fill a sidebar you scroll in silence — the measured
+ * seconds of script, all to fill a sidebar you scroll in silence, the measured
  * wall behind this row's "cap/lazy rows" candidates.
  *
  * 300 rendered rows is ~25 visible pages of a ~12-row viewport; everything
@@ -244,7 +244,7 @@ export function buildRingIds(
  * hundreds of hits).
  *
  * `omitted` counts ROWS the renderer must not build: root rows plus group
- * headers. It mirrors `HiddenGroupRow`'s structure exactly — a group with a
+ * headers. It mirrors `HiddenGroupRow`'s structure exactly, a group with a
  * context folder costs a header row before its roots; standalone roots
  * (`parentNode: null`) render without one.
  */
@@ -254,7 +254,7 @@ export interface CappedHiddenGroups {
   groups: HiddenGroup[];
   /** Rows kept (headers + roots). */
   shown: number;
-  /** Rows dropped by the budget — the panel's footer accounts for these. */
+  /** Rows dropped by the budget: the panel's footer accounts for these. */
   omitted: number;
 }
 

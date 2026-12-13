@@ -133,12 +133,12 @@ export function FewerApp() {
   }, [setAuthOpen]);
 
   // Tier: who is the visitor? Derived from auth + profile, never persisted.
-  // Panel layout hydration is keyed on tier — Pro gets their stored workspace,
+  // Panel layout hydration is keyed on tier. Pro gets their stored workspace,
   // guests/free get the default single canvas.
   useEffect(() => {
     const apply = async () => {
       // `?tier=` (dev builds only) forces the tier so the Pro surface is testable
-      // without a Pro account — see devTier.ts. The server still enforces the real
+      // without a Pro account: see devTier.ts. The server still enforces the real
       // plan; production builds ignore it.
       const tier = devTierOverride() ?? tierOf(user, profile.plan);
     const prev = useGraphStore.getState().tier;
@@ -153,7 +153,7 @@ export function FewerApp() {
     // render when prev is still the default "guest".
     if (tier === prev && prev !== "guest") return;
 
-    // Drop the tag filter when downgrading — a non-Pro user must not have
+    // Drop the tag filter when downgrading: a non-Pro user must not have
     // hidden cards with no chip to clear them.
     if (prev === "pro" && tier !== "pro") {
       useGraphStore.getState().dropTagFilter();
@@ -231,13 +231,13 @@ export function FewerApp() {
           if (parsed.viewSettings) {
             useGraphStore.setState({ viewSettings: parsed.viewSettings });
           }
-        } catch { /* corrupt — skip */ }
+        } catch { /* corrupt: skip */ }
       }),
     ];
     return () => { unsubs.forEach((u) => u()); };
   }, []);
 
-  // Sidebar drag-resize handler — adapts to left/right side
+  // Sidebar drag-resize handler: adapts to left/right side
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
       if (!resizingRef.current) return;
@@ -271,7 +271,7 @@ export function FewerApp() {
   const pendingAuthHashRef = useRef("");
 
   /**
-   * Core hash-link handler — called on mount and on `hashchange`.
+   * Core hash-link handler: called on mount and on `hashchange`.
    * Reads the hash from `rawHash` or `window.location.hash`.
    */
   const handleHashLink = useCallback(
@@ -292,10 +292,10 @@ export function FewerApp() {
         try {
           sessionStorage.setItem(PENDING_AUTH_HASH_KEY, hash);
         } catch {
-          /* quota — the ref still holds it for this page's lifetime */
+          /* quota: the ref still holds it for this page's lifetime */
         }
         setAuthOpen(true);
-        // Strip only the query param — keep the hash so the sessionStorage
+        // Strip only the query param: keep the hash so the sessionStorage
         // restore effect still sees it (and defers), and so the post-login
         // replay reads the same value.
         window.history.replaceState(null, "", window.location.pathname + window.location.hash);
@@ -378,7 +378,7 @@ export function FewerApp() {
             if (opened == null) {
               toast({
                 title: "Encrypted share",
-                description: "This link is missing its key — encrypted links only open with the full URL (including everything after the last colon).",
+                description: "This link is missing its key: encrypted links only open with the full URL (including everything after the last colon).",
                 variant: "destructive",
               });
               return;
@@ -395,14 +395,14 @@ export function FewerApp() {
           return;
         }
 
-        // Unknown prefix — build can't handle this link.
+        // Unknown prefix: build can't handle this link.
         toast({ title: "Unsupported link", description: UNSUPPORTED_LINK_MESSAGE, variant: "destructive" });
       });
     },
     [hashLoaded, toast, setHashLoaded, setAuthOpen, user, authLoading],
   );
 
-  // Load shared graph from URL hash on mount — and again when the auth session
+  // Load shared graph from URL hash on mount, and again when the auth session
   // resolves, since a hash parked on "wait" was never claimed (T-274).
   useEffect(() => { handleHashLink(); }, [handleHashLink]);
 
@@ -416,7 +416,7 @@ export function FewerApp() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, [handleHashLink]);
 
-  // Restore the last graph from sessionStorage on mount — unless a share/saved
+  // Restore the last graph from sessionStorage on mount, unless a share/saved
   // link hash is present, which loads its own graph and wins over the generic
   // local cache. Settings are applied separately (useSettingsSync); a graph
   // load never touches settings, so there's no ordering hazard.
@@ -431,13 +431,13 @@ export function FewerApp() {
       const hist = loadHistoryLocal();
       if (hist) useGraphStore.setState({ past: hist.past, future: hist.future });
     } catch {
-      /* corrupt/incompatible cache — start fresh */
+      /* corrupt/incompatible cache: start fresh */
       clearHistoryLocal();
     }
   }, [hashLoaded]);
 
   // Persist the current graph (nodes/edges/dataSource/localRootPath) to
-  // sessionStorage so a reload restores the canvas. Per-tab isolation —
+  // sessionStorage so a reload restores the canvas. Per-tab isolation, 
   // each tab caches its own graph independently. Debounced: dragging nodes
   // commits a store update per frame, so writes are batched. Empty graph →
   // saveGraphLocal removes the key (covers Clear canvas).
@@ -481,7 +481,7 @@ export function FewerApp() {
 
 
   // Handle OAuth callback query params (?cloud=connected|error). The
-  // ?auth=open gate lives inside handleHashLink — single source of truth.
+  // ?auth=open gate lives inside handleHashLink, single source of truth.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const cloud = params.get("cloud");
@@ -496,7 +496,7 @@ export function FewerApp() {
   }, [toast]);
 
   // After sign-in succeeds, replay any hash held by the ?auth=open gate.
-  // Reads the ref first, then sessionStorage — GitHub/Google sign-in is a
+  // Reads the ref first, then sessionStorage. GitHub/Google sign-in is a
   // full-page OAuth redirect, so only the stored copy survives that trip.
   useEffect(() => {
     if (!user) return;
@@ -564,7 +564,7 @@ export function FewerApp() {
       {/* The skip link in layout.tsx targets this landmark: tabindex -1 so
           focus lands inside the workspace, not back at the document top. */}
       <main id="main-content" tabIndex={-1} className="flex min-h-0 flex-1">
-        {/* Sidebar wrapper — positioned by sidebarSide */}
+        {/* Sidebar wrapper: positioned by sidebarSide */}
         <div
           className="relative hidden sm:block shrink-0 min-h-0 overflow-hidden"
           style={{

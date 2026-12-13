@@ -3,7 +3,7 @@ import type { TreeEntry } from "./types";
 /**
  * Canonical tree ordering: folders first, then alphabetical by name.
  *
- * Every tree builder in the app ends with this ordering — the fs walkers, the
+ * Every tree builder in the app ends with this ordering, the fs walkers, the
  * webkitdirectory fallback, the crawler, the auto-index builder, the Internet
  * Archive import, and the parsers.
  *

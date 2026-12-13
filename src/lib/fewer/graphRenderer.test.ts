@@ -70,8 +70,8 @@ test("selection draws the accent ring around the selected card only", () => {
   const nodes = [makeNode("r", "root"), makeNode("c", "child", { type: "file", x: 300, w: 220 })];
   const edges = [makeEdge("e0", "r", "c")];
   const scene = buildGraphSVG(nodes, edges, opts({ selectedIds: new Set(["c"]) }));
-  // The selected card gets an outline ring outside its border — the canvas's
-  // `.gm-selected-ring` — at 2px, in the themed selection color.
+  // The selected card gets an outline ring outside its border, the canvas's
+  // `.gm-selected-ring`: at 2px, in the themed selection color.
   expect(scene.svg).toContain(`fill="none" stroke="${palette.selectRing}" stroke-width="2"`);
   // Exactly one ring: the unselected card has none.
   const rings = scene.svg.match(new RegExp(`stroke="${palette.selectRing}"`, "g")) ?? [];
@@ -100,7 +100,7 @@ test("selecting a card highlights every ancestor-path edge, and only those", () 
     makeEdge("e2", "root", "other"),
   ];
   const scene = buildGraphSVG(nodes, edges, opts({ selectedIds: new Set(["leaf"]) }));
-  // Path edges stroke with the TARGET node's themed icon color, floor 3px wide —
+  // Path edges stroke with the TARGET node's themed icon color, floor 3px wide, 
   // the same rule the canvas's buildSelectedEdgeHighlight applies.
   expect(scene.svg).toContain(`stroke="${palette.folderIcon}" stroke-width="3"`); // root->mid (target folder)
   expect(scene.svg).toContain(`stroke="${palette.fileIcon}" stroke-width="3"`); // mid->leaf (target file)
@@ -142,7 +142,7 @@ test("LR layout places source anchor on the right edge", () => {
 
 test("edge anchors follow the view direction, not a card's stale layout stamp", () => {
   // Cards were laid out TB (their stamps still say so) but the exported view
-  // overrides the direction to LR — the canvas puts handles on the view's sides,
+  // overrides the direction to LR: the canvas puts handles on the view's sides,
   // so the source must anchor on its right edge, not its bottom.
   const nodes = [
     makeNode("r", "root", { dir: "TB" }),
@@ -246,7 +246,7 @@ test("tag ring and dots use the registry colors; selection hides the ring", () =
   expect(single.svg.match(/#f87171/g)?.length).toBe(2); // ring + dot
 });
 
-test("ring bands start at the bottom-left fillet's midpoint — the canvas seam", () => {
+test("ring bands start at the bottom-left fillet's midpoint: the canvas seam", () => {
   // The canvas splits the card's SHARP rect; the exporter walks the rounded
   // outline of the band's OUTER rect (+3px either side from TAG_RING_WIDTH),
   // stroked at the band centreline r = FILE_RADIUS(12) + 1.5 = 13.5.
@@ -268,7 +268,7 @@ test("ring bands start at the bottom-left fillet's midpoint — the canvas seam"
   // (left/right); perimeter = 2a + 2b + 2πr = 540.82, so each band is 270.41.
   // Arc length from the path start (top edge, top-left) to the seam: the top
   // edge `a`, the top-right fillet πr/2, the right edge `b`, the bottom-right
-  // fillet πr/2, the bottom edge `a`, then HALF the bottom-left fillet πr/4 —
+  // fillet πr/2, the bottom edge `a`, then HALF the bottom-left fillet πr/4, 
   // the sharp corner is that fillet's midpoint:
   //   seam = 2a + b + πr + πr/4 = 432 + 12 + 42.41 + 10.60 = 497.01
   // Running to the fillet's END instead (πr/2 → 507.62) rotates every band by
@@ -349,7 +349,7 @@ test("colour-vision preferences ride into the export (T-215)", () => {
   file.data.tagIds = ["t1"];
 
   // Safe palette: #f87171 sits at TAG_PALETTE[0], whose safe counterpart is
-  // sky blue — the canvas reads the same preference, so both repaint together.
+  // sky blue: the canvas reads the same preference, so both repaint together.
   const safe = buildGraphSVG([file], [], opts({ tags: registry, a11yColorBlindSafe: true }));
   expect(safe.svg).toContain("#56b4e9");
   expect(safe.svg).not.toContain("#f87171");
@@ -372,13 +372,13 @@ test("colour-vision preferences ride into the export (T-215)", () => {
 
 /**
  * T-219: `exportPNG` hands this exact string to `<img>` as a blob URL. An
- * undeclared namespace prefix makes the XML parser refuse the whole document —
+ * undeclared namespace prefix makes the XML parser refuse the whole document, 
  * the image errors, and until T-219 that failure was swallowed, so the user got
  * a success toast and no file. Every prefix the scene uses in an attribute name
  * must therefore be declared somewhere in it.
  *
  * Substring assertions (the rest of this suite) cannot see this class of bug,
- * and happy-dom never decodes images — this check is what covers the seam.
+ * and happy-dom never decodes images: this check is what covers the seam.
  */
 test("the scene declares every namespace prefix it uses (T-219)", () => {
   const nodes = [makeNode("r", "root"), makeNode("c", "child", { type: "file", x: 300 })];
@@ -390,7 +390,7 @@ test("the scene declares every namespace prefix it uses (T-219)", () => {
   const declared = new Set(
     [...scene.svg.matchAll(/xmlns:([\w-]+)=/g)].map((m) => m[1]),
   );
-  // Attribute (and element) names only — the `=` keeps values like
+  // Attribute (and element) names only: the `=` keeps values like
   // `style="stop-color:#f9771d"` out of the count, and `xmlns:*` itself is a
   // declaration, not a use of the prefix it binds.
   const used = new Set(

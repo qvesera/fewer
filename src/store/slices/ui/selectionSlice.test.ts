@@ -24,7 +24,7 @@ beforeEach(() => {
     hiddenIds: [],
     independentlyHiddenIds: [],
     viewSettings: {},
-    // selectionSlice state — reset per test so echoes are deterministic
+    // selectionSlice state: reset per test so echoes are deterministic
     selectedNodeIds: [],
     selectedGroupIds: [],
     leafSelections: {},
@@ -119,7 +119,7 @@ describe("setSelectionForLeaf", () => {
     expect(s().activeLeafId).toBe("leafA");
   });
 
-  it("an empty report from a view that owns nothing is ignored — it must not steal activation", () => {
+  it("an empty report from a view that owns nothing is ignored: it must not steal activation", () => {
     useGraphStore.setState({ leafSelections: { leafB: ["n9"] }, activeLeafId: "leafB", selectionVersion: 2 });
     s().setSelectionForLeaf("leafA", []);
     expect(s().leafSelections.leafA).toBeUndefined();

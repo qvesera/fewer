@@ -3,7 +3,7 @@
  * DOM-free, unit-testable with bun test.
  *
  * The workspace is a tree of splits (horizontal or vertical) whose leaves are
- * PanelArea nodes. The main graph canvas is a leaf — it can be split into
+ * PanelArea nodes. The main graph canvas is a leaf: it can be split into
  * multiple side-by-side viewports of the same data.
  */
 // ─ Area primitives ─
@@ -179,7 +179,7 @@ function replaceSplitNode(root: PanelNode, split: PanelSplit, replacement: Panel
 }
 
 /**
- * Remove a leaf — its sibling subtree takes over the parent split's space.
+ * Remove a leaf: its sibling subtree takes over the parent split's space.
  * Cannot remove the last leaf. Cannot remove a primary leaf unless another
  * primary exists elsewhere.
  */
@@ -198,7 +198,7 @@ export function joinLeaf(root: PanelNode, targetId: string): PanelNode {
     const siblingHasPrimary = isLeaf(sibling) ? !!sibling.primary : getPrimary(sibling) !== null;
     if (!siblingHasPrimary) return root;
   }
-  // Replace the parent split with the sibling — collapses the split
+  // Replace the parent split with the sibling, collapses the split
   return replaceSplitNode(root, parent, sibling);
 }
 
@@ -301,12 +301,12 @@ export function dedupeLeafIds(root: PanelNode): PanelNode {
     return f === n.first && s === n.second ? n : { ...n, first: f, second: s };
   };
   let out = walk(root);
-  // Ensure a primary leaf exists — promote the first graph leaf if missing
+  // Ensure a primary leaf exists: promote the first graph leaf if missing
   if (!getPrimary(out)) {
     const graphLeaf = leafList(out).find((l) => l.area.editor === "graph");
     if (graphLeaf) out = patchLeaf(out, graphLeaf.area.id, (l) => ({ ...l, primary: true }));
   }
-  // The primary leaf is always the main graph viewport — pin its editor to graph.
+  // The primary leaf is always the main graph viewport: pin its editor to graph.
   const primary = getPrimary(out);
   if (primary && primary.area.editor !== "graph") {
     out = patchLeaf(out, primary.area.id, (l) => ({ ...l, area: { ...l.area, editor: "graph" } }));

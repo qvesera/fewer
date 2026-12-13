@@ -238,7 +238,7 @@ def cmd_validate():
         report("PASS", "no duplicate version headings")
 
     # 3) release headings carry dates; missing or partial (historic) is a warning,
-    #    not a hard fail — old sections aren't rewritten just to clear the gate.
+    #    not a hard fail: old sections aren't rewritten just to clear the gate.
     nodate = []    # no date at all
     partial = []   # not full YYYY-MM-DD (historic entries use e.g. '2026-08')
     for l in lines:

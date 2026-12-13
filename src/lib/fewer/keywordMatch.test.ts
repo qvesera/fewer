@@ -64,7 +64,7 @@ test("a query that is not slash-delimited stays plain text", () => {
   expect(keywordMatches({ label: "a/b" }, "a/b")).toBe(true);
 });
 
-// `*.svg` is how everybody writes "all the svg files" — it has to work without
+// `*.svg` is how everybody writes "all the svg files": it has to work without
 // knowing about `/pattern/flags` (T-329 follow-up).
 test("*.ext is a glob: anchored, case-insensitive, wildcards only where typed", () => {
   const svg = { label: "logo.svg", path: "assets/logo.svg", extension: "svg" };

@@ -3,7 +3,7 @@ import { clampDialogOffset, DIALOG_EDGE } from "./dialogDrag";
 
 const VP = { width: 1000, height: 800 };
 
-// rect is the card AS MEASURED, i.e. with the current offset already applied —
+// rect is the card AS MEASURED, i.e. with the current offset already applied, 
 // so the helper returns the offset that brings DIALOG_EDGE px back on screen.
 test("a fully visible card is left where it is (no state churn)", () => {
   const rect = { left: 300, top: 200, right: 700, bottom: 500 };

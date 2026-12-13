@@ -77,7 +77,7 @@ export async function POST(request: Request) {
 
     // Internet Archive items: build the tree from the metadata API (single
     // JSON request) instead of HTML-crawling the rate-limited download pages.
-    // Depth/page limits don't apply — the response is always the full tree.
+    // Depth/page limits don't apply: the response is always the full tree.
     const archiveId = parseArchiveUrl(rawUrl);
     if (archiveId) {
       const cacheKey = archiveDetailsUrl(archiveId);

@@ -73,7 +73,7 @@ function LeafNode({
   const contentRef = useRef<HTMLDivElement>(null);
   const isGraph = leaf.area.editor === "graph";
   const meta = sectionMetaById(leaf.area.editor);
-  // Which leaf owns clicks/keys is invisible in a split view, so mark it — but
+  // Which leaf owns clicks/keys is invisible in a split view, so mark it, but
   // only when there is a choice to make. Same fallback useActiveLeaf uses, so
   // the ring can never point at a different canvas than the one that responds.
   const activeLeafId = useGraphStore((s) => s.activeLeafId);
@@ -102,7 +102,7 @@ function LeafNode({
           />
         )}
         {leaf.primary ? (
-          // The primary leaf is always the main graph viewport — no editor-type picker.
+          // The primary leaf is always the main graph viewport, no editor-type picker.
           <span
             className="flex-1 flex items-center truncate text-left h-7 px-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
             title={AREA_EDITOR_LABELS.graph}
@@ -163,7 +163,7 @@ function LeafNode({
         )}
       </div>
 
-      {/* Content — corner grips live INSIDE the canvas area, below the header */}
+      {/* Content: corner grips live INSIDE the canvas area, below the header */}
       <div
         ref={contentRef}
         className={cn("relative min-w-0 flex-1 min-h-0", isGraph ? "" : "flex flex-col")}

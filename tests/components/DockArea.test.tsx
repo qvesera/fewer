@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { act, cleanup, render } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-// Mocks — safe per isolation rule (single-hook modules).
+// Mocks: safe per isolation rule (single-hook modules).
 mock.module("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: mock(() => {}) }),
 }));
@@ -45,7 +45,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("DockArea scroll container", () => {
-  // Editors with no availability gate — always render content.
+  // Editors with no availability gate, always render content.
   for (const editor of ["layout", "edges", "file"]) {
     test(`${editor} leaf renders data-leaf-scroll with overflow-y-auto`, () => {
       const { container } = renderLeaf(editor);

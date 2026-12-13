@@ -39,7 +39,7 @@ test("sign-in rejects a malformed email but accepts a username", () => {
   expect(validateAuthForm(form({ identifier: "nope@nope" }))?.message).toBe(
     "Enter a valid email address.",
   );
-  // No "@" means username — no email format check applies.
+  // No "@" means username: no email format check applies.
   expect(validateAuthForm(form({ identifier: "some user" }))).toBeNull();
   expect(validateAuthForm(form({ identifier: "yash" }))).toBeNull();
 });

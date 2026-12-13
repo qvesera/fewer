@@ -36,7 +36,7 @@ function isAllowedFile(fileName: string, options: ImportOptions): boolean {
 /**
  * Build SymlinkInfo for a link at `linkPath` (the caller already confirmed it
  * is a link via dirent). `rootDir` calibrates `insideTree`. Broken links stat
- * as nothing — the caller decides how to type them.
+ * as nothing: the caller decides how to type them.
  */
 async function symlinkInfoAt(
   linkPath: string,
@@ -77,7 +77,7 @@ export async function buildTreeFromPath(
   const children: TreeEntry[] = [];
 
   // maxDepth 0 ("unlimited") is fine for the browser's sandboxed walk, but a
-  // local fs walk of the ENTIRE disk tree would crawl forever — clamp it.
+  // local fs walk of the ENTIRE disk tree would crawl forever, clamp it.
   const maxDepth = options.maxDepth === 0 ? MAX_DEPTH_CAP : options.maxDepth;
   const shouldRecurse = maxDepth === 0 || depth < maxDepth;
 
@@ -87,7 +87,7 @@ export async function buildTreeFromPath(
     const st = await fs.stat(dirPath);
     visited.add(`${st.dev}:${st.ino}`);
   } catch {
-    /* unreadable dir — readdir below will surface the failure */
+    /* unreadable dir: readdir below will surface the failure */
   }
 
   if (shouldRecurse) {
@@ -98,7 +98,7 @@ export async function buildTreeFromPath(
     // Symlinks, handled per options.symlinks. File/broken links resolve to an
     // immediate entry; directory links are collected as candidates and the
     // follow/leaf decision is made AFTER the entry loop, once every real dir in
-    // this readdir pass is pre-marked — that makes the outcome deterministic
+    // this readdir pass is pre-marked: that makes the outcome deterministic
     // (independent of readdir order) and sibling links never duplicate a dir
     // that is already being walked.
     const links: { subtree: Promise<TreeEntry> }[] = [];
@@ -120,7 +120,7 @@ export async function buildTreeFromPath(
         if (options.symlinks === "skip") continue;
         const { info, targetStat } = await symlinkInfoAt(entryPath, rootDir);
         const isDirLink = !info.broken && (targetStat?.isDirectory() ?? false);
-        // Broken links have no target to type against — emit as files so they
+        // Broken links have no target to type against: emit as files so they
         // stay visible in the graph (they are entries, not folders).
         if (!isDirLink) {
           if (!isAllowedFile(dirent.name, options)) continue;
@@ -146,7 +146,7 @@ export async function buildTreeFromPath(
 
       if (dirent.isDirectory()) {
         // The queue-time inode mark happens in the fan-out below, before the
-        // follow/leaf decision — stats are data-independent, so they don't
+        // follow/leaf decision: stats are data-independent, so they don't
         // belong in this loop (T-201).
         dirs.push(entryPath);
         statQueue.push(entryPath);
@@ -163,7 +163,7 @@ export async function buildTreeFromPath(
           const st = await fs.stat(queuedPath);
           visited.add(`${st.dev}:${st.ino}`);
         } catch {
-          /* unreadable — the recursion's readdir will fail on it */
+          /* unreadable: the recursion's readdir will fail on it */
         }
       }),
     );
@@ -171,7 +171,7 @@ export async function buildTreeFromPath(
     // "leaf" → link node without content. "follow" → recurse into the target,
     // but ONLY when the target lies outside the walk root: an internal target
     // is (or will be) walked at its real location, so following it would
-    // duplicate the subtree — the link renders as a leaf and navigation does
+    // duplicate the subtree: the link renders as a leaf and navigation does
     // the rest. Targets already visited (a second link to the same external
     // dir, or a self-referencing loop like bin → res/…/bin) degrade to leaves
     // too, so the walk terminates and each inode is expanded at most once.
@@ -201,7 +201,7 @@ export async function buildTreeFromPath(
       }
     }
 
-    // Filesystem calls are data-independent — parallelize the recursion, the
+    // Filesystem calls are data-independent: parallelize the recursion, the
     // link subtrees and the stats instead of awaiting each entry serially.
     const [dirTrees, linkTrees, fileSizes] = await Promise.all([
       Promise.all(dirs.map((d) => buildTreeFromPath(d, depth + 1, options, rootDir, visited))),
@@ -232,8 +232,8 @@ export async function buildTreeFromPath(
     }
   }
 
-  // Folders first (dir links included — a link to a dir IS a folder), then
-  // alphabetical — same as buildTreeFromHandle.
+  // Folders first (dir links included: a link to a dir IS a folder), then
+  // alphabetical: same as buildTreeFromHandle.
   sortFoldersFirst(children);
 
   const tree: TreeEntry = { name: path.basename(dirPath) || dirPath, type: "folder", children };

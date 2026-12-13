@@ -1,7 +1,7 @@
 /**
  * Folder sync + expand + local-open operations.
  *
- * This module holds the functions that bridge disk state to the graph store —
+ * This module holds the functions that bridge disk state to the graph store, 
  * folder expansion, refresh-from-disk, and OS-local file/folder opening. It is
  * the only module in `lib/fewer` allowed to (a) read/write the Zustand graph
  * store and (b) call fetch against the dev-server file APIs. Keeping that
@@ -263,7 +263,7 @@ export async function openNodeFile(
   dataSource: string,
 ): Promise<boolean> {
   // `node.data.path` is relative to the graph root, and the shell records the
-  // root as an absolute `localRootPath` — handing the raw value to the OS
+  // root as an absolute `localRootPath`: handing the raw value to the OS
   // opener makes every file open fail standalone. Resolve it the same way
   // openFolderInExplorer already does; fall back to the raw path when the node
   // is not under the root (detached/renamed), exactly as before.

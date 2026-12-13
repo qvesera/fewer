@@ -28,7 +28,7 @@ type CanvasMenuPosition = { x: number; y: number };
 type CanvasMenu = CanvasMenuPosition & { kind: "pane" | "edge" | "selection" };
 
 /**
- * Props for the canvas context menu — replaces the original 9 positional params.
+ * Props for the canvas context menu: replaces the original 9 positional params.
  */
 interface CanvasContextMenuProps {
   menu: CanvasMenu;
@@ -42,7 +42,7 @@ interface CanvasContextMenuProps {
   close: () => void;
 }
 
-/** Keyboard hint for a batch action id — nothing when it has no binding in
+/** Keyboard hint for a batch action id: nothing when it has no binding in
  *  a MULTI-selection context (F2 renames one card, not a batch dialog). */
 function DropdownHint({ id, mod }: { id: string; mod: string }) {
   const hint = tryMenuShortcutHint(id, mod, "batch");
@@ -52,7 +52,7 @@ function DropdownHint({ id, mod }: { id: string; mod: string }) {
 
 /**
  * The canvas menus are opened from the pointer position rather than from a
- * persistent trigger, so the Radix trigger is a 1px marker parked at the click —
+ * persistent trigger, so the Radix trigger is a 1px marker parked at the click, 
  * the content then anchors itself to it (flip/shift included for free).
  *
  * All three kinds share this shell and the same chrome as the card menus
@@ -94,7 +94,7 @@ function PositionedMenu({
 /**
  * Context-menu renderer for the 3 menu kinds: edge, selection (multi-node),
  * and pane (background). Moved out of CanvasInner so the component body
- * stays declarative. Reads live store state via getState() — no hooks.
+ * stays declarative. Reads live store state via getState(), no hooks.
  */
 export function CanvasContextMenu({
   menu,
@@ -113,7 +113,7 @@ export function CanvasContextMenu({
   // No `Del` hint on "Delete Connection": the Delete rule only acts on RF-
   // SELECTED edges, and a right-click does not select an edge (measured: 0
   // selected, and Delete with this menu open removes nothing). Advertises what
-  // the key does — not what the item does — so the two stay honest.
+  // the key does (not what the item does) so the two stay honest.
   if (menu.kind === "edge" && lastClickedEdgeId) {
     const eid = lastClickedEdgeId;
     const edge = useGraphStore.getState().edges.find((e) => e.id === eid);
@@ -161,7 +161,7 @@ export function CanvasContextMenu({
       <PositionedMenu menu={menu} close={close}>
         <MenuHeader header={selectionMenuHeader(selectionCounts(allNodes, ids))} />
         <DropdownMenuSeparator />
-        {/* Edit — the data operations. */}
+        {/* Edit: the data operations. */}
         {edit.map((a) => (
           <DropdownMenuItem
             key={a.id}
@@ -172,7 +172,7 @@ export function CanvasContextMenu({
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        {/* Structure — reparenting + grouping, promoted out of the old
+        {/* Structure: reparenting + grouping, promoted out of the old
             "More Actions" drawer. Group ships here and in the node context
             menus' batch section identically (web and shell). */}
         {structure.map((a) => (
@@ -185,7 +185,7 @@ export function CanvasContextMenu({
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        {/* View / Meta — the same submenu row as the card menus. */}
+        {/* View / Meta: the same submenu row as the card menus. */}
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>Visibility</DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="w-48">

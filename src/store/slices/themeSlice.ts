@@ -70,7 +70,7 @@ export const createThemeSlice: ThemeSliceCreator = (set, get) => ({
     if (typeof window !== "undefined") {
       localStorage.setItem(STORAGE_CUSTOM, JSON.stringify(next));
     }
-    // Only inject custom vars into the DOM while in "custom" mode — applying
+    // Only inject custom vars into the DOM while in "custom" mode, applying
     // them otherwise would override the Light/Dark palettes.
     if (get().themeMode === "custom") applyCustomThemeToDOM(next);
   },

@@ -132,7 +132,7 @@ describe("filterHiddenGroups", () => {
   });
 });
 
-describe("getHiddenLayerGroups — roots vs all", () => {
+describe("getHiddenLayerGroups: roots vs all", () => {
   // root -> docs -> [sub -> [deep], a.md, b.md] ; root -> src -> c.ts
   const nodes: FewerNode[] = [
     makeNode("root", "root", null, { isRoot: true }),
@@ -217,7 +217,7 @@ describe("getHiddenLayerGroups — roots vs all", () => {
     const groups = getHiddenLayerGroups(nodes, edges, hidden, "all");
     const byParent = indexHiddenTreeChildren(groups);
     // "sub" is a row, so it has children; "docs" is the group's visible context
-    // folder — it has no row and therefore no entry.
+    // folder: it has no row and therefore no entry.
     expect(ids(byParent.get("sub")!)).toEqual(["deep"]);
     expect(byParent.has("docs")).toBe(false);
     expect(byParent.has("deep")).toBe(false);
@@ -281,7 +281,7 @@ describe("buildRingIds", () => {
     const ids = buildRingIds("docs", edges, [tree]);
     expect(ids).toEqual(["docs", "root", "outer"]);
     // "deep" is NOT in the ring, and that is the point: its parent ("f2") is
-    // hidden, so no visible folder card renders a row for it — the descent this
+    // hidden, so no visible folder card renders a row for it, the descent this
     // replaced pushed thousands of ids through the store to colour nothing.
     expect(ids).not.toContain("deep");
     expect(ids).not.toContain("f1");

@@ -9,7 +9,7 @@
  * `?debugLoop=1` to the URL, reproduce, and every burst prints which writers
  * fired and how often.
  *
- * ponytail: one module, one counter, one line per call site — delete it with the
+ * ponytail: one module, one counter, one line per call site, delete it with the
  * bug once the chain is closed. A no-op unless the flag is present, so the cost
  * in production is a single `location.search` read per call.
  */

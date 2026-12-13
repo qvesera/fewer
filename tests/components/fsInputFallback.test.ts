@@ -2,7 +2,7 @@
  * Regression coverage for the `<input webkitdirectory>` fallback:
  *
  *  - dismissing the OS picker must SETTLE the promise. It used to hang forever,
- *    which left the import dialog in its "importing" state forever — and the
+ *    which left the import dialog in its "importing" state forever, and the
  *    dialog refused to close mid-import, so the whole app was wedged.
  *  - a successful pick must report determinate progress up to the total.
  */
@@ -64,7 +64,7 @@ describe("pickDirectoryViaInput", () => {
       processed: files.length,
       total: files.length,
     });
-    // Monotonic — a bar must never run backwards.
+    // Monotonic: a bar must never run backwards.
     const processed = seen.map((p) => p.processed ?? 0);
     expect([...processed].sort((a, b) => a - b)).toEqual(processed);
   });

@@ -1,4 +1,4 @@
-// T-105: settings export snapshot — pure collector, no DOM.
+// T-105: settings export snapshot: pure collector, no DOM.
 
 import { describe, expect, test } from "bun:test";
 import {

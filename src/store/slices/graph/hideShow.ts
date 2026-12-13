@@ -12,7 +12,7 @@ import { applySearchHighlight } from "../searchHighlight";
 import { collectShowSubtrees, walkSubtreeReveal, reconcileAutoHide } from "./reveal";
 import { openedCollapsedGroupsForLeaf, withGroupReveal, type GroupRevealPatch } from "./revealGroups";
 
-/** Order-insensitive id-set equality — hide lists are Sets with array storage. */
+/** Order-insensitive id-set equality: hide lists are Sets with array storage. */
 function sameIds(a: string[], b: string[]): boolean {
   if (a.length !== b.length) return false;
   const set = new Set(b);
@@ -24,7 +24,7 @@ function commitShow(
   get: () => GraphState,
   toShow: Set<string>,
   clearIndie: boolean,
-  /** The groups this gesture opened (T-167), and what it parked (T-169) —
+  /** The groups this gesture opened (T-167), and what it parked (T-169), 
    *  merged into the same write. */
   opened: GroupRevealPatch | null = null,
 ): void {
@@ -64,7 +64,7 @@ export type HideShowSliceCreator = StateCreator<GraphState, [], [], {
 }>;
 
 /**
- * Action bodies at module scope, one function per action — see the note in
+ * Action bodies at module scope, one function per action, see the note in
  * folderSlice.ts. A factory wrapper would only rename the finding; top-level
  * functions each carry their own CCN. Behavior unchanged.
  */
@@ -112,7 +112,7 @@ function showNode(set: HideSet, get: HideGet, id: string): void {
     hiddenIds: s.hiddenIds.filter((h) => h !== id),
     autoHiddenIds: s.autoHiddenIds.filter((h) => h !== id),
     // Exempt the card: without this the next auto-hide reconcile re-hides it
-    // as a child of an over-threshold folder — the canvas double-click reveal
+    // as a child of an over-threshold folder, the canvas double-click reveal
     // that a sidebar reveal used to undo.
     revealedRootIds: [...new Set([...s.revealedRootIds, id])],
     ...(opened ? { viewSettings: withGroupReveal(s.viewSettings, opened) } : {}),
@@ -330,7 +330,7 @@ export const createHideShowSlice: HideShowSliceCreator = (set, get) => ({
     // The reveal gesture, as one write. No auto-hide reconcile: that pass
     // re-hides every non-exempt child of an over-threshold folder, so running
     // it here undid reveals made on the canvas while keeping this path's own
-    // history — and it was the whole cost of a sidebar click. Auto-hide still
+    // history, and it was the whole cost of a sidebar click. Auto-hide still
     // runs where it belongs: import, threshold change, folder refresh.
     get().revealInView(null, id, { subtree: true });
   },

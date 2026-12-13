@@ -42,7 +42,7 @@ mock.module("@/lib/fewer/importActionArchive", () => ({ runArchiveImport }));
 const { runImport } = await import("./importAction");
 
 /**
- * Seed the real store instead of mocking it — runUrlImport reads the node count
+ * Seed the real store instead of mocking it: runUrlImport reads the node count
  * and collectAutoHideNotes' thresholds straight off it, and a
  * mock.module("@/store/graphStore") would leak into every later test file.
  */
@@ -114,7 +114,7 @@ describe("runImport dispatch", () => {
   });
 
   test("file → runFileImport receives options scoped to the payload, not the raw ones", async () => {
-    // Exactly the values a folder import leaves behind — the ones that used to
+    // Exactly the values a folder import leaves behind: the ones that used to
     // silently rewrite a pasted JSON export (truncate at depth 6, drop
     // .github, strip files by extension).
     const leaked = opts({
@@ -150,7 +150,7 @@ describe("runImport dispatch", () => {
     await runImport(source, leaked, ctx());
 
     const received = runArchiveImport.mock.calls[0]![1];
-    // An archive listing IS a filesystem — the scan filters earn their keep…
+    // An archive listing IS a filesystem: the scan filters earn their keep…
     expect(received.maxDepth).toBe(4);
     expect(received.includeHidden).toBe(true);
     // …but these two are consumed only by the folder walkers.
@@ -163,7 +163,7 @@ describe("runImport dispatch", () => {
     const source = { origin: "file", kind: "archive", file, name: "backup.zip" } as const;
     const o = opts();
     await runImport(source, o, ctx());
-    // The dispatcher hands the reader a plain {file, name} — the origin field is
+    // The dispatcher hands the reader a plain {file, name}, the origin field is
     // gone, but the archive action itself is unchanged.
     expect(runArchiveImport).toHaveBeenCalledWith({ file, name: "backup.zip" }, o, undefined);
     expect(runFileImport).not.toHaveBeenCalled();

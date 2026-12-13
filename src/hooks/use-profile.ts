@@ -7,7 +7,7 @@ export interface Profile {
   first_name: string;
   last_name: string;
   username: string;
-  /** Account plan — read-only mirror of profiles.plan ("team" reports as "pro"). */
+  /** Account plan: read-only mirror of profiles.plan ("team" reports as "pro"). */
   plan: "free" | "pro";
 }
 
@@ -21,7 +21,7 @@ let _fetching: Promise<Profile | null> | null = null;
 
 /**
  * Drop the session cache so the next caller re-fetches. Used after a plan
- * change the server performed (referral redemption) — the navbar badge and the
+ * change the server performed (referral redemption): the navbar badge and the
  * Account card read this cache, so subscribers are told to refetch in place.
  */
 export const PROFILE_INVALIDATED_EVENT = "fewer:profile-invalidated";
@@ -55,7 +55,7 @@ function fetchProfileOnce(uid: string): Promise<Profile | null> {
         return parsed;
       }
     } catch {
-      /* ignore — fall back to empty profile */
+      /* ignore: fall back to empty profile */
     }
     return null;
   })();

@@ -92,7 +92,7 @@ Every account can create **one code** in **Settings → Account → Invite frien
 - A new account that pastes the code on the signup form gets **Pro for 1 month**.
 - The code's owner gets **1 month of Pro** for each account that joins with it.
 - One referral per account, ever: a code can be used once by an account, and nobody can redeem their own.
-- Referral Pro **stacks with itself** — a second referral extends the current end date — and never downgrades a Team account.
+- Referral Pro **stacks with itself** (a second referral extends the current end date) and never downgrades a Team account.
 - The grant **lapses on its own**: when the month is up the account is Free again, with nothing to do. Unlike an operator-granted plan, a lapse sends no email; a grant does (see below).
 - While it lasts, referral Pro is ordinary Pro: every limit and client feature on this page applies.
 
@@ -102,12 +102,12 @@ Codes are 8 characters from an alphabet without `0`/`O` and `1`/`I`, so they sur
 
 **Both sides get a receipt** naming the code, how many months were added and the date Pro now runs until:
 
-- the **referee** gets *"ABCD2345 applied — 1 month of Pro added"*,
-- the **referrer** gets *"Someone joined with ABCD2345 — 1 month of Pro added"*. It never names the person who joined: the referral is between them and fewer.
+- the **referee** gets *"ABCD2345 applied: 1 month of Pro added"*,
+- the **referrer** gets *"Someone joined with ABCD2345: 1 month of Pro added"*. It never names the person who joined: the referral is between them and fewer.
 
 The receipt is sent even when the grant only **extends** an existing Pro account (nothing about the plan changed, but the time did), and even when nothing was granted because the account is **Team**. Only one case is silent, by design: the **lapse** at the end of the grant (the row is not rewritten; expiry is computed on read).
 
-**Settings → Account** shows the current end date on the plan row ("Pro ends 30 Dec 2026", or "No expiry — nothing to renew" for a subscription), and the Invite friends card below it keeps the referral count.
+**Settings → Account** shows the current end date on the plan row ("Pro ends 30 Dec 2026", or "No expiry: nothing to renew" for a subscription), and the Invite friends card below it keeps the referral count.
 
 A paid subscription supersedes a referral grant: the checkout and subscription webhooks clear `pro_until`, so a paying account is never ended by a leftover referral timestamp. The cost is that cancelling the subscription drops any referral month you still had.
 
@@ -115,14 +115,14 @@ Self-hosted installs need migration `0069_referrals.sql`, which carries the tabl
 
 ## Vouchers
 
-A **voucher** is a code fewer hands out — a launch, a conference, a sale, a goodwill gesture — that adds Pro time to the account that redeems it. It exists so a promotion does not need anyone to run SQL against `profiles` for every person who asks: the operator creates one code, and whoever has it upgrades themselves.
+A **voucher** is a code fewer hands out (a launch, a conference, a sale, a goodwill gesture) that adds Pro time to the account that redeems it. It exists so a promotion does not need anyone to run SQL against `profiles` for every person who asks: the operator creates one code, and whoever has it upgrades themselves.
 
 - Redeem in **Settings → Account → Redeem a voucher**. The code is the only thing you type; the upgrade lands immediately.
 - **One code, one account**: an account can redeem each voucher once, but may redeem several different vouchers over time (unlike a referral, which is once ever).
-- Voucher Pro **stacks** — it extends a live end date rather than replacing it — and never downgrades a Team account. It uses the same `profiles.pro_until` as a referral, so voucher months and referral months add up.
+- Voucher Pro **stacks** (it extends a live end date rather than replacing it) and never downgrades a Team account. It uses the same `profiles.pro_until` as a referral, so voucher months and referral months add up.
 - **The grant lapses on its own**, exactly like a referral: when the months run out the account is Free again with nothing to run, and no email is sent for the lapse.
 - A voucher can be **limited** (a maximum number of redemptions) and can **expire** on a date the operator chose. Redemption runs server-side in one database transaction (`redeem_voucher`), so two people cannot both spend the last use of a limited code and a retry cannot grant twice.
-- An **operator-issued** code is at least 8 characters and is normalised to uppercase letters and digits — paste it with or without the dashes.
+- An **operator-issued** code is at least 8 characters and is normalised to uppercase letters and digits: paste it with or without the dashes.
 - **You get a receipt**: redeeming emails the code, how many months were added and the date Pro now runs until. It is sent even when the account already had Pro (the extension case) and even when nothing was added because the account is Team.
 
 Voucher codes are created only with the operator's service-role key (`bun run voucher:new`, below), never from the app. There is no self-serve way to mint one, by design.
@@ -151,7 +151,7 @@ Self-hosted installs need migration `0075_vouchers.sql` (the tables, the functio
 
 ## Plan change emails
 
-Whenever your plan changes — an upgrade, a downgrade, a first Pro grant, or a change made by an operator — fewer emails the address on your account. The message says what the plan changed from and to, and points at **Settings → Account** for what your plan includes and how much of it you are using. Plan limits apply immediately; the email is the receipt.
+Whenever your plan changes (an upgrade, a downgrade, a first Pro grant, or a change made by an operator) fewer emails the address on your account. The message says what the plan changed from and to, and points at **Settings → Account** for what your plan includes and how much of it you are using. Plan limits apply immediately; the email is the receipt.
 
 Only real transitions are emailed: a change that leaves your plan exactly as it was sends nothing.
 

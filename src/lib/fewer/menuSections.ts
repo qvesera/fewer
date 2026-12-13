@@ -13,7 +13,7 @@ const EDIT = [
   "cut",
   "duplicate",
   // Shell-only (the desktop build adds Copy Paths to the same list); absent
-  // in the web build, so listing it here is a no-op — but it must be listed, or
+  // in the web build, so listing it here is a no-op, but it must be listed, or
   // a foreign id falls outside every bucket and vanishes from the menu.
   "copy-paths",
 ] as const;
@@ -25,7 +25,7 @@ const STRUCTURE_IDS = new Set<string>(STRUCTURE);
 const VISIBILITY_IDS = new Set<string>(VISIBILITY);
 
 export interface BatchMenuGroup {
-  /** Rename…, Copy, Cut, Duplicate — act on the cards as data. */
+  /** Rename…, Copy, Cut, Duplicate: act on the cards as data. */
   edit: BatchAction[];
   /** Reparenting + grouping: Move to Folder…, Unparent, Group N Items. */
   structure: BatchAction[];
@@ -36,7 +36,7 @@ export interface BatchMenuGroup {
 }
 
 /**
- * Groups batch + select actions for the multi-selection menu — the card
+ * Groups batch + select actions for the multi-selection menu, the card
  * menu's batch section and the canvas selection menu, which must read as the
  * same menu (T-246 rework).
  *
@@ -44,8 +44,8 @@ export interface BatchMenuGroup {
  * turned into a junk drawer: Rename… and Move to Folder… hid behind it while
  * Hide sat top-level with its partner Show buried in the submenu, and the
  * structure trio (Move / Unparent / Group) sat two levels deep. The groups
- * below mirror the card menu's own order — Edit → Structure → View/Meta →
- * Danger — so one menu's shape predicts the other's.
+ * below mirror the card menu's own order. Edit → Structure → View/Meta →
+ * Danger, so one menu's shape predicts the other's.
  *
  * `delete` is pulled out separately so the renderer can always put it last,
  * behind its own separator.

@@ -14,7 +14,7 @@ import {
 } from "./csvModel";
 
 /**
- * One row of a flat, id-referenced graph — what JSON, CSV and DOT all reduce
+ * One row of a flat, id-referenced graph: what JSON, CSV and DOT all reduce
  * to before `buildTreeFromFlat` turns it back into a TreeEntry. `name` is the
  * display name WITH its extension (see `fileNameOf`).
  */
@@ -92,7 +92,7 @@ function buildTreeFromFlat(nodes: FlatNode[], edges: FlatEdge[]): TreeEntry {
 
 /**
  * Parse a JSON graph export back into a TreeEntry.
- * The JSON format is the one produced by exportUtils.ts exportJSON() — a raw,
+ * The JSON format is the one produced by exportUtils.ts exportJSON(), a raw,
  * reduced payload (top-level `nodes`). Fewer graph documents (`.fwr` envelopes)
  * are snapshots, not structure: they are read by `parseGraphDocument` and
  * applied whole, so this parser deliberately does not unwrap them (T-145).
@@ -276,7 +276,7 @@ function detectFolders(entries: RawEntry[]): boolean[] {
         break;
       }
       if (entries[j]!.depth <= entries[i]!.depth) {
-        // A sibling or ancestor was reached — no deeper children found
+        // A sibling or ancestor was reached, no deeper children found
         break;
       }
     }
@@ -379,10 +379,10 @@ const CSV_EDGES_MARKER = "# edges";
 /**
  * Parse a CSV into a TreeEntry. Two shapes are understood:
  *
- *  1. **Our export** — detected by its header (`csvModel.isExportCsv`): a
+ *  1. **Our export**: detected by its header (`csvModel.isExportCsv`): a
  *     nodes block followed by an `# edges` block that says which node parents
  *     which. No column mapping needed.
- *  2. **Anything else** — the caller maps columns (the mapper UI pre-fills the
+ *  2. **Anything else**: the caller maps columns (the mapper UI pre-fills the
  *     guess). Hierarchy comes from the `parent` column when present, else from
  *     the `path` column, where every path prefix on the way becomes a folder.
  */
@@ -416,7 +416,7 @@ export function parseCSVGraph(text: string, mapping?: CsvColumnMap): TreeEntry {
   }
 
   // Flat rows with no hierarchy at all: the first row becomes the root and
-  // every later row a child — a CSV of bare names is still a tree someone
+  // every later row a child: a CSV of bare names is still a tree someone
   // wants to see, not an error.
   const nodes: FlatNode[] = dataRows.map((row, i) => ({
     id: `row-${i}`,
@@ -433,7 +433,7 @@ export function parseCSVGraph(text: string, mapping?: CsvColumnMap): TreeEntry {
 
 /**
  * Our own export: `id,label,path,…` rows followed by an `id,source,target`
- * block. `rows[0]` is the header row — `parseCSVGraph` already vouched for it
+ * block. `rows[0]` is the header row: `parseCSVGraph` already vouched for it
  * via `isExportCsv`, so it is skipped by position, never string-matched
  * (parseCsvRows has already split it into cells).
  */
@@ -570,7 +570,7 @@ function treeFromPathColumn(
 /*                                  DOT                                       */
 /* -------------------------------------------------------------------------- */
 
-/** A DOT statement, flattened — subgraphs are transparent (see parseDOTGraph). */
+/** A DOT statement, flattened: subgraphs are transparent (see parseDOTGraph). */
 interface DotNode {
   id: string;
   label?: string;
@@ -588,9 +588,9 @@ interface DotEdge {
  * Handles what our exporter writes (quoted ids, `label="Name\n.ext"` labels,
  * dashed symlink edges) and, on the same rules, ordinary third-party `dot`
  * output: a node is a folder when something else points at it, a file
- * otherwise — DOT has no folder concept of its own.
+ * otherwise: DOT has no folder concept of its own.
  *
- * ponytail: the ceiling is flattening — `cluster_*` subgraphs contribute their
+ * ponytail: the ceiling is flattening, `cluster_*` subgraphs contribute their
  * nodes to the enclosing scope instead of nesting, and `node [...]`/`graph [...]`
  * defaults are ignored rather than applied per statement. Both only matter for
  * exotic Graphviz sources; the upgrade path is a full attribute-defaults walk.
@@ -604,7 +604,7 @@ export function parseDOTGraph(text: string): TreeEntry {
   const links: FlatEdge[] = [];
 
   // Every edge is containment. The exporter dashes an edge when its target is a
-  // symlink — that marks the TARGET as a link (its own `symlink` attribute
+  // symlink: that marks the TARGET as a link (its own `symlink` attribute
   // carries the value), not a non-hierarchical "points at" relation, and DOT
   // offers no other structure to read nesting from.
   for (const e of edges) {
@@ -640,7 +640,7 @@ function labelFacts(label?: string): {
   const third = parts[2] ?? "";
   const symlinkTarget = third.startsWith("↷") ? third.slice(1).trim() : undefined;
 
-  // Our exporter writes either `.ext` or `folder`/`file` on the second line —
+  // Our exporter writes either `.ext` or `folder`/`file` on the second line, 
   // that is the only shape this parser can type a node from.
   if (second === "folder" || second === "file") {
     return { name, type: second, ...(symlinkTarget ? { symlinkTarget } : {}) };
@@ -682,14 +682,14 @@ function scanDot(text: string): { nodes: DotNode[]; edges: DotEdge[] } {
     const lower = tok.v.toLowerCase();
 
     if (lower === "strict") continue;
-    // `digraph foo {` / `graph [` — consume the optional graph name and any
+    // `digraph foo {` / `graph [`: consume the optional graph name and any
     // default-attribute list, or its tokens become bogus nodes.
     if (lower === "digraph" || lower === "graph") {
       if (tokens[0]?.t === "id") tokens.shift();
       if (tokens[0]?.t === "punct" && tokens[0].v === "[") skipAttrList(tokens);
       continue;
     }
-    // `node [...]` / `edge [...]` defaults — ignored (see the ceiling note).
+    // `node [...]` / `edge [...]` defaults: ignored (see the ceiling note).
     if (
       (lower === "node" || lower === "edge") &&
       tokens[0]?.t === "punct" &&
@@ -698,7 +698,7 @@ function scanDot(text: string): { nodes: DotNode[]; edges: DotEdge[] } {
       skipAttrList(tokens);
       continue;
     }
-    // `subgraph foo` / `subgraph {` — the name and braces are optional noise.
+    // `subgraph foo` / `subgraph {`: the name and braces are optional noise.
     if (lower === "subgraph") {
       if (tokens[0]?.t === "id") tokens.shift();
       continue;
@@ -747,7 +747,7 @@ function readDotQuoted(text: string, start: number): DotScan {
       i++;
     }
   }
-  // +1 consumes the closing quote (or overshoots an unterminated string —
+  // +1 consumes the closing quote (or overshoots an unterminated string, 
   // the same end position the old inline loop produced).
   return { value, next: i + 1 };
 }
@@ -797,7 +797,7 @@ function dotTokens(text: string): DotToken[] {
       i++;
       continue;
     }
-    // Comments — handled here, not in a pre-pass, because the `"` branch below
+    // Comments: handled here, not in a pre-pass, because the `"` branch below
     // consumes strings atomically: anything reached at this point is code, so
     // `fillcolor="#fff"` never loses its value to a comment strip.
     if (ch === "/" && text[i + 1] === "/") {
@@ -882,7 +882,7 @@ function skipAttrList(tokens: DotToken[]): void {
 
 /**
  * Parse a file's text into a TreeEntry with the explicit format. `csvMapping`
- * lets a non-export CSV declare which column plays which role — the column
+ * lets a non-export CSV declare which column plays which role, the column
  * mapper UI stores it on the import source.
  */
 export function parseImportFile(

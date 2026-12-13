@@ -10,7 +10,7 @@ import { isIP } from "net";
  * server: it is imported only by the server route (src/app/api/crawl/route.ts).
  * The client-side crawl path in localImport.ts stays guard-free and is
  * CORS-bound by the browser anyway. Node's `dns`/`net` will fail loud if this
- * module is ever imported in a client bundle — intended, never silent.
+ * module is ever imported in a client bundle, intended, never silent.
  *
  * Checks, in order:
  *   1. URL parses and is http(s).
@@ -18,14 +18,14 @@ import { isIP } from "net";
  *      The URL parser keeps an IPv6 host in brackets (`[::1]`), and `isIP()`
  *      rejects that form, so the brackets are stripped first.
  *   3. Hostnames are resolved with dns.lookup({all: true}) and EVERY returned
- *      address is screened — DNS must not be able to bypass the guard by
+ *      address is screened. DNS must not be able to bypass the guard by
  *      resolving to a private address. A hostname that fails to resolve, or
  *      resolves to nothing, is rejected (a crawl target must exist in public
  *      DNS).
  *
  * The order matters and used to be wrong: `isBlockedIp()` answers `true` for
  * anything that is not an IP literal (fail-closed), so calling it on a hostname
- * rejected every name before DNS ran — `/api/crawl` refused every real index
+ * rejected every name before DNS ran: `/api/crawl` refused every real index
  * with "resolves to a private address" while saying nothing had resolved. A
  * literal is screened by `isBlockedIp()`; a name is only ever screened through
  * its resolved addresses.
@@ -91,7 +91,7 @@ function isBlockedIpv6(addr: string): boolean {
   const a = addr.toLowerCase();
   // IPv4-mapped IPv6: screen the embedded IPv4 address. The URL parser rewrites
   // "[::ffff:127.0.0.1]" to "[::ffff:7f00:1]" (hex groups), so the dotted form
-  // alone is not enough — a dotted-only check let `[::ffff:169.254.169.254]`
+  // alone is not enough: a dotted-only check let `[::ffff:169.254.169.254]`
   // (cloud metadata) through as "public". An unparsable mapped address is
   // refused rather than trusted.
   if (a.startsWith("::ffff:")) {
@@ -158,7 +158,7 @@ export async function isAllowedCrawlUrl(
 
   // IP literal: screen it directly, no DNS involved. `isBlockedIp()` is
   // fail-closed for non-IPs, which is exactly why it may only ever see a
-  // literal — a hostname goes through the resolution path below instead.
+  // literal: a hostname goes through the resolution path below instead.
   if (isIP(host) !== 0) {
     return isBlockedIp(host)
       ? { ok: false, reason: `${host} is a private address` }
@@ -166,7 +166,7 @@ export async function isAllowedCrawlUrl(
   }
 
   // Hostname: resolve and screen every address. A name that will not resolve
-  // is not a crawl target — reject rather than letting the fetch fail later.
+  // is not a crawl target: reject rather than letting the fetch fail later.
   let addresses: string[];
   try {
     const resolved = await resolve(host);

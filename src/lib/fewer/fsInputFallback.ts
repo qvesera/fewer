@@ -27,7 +27,7 @@ function filterInputFiles(
     if (options.maxDepth > 0 && parts.length - 1 > options.maxDepth) return false;
     // Check extension (only when includeFiles is true). An archive passes even
     // when its extension is not whitelisted, because expanding it is the whole
-    // point of the option — the filter then applies to the files INSIDE it.
+    // point of the option: the filter then applies to the files INSIDE it.
     if (
       options.includeFiles &&
       !isExtAllowed(file.name, options) &&
@@ -120,7 +120,7 @@ function showInputPicker(): Promise<FileList | null> {
 
     // Dismissing the OS picker fires `cancel` and nothing else. Without this the
     // promise never settles: the import stays "in flight" forever and the dialog
-    // — which refuses to close mid-import — wedges the whole app. Standard since
+    // (which refuses to close mid-import) wedges the whole app. Standard since
     // Chrome 113 / Safari 16.4 / Firefox.
     input.addEventListener("cancel", () => settle(null));
 

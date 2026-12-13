@@ -4,7 +4,7 @@ import { test, expect, type Page } from "@playwright/test";
  * Type-floor guard for T-214 / issue #513: 11px is the smallest text the UI is
  * allowed to render, and every size is rem-based so --ui-scale can move it.
  * This fails the moment anyone reintroduces a `text-[9px]` (or any inline /
- * stylesheet size) below the floor — which is exactly how the UI got unreadable
+ * stylesheet size) below the floor, which is exactly how the UI got unreadable
  * on a large screen in the first place.
  */
 
@@ -76,8 +76,8 @@ test("the Settings dialog renders no text below 11px", async ({ page }) => {
 
 // The tab strip is one non-wrapping row, and the dialog is deliberately narrow:
 // it matches the Import dialog's width (sm:max-w-xl, 36rem), leaving the strip
-// ~526px of space. The strip is WIDER than that by design — six tabs ≈630px in
-// Geist and up to eight ≈820px (T-221/T-238) — so it overflows and the far tabs
+// ~526px of space. The strip is WIDER than that by design, six tabs ≈630px in
+// Geist and up to eight ≈820px (T-221/T-238), so it overflows and the far tabs
 // are reached by scrolling horizontally (wheel, or the scrollbar). The test runs
 // both the six-tab guest set and the eight-tab Pro set, pins the tab count so
 // the tier override can't silently test the wrong set, and proves reachability:
@@ -104,12 +104,12 @@ for (const [tier, expectedTabs] of [
     expect(dialogW, "Settings width should match the Import dialog (36rem/576px)").toBe(576);
 
     // The dialog matches Import's width, so the strip (up to eight tabs ≈820px)
-    // is WIDER than the dialog by design — reaching the far tabs scrolls.
+    // is WIDER than the dialog by design: reaching the far tabs scrolls.
     const overflows = await strip.evaluate((el) => el.scrollWidth > el.clientWidth);
     expect(overflows, "strip should overflow the narrow dialog by design").toBe(true);
 
     // Vertical wheel over the strip scrolls it HORIZONTALLY (the fix): start at
-    // the left edge — INSTANTLY, since scroll-smooth animates a plain assignment —
+    // the left edge (INSTANTLY, since scroll-smooth animates a plain assignment)
     // wheel over the strip, then let the glide settle before reading the offset.
     await strip.evaluate((el) => el.scrollTo({ left: 0, behavior: "instant" }));
     const box = (await strip.boundingBox())!;

@@ -4,7 +4,7 @@ import { SearchPanel } from "@/components/fewer/SearchPanel";
 import { useGraphStore } from "@/store/graphStore";
 import { computeEffectiveHidden } from "@/lib/fewer/viewState";
 
-// The search panel drives the real store — no boundary mocks. It renders no
+// The search panel drives the real store: no boundary mocks. It renders no
 // dialogs, auth or toasts, so the DOM is the actual surface under test.
 const initial = useGraphStore.getInitialState();
 
@@ -34,7 +34,7 @@ afterEach(() => {
   useGraphStore.setState(initial, true);
 });
 
-describe("SearchPanel — closed and empty states", () => {
+describe("SearchPanel: closed and empty states", () => {
   test("renders nothing while closed", () => {
     useGraphStore.setState({ ...initial, searchOpen: false, nodes: NODES }, true);
     render(<SearchPanel />);
@@ -61,7 +61,7 @@ describe("SearchPanel — closed and empty states", () => {
   });
 });
 
-describe("SearchPanel — results", () => {
+describe("SearchPanel: results", () => {
   test("typing into the input filters the list", () => {
     open();
     fireEvent.change(screen.getByPlaceholderText("Search files & directories..."), {
@@ -133,7 +133,7 @@ describe("SearchPanel — results", () => {
   });
 });
 
-describe("SearchPanel — filters", () => {
+describe("SearchPanel: filters", () => {
   test("the category chip names the active filter and clears it", () => {
     open({ categoryFilter: ["code"] });
     expect(screen.getByText(/Code/)).toBeTruthy();
@@ -158,7 +158,7 @@ describe("SearchPanel — filters", () => {
   });
 });
 
-describe("SearchPanel — keyboard", () => {
+describe("SearchPanel: keyboard", () => {
   const key = (k: string) => fireEvent.keyDown(window, { key: k });
 
   test("arrows move the active option and clamp at both ends", () => {

@@ -34,7 +34,7 @@ describe("devTierOverride", () => {
 
   test("a window without a location does not throw (the CI failure mode)", () => {
     // snapshot.test.ts and uiSlices.test.ts leave `globalThis.window =
-    // globalThis` behind for the rest of the process — no `location` on it.
+    // globalThis` behind for the rest of the process, no `location` on it.
     const g = globalThis as { window?: unknown };
     const had = Object.prototype.hasOwnProperty.call(g, "window");
     const prev = g.window;

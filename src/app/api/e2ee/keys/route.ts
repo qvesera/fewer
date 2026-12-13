@@ -30,7 +30,7 @@ export async function GET() {
 
 /**
  * PUT /api/e2ee/keys
- * Store (or replace) the caller's wrapped ADK. The value is shape-checked —
+ * Store (or replace) the caller's wrapped ADK. The value is shape-checked, 
  * RLS gates the row, this gates what may sit in the column.
  */
 export async function PUT(request: Request) {
@@ -68,7 +68,7 @@ export async function PUT(request: Request) {
 /**
  * DELETE /api/e2ee/keys
  * Turn E2EE off for this account: drop the wrapped key and every passkey blob
- * (each passkey is a second way into the same key). Graph rows are left alone —
+ * (each passkey is a second way into the same key). Graph rows are left alone, 
  * the client decrypts them before calling this.
  */
 export async function DELETE() {

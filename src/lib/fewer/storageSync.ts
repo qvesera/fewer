@@ -2,11 +2,11 @@
  * Cross-tab sync via the browser's `storage` event.
  *
  * The `storage` event fires in **other** tabs when a tab writes to
- * localStorage — never in the writing tab itself, so there's no feedback loop.
+ * localStorage: never in the writing tab itself, so there's no feedback loop.
  * sessionStorage doesn't fire storage events, which is exactly what we want
  * (per-tab graph isolation, no sync).
  *
- * ponytail: whole-value replace on shared prefs — last-write-wins is user intent.
+ * ponytail: whole-value replace on shared prefs, last-write-wins is user intent.
  */
 
 type StorageKey = string;
@@ -21,7 +21,7 @@ function install() {
   installed = true;
   window.addEventListener("storage", (e) => {
     if (!e.key || !e.newValue) {
-      // key removed — treat as null
+      // key removed: treat as null
       listeners.get(e.key!)?.(null);
       return;
     }

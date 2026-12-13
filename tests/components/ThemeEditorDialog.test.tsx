@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-// Mock boundaries — auth, profile, toast, and fetch.
+// Mock boundaries: auth, profile, toast, and fetch.
 let signedIn = false;
 let profileData = { first_name: "", last_name: "", username: "", plan: "free" as const };
 const toast = mock(() => {});

@@ -34,7 +34,7 @@ test("buildTagRingGradient: single color → solid", () => {
   expect(buildTagRingGradient(["#f87171"])).toBe("#f87171");
 });
 
-test("buildTagRingGradient: two colors — first color starts at the LEFT seam", () => {
+test("buildTagRingGradient: two colors: first color starts at the LEFT seam", () => {
   // Seam = bottom-left corner (225° square fallback); color 1 runs clockwise
   // from there (left edge + top), color 2 wraps right + bottom back to the seam.
   expect(buildTagRingGradient(["#f00", "#00f"]))
@@ -43,7 +43,7 @@ test("buildTagRingGradient: two colors — first color starts at the LEFT seam",
 
 test("buildTagRingGradient: three colors step clockwise in tag order", () => {
   // Equal-angle thirds from the 225° seam; #f00 (first tag) starts there, so
-  // reading clockwise from the left is #f00 → #0f0 → #00f — never backwards.
+  // reading clockwise from the left is #f00 → #0f0 → #00f, never backwards.
   const g = buildTagRingGradient(["#f00", "#0f0", "#00f"]);
   expect(g).toBe(
     "conic-gradient(from 225deg, #f00 0%, #f00 33.33%, #0f0 33.33%, #0f0 66.67%, #00f 66.67%, #00f 100%)",
@@ -100,7 +100,7 @@ test("colorForTag resolves registry color, unknown → fallback", () => {
 });
 
 test("tagRingColors: registry colors in display order, unknown id → fallback", () => {
-  // Order is the node's assignment order — this is the ring's display order.
+  // Order is the node's assignment order: this is the ring's display order.
   expect(tagRingColors(tags, ["t2", "t1"])).toEqual(["#60a5fa", "#f87171"]);
   expect(tagRingColors(tags, ["nope"])).toEqual([TAG_FALLBACK_COLOR]);
 });
@@ -125,7 +125,7 @@ test("tagRingColors: caps at TAG_RING_CAP even when more ids are assigned", () =
 
 test("tagRingColors: an unpaintable color is dropped BEFORE the cap", () => {
   // A blank color would otherwise punch a hole 1/N of the way around the ring,
-  // and — dropped AFTER the cap — would silently cost a visible band: the cap
+  // and (dropped AFTER the cap) would silently cost a visible band: the cap
   // would already have been spent on the blank id.
   const many: Tag[] = Array.from({ length: TAG_RING_CAP + 2 }, (_, i) => ({
     id: `m${i}`,
@@ -145,7 +145,7 @@ test("tagRingColors: an unpaintable color is dropped BEFORE the cap", () => {
   expect(tagRingColors([{ id: "b", label: "B", color: "" }], ["b"])).toEqual([]);
 });
 
-test("compareSiblingsByTag: asc — tagged first, alphabetical by label", () => {
+test("compareSiblingsByTag: asc: tagged first, alphabetical by label", () => {
   const a = node("a", "A", ["t1"]); // Beta
   const b = node("b", "B", ["t2"]); // Alpha
   const lookup = makeTagLabelLookup(tags);
@@ -201,7 +201,7 @@ test("colours it cannot place are left alone", () => {
   expect(safeTagColor(TAG_FALLBACK_COLOR)).toBe(TAG_FALLBACK_COLOR);
 });
 
-test("the remap happens only when asked — stored colours never move", () => {
+test("the remap happens only when asked: stored colours never move", () => {
   const registry: Tag[] = [{ id: "t1", label: "Beta", color: TAG_PALETTE[0] }];
   expect(colorForTag(registry, "t1")).toBe(TAG_PALETTE[0]);
   expect(colorForTag(registry, "t1", true)).toBe(TAG_PALETTE_CB[0]);

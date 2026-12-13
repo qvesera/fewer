@@ -216,13 +216,13 @@ describe("folderSlice (per-leaf hide layers)", () => {
     s().showSubtreeForLeaf("leaf1", "outer");
     expect(s().hiddenIds).not.toContain("inner1");
     expect(s().hiddenIds).not.toContain("inner2");
-    // Files outside the folder stay hidden — only this folder's subtree is revealed.
+    // Files outside the folder stay hidden: only this folder's subtree is revealed.
     expect(s().hiddenIds).toContain("sibling");
   });
 
   it("showSubtreeForLeaf releases individually-hidden descendants of the folder", () => {
     // Hide individual file cards of the folder (writes to `individual`, not
-    // `subtrees[folderId]`) — the regression case where the toast fired but the
+    // `subtrees[folderId]`): the regression case where the toast fired but the
     // cards stayed hidden.
     s().hideForLeaf("leaf1", ["inner1", "inner2"]);
     expect(s().viewSettings["leaf1"].hideLayers!.individual).toEqual(expect.arrayContaining(["inner1", "inner2"]));
@@ -230,7 +230,7 @@ describe("folderSlice (per-leaf hide layers)", () => {
     const layers = s().viewSettings["leaf1"].hideLayers!;
     expect(layers.individual).not.toContain("inner1");
     expect(layers.individual).not.toContain("inner2");
-    // The parent folder's own hide state is untouched — only its descendants are released.
+    // The parent folder's own hide state is untouched: only its descendants are released.
     expect(layers.individual).not.toContain("outer");
   });
 
@@ -259,7 +259,7 @@ describe("collapseSlice", () => {
     const before = s().nodes.find((n) => n.id === "outer")!;
     s().toggleCollapseForLeaf("leaf1", "outer");
     const after = s().nodes.find((n) => n.id === "outer")!;
-    // Untouched by identity — no height cleared, no pill measurement pinned.
+    // Untouched by identity: no height cleared, no pill measurement pinned.
     expect(after).toBe(before);
     expect(after.style?.height).toBe(120);
     // Only the toggling leaf's own settings change.
@@ -315,7 +315,7 @@ describe("selectionSlice", () => {
 
   it("a selection change is not a graphVersion change", () => {
     // graphVersion means "the graph's contents changed" and makes the canvas
-    // rebuild its whole node/edge arrays — a selection must never trigger that.
+    // rebuild its whole node/edge arrays: a selection must never trigger that.
     const graphVersionBefore = s().graphVersion;
     s().setSelectedNodeIds(["outer"]);
     expect(s().graphVersion).toBe(graphVersionBefore);
@@ -345,11 +345,11 @@ describe("selectionSlice", () => {
     expect(s().graphVersion).toBe(graphVersionBefore);
   });
 
-  it("a leaf re-reporting what it already paints writes NOTHING — not even activeLeafId (#285)", () => {
+  it("a leaf re-reporting what it already paints writes NOTHING: not even activeLeafId (#285)", () => {
     // React Flow re-reports a view's selection whenever its nodes are re-pushed.
     // Treating that echo as a claim on the shared selection let two mounted
-    // canvases trade `activeLeafId` back and forth — each flip makes the other
-    // view inactive, which re-pushes its edges, which makes it report again —
+    // canvases trade `activeLeafId` back and forth: each flip makes the other
+    // view inactive, which re-pushes its edges, which makes it report again, 
     // until React hit its 50-nested-update limit and tore the tree down when
     // splitting a canvas with a card selected. Activation is an input event now
     // (GraphCanvas activates on pointer-down), so an echo must be inert.
@@ -423,7 +423,7 @@ describe("selectionSlice", () => {
     s().setPanelTree(treeModule.makeSplit("v", treeModule.makeSplit("h", a, b), c));
 
     expect(s().leafSelections[a.area.id]).toEqual(["outer"]); // preserved
-    expect(s().leafSelections[c.area.id]).toEqual([]); // seeded EMPTY — no borrow
+    expect(s().leafSelections[c.area.id]).toEqual([]); // seeded EMPTY: no borrow
     expect(s().selectionVersion).toBe(versionBefore); // no selection churn
     expect(s().activeLeafId).toBe(a.area.id); // activation untouched
   });

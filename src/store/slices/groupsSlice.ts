@@ -13,7 +13,7 @@ export type GroupsSliceCreator = StateCreator<
   {
     /** Canvas groups (T-124): titled, noted boxes of explicitly-listed nodes. */
     groups: Group[];
-    /** Replace the whole list with no undo entry — graph load / share view,
+    /** Replace the whole list with no undo entry: graph load / share view,
      *  where the state being replaced is not part of this history. */
     setGroups: (groups: Group[]) => void;
     /** Group the given nodes under a title; returns the new id, or null when
@@ -31,7 +31,7 @@ export type GroupsSliceCreator = StateCreator<
     /** Collapse is per-view state on the leaf, not a flag on the group (T-164):
      *  see `toggleGroupCollapsedForLeaf` in the collapse slice. */
     /** Live-drag write (T-135): move the group's member cards to exact
-     *  positions. No history — the header gesture records ONE move-positions
+     *  positions. No history: the header gesture records ONE move-positions
      *  op on release via recordDragMoves. Positions are absolute (from the
      *  gesture's captured start), so a mid-drag re-render cannot drift. */
     setGroupMemberPositions: (id: string, positions: Record<string, { x: number; y: number }>) => void;
@@ -139,7 +139,7 @@ export const createGroupsSlice: GroupsSliceCreator = (set, get) => ({
       const groups = (state.groups ?? []) as Group[];
       const target = groups.find((g) => g.id === id);
       if (!target) return {};
-      // Orphan (W5): children SURVIVE ungrouping — re-link them to the removed
+      // Orphan (W5): children SURVIVE ungrouping: re-link them to the removed
       // group's own parent (root when it was a root group) instead of deleting.
       return {
         groups: groups
@@ -162,7 +162,7 @@ export const createGroupsSlice: GroupsSliceCreator = (set, get) => ({
     });
     // No graphVersion bump: position writes are what a node drag does mid-gesture
     // too (applyPositionChanges), and rebuilding the lens per frame is the #281
-    // loop. Hidden members move as well — their positions are just not painted.
+    // loop. Hidden members move as well: their positions are just not painted.
     return changed ? { nodes } : {};
   }),
 });

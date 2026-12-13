@@ -70,7 +70,7 @@ describe("ImportFlowDialog 3-step flow", () => {
     renderDialog();
     expect(screen.getByRole("radio", { name: /^folder/i })).toBeTruthy();
     expect(screen.getByRole("radio", { name: /^file/i })).toBeTruthy();
-    // Archive is not an origin any more — it rides along inside the file origin.
+    // Archive is not an origin any more: it rides along inside the file origin.
     expect(screen.queryByRole("radio", { name: /^archive/i })).toBeNull();
     expect(screen.queryByRole("radio", { name: /^url/i })).toBeNull();
     expect(screen.queryByRole("radio", { name: /^cloud/i })).toBeNull();
@@ -118,7 +118,7 @@ describe("ImportFlowDialog 3-step flow", () => {
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     expect(screen.getByRole("button", { name: /Back/ })).toBeTruthy();
     await interaction.click(screen.getByRole("button", { name: /Back/ }));
-    // Back to step 1 — the file textarea still holds the typed content.
+    // Back to step 1: the file textarea still holds the typed content.
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toContain("kept");
   });
 });
@@ -193,7 +193,7 @@ describe("ImportFlowDialog state and step-3 import", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  test("pasting JSON with nothing selected detects JSON — the old mismatch is gone", async () => {
+  test("pasting JSON with nothing selected detects JSON: the old mismatch is gone", async () => {
     const interaction = userEvent.setup();
     const onOpenChange = renderDialog({ initialOrigin: "file" });
     await act(async () => {
@@ -203,7 +203,7 @@ describe("ImportFlowDialog state and step-3 import", () => {
         },
       });
     });
-    // The chip reports the MODE (Auto) and what will be parsed — and no tile
+    // The chip reports the MODE (Auto) and what will be parsed, and no tile
     // had to be chosen, so none is revealed yet.
     expect(chipText()).toContain("Auto");
     expect(chipText()).toContain("Graph File");
@@ -230,7 +230,7 @@ describe("ImportFlowDialog state and step-3 import", () => {
     expect(chipText()).toContain("ASCII Tree");
 
     await interaction.click(screen.getByRole("button", { name: /^Change$/ }));
-    // Auto first (back to detection), then every format the parser accepts —
+    // Auto first (back to detection), then every format the parser accepts, 
     // and Auto is the highlighted tile, never the detected format's.
     expect(screen.getByRole("button", { name: /^Auto$/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^CSV$/ })).toBeTruthy();
@@ -240,21 +240,21 @@ describe("ImportFlowDialog state and step-3 import", () => {
     );
 
     await interaction.click(screen.getByRole("button", { name: /^CSV$/ }));
-    // Overridden: the chip says Format, and CSV — not Auto — is highlighted.
+    // Overridden: the chip says Format, and CSV (not Auto) is highlighted.
     expect(chipText()).toContain("Format");
     expect(chipText()).toContain("CSV");
     expect(screen.getByRole("button", { name: /^CSV$/ }).className).toContain("border-primary");
     expect(screen.getByRole("button", { name: /^Auto$/ }).className).not.toContain(
       "border-primary",
     );
-    // A non-export CSV needs no mapping gate here — a single column maps to
-    // name by guess — so step 2 is reachable.
+    // A non-export CSV needs no mapping gate here: a single column maps to
+    // name by guess, so step 2 is reachable.
     expect(
       (screen.getByRole("button", { name: /Continue/ }) as HTMLButtonElement).disabled,
     ).toBe(false);
 
     await interaction.click(screen.getByRole("button", { name: /^Auto$/ }));
-    // Auto is highlighted again — the detected format's tile never claims it.
+    // Auto is highlighted again: the detected format's tile never claims it.
     expect(screen.getByRole("button", { name: /^Auto$/ }).className).toContain("border-primary");
     expect(screen.getByRole("button", { name: /^ASCII Tree$/ }).className).not.toContain(
       "border-primary",
@@ -348,7 +348,7 @@ describe("ImportFlowDialog state and step-3 import", () => {
     fireEvent.click(screen.getByRole("button", { name: /Continue/ }));
 
     const panel = within(screen.getByTestId("import-options-panel"));
-    // Display-layer controls — they apply to every origin.
+    // Display-layer controls: they apply to every origin.
     expect(panel.getByText("Max Display Depth")).toBeTruthy();
     expect(panel.getByLabelText("Show Files on Canvas")).toBeTruthy();
     // The dependency filter is the one scan-ish option that applies to content.
@@ -389,7 +389,7 @@ describe("ImportFlowDialog state and step-3 import", () => {
     const urlInput = screen.getByPlaceholderText(/https:\/\//i);
     await interaction.type(urlInput, "https://example.com/list/");
     // Watch toggle appears once the URL is non-empty and not a GitHub repo.
-    // Scope to the first switch (URL source) — the hidden options panel has others.
+    // Scope to the first switch (URL source): the hidden options panel has others.
     await fireEvent.click(screen.getAllByRole("switch")[0]);
     expect((screen.getAllByRole("switch")[0] as HTMLButtonElement).getAttribute("aria-checked")).toBe("true");
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
@@ -504,7 +504,7 @@ describe("ImportFlowDialog import progress", () => {
 
     await waitFor(() => expect(screen.getByText("Finishing up")).toBeTruthy());
     const bar = screen.getByRole("progressbar", { name: /import progress/i });
-    // Radix omits aria-valuenow when value is undefined — that IS the ARIA
+    // Radix omits aria-valuenow when value is undefined, that IS the ARIA
     // contract for an indeterminate progressbar.
     expect(bar.getAttribute("aria-valuenow")).toBeNull();
     expect(screen.queryByText(/%$/)).toBeNull();
@@ -550,7 +550,7 @@ describe("ImportFlowDialog closing mid-import", () => {
     await interaction.click(screen.getByRole("button", { name: /^close$/i }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
 
-    // The orphaned run resolves after the close — it must stay inert.
+    // The orphaned run resolves after the close, it must stay inert.
     await act(async () => {
       run.resolve({ ok: true, title: "Directory loaded", description: "root: 1 entries" });
       await run.promise;

@@ -78,12 +78,12 @@ export interface GraphRenderOptions {
    *  reads the same preference off the store, so both sides stay in step. */
   a11yColorBlindSafe?: boolean;
   /** T-215: paint each tag's initial instead of a bare coloured dot (14px chip,
-   *  18px pitch — the same geometry TagDots uses). */
+   *  18px pitch: the same geometry TagDots uses). */
   a11yInitials?: boolean;
   /**
    * The layout direction the exported view uses. The canvas places handles from
    * the VIEW's direction (GraphViewContext), not from each card's
-   * `data.layoutDirection` stamp, so edges must anchor the same way — otherwise
+   * `data.layoutDirection` stamp, so edges must anchor the same way, otherwise
    * a view that only overrides the direction draws lines out of the wrong sides
    * of correctly-placed cards. Falls back to the per-node stamp when omitted.
    */
@@ -152,7 +152,7 @@ export function estimateTextWidth(text: string, fontSize: number, weight: number
 
 /**
  * Truncate `s` with an ellipsis so its estimated width fits within `maxPx`.
- * Pure — no DOM required, so it is deterministic and bun-testable.
+ * Pure: no DOM required, so it is deterministic and bun-testable.
  */
 export function truncateToWidth(s: string, maxPx: number, fontSize: number, weight: number): string {
   const ellipsisW = charEm("…") * fontSize * (weight >= 600 ? 1.05 : 1);
@@ -334,7 +334,7 @@ function renderEdge(
   // Symlink edges CONTRAST the current stroke: patterned siblings → solid link
   // edges, solid siblings → dashed ones (same contrastStroke rule as the
   // canvas), and they carry a target-end arrowhead ("points AT the link", not
-  // containment). Derived here from node metadata — nothing extra is stored.
+  // containment). Derived here from node metadata, nothing extra is stored.
   const isLink = !!dst.data?.symlink;
   const siblingDash = typeof e.style?.strokeDasharray === "string" ? e.style.strokeDasharray : undefined;
   const dash = isLink
@@ -347,11 +347,11 @@ function renderEdge(
     if (o.dashOffset !== undefined) attrs.push(`stroke-dashoffset="${o.dashOffset}"`);
   }
   // Arrowhead: a filled triangle at the target anchor pointing INTO the link
-  // card, matching the canvas markerEnd orientation. Geometry-agnostic — the
+  // card, matching the canvas markerEnd orientation. Geometry-agnostic, the
   // entry direction comes from the same handle position the path anchored at.
   let arrow = "";
   if (isLink) {
-    const t = 8; // triangle length; half-width 4 — legible at export scale
+    const t = 8; // triangle length; half-width 4, legible at export scale
     switch (target) {
       case Position.Top:    arrow = `M ${txa - 4} ${tya - t} L ${txa + 4} ${tya - t} L ${txa} ${tya} Z`; break;
       case Position.Bottom: arrow = `M ${txa - 4} ${tya + t} L ${txa + 4} ${tya + t} L ${txa} ${tya} Z`; break;
@@ -374,7 +374,7 @@ function childMetric(child: FewerNode, edges: FewerEdge[]): string {
 
 function childRowIcon(child: FewerNode, p: RenderPalette): { icon: IconName; color: string } {
   const isFolder = child.data.type === "folder";
-  // Link children swap their glyph — the row-level link signal (canvas twin
+  // Link children swap their glyph: the row-level link signal (canvas twin
   // passes data.symlink to NodeIcon).
   if (child.data.symlink) {
     return { icon: isFolder ? "folder-symlink" : "file-symlink", color: isFolder ? p.folderIcon : p.fileIcon };
@@ -393,7 +393,7 @@ interface FolderRowCtx {
   subtleColor: string;
   p: RenderPalette;
   edges: FewerEdge[];
-  /** Hidden ids — hidden children stay listed but render desaturated (canvas behavior). */
+  /** Hidden ids: hidden children stay listed but render desaturated (canvas behavior). */
   hidden?: Set<string>;
 }
 
@@ -429,13 +429,13 @@ function cardRadius(n: FewerNode): number {
   return n.data.type === "folder" ? FOLDER_RADIUS : FILE_RADIUS;
 }
 
-/** Tag colors assigned to a node, in display order — the shared ring contract
+/** Tag colors assigned to a node, in display order, the shared ring contract
  *  from tags.ts, so the export paints the same tags the canvas does. */
 function tagColors(n: FewerNode, o: GraphRenderOptions): string[] {
   return tagRingColors(o.tags, n.data.tagIds, o.a11yColorBlindSafe);
 }
 
-/** Width the tag dots row needs (14px pitch + a 14px slack for the "+N") — or
+/** Width the tag dots row needs (14px pitch + a 14px slack for the "+N"), or
  *  18px pitch in initials mode, matching TagDots' 14px chip + 4px gap. */
 function tagDotsWidth(n: FewerNode, o: GraphRenderOptions): number {
   const count = n.data.tagIds?.length ?? 0;
@@ -493,7 +493,7 @@ function renderTagRing(
   // Arc length from the path start (top edge, top-left) to the seam the canvas
   // starts from too: the BOTTOM-LEFT corner. Reading `d` above that is the top
   // edge, the top-right + bottom-right quarter arcs (πr), the right edge, the
-  // bottom edge, then HALF the bottom-left arc (πr/4) — the corner is that
+  // bottom edge, then HALF the bottom-left arc (πr/4), the corner is that
   // fillet's midpoint, so running to the end of the arc instead would rotate
   // every band by the other πr/4.
   const seam = 2 * a + b + Math.PI * r + (Math.PI * r) / 4;
@@ -570,7 +570,7 @@ function renderTagDots(
 
 /** Shared highlight/border ring logic for folder + file cards. `highlighted`
     (search/ancestor) wins over the plain border. Selection is NOT painted into
-    the border — it is drawn as a separate ring OUTSIDE the card
+    the border: it is drawn as a separate ring OUTSIDE the card
     (`renderSelectionRing`), exactly like the canvas's `.gm-selected-ring`
     outline, so the card keeps its own themed border underneath. */
 function cardStroke(
@@ -585,7 +585,7 @@ function cardStroke(
 
 /**
  * Collapsed folder: the one-line pill CustomNode renders instead of a full
- * card — icon box, label over the item count, tag dots and an expand chevron.
+ * card: icon box, label over the item count, tag dots and an expand chevron.
  * Child rows are dropped (they belong to the expanded card); the child cards
  * themselves stay on the canvas, exactly as the canvas draws them.
  */
@@ -754,12 +754,12 @@ function filterDefs(o: GraphRenderOptions): string {
 
 /* ------------------------ "made with fewer" watermark ----------------------- */
 
-/** Inline vector mark (copied from `public/logo.svg` — the source of record:
-    gradient defs and path transforms kept, ids renamed to `fewer-mark-*`) —
+/** Inline vector mark (copied from `public/logo.svg`, the source of record:
+    gradient defs and path transforms kept, ids renamed to `fewer-mark-*`), 
     embedded directly in the exported SVG so it survives rasterization (PNG)
     and opening the file offline. Natural size is ~130.7 × 117.7 units; callers
     scale it down. Exported only so brandAssets.test.ts can pin it to the asset
-    it was copied from — the drift guard the squiggle earned. */
+    it was copied from: the drift guard the squiggle earned. */
 export const LOGO_MARK_PATHS = `<defs
      id="defs1"><linearGradient
        id="fewer-mark-grad"><stop

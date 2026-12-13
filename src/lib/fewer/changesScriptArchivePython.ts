@@ -5,7 +5,7 @@
  * zip, which makes the whole plan a *name mapping* rather than a sequence of
  * operations:
  *
- *   - a rename is a mapping (a swap is two names swapping — free, no ordering
+ *   - a rename is a mapping (a swap is two names swapping, free, no ordering
  *     constraints at all, unlike 7-Zip's sequential renames);
  *   - a DELETE drops the member whose name it has AFTER the renames: a rename
  *     of its folder may have carried it to a new path, so matching the old

@@ -1,7 +1,7 @@
 /**
  * Pure validation for the auth dialogs (sign in / sign up / reset / magic link).
  *
- * Framework-agnostic — no React, no Supabase, no browser globals — so the whole
+ * Framework-agnostic (no React, no Supabase, no browser globals) so the whole
  * decision tree is unit-testable and BOTH `AuthDialog` and `SettingsDialog`
  * share the same email check and error-message helper instead of keeping
  * private copies of each.
@@ -20,7 +20,7 @@ export function isValidEmail(value: string): boolean {
 }
 
 /**
- * Human-readable message for an unknown thrown value — Supabase returns plain
+ * Human-readable message for an unknown thrown value. Supabase returns plain
  * objects in some paths, browser APIs throw strings. Falls back to a
  * caller-supplied context string so the toast is never empty.
  */
