@@ -9672,7 +9672,7 @@ tasks:
   session_count: 1
 - id: "T-335"
   title: "Sweep existing em dashes out of docs, README, AGENTS.md and rule files"
-  status: "review"
+  status: "done"
   type: "docs"
   area: "docs"
   tier: 0

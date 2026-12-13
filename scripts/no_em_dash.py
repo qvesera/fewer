@@ -33,6 +33,9 @@ SKIP_DIRS = {
     ".git", "node_modules", ".next", "out", "coverage", "playwright-report",
     "blob-report", "test-results", ".repowise", "public", "lighthouse", "db",
     ".vercel", ".turbo",
+    # Repowise writes .claude/CLAUDE.md and says not to edit it: generated text,
+    # so its prose is not ours to police (and it is gitignored).
+    ".claude",
 }
 SKIP_FILES = {"TASKS.yaml", "bun.lock", "package-lock.json", "skills-lock.json"}
 TEXT_SUFFIXES = {
