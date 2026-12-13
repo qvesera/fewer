@@ -9736,7 +9736,7 @@ tasks:
   session_count: 1
 - id: "T-337"
   title: "Passkey panel copy wrongly promises that a sign-in passkey learns the encryption key later"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "security"
   tier: 0
