@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The auth callback stays on the host it signed in on: fewer runs on both fewer.directory and app.fewer.directory, and the callback used to redirect to the primary domain, dropping the freshly set session cookies, which is why a Google sign-up looked signed out until the second attempt
 - Restoring a version from history now works with end-to-end encryption on (the snapshot is sealed for the saved graph, so restore tries both surfaces instead of reporting the version as unreadable)
 - The tutorial no longer blocks a small screen: the welcome card and the checklist both drag by a visible grip, minimize to a pill, and re-clamp themselves when the window shrinks
+- The passkey panel no longer claims a sign-in passkey learns your encryption key later: a passkey only unlocks your graphs when it was added while encryption was unlocked, and the encryption docs now state that
 
 ### Changed
 
