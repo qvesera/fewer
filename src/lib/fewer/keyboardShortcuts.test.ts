@@ -371,6 +371,7 @@ function makeCtx(overrides?: Partial<ShortcutCtx>): { ctx: ShortcutCtx; a: Recor
     revealAllForLeaf: (leafId) => { a.revealAllForLeaf = leafId; },
     setExportOpen: (v) => { a.setExportOpen = v; },
     setShortcutsOpen: (v) => { a.setShortcutsOpen = v; },
+    setCommandPaletteOpen: (v) => { a.setCommandPaletteOpen = v; },
     reset: () => { a.reset = true; },
     pasteFromClipboard: (id) => { a.pasteFromClipboard = id; },
     moveNode: (id) => { a.moveNode = id; },

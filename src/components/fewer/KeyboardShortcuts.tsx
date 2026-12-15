@@ -46,6 +46,7 @@ export function KeyboardShortcuts({ containerRef }: { containerRef: RefObject<HT
       revealAllForLeaf: getStore().revealAllForLeaf,
       setExportOpen: getStore().setExportOpen,
       setShortcutsOpen: getStore().setShortcutsOpen,
+      setCommandPaletteOpen: getStore().setCommandPaletteOpen,
       reset: getStore().reset,
       pasteFromClipboard: getStore().pasteFromClipboard,
       moveNode: getStore().moveNode,

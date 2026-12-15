@@ -238,6 +238,8 @@ export interface ShortcutCtx {
   hideNodesForLeaf(leafId: string, ids: string[]): void;
   revealAllForLeaf(leafId: string): void;
   setExportOpen(v: boolean): void; setShortcutsOpen(v: boolean): void; reset(): void;
+  /** Ctrl/Cmd+K: the fuzzy launcher over the app's own actions (T-292). */
+  setCommandPaletteOpen(v: boolean): void;
   pasteFromClipboard(parentId?: string | null): void; moveNode(id: string): void;
   connectNodes(connection: { source: string; target: string }): { ok: boolean; reason?: string };
   removeEdgesFromHandle(nodeId: string, handleType: "source" | "target"): void;
@@ -353,6 +355,9 @@ export function buildKeyboardRules(): ShortcutRule[] {
     { test(_e,_ctx,kc) { return kc.alt&&kc.shift&&kc.altKey==="p"&&!kc.inEditable; },
       handle(e,ctx,_kc) { e.preventDefault();const ids=ctx.getState().selectedNodeIds;
         if(ids.length>0){const detached=ctx.unparentNodes(ids);if(detached>0)ctx.toast({title:"Unparented",description:`${detached} card${detached!==1?"s":""} unparented`});}}},
+    // Ctrl/Cmd+K: command palette (T-292)
+    { test(_e,_ctx,kc) { return kc.mod&&!kc.alt&&_e.key.toLowerCase()==="k"; },
+      handle(e,ctx,_kc) { e.preventDefault(); ctx.setCommandPaletteOpen(true); } },
     // Ctrl/Cmd+E: open export
     { test(_e,_ctx,kc) { return kc.mod&&!kc.alt&&_e.key.toLowerCase()==="e"; },
       handle(e,ctx,_kc) { e.preventDefault(); ctx.setExportOpen(true); } },

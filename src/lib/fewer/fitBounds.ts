@@ -148,3 +148,27 @@ export function viewportForBounds(
     zoom,
   };
 }
+
+/**
+ * The viewport that centers everything selected in a pane of `size`, or `null`
+ * when nothing usable is selected (or the pane is not laid out yet).
+ *
+ * One implementation for the callers that fit a selection: the canvas hook
+ * (crosshair button) and the command palette (T-292). The active leaf's
+ * `pillRectsByLeaf` map is folded in here, so a caller never has to know that a
+ * collapsed group's fit box is published per leaf (T-179).
+ */
+export function selectionViewport(
+  state: SelectionState & {
+    pillRectsByLeaf?: Readonly<Record<string, ReadonlyMap<string, GroupBounds>>>;
+  },
+  size: { width: number; height: number } | null,
+): { x: number; y: number; zoom: number } | null {
+  if (!size || size.width <= 0 || size.height <= 0) return null;
+  const bounds = selectionBounds({
+    ...state,
+    pillRects: state.pillRects ?? state.pillRectsByLeaf?.[state.activeLeafId ?? ""],
+  });
+  if (!bounds) return null;
+  return viewportForBounds(bounds, size);
+}

@@ -25,6 +25,8 @@ export type DialogsSliceCreator = StateCreator<
     shareOpen: boolean;
     authOpen: boolean;
     passkeyOnboardingOpen: boolean;
+    /** Ctrl/Cmd+K fuzzy launcher over the app's own actions (T-292). */
+    commandPaletteOpen: boolean;
 
     tutorialOpen: boolean;
     importFlowOpen: boolean;
@@ -56,6 +58,7 @@ export type DialogsSliceCreator = StateCreator<
     setSettingsOpen: (open: boolean) => void;
     setShareOpen: (open: boolean) => void;
     setAuthOpen: (open: boolean) => void;
+    setCommandPaletteOpen: (open: boolean) => void;
 
     setTutorialOpen: (open: boolean) => void;
     setImportFlowOpen: (open: boolean) => void;
@@ -91,6 +94,7 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
   shareOpen: false,
   authOpen: false,
   passkeyOnboardingOpen: false,
+  commandPaletteOpen: false,
   tutorialOpen: false,
   importFlowOpen: false,
   addChildOpen: false,
@@ -121,6 +125,7 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
   setSettingsOpen: (open) => set({ settingsOpen: open }),
   setShareOpen: (open) => set({ shareOpen: open }),
   setAuthOpen: (open) => set({ authOpen: open }),
+  setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
   setPasskeyOnboardingOpen: (open) => set({ passkeyOnboardingOpen: open }),
   setTutorialOpen: (open) => set({ tutorialOpen: open }),
   setImportFlowOpen: (open) => set({ importFlowOpen: open }),
@@ -176,6 +181,7 @@ export function isAnyDialogOpen(s: GraphState): boolean {
     s.themeEditorOpen ||
     s.bugReportOpen ||
     s.shortcutsOpen ||
+    s.commandPaletteOpen ||
     s.settingsOpen ||
     s.shareOpen ||
     s.authOpen ||
