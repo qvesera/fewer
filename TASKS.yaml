@@ -8235,14 +8235,20 @@ tasks:
   blocked_by: []
   parent: null
   source: "plan-review"
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-26T16:43:15Z"
   notes: ["2026-11-26T16:53:41Z · Port cardSize.ts (84 lines, pure) from fewer-desktop. One geometry contract for the export renderer, the canvas and selection bounds. Today web has two chains: layout.ts DEFAULT_FOLDER 240x200 / file 220x58, and graphRenderer.nodeSize style -> measured -> DEFAULT_NODE_WIDTH/HEIGHT with its own PILL_HEIGHT/FILE_HEIGHT. An unmeasured graph (loaded from share/.fwr, or exported straight from the store) therefore exports at sizes the canvas never drew. Prerequisite for T-287 surface ghost geometry. No host dependency, one test."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-15T19:06:40Z"
+    end: "2026-12-15T19:15:47Z"
+    measured: true
+    note: "Ported cardSize as the one card-geometry contract (src/lib/fewer/cardSize.ts): CARD_SIZE defaults (folder 240x200, file 220x58), style-then-measured width, measured-then-style height except a collapsed pill whose 38px style height wins over its stale measurement, and the collapsed option for the export renderer. layout.getNodeDimensions, graphRenderer.nodeSize, groups.nodeRenderedSize and perfFixtures all resolve through it, so no chain keeps a private fallback. Regression fixed: an unmeasured graph (share link, saved .fwr, export from the store) exported at 220x60-ish per chain while the canvas drew 240x200, and a selected unmeasured card contributed 0x0 to zoom-to-selection. 10 new tests in cardSize.test.ts pin the contract and assert layout/group/contract agreement per node. Fixtures corrected where they stamped a folder height onto a file card. Gates: bun run test 2343+292 pass 0 fail, tsc 0, lint 0 errors, build exit 0, no-em-dash clean."
+    proof: ["fd79bd38"]
+    effort: {commits: 1, files: 8, insertions: 203, deletions: 59}
+  spent_min: 9
+  session_count: 1
 - id: "T-286"
   title: "Port the browser perf harness: Playwright perf spec and budget table, skip the Electron host rows"
   status: "triaged"
