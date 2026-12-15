@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The privacy page now says what a saved graph holds: the tree you see (names, sizes, file types, layout, tags), never the contents of your files, because the app does not upload, store, or index file bytes
+- The command palette behaves like a launcher: it opens near the top showing the commands you ran last plus a short set of common ones, ranks results as you type and marks the matched letters, has no window controls over its list, and an unavailable row says why ("select cards") instead of fading out
 
 ### Fixed
 

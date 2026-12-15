@@ -413,6 +413,7 @@ function DialogContent({
   showCloseButton = true,
   minimizable = true,
   minimizeCloses = true,
+  movable = true,
   dialogTitle = "Dialog",
   dialogIcon,
   ...props
@@ -423,6 +424,9 @@ function DialogContent({
    *  (toolbar button) restores it. False keeps the dialog open and shows a local
    *  pill, for conditionally-mounted dialogs whose onClose would unmount them. */
   minimizeCloses?: boolean
+  /** When false, no drag handle. A launcher (the command palette) is not a
+   *  workspace window: its corner stays free for content (T-341). */
+  movable?: boolean
   dialogTitle?: string
   dialogIcon?: React.ReactNode
 }) {
@@ -474,8 +478,9 @@ function DialogContent({
       >
         <DragHandleContext.Provider value={onDragStart}>
           {children}
+          {(movable || minimizable || showCloseButton) && (
           <div className="absolute top-4 right-4 z-10 flex items-center gap-0.5">
-            <DialogDragHandle className="p-1" />
+            {movable && <DialogDragHandle className="p-1" />}
           {minimizable && (
             <button
               type="button"
@@ -497,6 +502,7 @@ function DialogContent({
             </DialogPrimitive.Close>
           )}
           </div>
+          )}
         </DragHandleContext.Provider>
       </DialogPrimitive.Content>
     </DialogPortal>

@@ -1,50 +1,80 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Command } from "cmdk";
 import { useReactFlow } from "@xyflow/react";
-import { Command as CommandIcon } from "lucide-react";
+import { Search } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useGraphStore } from "@/store/graphStore";
 import {
   buildPaletteCommands,
+  rankCommands,
+  suggestedCommands,
   type PaletteCommand,
   type PaletteStore,
   type PaletteViewActions,
+  type RankedCommand,
 } from "@/lib/fewer/commandPalette";
+import { readPaletteRecents, recordPaletteRecent } from "@/lib/fewer/paletteRecents";
 import { selectionViewport } from "@/lib/fewer/fitBounds";
 import { isMac } from "@/lib/fewer/platform";
+
+const SUGGESTED_GROUP = "Suggested";
 
 /** Platform-native keycap: the catalog stores ⌘/⇧ as the abstract modifier. */
 function Keycap({ label }: { label: string }) {
   const text = label === "⌘" ? (isMac() ? "⌘" : "Ctrl") : label === "⇧" ? "Shift" : label;
   return (
-    <kbd className="inline-flex h-5 min-w-[20px] items-center justify-center rounded border border-border bg-muted px-1.5 font-mono text-2xs font-semibold text-muted-foreground">
+    <kbd className="inline-flex h-5 min-w-[20px] items-center justify-center rounded border border-border/70 bg-muted/60 px-1.5 font-mono text-2xs font-medium text-muted-foreground/80">
       {text}
     </kbd>
   );
 }
 
-/** Group the flat catalog while preserving its order. */
-function groupCommands(commands: PaletteCommand[]): [string, PaletteCommand[]][] {
-  const groups = new Map<string, PaletteCommand[]>();
-  for (const c of commands) {
-    const bucket = groups.get(c.group);
-    if (bucket) bucket.push(c);
-    else groups.set(c.group, [c]);
+/** The title with the fuzzy-matched letters marked, so the row says why it hit. */
+function MarkedTitle({ title, matched }: { title: string; matched: number[] }) {
+  // Non-ASCII can change length when lowercased, which would misalign the
+  // indices; skip marking rather than mark the wrong letters.
+  if (!matched.length || title.toLowerCase().length !== title.length) return <>{title}</>;
+  const hit = new Set(matched);
+  return (
+    <>
+      {[...title].map((ch, i) =>
+        hit.has(i) ? (
+          <span key={i} className="font-semibold text-foreground">{ch}</span>
+        ) : (
+          <span key={i}>{ch}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+/** Group by the catalog's own groups, preserving rank order inside each. */
+function groupRanked(rows: RankedCommand[], suggested: boolean): [string, RankedCommand[]][] {
+  const groups = new Map<string, RankedCommand[]>();
+  for (const row of rows) {
+    const key = suggested ? SUGGESTED_GROUP : row.command.group;
+    const bucket = groups.get(key);
+    if (bucket) bucket.push(row);
+    else groups.set(key, [row]);
   }
   return [...groups.entries()];
 }
+
 /**
- * Ctrl/Cmd+K fuzzy launcher (T-292): one search box over the app's own actions.
- * The list comes from `buildPaletteCommands`, so a command and its keyboard
- * shortcut call the same store action, and cmdk supplies the fuzzy match, the
- * arrow-key navigation and the listbox roles.
+ * Ctrl/Cmd+K fuzzy launcher (T-292). T-341 rebuilt its chrome and search: the
+ * dialog drops the workspace drag/minimize controls so nothing sits over the
+ * list, the list is content-sized with an inset themed scrollbar, and ranking is
+ * this repo's own scorer (`rankCommands`) so the matched letters can be marked
+ * and an empty query shows the commands you actually reach for.
  */
 export function CommandPalette() {
   const open = useGraphStore((s) => s.commandPaletteOpen);
   const setOpen = useGraphStore((s) => s.setCommandPaletteOpen);
   const reactFlow = useReactFlow();
+  const [query, setQuery] = useState("");
+  const [recents, setRecents] = useState<string[]>([]);
 
   const view = useMemo<PaletteViewActions>(() => {
     const pane = () => document.querySelector<HTMLElement>(".react-flow");
@@ -66,7 +96,7 @@ export function CommandPalette() {
   }, [reactFlow]);
 
   // Rebuild while open whenever a field the catalog reads changes, so the
-  // enabled rows and the file-card label stay honest.
+  // available rows and the file-card label stay honest.
   const signature = useGraphStore((s) =>
     [s.selectedNodeIds.length, s.nodes.length, s.past.length, s.future.length, s.direction, s.showFiles].join(":"),
   );
@@ -74,25 +104,43 @@ export function CommandPalette() {
     () => (open ? buildPaletteCommands(useGraphStore.getState() as unknown as PaletteStore, view) : []),
     [open, signature, view],
   );
-  const groups = useMemo(() => groupCommands(commands), [commands]);
+
+  // A fresh palette each time: empty query, and the recents read at open time.
+  useEffect(() => {
+    if (!open) return;
+    setQuery("");
+    setRecents(readPaletteRecents());
+  }, [open]);
+
+  const suggested = !query.trim();
+  const rows = useMemo<RankedCommand[]>(() => {
+    if (suggested) return suggestedCommands(commands, recents).map((command) => ({ command, matched: [] }));
+    return rankCommands(commands, query);
+  }, [commands, query, recents, suggested]);
+  const groups = useMemo(() => groupRanked(rows, suggested), [rows, suggested]);
 
   const run = useCallback((cmd: PaletteCommand) => {
+    setRecents(recordPaletteRecent(cmd.id));
     setOpen(false);
     cmd.run();
   }, [setOpen]);
+
+  const count = rows.length;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
         dialogTitle="Command palette"
-        dialogIcon={<CommandIcon className="size-4" />}
         showCloseButton={false}
-        className="w-[95vw] p-0 sm:max-w-xl gap-0 overflow-hidden"
+        minimizable={false}
+        movable={false}
+        className="top-[15%] w-[95vw] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-[560px]"
       >
         <DialogTitle className="sr-only">Command palette</DialogTitle>
         <Command
           label="Command palette"
           loop
+          shouldFilter={false}
           className="flex flex-col"
           onKeyDown={(e) => {
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -101,43 +149,68 @@ export function CommandPalette() {
             }
           }}
         >
-          <Command.Input
-            autoFocus
-            placeholder="Type a command, or search an action"
-            className="h-12 w-full border-b border-border/60 bg-transparent px-4 text-sm outline-hidden placeholder:text-muted-foreground"
-          />
-          <Command.List className="max-h-[60vh] overflow-y-auto overflow-x-hidden p-2">
-            <Command.Empty className="px-3 py-6 text-center text-sm text-muted-foreground">
-              No command matches that.
-            </Command.Empty>
+          <div className="flex items-center gap-2.5 border-b border-border/60 px-3.5">
+            <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <Command.Input
+              autoFocus
+              value={query}
+              onValueChange={setQuery}
+              placeholder="Search actions…"
+              className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground focus:outline-none focus-visible:outline-none"
+            />
+            <kbd className="shrink-0 rounded border border-border/70 px-1.5 py-0.5 font-mono text-2xs text-muted-foreground/70">esc</kbd>
+          </div>
+
+          <Command.List className="gm-scroll max-h-[min(52vh,380px)] overflow-y-auto overflow-x-hidden px-1 py-1.5 [scrollbar-gutter:stable]">
+            {count === 0 && (
+              <p className="px-3 py-8 text-center text-sm text-muted-foreground">
+                No action matches “{query.trim()}”.
+              </p>
+            )}
             {groups.map(([group, items]) => (
               <Command.Group
                 key={group}
                 heading={group}
-                className="px-1 pb-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground/70"
+                className="pb-0.5 [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-muted-foreground/60"
               >
-                {items.map((c) => (
+                {items.map(({ command: c, matched }) => (
                   <Command.Item
                     key={c.id}
-                    value={`${c.title} ${c.keywords ?? ""} ${c.id}`}
+                    value={c.id}
                     disabled={c.enabled === false}
                     onSelect={() => run(c)}
-                    className="flex cursor-pointer items-center justify-between gap-3 rounded-sm px-2 py-1.5 text-sm text-foreground/85 aria-selected:bg-accent aria-selected:text-accent-foreground data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-40"
+                    className="mx-0.5 flex cursor-pointer items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-sm text-foreground/85 aria-selected:bg-accent aria-selected:text-accent-foreground data-[disabled=true]:cursor-not-allowed data-[disabled=true]:text-muted-foreground/55"
                   >
-                    <span className="truncate">{c.title}</span>
-                    {c.shortcut && (
+                    <span className="truncate">
+                      <MarkedTitle title={c.title} matched={matched} />
+                    </span>
+                    {c.enabled === false ? (
+                      <span className="shrink-0 text-2xs text-muted-foreground/70">{c.disabledReason ?? "unavailable"}</span>
+                    ) : c.shortcut ? (
                       <span className="flex shrink-0 items-center gap-1">
                         {c.shortcut.map((k, i) => <Keycap key={i} label={k} />)}
                       </span>
-                    )}
+                    ) : null}
                   </Command.Item>
                 ))}
               </Command.Group>
             ))}
           </Command.List>
+
+          <div className="flex items-center justify-between gap-3 border-t border-border/60 px-3.5 py-1.5 text-2xs text-muted-foreground/80">
+            <span className="flex items-center gap-1.5">
+              <Keycap label="↑" /><Keycap label="↓" />
+              <span>move</span>
+              <span className="px-1 text-muted-foreground/40">·</span>
+              <Keycap label="↵" />
+              <span>run</span>
+              <span className="px-1 text-muted-foreground/40">·</span>
+              <span>esc close</span>
+            </span>
+            <span className="tabular-nums">{count} {count === 1 ? "command" : "commands"}</span>
+          </div>
         </Command>
       </DialogContent>
     </Dialog>
   );
 }
-

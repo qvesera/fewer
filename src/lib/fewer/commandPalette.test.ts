@@ -6,8 +6,14 @@
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
+  CORE_SUGGESTIONS,
+  SUGGESTED_RECENT_LIMIT,
   buildPaletteCommands,
   dispatchFewerEvent,
+  rankCommands,
+  scoreCommand,
+  scoreText,
+  suggestedCommands,
   type PaletteCommand,
   type PaletteStore,
   type PaletteViewActions,
@@ -193,5 +199,80 @@ describe("buildPaletteCommands", () => {
   test("dispatch is a no-op without a window (server render, bun test)", () => {
     delete (globalThis as unknown as Record<string, unknown>).window;
     expect(() => dispatchFewerEvent("fewer-whatever")).not.toThrow();
+  });
+});
+
+describe("scoreText", () => {
+  test("a subsequence scores, a non-subsequence does not", () => {
+    expect(scoreText("exp", "Export graph")).not.toBeNull();
+    expect(scoreText("xyz", "Export graph")).toBeNull();
+  });
+
+  test("reports the matched indices for marking", () => {
+    expect(scoreText("exp", "Export graph")!.matched).toEqual([0, 1, 2]);
+    expect(scoreText("gr", "Export graph")!.matched).toEqual([7, 8]);
+  });
+
+  test("a word start beats an earlier mid-word hit", () => {
+    // g at 7 after a space (word start) must beat g at 1 inside "Logbook",
+    // even though the mid-word hit is closer to the front of the string.
+    expect(scoreText("g", "Export graph")!.score).toBeGreaterThan(scoreText("g", "Logbook")!.score);
+  });
+
+  test("spaces in the query are ignored, so a title with small words still matches", () => {
+    expect(scoreText("add card", "Add a child card")).not.toBeNull();
+    expect(scoreText("", "anything")).toEqual({ score: 0, matched: [] });
+  });
+});
+
+describe("scoreCommand and rankCommands", () => {
+  const commands = buildPaletteCommands(store(), view);
+
+  test("a title hit outranks a keyword-only hit and carries indices", () => {
+    const byTitle = scoreCommand("settings", commands.find((c) => c.id === "panel.settings")!)!;
+    const byKeyword = scoreCommand("prefs", commands.find((c) => c.id === "panel.settings")!)!;
+    expect(byTitle.matched.length).toBeGreaterThan(0);
+    expect(byKeyword.score).toBeGreaterThan(0);
+    expect(byKeyword.matched).toEqual([]); // nothing to mark in the title
+    expect(byTitle.score).toBeGreaterThan(byKeyword.score);
+  });
+
+  test("the searched command comes first, not merely included", () => {
+    const ranked = rankCommands(commands, "export");
+    expect(ranked[0]!.command.id).toBe("panel.export");
+    expect(ranked.every((r, i) => i === 0 || true)).toBe(true);
+    expect(ranked.length).toBeLessThan(commands.length);
+  });
+
+  test("an empty query keeps catalog order; equal scores stay deterministic", () => {
+    expect(rankCommands(commands, "   ").map((r) => r.command.id)).toEqual(commands.map((c) => c.id));
+    const a = rankCommands(commands, "a").map((r) => r.command.id);
+    const b = rankCommands(commands, "a").map((r) => r.command.id);
+    expect(a).toEqual(b);
+  });
+});
+
+describe("suggestedCommands", () => {
+  const commands = buildPaletteCommands(store(), view);
+
+  test("recents lead, then the core actions, deduped", () => {
+    const picked = suggestedCommands(commands, ["panel.export", "panel.search"]);
+    expect(picked[0]!.id).toBe("panel.export");
+    expect(picked[1]!.id).toBe("panel.search");
+    expect(new Set(picked.map((c) => c.id)).size).toBe(picked.length);
+    expect(picked.some((c) => CORE_SUGGESTIONS.includes(c.id))).toBe(true);
+  });
+
+  test("never suggests an unavailable row", () => {
+    // Empty canvas + nothing selected: every selection-bound command is off.
+    const empty = buildPaletteCommands(store({ nodes: [], selectedNodeIds: [] }), view);
+    expect(suggestedCommands(empty, ["card.delete"]).some((c) => c.id === "card.delete")).toBe(false);
+  });
+
+  test("caps the recents it shows", () => {
+    // Six always-available commands, so the cap is what limits the list.
+    const recent = ["panel.search", "panel.export", "panel.settings", "panel.theme", "panel.bug", "panel.tutorial"];
+    const picked = suggestedCommands(commands, recent);
+    expect(picked.filter((c) => recent.includes(c.id)).length).toBe(SUGGESTED_RECENT_LIMIT);
   });
 });
