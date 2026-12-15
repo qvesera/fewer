@@ -9394,7 +9394,7 @@ tasks:
   session_count: 3
 - id: "T-325"
   title: "The Link-issue + metadata check cannot run in CI: pr-metadata have_gh() runs `gh auth status`, which exits non-zero with only a GH_TOKEN in the environment"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "infra"
   tier: null
@@ -9416,9 +9416,9 @@ tasks:
   - start: "2026-12-15T14:45:51Z"
     end: "2026-12-15T14:56:20Z"
     measured: true
-    note: "one session for T-325 (a git reset --hard while moving the commit off dev dropped the first open-session record, so it was back-filled twice): have_gh rewrite, six selftest checks, board-step warning annotation, AGENTS.md ruleset note, release/prod ruleset applied, PR #735."
-    proof: []
-    effort: null
+    note: "one session for T-325 (a git reset --hard while moving the commit off dev dropped the first open-session record, so it was back-filled twice): have_gh rewrite, six selftest checks, board-step warning annotation, AGENTS.md ruleset note, release/prod ruleset applied, PR #735 squash 3cb9b5fa."
+    proof: ["3cb9b5fa"]
+    effort: {commits: 1, files: 5, insertions: 124, deletions: 15}
   spent_min: 10
   session_count: 1
 - id: "T-326"
@@ -9769,3 +9769,26 @@ tasks:
     effort: {commits: 1, files: 6, insertions: 101, deletions: 12}
   spent_min: 4
   session_count: 1
+- id: "T-338"
+  title: "next_milestone() falls back to the oldest open release train, so an internal row (no issue, no milestone) lands its PR on v0.7.2, a train that shipped months ago"
+  status: "triaged"
+  type: "fix"
+  area: "infra"
+  tier: null
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: null
+  pr: null
+  internal: true
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-15T15:03:11Z"
+  notes: ["2026-12-15T15:07:55Z · Found while closing T-325: pr-metadata on PR #735 derived milestone v0.7.2 (0 open issues, 137 closed) because next_milestone() takes the first entry of `gh api milestones?state=open`, which is oldest-created, whenever no train carries a due_on. Every internal row hits this (a row with no issue has no milestone to inherit). Fix: newest open train when none is dated, which is the train just cut (v0.10.1 today)."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
