@@ -11,6 +11,7 @@
  * `nodes` as an argument, so the rules are testable without a graph store.
  */
 import type { FewerNode, LayoutDirection } from "./types";
+import { cardSize } from "./cardSize";
 
 /** One group: a title, a note, and the node ids it owns. */
 export interface Group {
@@ -74,14 +75,15 @@ export function groupPill(bounds: GroupBounds, direction: LayoutDirection = "TB"
   return { x, y, width: COLLAPSED_PILL_WIDTH, height: COLLAPSED_PILL_HEIGHT };
 }
 
-/** Rendered size of a card. React Flow reports the real size in `measured`,
- *  and a folder card grows well past its nominal height once it lists children,
- *  because reading only `style` made frames too short, so cards spilled out of the
- *  box. Precedence mirrors layout.ts: measured wins for height, style for width. */
+/** Rendered size of a card, from the shared card-geometry contract
+ *  (cardSize.ts, T-285). React Flow reports the real size in `measured`, and a
+ *  folder card grows well past its nominal height once it lists children, so an
+ *  unmeasured card is sized by the same rule the canvas and the export renderer
+ *  use instead of collapsing to 0x0 in a group box or a zoom-to-selection fit.
+ *  A collapsed folder carries its pill height in `style`, which wins here, so a
+ *  collapsed card stops reporting its expanded height. */
 export function nodeRenderedSize(node: FewerNode): { w: number; h: number } {
-  const w = (node.style?.width as number | undefined) || node.measured?.width || node.width || 0;
-  const h = node.measured?.height || (node.style?.height as number | undefined) || node.height || 0;
-  return { w, h };
+  return cardSize(node);
 }
 
 /**

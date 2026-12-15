@@ -1,5 +1,4 @@
 import {
-  COLLAPSED_PILL_HEIGHT,
   NODE_ITEM_HEIGHT,
   edgeDashPattern,
   type FewerNode,
@@ -7,6 +6,7 @@ import {
   type FileCategory,
   type LayoutDirection,
 } from "./types";
+import { cardSize } from "./cardSize";
 import { sortedChildRows } from "./nodeDisplay";
 import { formatBytes as formatSize } from "./bytes";
 import { isGroupPillNodeId } from "./groupLayout";
@@ -103,17 +103,11 @@ export interface GraphScene {
   height: number;
 }
 
-const DEFAULT_NODE_WIDTH = 240;
-const DEFAULT_NODE_HEIGHT = 200;
-const FILE_HEIGHT = 58;
-
 const FOLDER_RADIUS = 16; // rounded-2xl
 const FILE_RADIUS = 12; // rounded-xl
 const HEADER_HEIGHT = 52; // py-2 + h-9 icon box + border-b
 const FOOTER_HEIGHT = 28; // item-count footer
 const PADDING = 40;
-/** Collapsed folder pill: 36px icon box + 1px border either side (CustomNode). */
-const PILL_HEIGHT = COLLAPSED_PILL_HEIGHT;
 /** `.gm-selected-ring`: `outline: 2px solid` with `outline-offset: 2px`, i.e. a
     2px accent band whose INNER edge sits 2px outside the card border. */
 const SELECT_RING_WIDTH = 2;
@@ -179,18 +173,11 @@ function isCollapsedNode(n: FewerNode, o: GraphRenderOptions): boolean {
 }
 
 function nodeSize(n: FewerNode, o: GraphRenderOptions): { w: number; h: number } {
-  const isFolder = n.data.type === "folder";
-  const styleW = typeof n.style?.width === "number" ? n.style.width : undefined;
-  const styleH = typeof n.style?.height === "number" ? n.style.height : undefined;
-  const mW = n.measured?.width;
-  const mH = n.measured?.height;
-  const defaultW = o.nodeWidth || DEFAULT_NODE_WIDTH;
-  const w = styleW ?? mW ?? defaultW;
-  // A collapsed folder is a one-line pill on the canvas whatever its stored
-  // height says (CustomNode renders the pill with height auto).
-  if (isCollapsedNode(n, o)) return { w, h: PILL_HEIGHT };
-  const h = isFolder ? (styleH ?? mH ?? (o.nodeHeight || DEFAULT_NODE_HEIGHT)) : mH ?? FILE_HEIGHT;
-  return { w, h };
+  return cardSize(n, {
+    defaultWidth: o.nodeWidth,
+    defaultHeight: o.nodeHeight,
+    collapsed: isCollapsedNode(n, o),
+  });
 }
 
 /* -------------------------------- icons ----------------------------------- */
