@@ -43,7 +43,7 @@ Because fewer is a client-side application, we collect very little. What we hand
 ### Data You Provide (Optional)
 
 - **Contact and account details.** If you create an account, we store your email address and authentication credentials (managed securely by Supabase Auth).
-- **Saved graphs.** If you sign in and save a directory, the graph data you explicitly save is stored in our database so you can access it across devices. This data is private to your account by default.
+- **Saved graphs.** If you sign in and save a directory, the graph data you explicitly save is stored in our database so you can access it across devices. This data is private to your account by default. A saved graph is the tree you see (names, sizes, file types, layout and tags), never the contents of the files: we do not upload, store, or index your file bytes anywhere.
 - **Share links.** If you create a public share link, the graph data you choose to share is stored and served to anyone who has the link. Creating a shared link is a deliberate, visible action.
 - **Email share invites.** If you invite someone by email to view a shared graph, we store the recipient's email address and a one-time token that lets them open the graph without an account. We send that one invite email and do not use the address for anything else.
 - **Watch digests.** If you enable watch digests, we store the public file-index URLs you add and email you a daily digest when those indexes change. This only happens if you enable it.

@@ -474,3 +474,22 @@ decisions:
   accepted_by: qvesera
   evidence:
   - 'Task row T-300 (issue #658). SDK evidence read from the installed package: @supabase/auth-js 2.118.0 types.d.ts exposes startAuthentication/verifyAuthentication with challenge_id plus options, and lib/webauthn.d.ts exports deserializeCredentialRequestOptions and serializeCredentialRequestResponse. Supabase docs (guides/auth/passkeys, updated 2026-11-23) confirm the two-step flow is for callers handling the ceremony, that the RP id must be chosen before enrollment, and that SSO and anonymous users cannot register. 6 unit tests cover the option augmentation and the RP-id guard; the live ceremony still needs a Dashboard enable plus one real device.'
+- id: 63ae471d072d6da319b52448ddb0732d
+  title: 'fewer stores no user file bytes: the tree is the payload, file contents stay local'
+  decision: 'No surface of the web app uploads file or folder contents. What is saved is the tree model (names, sizes, categories, symlink targets, canvas layout, tags) plus, with E2EE on, a client-sealed envelope of that same model. There is no object storage bucket, no server-side index over contents, and no server copy of an imported directory. Real files travel the other way: the Export Changes replay script applies the edits to the folder on disk, or to the zip in place, and the reader opens the folder where it lives. A blob workspace stays out of scope unless a paying customer demands bytes, and then only as the opt-in provider-backed path tracked in #636, never as the default.'
+  reason: 'Rejects the FMS storage-engine plan on evidence rather than taste. The audit found that a blob upload contradicts the promise on the privacy page (files are processed on the device), that Netlify serverless cannot host the BullMQ workers the plan assumed, that ltree cannot hold filenames with spaces, that canvas_meta stored on nodes contradicts the layout source of truth fixed in 4408122, that middleware-only authz bypasses RLS, that a presigned URL turns the URL itself into the access control, that there is no migration story for existing saved graphs, and that the plan overlaps saved_graphs, graph_versions and shared_graphs, which already ship. Weeks 1 to 3 were infeasible for one person. The need behind the request is already covered: share links hand over a tree, E2EE (T-279) makes the stored payload unreadable to us, and Export Changes (T-259, T-260) replays edits against the real files inside a folder or a zip. Content search stays closed as wontfix (T-184) for the same reason: it would require the bytes we refuse to hold.'
+  scope:
+  - content/docs/privacy.md
+  - content/docs/sharing.md
+  - src/lib/fewer/changesScript.ts
+  - src/lib/fewer/savedGraphs.ts
+  - src/app/api/graphs/route.ts
+  - src/app/api/share/route.ts
+  - supabase/migrations/0079_content_pages_reseed.sql
+  currency: active
+  source: cli
+  accepted_at: '2026-12-15T18:35:00Z'
+  accepted_by: qvesera
+  evidence:
+  - 'Task row T-281 (issue #633, milestone v0.9.0). Audit findings in the triage note: privacy promise on the page, Netlify serverless workers, ltree and spaced filenames, canvas_meta on nodes versus 4408122, middleware authz versus RLS, presigned URL bearer, missing migration story, saved_graphs / graph_versions / shared_graphs overlap. Related rows: T-259 and T-260 (export replay), T-279 (E2EE), T-184 (content search, closed wontfix), T-040 and T-284 (#636) stay conditional.'
+
