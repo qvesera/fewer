@@ -259,7 +259,9 @@ the necessary privileges" on the dev project. Pooler hosts are pinned per projec
 (`fewer-dev`: `aws-0-ap-south-1`, `fewer`: `aws-1-eu-west-1`): the mixed `aws-0`
 / `aws-1` prefixes are why they are explicit rather than derived.
 
-Add `verify` to the required status checks of the `dev` and `main` rulesets. The
+Add `verify` to the required status checks of the `dev`, `main` and
+`release/prod` rulesets (all three now carry the same six: lint, typecheck,
+test, build, verify, Link issue + metadata). The
 apply/repair jobs use the existing **`dev`** and **`prod`** environments: `prod`
 already has a required-reviewers rule, so applies to production wait for
 approval.
