@@ -9899,7 +9899,7 @@ tasks:
   session_count: 1
 - id: "T-342"
   title: "Palette command arguments: inline zoom 150, export png and layout lr with number and enum validation"
-  status: "triaged"
+  status: "blocked"
   type: "feat"
   area: "ux"
   tier: null
@@ -9922,7 +9922,7 @@ tasks:
   session_count: 0
 - id: "T-343"
   title: "Palette jump-to-card: rank the visible cards through searchNodes, then select and center the picked one"
-  status: "triaged"
+  status: "blocked"
   type: "feat"
   area: "ux"
   tier: null
