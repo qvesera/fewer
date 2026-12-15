@@ -7515,7 +7515,7 @@ tasks:
   session_count: 2
 - id: "T-260"
   title: "Export Changes for archives: replay graph edits inside a zip with 7z"
-  status: "triaged"
+  status: "done"
   type: "feat"
   area: "export"
   tier: 1
@@ -9784,11 +9784,46 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-15T15:03:11Z"
   notes: ["2026-12-15T15:07:55Z · Found while closing T-325: pr-metadata on PR #735 derived milestone v0.7.2 (0 open issues, 137 closed) because next_milestone() takes the first entry of `gh api milestones?state=open`, which is oldest-created, whenever no train carries a due_on. Every internal row hits this (a row with no issue has no milestone to inherit). Fix: newest open train when none is dated, which is the train just cut (v0.10.1 today)."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-15T18:26:41Z"
+    end: "2026-12-15T18:30:34Z"
+    measured: true
+    note: "Split next_milestone into a pure pick_train_milestone(trains) plus the gh fetch; undated boards now take the newest created train instead of trains[0] (the oldest), so internal rows stop landing on v0.7.2. Added three selftest checks (dated train wins, undated newest, empty board None) and closed the three shipped-and-empty trains v0.7.2, v0.8.0, v0.10.0. Live check: next_milestone() now returns v0.10.1. Gates: selftest all pass, py_compile, no_em_dash, lint 0 errors, tsc 0, bun run test 292 pass, build exit 0."
+    proof: ["e447122e"]
+    effort: {commits: 1, files: 1, insertions: 35, deletions: 7}
+  spent_min: 4
+  session_count: 1
+- id: "T-339"
+  title: "Release v0.10.1: finalize the Unreleased section and bump package.json so the train is cut before the next feature PRs"
+  status: "triaged"
+  type: "infra"
+  area: "infra"
+  tier: null
+  estimate_min: 20
+  estimate_basis: "cli"
+  issue: 737
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-15T18:19:39Z"
+  notes: []
+  sessions:
+  - start: "2026-12-15T18:25:46Z"
+    end: "2026-12-15T18:26:35Z"
+    measured: true
+    note: "Cut v0.10.1: finalized the Unreleased section into [0.10.1] - 2026-12-15, opened a fresh Unreleased, bumped package.json to 0.10.1. changelog.py validate exit 0 (2 pre-existing warnings)."
+    proof: ["7e86db86"]
+    effort: {commits: 1, files: 2, insertions: 3, deletions: 1}
+  spent_min: 1
+  session_count: 1
