@@ -1856,19 +1856,30 @@ def cmd_sync_details(args: argparse.Namespace) -> int:
     return 0
 
 
-def next_milestone() -> str | None:
-    """The open release train we are shipping toward: earliest due date first.
-    Used when neither the task row nor its linked issue carries a milestone."""
-    try:
-        trains = gh_json("api", f"repos/{REPO_SLUG}/milestones?state=open")
-    except (SystemExit, FileNotFoundError, json.JSONDecodeError, TypeError):
-        return None
+def pick_train_milestone(trains: list[dict]) -> str | None:
+    """Which open release train a row with no milestone of its own belongs to.
+
+    A dated train wins, earliest due date first. With no due dates at all, take
+    the newest created train, which is the one just cut. `trains[0]` is the
+    OLDEST train (the API sorts by due date, undated last), so an undated board
+    used to file every internal row on a train that shipped months ago (T-338).
+    """
     if not trains:
         return None
     dated = [t for t in trains if t.get("due_on")]
     if dated:
         return sorted(dated, key=lambda t: t["due_on"])[0]["title"]
-    return trains[0]["title"]
+    return max(trains, key=lambda t: t.get("created_at") or "")["title"]
+
+
+def next_milestone() -> str | None:
+    """The open release train we are shipping toward.
+    Used when neither the task row nor its linked issue carries a milestone."""
+    try:
+        trains = gh_json("api", f"repos/{REPO_SLUG}/milestones?state=open")
+    except (SystemExit, FileNotFoundError, json.JSONDecodeError, TypeError):
+        return None
+    return pick_train_milestone(trains)
 
 
 def cmd_pr_metadata(args: argparse.Namespace) -> int:
@@ -3775,6 +3786,23 @@ def cmd_selftest(_args: argparse.Namespace) -> int:
     check("pr rows: a row already stamped pr: joins the PR",
           [r["id"] for r in pr_task_rows({"tasks": [stamped]},
                                          {"commits": [], "body": ""}, 9)] == ["T-001"])
+
+    # release train: a row with no milestone inherits the live train, not the oldest
+    check("train pick: a dated train wins, earliest due date first",
+          pick_train_milestone([
+              {"title": "v0.11.0", "due_on": "2027-02-01T00:00:00Z",
+               "created_at": "2026-12-01T00:00:00Z"},
+              {"title": "v0.10.2", "due_on": "2027-01-01T00:00:00Z",
+               "created_at": "2026-12-10T00:00:00Z"},
+          ]) == "v0.10.2")
+    check("train pick: undated trains take the newest, never trains[0] (T-338)",
+          pick_train_milestone([
+              {"title": "v0.7.2", "due_on": None, "created_at": "2026-08-01T00:00:00Z"},
+              {"title": "v1.0.0", "due_on": None, "created_at": "2026-09-25T00:00:00Z"},
+              {"title": "v0.10.1", "due_on": None, "created_at": "2026-12-09T00:00:00Z"},
+          ]) == "v0.10.1")
+    check("train pick: no open train → None (nothing guessed)",
+          pick_train_milestone([]) is None)
 
     # PR ↔ issue link. The whole point is that GitHub only links a keyword that
     # is alone on its line, so pin the exact shapes seen in this repo's PRs.

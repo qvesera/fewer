@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The privacy page now says what a saved graph holds: the tree you see (names, sizes, file types, layout, tags), never the contents of your files, because the app does not upload, store, or index file bytes
+
+## [0.10.1] - 2026-12-15
+
 ### Fixed
 
 - Size labels scale past megabytes: 2 GB reads 2.0 GB (not 2000.0 MB), the stats panel handles TB/PB totals instead of printing garbage, and auto-index listings parse T sizes instead of reading them as bytes
