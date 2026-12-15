@@ -40,7 +40,7 @@ function makeNode(
       layoutDirection: opts.dir ?? "TB",
       isHorizontal: opts.dir === "LR" || opts.dir === "RL",
     },
-    style: { width: opts.w ?? 240, height: opts.h ?? 200 },
+    style: { width: opts.w ?? (type === "folder" ? 240 : 220), height: opts.h ?? (type === "folder" ? 200 : 58) },
   } as unknown as FewerNode;
 }
 
@@ -254,7 +254,7 @@ test("ring bands start at the bottom-left fillet's midpoint: the canvas seam", (
     { id: "t1", label: "One", color: "#f87171" },
     { id: "t2", label: "Two", color: "#38bdf8" },
   ];
-  const file = makeNode("f", "index.ts", { type: "file", category: "code" });
+  const file = makeNode("f", "index.ts", { type: "file", category: "code", w: 240 });
   file.measured = { width: 240, height: 36 };
   file.data.tagIds = ["t1", "t2"];
 

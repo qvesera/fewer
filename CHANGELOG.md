@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The privacy page now says what a saved graph holds: the tree you see (names, sizes, file types, layout, tags), never the contents of your files, because the app does not upload, store, or index file bytes
 
+### Fixed
+
+- Exporting or zooming to a graph that was never measured (an opened share link, a saved .fwr document, or an export straight from the store) now uses the same card sizes the canvas draws: folders 240x200 and files 220x58, one geometry contract for the layout, the minimap, the SVG/PNG export and the selection box, so a selected card no longer contributes an empty rectangle to zoom-to-selection
+
 ## [0.10.1] - 2026-12-15
 
 ### Fixed

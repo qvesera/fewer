@@ -2,31 +2,14 @@ import type { FewerNode, FewerEdge, LayoutDirection } from "./types";
 import { compareSiblings } from "./sorting";
 import type { SortKey, SortDir } from "./sorting";
 import { DEFAULT_SORT_KEY, DEFAULT_SORT_DIR } from "./sorting";
+import { CARD_SIZE, cardSize } from "./cardSize";
 
-const DEFAULT_FOLDER_WIDTH = 240;
-const DEFAULT_FOLDER_HEIGHT = 200;
-const DEFAULT_FILE_WIDTH = 220;
-const DEFAULT_FILE_HEIGHT = 58;
-
-/** Type-aware card size, in the same precedence the layout uses. Exported for
- *  the minimap painter (T-239), which must draw the same footprint the canvas
- *  lays out: the deleted `CustomMiniMap` hardcoded 220/60/20 and got folders
- *  wrong. */
+/** Type-aware card size: the layout's own view of the shared contract
+ *  (cardSize.ts), kept as the name the layout, the minimap painter (T-239) and
+ *  the React Flow internals already call. An unmeasured card therefore lays out
+ *  at the same footprint the export renderer draws (T-285). */
 export function getNodeDimensions(node: FewerNode): { w: number; h: number } {
-  const styleW = node.style?.width as number | undefined;
-  const styleH = node.style?.height as number | undefined;
-  const measuredW = node.measured?.width;
-  const measuredH = node.measured?.height;
-  const nodeW = node.width;
-  const nodeH = node.height;
-  const isFolder = node.data.type === "folder" || node.type === "folder";
-  const defaultW = isFolder ? DEFAULT_FOLDER_WIDTH : DEFAULT_FILE_WIDTH;
-  const defaultH = isFolder ? DEFAULT_FOLDER_HEIGHT : DEFAULT_FILE_HEIGHT;
-  const w = styleW || measuredW || nodeW || defaultW;
-  const h = isFolder
-    ? (styleH || measuredH || nodeH || defaultH)
-    : (measuredH || nodeH || defaultH);
-  return { w, h };
+  return cardSize(node);
 }
 
 export interface LayoutOptions {
@@ -502,6 +485,6 @@ export function runLayoutAsync(
 }
 
 export const LAYOUT_DIMENSIONS = {
-  width: DEFAULT_FILE_WIDTH,
-  height: DEFAULT_FILE_HEIGHT,
+  width: CARD_SIZE.file.width,
+  height: CARD_SIZE.file.height,
 };
