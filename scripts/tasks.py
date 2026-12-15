@@ -25,6 +25,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from functools import lru_cache
 from typing import Any, Iterable
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -204,12 +205,39 @@ def gh_json(*args: str) -> Any:
     return json.loads(gh(*args))
 
 
-def have_gh() -> bool:
+def _gh_has_credential() -> bool:
+    """Is there a token for gh to use? Answered LOCALLY, without touching the API.
+
+    `gh auth token` reads the config (and GH_TOKEN/GITHUB_TOKEN) and prints the
+    token, or exits 0 with empty output when there is none: measured, not
+    assumed. `gh auth status` would look equivalent and is not: it validates
+    scopes over the network, so one throttled call makes it exit non-zero.
+    """
     try:
-        r = subprocess.run(["gh", "auth", "status"], capture_output=True, text=True)
-        return r.returncode == 0
+        r = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True,
+                           stdin=subprocess.DEVNULL)
+        return r.returncode == 0 and bool(r.stdout.strip())
     except FileNotFoundError:
         return False
+
+
+@lru_cache(maxsize=1)
+def have_gh() -> bool:
+    """Can we call GitHub as somebody? That is all any caller means by this.
+
+    It used to shell out to `gh auth status` and require exit 0. That command
+    is a network scope validation, so a rate limit (or a token whose scopes it
+    cannot verify) answered "not authenticated" while `gh api` worked fine, and
+    every verb claimed "needs an authenticated gh" (T-325: PR #709 failed three
+    runs in a row, #728 twice, both on the board step of pr-metadata). Presence
+    of a credential is a local question; a dead token then fails at the call
+    that needs it, with gh's own error, instead of a lie about authentication.
+
+    Cached: one CLI invocation asks this several times (`validate`, `status`).
+    """
+    if os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
+        return True
+    return _gh_has_credential()
 
 
 # ── ledger IO ───────────────────────────────────────────────────────────
@@ -3965,6 +3993,63 @@ def cmd_selftest(_args: argparse.Namespace) -> int:
     check("unverified: the two milestone prefixes cannot collide",
           not MILESTONE_UNVERIFIED.startswith(MILESTONE_REASON)
           and not MILESTONE_REASON.startswith(MILESTONE_UNVERIFIED))
+
+    # `have_gh` answers "is a credential available", never "did a network probe
+    # succeed". T-325: it required `gh auth status` exit 0, and that command
+    # validates scopes over the network, so a throttled call told the board step
+    # of pr-metadata "not authenticated" while `gh api` worked (PR #709 three
+    # runs, #728 twice).
+    class _Proc:
+        def __init__(self, code: int, out: str = "") -> None:
+            self.returncode, self.stdout = code, out
+
+    @contextlib.contextmanager
+    def gh_env(has_token: bool, run):
+        saved = {k: os.environ.get(k) for k in ("GH_TOKEN", "GITHUB_TOKEN")}
+        for k in saved:
+            os.environ.pop(k, None)
+        if has_token:
+            os.environ["GH_TOKEN"] = "ghp_test"
+        real = globals()["subprocess"]
+        globals()["subprocess"] = type("ghstub", (), {
+            "run": staticmethod(run), "DEVNULL": real.DEVNULL})()
+        have_gh.cache_clear()
+        try:
+            yield
+        finally:
+            globals()["subprocess"] = real
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+            have_gh.cache_clear()
+
+    seen: list[list[str]] = []
+
+    def run_token(cmd, **kw):
+        seen.append(cmd)
+        return _Proc(0, "ghp_from_config\n")
+
+    with gh_env(False, run_token):
+        check("have_gh: a configured token counts", have_gh())
+        check("have_gh: asks gh for its token, never `auth status` (no API call)",
+              bool(seen) and seen[0][:3] == ["gh", "auth", "token"], str(seen[:1]))
+    seen.clear()
+    with gh_env(True, lambda cmd, **kw: _Proc(1)):
+        check("have_gh: an exported token is enough, no subprocess needed",
+              have_gh() and seen == [], str(seen[:1]))
+    with gh_env(False, lambda cmd, **kw: _Proc(0, "")):
+        check("have_gh: `gh auth token` exits 0 with no creds, the empty output is the NO",
+              not have_gh())
+    with gh_env(False, lambda cmd, **kw: _Proc(1)):
+        check("have_gh: a failing gh is a NO", not have_gh())
+
+    def run_missing(cmd, **kw):
+        raise FileNotFoundError("gh")
+
+    with gh_env(False, run_missing):
+        check("have_gh: gh not installed is a NO", not have_gh())
 
     # `ready` scans the triaged queue by default: a backlog row is ungroomed by
     # design, so reporting it would bury the real signal. `--all` widens it.

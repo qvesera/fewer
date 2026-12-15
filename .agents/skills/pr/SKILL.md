@@ -80,8 +80,9 @@ already stamped `pr:`) and derives:
 
 - **Enforcement:** the `Link issue + metadata` job in
   `.github/workflows/pr-metadata.yml` runs with `--require-link` and is a **required
-  check on the `dev` and `main` rulesets**. A PR cannot merge without its task's
-  issue referenced; on `dev` the one remaining click is reported, not blocked.
+  check on the `dev`, `main` and `release/prod` rulesets**. A PR cannot merge
+  without its task's issue referenced; on `dev` the one remaining click is
+  reported, not blocked.
 - Verify on your own PR: `gh pr view <N> --json closingIssuesReferences`.
 
 - **No tracked task → it derives nothing and guesses nothing.** Fix the missing

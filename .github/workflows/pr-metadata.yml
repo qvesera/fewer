@@ -47,14 +47,29 @@ jobs:
       #
       # continue-on-error: the board is a PROJECTION of the ledger, and the
       # nightly board-reconcile workflow heals it from the ledger. When that PAT
-      # expires, `gh auth status` fails and this step exits non-zero, which used
-      # to fail the whole job. That job name IS the required "Link issue +
-      # metadata" check on dev/main, so a stale board token blocked every merge
+      # expires (or throttles), this step exits non-zero, which used to fail the
+      # whole job. That job name IS the required "Link issue + metadata" check
+      # on dev/main/release/prod, so a stale board token blocked every merge
       # (PRs #719, #721 and #728 all needed a rerun, and #728 stayed red). The
       # gate that matters, labels plus the bare `Fixes #N` link, is the step
       # above and still fails hard.
+      #
+      # What the old failure actually was (T-325): `have_gh()` asked `gh auth
+      # status`, which validates scopes over the network, so a throttled call
+      # answered "not authenticated" and pr-metadata exited with "needs an
+      # authenticated gh" while `gh api` worked. `have_gh()` now checks for a
+      # credential locally, so this step fails only when the token is genuinely
+      # unusable.
       - name: Add to the project board and sync Status
+        id: board
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
         run: python3 scripts/tasks.py pr-metadata ${{ github.event.pull_request.number }} --no-write
+
+      # A swallowed failure means the board can sit stale for weeks behind a
+      # green check. An annotation surfaces it on the PR without gating anything.
+      - name: Board sync outcome
+        if: steps.board.outcome == 'failure'
+        run: echo "::warning::Board sync failed (stale or throttled PROJECTS_TOKEN); the nightly board-reconcile will heal the board."
+
