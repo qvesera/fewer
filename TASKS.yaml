@@ -8395,14 +8395,14 @@ tasks:
   session_count: 0
 - id: "T-292"
   title: "Command palette (Ctrl+K): fuzzy launcher over existing action registries"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: null
   estimate_min: 480
   estimate_basis: "type-default"
   issue: 642
-  pr: null
+  pr: 740
   internal: false
   milestone: null
   blocked_by: []
