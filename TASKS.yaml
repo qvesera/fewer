@@ -9870,14 +9870,14 @@ tasks:
   session_count: 0
 - id: "T-341"
   title: "Palette chrome and ranked search: stop the corner controls and scrollbar colliding with the list, content-sized layout, own scorer with matched-letter marking, recent commands"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: null
   estimate_min: 300
   estimate_basis: "cli"
   issue: 742
-  pr: null
+  pr: 745
   internal: false
   milestone: null
   blocked_by: []
