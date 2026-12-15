@@ -49,6 +49,20 @@ Fewer is primarily a keyboard driven application. Most of the common operations 
 | **Alt+P**       | Parent selected cards (last selected = parent) |
 | **Alt+Shift+P** | Unparent all selected cards         |
 
+## Command palette
+
+| Key        | Action                                                                |
+| ---------- | --------------------------------------------------------------------- |
+| **Ctrl+K** | Open the command palette: fuzzy search over every action in the app   |
+| **↑ / ↓**  | Move through the matching commands                                    |
+| **Enter**  | Run the highlighted command                                           |
+| **Escape** | Close the palette (or press Ctrl+K again)                              |
+
+The palette lists what the app can already do (undo, export, add cards, layout
+directions, zoom, panels, import and save), so nothing is reachable only from a
+menu. Each row shows its keyboard shortcut, and a row that needs cards selected
+stays greyed out until you select some.
+
 ## Search
 
 | Key        | Action            |

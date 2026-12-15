@@ -15,7 +15,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 
-import { BreadcrumbBar, CustomNode, KeyboardShortcuts } from ".";
+import { BreadcrumbBar, CommandPalette, CustomNode, KeyboardShortcuts } from ".";
 import { GroupFrames } from "./GroupFrames";
 import { GroupPillNode } from "./GroupPillNode";
 import { groupBatchActions } from "@/lib/fewer/menuSections";
@@ -646,6 +646,9 @@ function CanvasInner({ onOpenImport, onLoadSample, primary = true, leafId }: Can
         />
       )}
       {primary && <KeyboardShortcuts containerRef={containerRef} />}
+      {/* Inside the provider like the shortcut handler: the palette drives this
+          pane's React Flow instance, and one pane owns it (T-292). */}
+      {primary && <CommandPalette />}
     </div>
     </GraphViewProvider>
   );

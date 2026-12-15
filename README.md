@@ -140,6 +140,7 @@ docker run -p 3000:3000 fewer
 | ------------------------- | -------------------------------------- |
 | **↑↓←→**                  | Tree navigation (parent/child/sibling) |
 | **Alt+N**                 | New card                               |
+| **Ctrl+K**                | Command palette (search every action)  |
 | **Ctrl+F**                | Search (fuzzy, click-to-zoom)          |
 | **Ctrl+E**                | Export panel                           |
 | **Ctrl+Z / Ctrl+Shift+Z** | Undo / Redo                            |

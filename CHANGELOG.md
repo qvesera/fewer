@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Exporting or zooming to a graph that was never measured (an opened share link, a saved .fwr document, or an export straight from the store) now uses the same card sizes the canvas draws: folders 240x200 and files 220x58, one geometry contract for the layout, the minimap, the SVG/PNG export and the selection box, so a selected card no longer contributes an empty rectangle to zoom-to-selection
 
+### Added
+
+- A command palette on Ctrl+K (Cmd+K on a Mac): one search box over the app's own actions (undo and redo, export, add cards, layout directions, zoom, panels, import and save), fuzzy matched as you type, with each row showing its shortcut and rows that need a selection greyed out until there is one
+
 ## [0.10.1] - 2026-12-15
 
 ### Fixed

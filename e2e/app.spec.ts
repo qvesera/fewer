@@ -396,6 +396,41 @@ test("opens the export panel", async ({ page }) => {
   await expect(page.getByText("Generate Share Link")).toBeVisible();
 });
 
+// T-292: one search box over the app's own actions. The points unit tests
+// cannot see: the shortcut reaches the dialog, the input takes focus, the fuzzy
+// match narrows the list, and Enter runs the row it highlighted.
+test("the command palette opens on Ctrl+K and runs the highlighted command", async ({ page }) => {
+  await openCanvas(page);
+
+  await page.keyboard.press("Control+k");
+  const input = page.getByPlaceholder("Type a command, or search an action");
+  await expect(input).toBeVisible({ timeout: 10000 });
+  await expect(input).toBeFocused();
+
+  // Fuzzy: "expo" has to find "Export graph" among ~30 rows.
+  await input.fill("expo");
+  const exportRow = page.getByRole("option", { name: /Export graph/ });
+  await expect(exportRow).toBeVisible();
+  await expect(page.getByRole("option")).toHaveCount(1);
+
+  await page.keyboard.press("Enter");
+  await expect(input).toBeHidden();
+  // The palette closed and its command ran: the export panel is up.
+  await expect(page.getByRole("button", { name: "Download" })).toBeVisible({ timeout: 10000 });
+});
+
+// A row that needs a selection says so instead of running into a no-op.
+test("palette rows that need a selection are disabled without one", async ({ page }) => {
+  await openCanvas(page);
+  await page.keyboard.press("Control+k");
+  const input = page.getByPlaceholder("Type a command, or search an action");
+  await expect(input).toBeVisible({ timeout: 10000 });
+  await input.fill("delete");
+  const del = page.getByRole("option", { name: /Delete the selected cards/ });
+  await expect(del).toHaveAttribute("aria-disabled", "true");
+});
+
+
 // The PNG rasterizer decodes the exported SVG in an <img>; if that document is
 // not well-formed the browser refuses it and nothing downloads (T-219: the
 // watermark mark carried xlink:href without xmlns:xlink, which broke every
