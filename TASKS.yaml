@@ -8222,7 +8222,7 @@ tasks:
   session_count: 0
 - id: "T-285"
   title: "Port cardSize: one card-geometry contract shared by canvas, export renderer and selection bounds"
-  status: "review"
+  status: "done"
   type: "refactor"
   area: "layout"
   tier: 0
@@ -8408,14 +8408,20 @@ tasks:
   blocked_by: []
   parent: null
   source: "gh#642"
-  time_source: null
+  time_source: "measured"
   reporter: "qvesera"
   assignee: "qvesera"
   created_at: "2026-11-27T10:35:49Z"
   notes: ["2026-11-30T15:53:47Z · adopted at intake from GitHub (open)"]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-15T19:42:48Z"
+    end: "2026-12-15T20:01:40Z"
+    measured: true
+    note: "Command palette on Ctrl+K: src/lib/fewer/commandPalette.ts (pure catalog of 30 commands over the app's own actions, grouped History/Panels/Import and save/Cards/View/Layout, each with keywords, keycap hint and an enabled flag), src/components/fewer/CommandPalette.tsx (cmdk 1.1.1, already a dependency, inside the repo Dialog so chrome matches; fuzzy filter, arrow keys, Enter runs, Escape or Ctrl+K again closes), mounted in the primary canvas so it drives that pane's React Flow. Store gains commandPaletteOpen + setCommandPaletteOpen and joins isAnyDialogOpen, so shortcuts do not fire behind it. Ctrl/Cmd+K added to the rule table, ctx, ShortcutsDialog, README and content/docs/shortcuts.md, with 0080 reseed so the served docs copy matches. Fit-to-selection extracted to selectionViewport in fitBounds.ts (one implementation for the hook and the palette). 9 catalog tests (wiring, gating, event dispatch, guest save goes to auth) plus 2 Playwright cases (opens focused, fuzzy narrows to one row, Enter opens the export panel; a selection-only row is aria-disabled). Gates: bun run test 2352+292 pass, tsc 0, lint 0 errors, build OK under the playwright webServer, e2e 2/2 pass on PORT=3100, migrations verify OK, changelog validate OK, no-em-dash clean."
+    proof: ["54750379"]
+    effort: {commits: 1, files: 16, insertions: 4102, deletions: 1}
+  spent_min: 19
+  session_count: 1
 - id: "T-293"
   title: "Free plan: 3 saved themes, Watched indexes tab Pro-only"
   status: "done"
