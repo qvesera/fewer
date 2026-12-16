@@ -12,42 +12,48 @@ import { needsLayoutDerivation, offsetForNewCard, storePositionFromView } from "
 import type { HistoryOp } from "@/lib/fewer/types";
 
 /**
- * The per-view position entries a freshly created card needs, or `null` when no
- * view needs one (T-345).
+ * The per-view position entries newly inserted cards need, or `null` when no
+ * view needs one (T-345, T-347).
  *
  * Every graph pane paints from its own `positions` map once the user has
  * dragged a card in it (the first drag seeds the whole painted set), and
  * `applyViewPositions` leaves a card the map lacks at the shared store
- * position, which is the primary view's coordinate. So a card created in one
- * pane used to show up in another pane at the primary's coordinate, next to
- * none of its siblings.
+ * position, which is the primary view's coordinate. So a card created, pasted,
+ * duplicated or expanded from disk in one pane used to show up in another pane
+ * at the primary's coordinate, next to none of its siblings.
  *
  * Two views are deliberately left alone:
  * - a view with no map: the shared layout (or its own derived one) already
- *   places the card correctly;
+ *   places the cards correctly;
  * - a view that derives its own layout (`needsLayoutDerivation`, or a collapsed
  *   group, which can force a pass on its own): pinning a coordinate into its
  *   map would override the layout pass and put the card in the wrong slot,
  *   which is what #205 left behind when the creating pane happened to be the
  *   active one.
  *
- * The entry is translated into each view's space (`offsetForNewCard`) and
+ * The inserted block is translated into each view's space as a unit
+ * (`offsetForNewCard`), so a pasted subtree keeps its internal geometry, then
  * nudged against THAT view's arrangement, so it never lands on a card the view
  * has dragged somewhere else.
  */
-function newCardPositionsForViews(
+export function newNodesPositionsForViews(
   get: any,
   args: {
-    nodeId: string;
-    /** Card the new one was placed relative to: parent, or the wrapped card. */
+    /** The nodes just inserted, positioned in store space. */
+    newNodes: any[];
+    /** Card the block was placed relative to: parent, wrapped card, source. */
     anchorId: string | null;
-    storePos: { x: number; y: number };
-    width: number;
-    height: number;
-    /** Nodes BEFORE the creation: the nudge must not see the new card itself. */
+    /** Nodes BEFORE the insert: the nudge must not see the new cards themselves. */
     priorNodes: any[];
+    /**
+     * Nudge the block clear of the view's cards (default). A duplicate is placed
+     * +40/+40 over its source on purpose, in the store as well, so it opts out:
+     * otherwise the pane would push it away from the card it was copied from.
+     */
+    nudge?: boolean;
   },
 ): Record<string, any> | null {
+  if (args.newNodes.length === 0) return null;
   const state = get();
   const viewSettings: Record<string, any> = state.viewSettings ?? {};
   const storePositions = new Map<string, { x: number; y: number }>(
@@ -56,6 +62,22 @@ function newCardPositionsForViews(
   const fileIds = args.priorNodes
     .filter((n: any) => n.data.type === "file")
     .map((n: any) => n.id);
+  const dimsOf = (n: any) => ({
+    w: Number(n.style?.width ?? state.nodeWidth),
+    h: Number(n.style?.height ?? (n.data.type === "folder" ? state.nodeHeight : 58)),
+  });
+  // The inserted block's box in store space: one nudge moves the whole subtree.
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const n of args.newNodes) {
+    const { w, h } = dimsOf(n);
+    minX = Math.min(minX, n.position.x);
+    minY = Math.min(minY, n.position.y);
+    maxX = Math.max(maxX, n.position.x + w);
+    maxY = Math.max(maxY, n.position.y + h);
+  }
+  const boundsW = maxX - minX;
+  const boundsH = maxY - minY;
+  const anchorNode = args.anchorId ? args.priorNodes.find((n: any) => n.id === args.anchorId) : null;
   let next: Record<string, any> | null = null;
   for (const leafId of Object.keys(viewSettings)) {
     const vs = viewSettings[leafId];
@@ -65,7 +87,8 @@ function newCardPositionsForViews(
     if (needsLayoutDerivation(vs, { direction: state.direction, hiddenIds: state.hiddenIds ?? [] }, fileIds)) continue;
     const offset = offsetForNewCard(positions, storePositions, args.anchorId);
     if (!offset) continue;
-    const base = { x: args.storePos.x + offset.x, y: args.storePos.y + offset.y };
+    const baseX = minX + offset.x;
+    const baseY = minY + offset.y;
     // This view's arrangement: its own map over the store, same overlay
     // GraphCanvas paints with.
     const viewNodes = args.priorNodes.map((n: any) => {
@@ -73,14 +96,23 @@ function newCardPositionsForViews(
       return pos && (pos.x !== n.position.x || pos.y !== n.position.y) ? { ...n, position: pos } : n;
     });
     const anchorPos = args.anchorId ? positions[args.anchorId] : undefined;
-    const placed = get()._findCreationPosition(
-      base.x, base.y, args.width, args.height,
-      anchorPos ? anchorPos.x + args.width / 2 : base.x + args.width / 2,
-      anchorPos ? anchorPos.y + args.height / 2 : base.y + args.height / 2,
-      viewNodes,
-    );
+    const anchorDims = anchorNode ? dimsOf(anchorNode) : null;
+    const placed = args.nudge === false
+      ? { x: baseX, y: baseY }
+      : get()._findCreationPosition(
+        baseX, baseY, boundsW, boundsH,
+        anchorPos && anchorDims ? anchorPos.x + anchorDims.w / 2 : baseX + boundsW / 2,
+        anchorPos && anchorDims ? anchorPos.y + anchorDims.h / 2 : baseY + boundsH / 2,
+        viewNodes,
+      );
+    const dx = placed.x - baseX;
+    const dy = placed.y - baseY;
+    const nextPositions = { ...positions };
+    for (const n of args.newNodes) {
+      nextPositions[n.id] = { x: n.position.x + offset.x + dx, y: n.position.y + offset.y + dy };
+    }
     next = next ?? { ...viewSettings };
-    next[leafId] = { ...vs, positions: { ...positions, [args.nodeId]: placed } };
+    next[leafId] = { ...vs, positions: nextPositions };
   }
   return next;
 }
@@ -203,9 +235,8 @@ export function buildCreationMethods(_set: any, get: any) {
       const newNodes = [...nodes, newNode];
       const sorted = sortEdges(newEdgesUnordered, newNodes);
       get().pushOp({ type: "add-node", node: newNode, edge: newEdge as FewerEdge | null });
-      const viewPositions = newCardPositionsForViews(get, {
-        nodeId: newNode.id, anchorId: parentId ?? null, storePos: resolvedPos,
-        width: nodeWidth, height: nh, priorNodes: nodes,
+      const viewPositions = newNodesPositionsForViews(get, {
+        newNodes: [newNode], anchorId: parentId ?? null, priorNodes: nodes,
       });
       _set({
         nodes: applySearchHighlight(newNodes, searchQuery, get().categoryFilter),
@@ -233,9 +264,8 @@ export function buildCreationMethods(_set: any, get: any) {
       const newNode: FewerNode = { id: `n-${uuid().slice(0, 8)}`, type, position: resolvedPos, data: { label: nodeLabel, path: finalLabel, type, extension: ext, category: type === "file" ? categorizeByExtension(ext) : undefined, size: 0, depth: 0, isRoot: true }, style: { width: nodeWidth, height: type === "folder" ? nodeHeight : undefined, minHeight: undefined } };
       const newNodes = [...nodes, newNode];
       get().pushOp({ type: "add-node", node: newNode, edge: null });
-      const viewPositions = newCardPositionsForViews(get, {
-        nodeId: newNode.id, anchorId: null, storePos: resolvedPos,
-        width: nodeWidth, height: nh, priorNodes: nodes,
+      const viewPositions = newNodesPositionsForViews(get, {
+        newNodes: [newNode], anchorId: null, priorNodes: nodes,
       });
       _set({
         nodes: applySearchHighlight(newNodes, searchQuery, get().categoryFilter),
@@ -303,9 +333,8 @@ export function buildCreationMethods(_set: any, get: any) {
       // The new folder wraps `nodeId`, so that card is the anchor: in a view
       // that has moved it, the folder has to appear above where THAT view
       // paints it, not above the shared position (T-345).
-      const viewPositions = newCardPositionsForViews(get, {
-        nodeId: newNode.id, anchorId: nodeId, storePos: resolvedPos,
-        width: nodeWidth, height: nodeHeight, priorNodes: nodes,
+      const viewPositions = newNodesPositionsForViews(get, {
+        newNodes: [newNode], anchorId: nodeId, priorNodes: nodes,
       });
       _set({
         nodes: applySearchHighlight([...updatedNodes, newNode], searchQuery, get().categoryFilter),
@@ -313,6 +342,21 @@ export function buildCreationMethods(_set: any, get: any) {
         ...(viewPositions ? { viewSettings: viewPositions } : {}),
       });
       return { ok: true, id: newNode.id };
+    },
+    /**
+     * Give every pane that keeps its own arrangement entries for nodes inserted
+     * outside the creation actions: paste, duplicate and expand-from-disk all
+     * append rule-built subtrees straight into `nodes`, so without this they
+     * paint at the primary view's coordinate in every docked pane (T-347).
+     *
+     * One store write, one `graphVersion` bump, however many panes and nodes.
+     */
+    placeNewNodesInViews: (newNodes: any[], anchorId: string | null) => {
+      if (!newNodes || newNodes.length === 0) return;
+      const ids = new Set(newNodes.map((n: any) => n.id));
+      const priorNodes = get().nodes.filter((n: any) => !ids.has(n.id));
+      const viewPositions = newNodesPositionsForViews(get, { newNodes, anchorId, priorNodes });
+      if (viewPositions) _set({ viewSettings: viewPositions, graphVersion: get().graphVersion + 1 });
     },
     duplicateNode: (id: string, newParentId: string | null) => {
       return get().addNode(

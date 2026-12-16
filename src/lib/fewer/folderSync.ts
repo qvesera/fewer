@@ -130,6 +130,11 @@ export async function expandFolderNode(
     edges: [...s.edges, ...merged],
   }));
 
+  // The dropped folder and its children are placed in store space above; every
+  // pane that keeps its own arrangement needs entries or it paints them at the
+  // primary view's coordinate (T-347).
+  getStore().getState().placeNewNodesInViews(allNewNodes, null);
+
   setTimeout(() => {
     getStore().getState().autoHideLargeFolders();
   }, 0);

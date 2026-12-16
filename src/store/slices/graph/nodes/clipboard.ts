@@ -6,6 +6,7 @@ import { fullName } from "@/lib/fewer/nodeName";
 import type { FewerNode, FewerEdge } from "@/lib/fewer/types";
 import { v4 as uuid } from "uuid";
 import { mergeImportedGraph } from "@/lib/fewer/importMerge";
+import { newNodesPositionsForViews } from "./creation";
 import { edgeTypeFromStyle } from "@/lib/fewer/types";
 
 export function buildClipboardMethods(_set: any, get: any) {
@@ -65,7 +66,10 @@ export function buildClipboardMethods(_set: any, get: any) {
       if (!newRoot) return;
       get().pushOp({ type: "bulk-import", nodes: newNodes, edges: newEdges });
       const merged = mergeImportedGraph(nodes, edges, newNodes, newEdges);
-      _set({ nodes: applySearchHighlight(merged.nodes, searchQuery, get().categoryFilter), edges: merged.edges, selectedNodeIds: [newRoot.id], graphVersion: get().graphVersion + 1 });
+      // The copy is placed +40/+40 off the source, so the source is the anchor
+      // each pane's own arrangement translates from (T-347).
+      const viewPositions = newNodesPositionsForViews(get, { newNodes, anchorId: id, priorNodes: nodes, nudge: false });
+      _set({ nodes: applySearchHighlight(merged.nodes, searchQuery, get().categoryFilter), edges: merged.edges, selectedNodeIds: [newRoot.id], graphVersion: get().graphVersion + 1, ...(viewPositions ? { viewSettings: viewPositions } : {}) });
     },
     pasteNode: (id: string, parentFolderId?: string) => {
       const { nodes, edges, searchQuery } = get();
@@ -75,7 +79,9 @@ export function buildClipboardMethods(_set: any, get: any) {
       if (!newRoot) return;
       get().pushOp({ type: "bulk-import", nodes: newNodes, edges: newEdges });
       const merged = mergeImportedGraph(nodes, edges, newNodes, newEdges);
-      _set({ nodes: applySearchHighlight(merged.nodes, searchQuery, get().categoryFilter), edges: merged.edges, selectedNodeIds: [newRoot.id], graphVersion: get().graphVersion + 1 });
+      // Anchored to the card it was copied from, same as a duplicate (T-347).
+      const viewPositions = newNodesPositionsForViews(get, { newNodes, anchorId: id, priorNodes: nodes, nudge: false });
+      _set({ nodes: applySearchHighlight(merged.nodes, searchQuery, get().categoryFilter), edges: merged.edges, selectedNodeIds: [newRoot.id], graphVersion: get().graphVersion + 1, ...(viewPositions ? { viewSettings: viewPositions } : {}) });
     },
     pasteFromClipboard: (parentFolderId?: string) => {
       const clip = get().clipboard;
@@ -135,7 +141,11 @@ export function buildClipboardMethods(_set: any, get: any) {
       }
       get().pushOp({ type: "bulk-import", nodes: newNodes, edges: newEdges });
       const merged = mergeImportedGraph(nodes, edges, newNodes, newEdges);
-      _set({ nodes: applySearchHighlight(merged.nodes, searchQuery, get().categoryFilter), edges: merged.edges, selectedNodeIds: rootIds.map((id) => idMap.get(id)!), pastePosition: null, graphVersion: get().graphVersion + 1 });
+      // A paste is a cursor gesture: no anchor, so each pane translates the
+      // whole subtree by its own mean offset and keeps it under the pointer
+      // (T-347).
+      const viewPositions = newNodesPositionsForViews(get, { newNodes, anchorId: null, priorNodes: nodes });
+      _set({ nodes: applySearchHighlight(merged.nodes, searchQuery, get().categoryFilter), edges: merged.edges, selectedNodeIds: rootIds.map((id) => idMap.get(id)!), pastePosition: null, graphVersion: get().graphVersion + 1, ...(viewPositions ? { viewSettings: viewPositions } : {}) });
     },
   };
 }

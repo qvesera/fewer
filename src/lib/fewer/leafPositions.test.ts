@@ -350,6 +350,60 @@ describe("card created while another pane is in charge", () => {
     // map shows the card at the same spot in its own layout.
     expect(useGraphStore.getState().nodes.find((n) => n.id === id)!.position).toEqual({ x: 500, y: 300 });
   });
+
+  test("a pasted subtree lands under the pointer in every pane, geometry intact", () => {
+    useGraphStore.setState({
+      nodes: [makeNode("root", "folder"), makeNode("dir0", "folder", 0, { x: 600, y: 0 })],
+      edges: [makeEdge("root", "dir0")],
+      // This pane paints everything 400 right of the store layout.
+      viewSettings: { leafB: { positions: { root: { x: 400, y: 0 }, dir0: { x: 1000, y: 0 } } } },
+    });
+    const s = () => useGraphStore.getState();
+    s().setClipboard("copy", ["root"]);
+    s().setPastePosition({ x: 900, y: 300, viewId: "leafB" });
+    s().pasteFromClipboard();
+
+    const pasted = s().nodes.filter((n) => n.id.startsWith("n-paste-"));
+    // The pasted root is renamed to a unique sibling name ("root copy").
+    const root = pasted.find((n) => n.data.label.startsWith("root"))!;
+    const child = pasted.find((n) => n.data.label === "dir0")!;
+
+    // Under the pointer, in the pane the pointer was in, and the child keeps the
+    // offset it had from its parent in the store layout.
+    expect(posOf(resolve("leafB"), root.id)).toEqual({ x: 900, y: 300 });
+    expect(posOf(resolve("leafB"), child.id)).toEqual({ x: 1500, y: 300 });
+  });
+
+  test("a duplicate lands +40/+40 from the card as each pane paints it", () => {
+    useGraphStore.setState({
+      nodes: [makeNode("root", "folder"), makeNode("dir0", "folder", 0, { x: 600, y: 0 })],
+      edges: [makeEdge("root", "dir0")],
+      viewSettings: { leafB: { positions: { root: { x: 400, y: 0 }, dir0: { x: 1000, y: 0 } } } },
+    });
+
+    useGraphStore.getState().duplicateNodeUnderParent("dir0");
+    const s = useGraphStore.getState();
+    const copy = s.nodes.find((n) => n.id.startsWith("n-dup-"))!;
+
+    // The pane paints the source at (1000, 0), so the copy belongs at (1040, 40).
+    expect(posOf(resolve("leafB"), copy.id)).toEqual({ x: 1040, y: 40 });
+    // The shared layout keeps the same relation to its own copy of the source.
+    expect(copy.position).toEqual({ x: 640, y: 40 });
+  });
+
+  test("a pane with no positions map is left alone by a paste", () => {
+    useGraphStore.setState({
+      nodes: [makeNode("root", "folder"), makeNode("dir0", "folder", 0, { x: 600, y: 0 })],
+      edges: [makeEdge("root", "dir0")],
+      viewSettings: { leafB: {} },
+    });
+    const s = () => useGraphStore.getState();
+    s().setClipboard("copy", ["dir0"]);
+    s().setPastePosition({ x: 900, y: 300 });
+    s().pasteFromClipboard();
+
+    expect(s().viewSettings.leafB?.positions).toBeUndefined();
+  });
 });
 
 describe("organizeAll", () => {
