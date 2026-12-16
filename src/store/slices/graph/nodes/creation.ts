@@ -8,7 +8,7 @@ import type { FewerNode, FewerEdge } from "@/lib/fewer/types";
 import { v4 as uuid } from "uuid";
 import { edgeTypeFromStyle } from "@/lib/fewer/types";
 import { sortEdges } from "@/lib/fewer/importMerge";
-import { needsLayoutDerivation, offsetForNewCard } from "@/lib/fewer/viewState";
+import { needsLayoutDerivation, offsetForNewCard, storePositionFromView } from "@/lib/fewer/viewState";
 import type { HistoryOp } from "@/lib/fewer/types";
 
 /**
@@ -87,6 +87,27 @@ function newCardPositionsForViews(
 
 export function buildCreationMethods(_set: any, get: any) {
   return {
+    /**
+     * A point a canvas measured, in store coordinates (T-346).
+     *
+     * Every drop, handle-drag and mouse position arrives tagged with the view's
+     * id: `screenToFlowPosition` answers in THAT canvas's space, and a pane with
+     * its own card positions paints elsewhere than the store has them. Convert
+     * once here, where `nodes` and `viewSettings` are already in hand, so no
+     * consumer has to know which pane a coordinate came from and no pointer
+     * handler pays for the scan.
+     */
+    _resolveViewPoint(point?: { x: number; y: number; viewId?: string }) {
+      if (!point || !point.viewId) return point;
+      const { nodes, viewSettings } = get();
+      const positions = viewSettings?.[point.viewId]?.positions;
+      // No map: this pane paints the store layout, so the point already is one.
+      if (!positions) return { x: point.x, y: point.y };
+      const storePositions = new Map<string, { x: number; y: number }>(
+        nodes.map((n: any) => [n.id, n.position] as const),
+      );
+      return storePositionFromView(point, positions, storePositions);
+    },
     _findFreePositionForBounds(baseX: number, baseY: number, boundsWidth: number, boundsHeight: number) {
       const { nodes, nodeWidth, nodeHeight } = get();
       const PADDING = 12;
@@ -153,6 +174,7 @@ export function buildCreationMethods(_set: any, get: any) {
     },
     addNode: (parentId: any, label: any, type: any, position?: any) => {
       const { nodes, edges, nodeWidth, nodeHeight, searchQuery } = get();
+      const dropAt = get()._resolveViewPoint(position);
       const parent = nodes.find((n: any) => n.id === parentId);
       const ext = type === "file" ? getFileExtension(label) : "";
       const baseLabel = ext ? label.slice(0, -(ext.length + 1)) : label;
@@ -167,12 +189,12 @@ export function buildCreationMethods(_set: any, get: any) {
       const newPath = parent ? `${parent.data.path}/${finalLabel}` : finalLabel;
       const nodeLabel = ext ? finalLabel.slice(0, -(ext.length + 1)) : finalLabel;
       const nh = type === "folder" ? nodeHeight : 58;
-      const rawPos = position
-        ? { x: position.x - nodeWidth / 2, y: position.y - nh / 2 }
+      const rawPos = dropAt
+        ? { x: dropAt.x - nodeWidth / 2, y: dropAt.y - nh / 2 }
         : parent ? { x: parent.position.x + 30, y: parent.position.y + 80 } : { x: 0, y: 0 };
       const originCx = parent ? parent.position.x + nodeWidth / 2 : rawPos.x + nodeWidth / 2;
       const originCy = parent ? parent.position.y + nodeHeight / 2 : rawPos.y + nh / 2;
-      const resolvedPos = position
+      const resolvedPos = dropAt
         ? get()._findCreationPosition(rawPos.x, rawPos.y, nodeWidth, nh, originCx, originCy)
         : get()._findFreePositionForBounds(rawPos.x, rawPos.y, nodeWidth, nh);
       const newNode: FewerNode = { id: `n-new-${Date.now()}`, type, position: resolvedPos, data: { label: nodeLabel, path: newPath, type, extension: ext, category: type === "file" ? categorizeByExtension(ext) : undefined, size: 0, depth: parent ? (parent.data.depth ?? 0) + 1 : 0, isRoot: parentId === null }, style: { width: nodeWidth, height: type === "folder" ? nodeHeight : undefined, minHeight: undefined } };
@@ -194,6 +216,7 @@ export function buildCreationMethods(_set: any, get: any) {
     },
     addStandaloneNode: (label: any, type: any, position?: any) => {
       const { nodes, edges, nodeWidth, nodeHeight, searchQuery } = get();
+      const dropAt = get()._resolveViewPoint(position) ?? { x: 0, y: 0 };
       const trimmed = label.trim() || (type === "folder" ? "New Folder" : "new-file.txt");
       const ext = type === "file" ? getFileExtension(trimmed) : "";
       const baseLabel = ext ? trimmed.slice(0, -(ext.length + 1)) : trimmed;
@@ -206,7 +229,7 @@ export function buildCreationMethods(_set: any, get: any) {
       }
       const nodeLabel = ext ? finalLabel.slice(0, -(ext.length + 1)) : finalLabel;
       const nh = type === "folder" ? nodeHeight : 58;
-      const resolvedPos = get()._findCreationPosition(position.x, position.y, nodeWidth, nh);
+      const resolvedPos = get()._findCreationPosition(dropAt.x, dropAt.y, nodeWidth, nh);
       const newNode: FewerNode = { id: `n-${uuid().slice(0, 8)}`, type, position: resolvedPos, data: { label: nodeLabel, path: finalLabel, type, extension: ext, category: type === "file" ? categorizeByExtension(ext) : undefined, size: 0, depth: 0, isRoot: true }, style: { width: nodeWidth, height: type === "folder" ? nodeHeight : undefined, minHeight: undefined } };
       const newNodes = [...nodes, newNode];
       get().pushOp({ type: "add-node", node: newNode, edge: null });
@@ -223,6 +246,7 @@ export function buildCreationMethods(_set: any, get: any) {
     },
     addParentNode: (nodeId: any, label?: any, position?: any) => {
       const { nodes, edges, searchQuery, nodeWidth, nodeHeight } = get();
+      const dropAt = get()._resolveViewPoint(position);
       const node = nodes.find((n: any) => n.id === nodeId);
       if (!node) return { ok: false, reason: "Node not found." };
       const oldEdge = edges.find((e: any) => e.target === nodeId);
@@ -236,12 +260,12 @@ export function buildCreationMethods(_set: any, get: any) {
       if (siblingFullNames.has(trimmed)) return { ok: false, reason: `A node named "${trimmed}" already exists here.` };
       const newPath = oldParent ? `${oldParent.data.path}/${trimmed}` : trimmed;
       const edgeType = edgeTypeFromStyle(get().edgeStyle);
-      const rawPos = position
-        ? { x: position.x - nodeWidth / 2, y: position.y - nodeHeight / 2 }
+      const rawPos = dropAt
+        ? { x: dropAt.x - nodeWidth / 2, y: dropAt.y - nodeHeight / 2 }
         : { x: node.position.x - 40, y: node.position.y - 120 };
       const originCx = node.position.x + nodeWidth / 2;
       const originCy = node.position.y + nodeHeight / 2;
-      const resolvedPos = position
+      const resolvedPos = dropAt
         ? get()._findCreationPosition(rawPos.x, rawPos.y, nodeWidth, nodeHeight, originCx, originCy)
         : get()._findFreePositionForBounds(rawPos.x, rawPos.y, nodeWidth, nodeHeight);
       const newNode: FewerNode = {

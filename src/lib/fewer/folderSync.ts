@@ -41,6 +41,9 @@ export async function expandFolderNode(
   const { treeToGraph } = await import("./treeToGraph");
   const { buildTreeFromHandle } = await import("./fileSystem");
   const { useGraphStore: getStore } = await import("@/store/graphStore");
+  // The drop point comes from the canvas that received it, so it is tagged with
+  // that view and has to reach store space before anything is placed (T-346).
+  position = getStore().getState()._resolveViewPoint(position) ?? position;
 
   const importOpts: ImportOptions = { ...DEFAULT_IMPORT_OPTIONS, maxDepth: 3 };
   const tree = await buildTreeFromHandle(handle, 0, importOpts);

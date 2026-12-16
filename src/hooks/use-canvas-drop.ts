@@ -12,6 +12,8 @@ interface DropDeps {
   screenToFlowPosition: (p: ScreenPosition) => ScreenPosition;
   addStandaloneNode: (label: string, type: "folder" | "file", position: ScreenPosition) => void;
   toast: ToastFn;
+  /** This canvas's view: the drop point is measured in ITS flow space (T-346). */
+  leafId?: string;
 }
 
 /**
@@ -31,7 +33,7 @@ interface DropDeps {
  *  item-level access can crash the renderer process. Path 2 reads `files`
  *  instead, and only ever runs inside the shell's own packaged Chromium.
  */
-export function useCanvasDrop({ screenToFlowPosition, addStandaloneNode, toast }: DropDeps) {
+export function useCanvasDrop({ screenToFlowPosition, addStandaloneNode, toast, leafId }: DropDeps) {
   const onDrop = useCallback(
     async (event: DragEvent) => {
       const payload = readFewerChildPayload(event.dataTransfer);
@@ -40,7 +42,7 @@ export function useCanvasDrop({ screenToFlowPosition, addStandaloneNode, toast }
       if (payload) {
         try {
           const { label, type, parentId } = JSON.parse(payload);
-          const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+          const position = { ...screenToFlowPosition({ x: event.clientX, y: event.clientY }), viewId: leafId };
                     const { draggedFolderHandle } = await import("../components/fewer/CustomNode");
           const handle = draggedFolderHandle as FileSystemDirectoryHandle | null;
           const { expandFolderNode } = await import("@/lib/fewer/fileOps");

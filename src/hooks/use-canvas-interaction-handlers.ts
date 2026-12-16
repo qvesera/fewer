@@ -69,9 +69,11 @@ export function useCanvasInteractionHandlers({
     (e: unknown) => {
       const ev = e as { clientX: number; clientY: number };
       const point = screenToFlowPosition({ x: ev.clientX, y: ev.clientY });
-      useGraphStore.getState().setMousePosition({ x: point.x, y: point.y });
+      // Tagged with this canvas: paste reads it as a cursor position, so it has
+      // to reach store space before it is used (T-346).
+      useGraphStore.getState().setMousePosition({ x: point.x, y: point.y, viewId: leafId });
     },
-    [screenToFlowPosition],
+    [screenToFlowPosition, leafId],
   );
 
   const closeMenu = useCallback(() => setCanvasMenu(null), []);

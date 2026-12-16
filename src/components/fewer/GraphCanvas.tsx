@@ -437,7 +437,7 @@ function CanvasInner({ onOpenImport, onLoadSample, primary = true, leafId }: Can
   });
   const { baseRef: boxSelectBaseRef, onPointerDownCapture: boxSelectOnPointerDown, onPointerUp: boxSelectOnPointerUp, onPointerCancel: boxSelectOnPointerCancel } = useCanvasBoxSelect({ selectedNodeIds, setRfNodes });
   const handleNodesChange = useCanvasNodeChangeHandler({ onNodesChange, fitView, recordResize, boxSelectBaseRef, leafId, collapsedIds: dropDimensionIds, onBeforePositionCommit: seedOnFirstDrag });
-  const { onDrop, onDragOver } = useCanvasDrop({ screenToFlowPosition, addStandaloneNode, toast });
+  const { onDrop, onDragOver } = useCanvasDrop({ screenToFlowPosition, addStandaloneNode, toast, leafId });
   // Activation belongs to input, not to selection echoes: a pointer landing in
   // this canvas makes it the active view before React Flow reports anything.
   // Without this, a card click in a background canvas relied on its selection
@@ -500,7 +500,7 @@ function CanvasInner({ onOpenImport, onLoadSample, primary = true, leafId }: Can
   );
 
   const { onConnect, onConnectEnd } = useCanvasConnect({
-    connectNodes, setRfEdges, edgeStyle: vs.edgeStyle, screenToFlowPosition, toast,
+    connectNodes, setRfEdges, edgeStyle: vs.edgeStyle, screenToFlowPosition, toast, leafId,
   });
 
   const onDelete = useCanvasDelete({

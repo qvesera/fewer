@@ -11,6 +11,7 @@ import {
   stampSelection,
   resolveViewNodes,
   resolveViewSettings,
+  storePositionFromView,
   withCollapsedPillGeometry,
   type ResolvedViewSettings,
   type ViewSettings,
@@ -387,6 +388,19 @@ describe("deriveViewLayout / applyViewPositions split", () => {
       ["dir0", { x: 600, y: 0 }],
     ]);
     expect(offsetForNewCard({ root: { x: 40, y: 10 }, dir0: { x: 700, y: 30 } }, store, null)).toEqual({ x: 70, y: 20 });
+  });
+
+  test("storePositionFromView is the inverse of the pane's offset", () => {
+    const store = new Map([
+      ["root", { x: 0, y: 0 }],
+      ["dir0", { x: 600, y: 0 }],
+    ]);
+    // Pane cards sit 100 right and 50 down of the store: a cursor at 500,500 is
+    // a store point at 400,450, and the pane paints the card back at 500,500.
+    const shifted = { root: { x: 100, y: 50 }, dir0: { x: 700, y: 50 } };
+    expect(storePositionFromView({ x: 500, y: 500 }, shifted, store)).toEqual({ x: 400, y: 450 });
+    // No map: the pane paints the store layout, so the point already is one.
+    expect(storePositionFromView({ x: 500, y: 500 }, undefined, store)).toEqual({ x: 500, y: 500 });
   });
 
   test("offsetForNewCard returns null when no view entry is possible", () => {

@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Exporting or zooming to a graph that was never measured (an opened share link, a saved .fwr document, or an export straight from the store) now uses the same card sizes the canvas draws: folders 240x200 and files 220x58, one geometry contract for the layout, the minimap, the SVG/PNG export and the selection box, so a selected card no longer contributes an empty rectangle to zoom-to-selection
 - Cards created in one pane no longer turn up at the primary view's coordinate in another pane: every pane that has its own card arrangement now places the new card next to its parent, the way that pane paints the parent, and a pane with its own layout (direction, hidden cards, collapsed folder) places it with that layout
+- Dropping, handle-dragging or pasting a card in a docked pane now lands it on the cursor: the pointer is read in the pane that measured it instead of being treated as a main-graph coordinate
 
 ### Added
 

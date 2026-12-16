@@ -331,6 +331,25 @@ describe("card created while another pane is in charge", () => {
     // No parent to anchor to: every mapped card is offset by the same (40, 10).
     expect(posOf(resolve("leafB"), id)).toEqual({ x: storePos.x + 40, y: storePos.y + 10 });
   });
+
+  test("a cursor point tagged with a shifted pane lands ON the cursor there", () => {
+    useGraphStore.setState({
+      nodes: [makeNode("root", "folder"), makeNode("dir0", "folder", 0, { x: 600, y: 0 })],
+      edges: [makeEdge("root", "dir0")],
+      // This pane paints everything 400 right of the store layout.
+      viewSettings: { leafB: { positions: { root: { x: 400, y: 0 }, dir0: { x: 1000, y: 0 } } } },
+    });
+
+    // What `use-canvas-drop` hands over: the pane's own flow point, tagged.
+    const cursor = { x: 900, y: 300 };
+    const id = useGraphStore.getState().addStandaloneNode("solo", "file", { ...cursor, viewId: "leafB" });
+
+    // Read as store space, the drop would land one pane offset off the cursor.
+    expect(posOf(resolve("leafB"), id)).toEqual(cursor);
+    // The store position is the cursor minus that offset, so a pane WITHOUT a
+    // map shows the card at the same spot in its own layout.
+    expect(useGraphStore.getState().nodes.find((n) => n.id === id)!.position).toEqual({ x: 500, y: 300 });
+  });
 });
 
 describe("organizeAll", () => {

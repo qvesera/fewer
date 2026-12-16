@@ -478,6 +478,35 @@ export function offsetForNewCard(
   return n === 0 ? null : { x: sx / n, y: sy / n };
 }
 
+/** A screen-to-flow point, tagged with the graph view whose canvas produced it. */
+export interface ViewPoint {
+  x: number;
+  y: number;
+  /** The leaf whose canvas measured this point (absent for store-space callers). */
+  viewId?: string;
+}
+
+/**
+ * Translate a point a canvas measured into the store's coordinate space.
+ *
+ * `screenToFlowPosition` answers in THAT canvas's flow space, and a pane with
+ * its own `positions` map paints its cards elsewhere than the store has them,
+ * so a drop or paste read straight off the canvas would place the card one
+ * pane-offset away from the cursor (T-346). The inverse of the translation
+ * `offsetForNewCard` applies, with the same mean-offset estimate: the pane's
+ * cards are a snapshot plus drags, so the mean is the only cheap whole-view
+ * answer. A pane without a map paints the store layout already, so its points
+ * are store points and pass through untouched.
+ */
+export function storePositionFromView(
+  point: { x: number; y: number },
+  positions: Record<string, { x: number; y: number }> | undefined,
+  storePositions: ReadonlyMap<string, { x: number; y: number }>,
+): { x: number; y: number } {
+  const offset = offsetForNewCard(positions, storePositions, null);
+  return offset ? { x: point.x - offset.x, y: point.y - offset.y } : { x: point.x, y: point.y };
+}
+
 // ── Resolution ──
 
 /** Resolve a single setting: leaf override takes precedence over global. */

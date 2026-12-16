@@ -81,7 +81,8 @@ export function buildClipboardMethods(_set: any, get: any) {
       const clip = get().clipboard;
       if (!clip || clip.nodeIds.length === 0) return;
       const { pastePosition, mousePosition, nodes, edges, nodeWidth, nodeHeight, searchQuery } = get();
-      const effectivePastePos = pastePosition ?? mousePosition;
+      // Both anchors are tagged with the view whose canvas measured them (T-346).
+      const effectivePastePos = get()._resolveViewPoint(pastePosition ?? mousePosition);
       let effectiveParentId: string | null = null;
       if (parentFolderId) { const parent = nodes.find((n: any) => n.id === parentFolderId); if (parent && parent.data.type === "folder") effectiveParentId = parentFolderId; }
       const { subtreeNodes, subtreeEdges } = clip;
