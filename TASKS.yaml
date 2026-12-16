@@ -9899,14 +9899,14 @@ tasks:
   session_count: 1
 - id: "T-342"
   title: "Palette command arguments: inline zoom 150, export png and layout lr with number and enum validation"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: null
   estimate_min: 240
   estimate_basis: "cli"
   issue: 743
-  pr: null
+  pr: 747
   internal: false
   milestone: null
   blocked_by: ["T-341"]
