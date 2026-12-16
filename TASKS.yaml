@@ -9986,14 +9986,14 @@ tasks:
   session_count: 1
 - id: "T-345"
   title: "Card created in one pane lands at the main-graph coordinate in other panes"
-  status: "triaged"
+  status: "review"
   type: "fix"
   area: "layout"
   tier: null
   estimate_min: 120
   estimate_basis: "type-default"
   issue: 750
-  pr: null
+  pr: 751
   internal: false
   milestone: null
   blocked_by: []
