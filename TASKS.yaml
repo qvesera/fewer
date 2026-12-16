@@ -9899,7 +9899,7 @@ tasks:
   session_count: 1
 - id: "T-342"
   title: "Palette command arguments: inline zoom 150, export png and layout lr with number and enum validation"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: null
@@ -9941,14 +9941,20 @@ tasks:
   blocked_by: ["T-341"]
   parent: "T-340"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-15T20:22:46Z"
   notes: ["2026-12-15T20:22:52Z · P3 of T-340. Reuse searchNodes (src/lib/fewer/searchModel.ts) over the active leaf's visible nodes (useActiveLeaf().resolved.hiddenIds), cap 5 results under a Cards group with the path as subtitle, no letter marking (matchesQuery exposes no indices). Enter selects plus centers through selectionViewport, falling back to setCenter. Docs state the split: Ctrl+F filters the canvas, the palette takes you to one card."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-16T10:52:09Z"
+    end: "2026-12-16T11:10:46Z"
+    measured: true
+    note: "Palette jump-to-card. New paletteCards.ts: cardRows wraps the search panel's own searchNodes (no second matcher), keeps visible cards only and caps at 5; cardJumpReveal returns the hidden chain to reveal (card plus hidden ancestors) so a jump never lands on an orphaned card. The palette renders a Cards group above the command groups when a query matches card names, each row with its folder/file glyph and path, and Enter selects the card, reveals the chain through revealInView, mirrors selected into the nodes and posts zoomToNode, the same handoff a search hit uses. Two behaviour fixes found by the tests: cards rank above commands so a card query lands on the card, and an argument trigger can no longer hijack the field, isArgumentPending keeps the form only while the value is empty, resolves, or is a prefix, so 'export graph' still finds the command by name. Tests: 8 lib cases (cardRows empty/visible/cap/folder, cardJumpReveal none/card/ancestor chain, isArgumentPending), 7 component cases (card row select + zoomToNode handoff, argument form, reason text), 4 Playwright cases (the card jump included). Gates: bun run test 2381+299 pass, tsc 0, lint 0 errors, build exit 0, e2e 4/4 on PORT=3100, migrations verify OK, changelog validate OK, no-em-dash clean."
+    proof: ["35e8cdf6"]
+    effort: {commits: 1, files: 10, insertions: 3764, deletions: 7}
+  spent_min: 19
+  session_count: 1
 - id: "T-344"
   title: "Merge the search panel into the launcher: one Ctrl+K surface with a launch mode and a card-filter mode, Ctrl+F as an alias, SearchPanel retired"
   status: "blocked"
