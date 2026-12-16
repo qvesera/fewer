@@ -9928,7 +9928,7 @@ tasks:
   session_count: 1
 - id: "T-343"
   title: "Palette jump-to-card: rank the visible cards through searchNodes, then select and center the picked one"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: null
@@ -9957,7 +9957,7 @@ tasks:
   session_count: 1
 - id: "T-344"
   title: "Merge the search panel into the launcher: one Ctrl+K surface with a launch mode and a card-filter mode, Ctrl+F as an alias, SearchPanel retired"
-  status: "blocked"
+  status: "triaged"
   type: "feat"
   area: "ux"
   tier: null
@@ -9970,11 +9970,17 @@ tasks:
   blocked_by: ["T-343"]
   parent: "T-340"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-16T10:11:24Z"
   notes: ["2026-12-16T10:11:29Z · Shape A from the palette plan. One launcher, two modes: Ctrl+K opens it, Ctrl+F opens the same surface with card-filter mode pre-armed (alias, not a second panel). Rule that keeps it honest: a query that matches a command never touches the canvas, so launching cannot churn the graph. Rules: card matches dim the non-matching cards live through the existing searchQuery path (Filter chip escalates to hiding), category and tag chips plus Text/Glob/Regex detection move into a secondary row, Enter runs the highlighted command or selects and centers the highlighted card, filter:/glob/regex queries go straight to card mode. Requires the palette to become non-modal (Radix modal={false}, no overlay) so dimming is readable and the canvas stays interactive, which means Escape, outside click and focus handling become explicit tests. Delete SearchPanel.tsx (366 lines); searchModel.ts stays as the card source and keeps its tests. Docs, shortcuts dialog, README and the search e2e cases rewritten."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-16T11:16:34Z"
+    end: "2026-12-16T11:17:07Z"
+    measured: true
+    note: "Not started: this session closed after P1-P3 shipped. Scope confirmed from the code before starting: the duplication is three surfaces (GlobalNavbar's data-search-input field that writes searchQuery and opens the results panel, SearchPanel itself, and the palette), so shape A also has to turn the navbar field into a trigger, delete SearchPanel.tsx (366 lines), move the Filter toggle plus category and tag chips into the palette, mirror card-only queries into setSearchQuery for live dimming (gated by the rule that a command match never touches the canvas), make the palette non-modal (Radix modal false, no overlay, explicit Escape/outside-click/focus tests), add the history group, and rewrite the search e2e and SearchPanel component suite. Plan recorded in the triage note; blocked-by T-343 is done, so this row is ready to start next session."
+    proof: []
+    effort: {commits: 0, files: 0, insertions: 0, deletions: 0}
+  spent_min: 1
+  session_count: 1
