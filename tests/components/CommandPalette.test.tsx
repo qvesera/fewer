@@ -21,7 +21,8 @@ function mount() {
 }
 
 const items = () => screen.queryAllByRole("option");
-const input = () => screen.getByPlaceholderText("Search actions…");
+// The placeholder changes in argument mode, so find the field by role.
+const input = () => screen.getByRole("combobox");
 
 beforeEach(() => {
   useGraphStore.setState({
@@ -60,9 +61,14 @@ describe("CommandPalette", () => {
     expect(bold.length).toBe(4); // e x p o
   });
 
-  test("Enter runs the highlighted command and closes the palette", () => {
+  test("Enter on a command that takes a value opens its form, then runs it", () => {
     mount();
     fireEvent.change(input(), { target: { value: "expo" } });
+    fireEvent.keyDown(input(), { key: "Enter" });
+    // The form, not a guessed default: the query is now the bare trigger.
+    expect((input() as HTMLInputElement).value).toBe("export ");
+    expect(items().length).toBe(9); // every export format
+    fireEvent.change(input(), { target: { value: "export png" } });
     fireEvent.keyDown(input(), { key: "Enter" });
     expect(useGraphStore.getState().exportOpen).toBe(true);
     expect(useGraphStore.getState().commandPaletteOpen).toBe(false);
@@ -75,5 +81,24 @@ describe("CommandPalette", () => {
     expect(row).toBeTruthy();
     expect(row!.getAttribute("aria-disabled")).toBe("true");
     expect(row!.textContent).toContain("select cards");
+  });
+
+  test("an argument command runs with the value that was typed", () => {
+    mount();
+    fireEvent.change(input(), { target: { value: "export png" } });
+    const rows = items();
+    expect(rows.length).toBe(1);
+    expect(rows[0]!.textContent).toContain("Export as PNG");
+    fireEvent.keyDown(input(), { key: "Enter" });
+    expect(useGraphStore.getState().exportOpen).toBe(true);
+    expect(useGraphStore.getState().exportSettings.format).toBe("png");
+  });
+
+  test("a bare trigger lists the options instead of guessing", () => {
+    mount();
+    fireEvent.change(input(), { target: { value: "layout " } });
+    const rows = items();
+    expect(rows.length).toBe(4);
+    expect(rows.map((r) => r.textContent).join("|")).toContain("top to bottom");
   });
 });

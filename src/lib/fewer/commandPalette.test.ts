@@ -13,6 +13,8 @@ import {
   rankCommands,
   scoreCommand,
   scoreText,
+  parseArgumentQuery,
+  resolveArgument,
   suggestedCommands,
   type PaletteCommand,
   type PaletteStore,
@@ -60,6 +62,7 @@ function store(over: Partial<PaletteStore> = {}, calls: Calls = {}): PaletteStor
     showAll: rec("showAll") as PaletteStore["showAll"],
     organizeAll: rec("organizeAll") as PaletteStore["organizeAll"],
     reset: rec("reset") as PaletteStore["reset"],
+    setExportSettings: rec("setExportSettings") as PaletteStore["setExportSettings"],
     ...over,
   };
 }
@@ -70,6 +73,7 @@ const view: PaletteViewActions = {
   zoomIn: () => undefined,
   zoomOut: () => undefined,
   resetZoom: () => undefined,
+  zoomTo: () => undefined,
 };
 
 function row(commands: PaletteCommand[], id: string): PaletteCommand {
@@ -149,11 +153,12 @@ describe("buildPaletteCommands", () => {
     expect(calls.hideNodes).toEqual(["a"]);
   });
 
-  test("layout rows set a direction, and cycle wraps through all four", () => {
+  test("layout direction is one command with a value, and cycle still wraps", () => {
     const calls: Calls = {};
     const commands = buildPaletteCommands(store({ direction: "TB" }, calls), view);
-    expect(row(commands, "layout.TB").enabled).toBe(false); // already there
-    row(commands, "layout.LR").run();
+    const direction = row(commands, "layout.direction");
+    expect(direction.arg?.kind).toBe("enum");
+    direction.run("lr");
     expect(calls.setDirection).toBe("LR");
     const rl = buildPaletteCommands(store({ direction: "RL" }, calls), view);
     row(rl, "layout.cycle").run();
@@ -244,6 +249,13 @@ describe("scoreCommand and rankCommands", () => {
     expect(ranked.length).toBeLessThan(commands.length);
   });
 
+  test("a query cannot scatter letters across unrelated keyword words", () => {
+    // "expo" used to hit Layout direction via orientation + axis + top + bottom.
+    const ranked = rankCommands(commands, "expo").map((r) => r.command.id);
+    expect(ranked).toContain("panel.export");
+    expect(ranked).not.toContain("layout.direction");
+  });
+
   test("an empty query keeps catalog order; equal scores stay deterministic", () => {
     expect(rankCommands(commands, "   ").map((r) => r.command.id)).toEqual(commands.map((c) => c.id));
     const a = rankCommands(commands, "a").map((r) => r.command.id);
@@ -274,5 +286,66 @@ describe("suggestedCommands", () => {
     const recent = ["panel.search", "panel.export", "panel.settings", "panel.theme", "panel.bug", "panel.tutorial"];
     const picked = suggestedCommands(commands, recent);
     expect(picked.filter((c) => recent.includes(c.id)).length).toBe(SUGGESTED_RECENT_LIMIT);
+  });
+});
+
+describe("inline arguments", () => {
+  const commands = buildPaletteCommands(store(), view);
+
+  test("the trigger word opens the form, the rest is the value", () => {
+    expect(parseArgumentQuery(commands, "zoom 150")?.command.id).toBe("view.zoomTo");
+    expect(parseArgumentQuery(commands, "zoom 150")?.raw).toBe("150");
+    expect(parseArgumentQuery(commands, "layout lr")?.command.id).toBe("layout.direction");
+    expect(parseArgumentQuery(commands, "layout lr")?.raw).toBe("lr");
+    // Bare trigger: the form is open with nothing typed yet.
+    expect(parseArgumentQuery(commands, "export")?.raw).toBe("");
+    // No space, no trigger.
+    expect(parseArgumentQuery(commands, "exports")).toBeNull();
+    expect(parseArgumentQuery(commands, "undo")).toBeNull();
+  });
+
+  test("a number clamps to the command's range and says so", () => {
+    const zoom = row(commands, "view.zoomTo");
+    expect(resolveArgument(zoom, "150")).toEqual({ ok: true, value: "150", label: "Zoom to 150%", clamped: false });
+    expect(resolveArgument(zoom, "9000")).toEqual({ ok: true, value: "400", label: "Zoom to 400%", clamped: true });
+    expect(resolveArgument(zoom, "0").ok && resolveArgument(zoom, "0")).toMatchObject({ value: "25" });
+    expect(resolveArgument(zoom, "").ok).toBe(false);
+    expect(resolveArgument(zoom, "abc").ok).toBe(false);
+  });
+
+  test("an enum takes an exact or unique prefix match, and offers options otherwise", () => {
+    const exp = row(commands, "panel.export");
+    expect(resolveArgument(exp, "png")).toMatchObject({ ok: true, value: "png" });
+    expect(resolveArgument(exp, "PNG")).toMatchObject({ ok: true, value: "png" });
+    expect(resolveArgument(exp, "p")).toMatchObject({ ok: true, value: "png" });
+    const ambiguous = resolveArgument(exp, "c"); // csv / changes
+    expect(ambiguous.ok).toBe(false);
+    expect(!ambiguous.ok && ambiguous.options).toEqual(["csv", "changes"]);
+    const unknown = resolveArgument(exp, "tiff");
+    expect(unknown.ok).toBe(false);
+    expect(!unknown.ok && unknown.hint).toContain("no format matches");
+  });
+
+  test("running with a value reaches the same action as the shortcut", () => {
+    const calls: Calls = {};
+    const zoomCalls: number[] = [];
+    const withSpies: PaletteViewActions = { ...view, zoomTo: (p) => { zoomCalls.push(p); } };
+    const local = buildPaletteCommands(store({}, calls), withSpies);
+
+    row(local, "panel.export").run("png");
+    expect(calls.setExportSettings).toEqual({ format: "png" });
+    expect(calls.setExportOpen).toBe(true);
+
+    row(local, "layout.direction").run("BT");
+    expect(calls.setDirection).toBe("BT");
+
+    row(local, "view.zoomTo").run("150");
+    expect(zoomCalls).toEqual([150]);
+  });
+
+  test("the option list is labelled for the user, not raw codes", () => {
+    const dir = row(commands, "layout.direction");
+    expect(dir.arg?.optionLabel?.("LR")).toBe("Layout: left to right");
+    expect(dir.arg?.label("LR")).toBe("Layout: left to right");
   });
 });

@@ -65,6 +65,17 @@ common ones, and typing searches the rest with the matched letters marked. Each
 row shows its keyboard shortcut; a row that needs cards selected stays
 unavailable and says why ("select cards") instead of failing silently.
 
+A few commands take the value inline, in the same field:
+
+| Type              | What happens                                     |
+| ----------------- | ------------------------------------------------ |
+| **zoom 150**      | Zoom to 150% (25 to 400, values clamp)           |
+| **export png**    | Open the export panel with PNG preselected       |
+| **layout lr**     | Set left-to-right (TB, LR, BT, RL)               |
+
+Typing the trigger word on its own (`export `) shows the values to pick from,
+so the grammar is discoverable without memorising it.
+
 ## Search
 
 | Key        | Action            |
