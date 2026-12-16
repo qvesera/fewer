@@ -9984,3 +9984,32 @@ tasks:
     effort: {commits: 0, files: 0, insertions: 0, deletions: 0}
   spent_min: 1
   session_count: 1
+- id: "T-345"
+  title: "Card created in one pane lands at the main-graph coordinate in other panes"
+  status: "triaged"
+  type: "fix"
+  area: "layout"
+  tier: null
+  estimate_min: 120
+  estimate_basis: "type-default"
+  issue: 750
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#750"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-16T17:14:51Z"
+  notes: []
+  sessions:
+  - start: "2026-12-16T17:15:43Z"
+    end: "2026-12-16T17:19:42Z"
+    measured: true
+    note: "root cause: a leaf's positions map is a dense snapshot (first drag seeds it), so a card the map lacks was painted by applyViewPositions at the shared store position, i.e. the primary pane's coordinate; creation only wrote the new card's entry into the active leaf's map, and pinned the store coordinate even into a leaf that derives its own layout (#205 leftover). Fix: newCardPositionsForViews() writes a translated, collision-nudged entry into every pane that owns a positions map and does not derive, anchored to the parent (or the wrapped card for a new parent folder), in the same store write. 6 new tests (5 fail on the old code)."
+    proof: ["daa7e438"]
+    effort: {commits: 1, files: 6, insertions: 307, deletions: 12}
+  spent_min: 4
+  session_count: 1
