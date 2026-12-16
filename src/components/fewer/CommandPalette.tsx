@@ -8,7 +8,9 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useGraphStore } from "@/store/graphStore";
 import {
   buildPaletteCommands,
+  parseArgumentQuery,
   rankCommands,
+  resolveArgument,
   suggestedCommands,
   type PaletteCommand,
   type PaletteStore,
@@ -20,6 +22,10 @@ import { selectionViewport } from "@/lib/fewer/fitBounds";
 import { isMac } from "@/lib/fewer/platform";
 
 const SUGGESTED_GROUP = "Suggested";
+const ROW_CLASS =
+  "mx-0.5 flex cursor-pointer items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-sm text-foreground/85 aria-selected:bg-accent aria-selected:text-accent-foreground data-[disabled=true]:cursor-not-allowed data-[disabled=true]:text-muted-foreground/55";
+const HEADING_CLASS =
+  "pb-0.5 [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-muted-foreground/60";
 
 /** Platform-native keycap: the catalog stores ⌘/⇧ as the abstract modifier. */
 function Keycap({ label }: { label: string }) {
@@ -63,11 +69,10 @@ function groupRanked(rows: RankedCommand[], suggested: boolean): [string, Ranked
 }
 
 /**
- * Ctrl/Cmd+K fuzzy launcher (T-292). T-341 rebuilt its chrome and search: the
- * dialog drops the workspace drag/minimize controls so nothing sits over the
- * list, the list is content-sized with an inset themed scrollbar, and ranking is
- * this repo's own scorer (`rankCommands`) so the matched letters can be marked
- * and an empty query shows the commands you actually reach for.
+ * Ctrl/Cmd+K fuzzy launcher (T-292). T-341 rebuilt its chrome and search, and
+ * T-342 added the inline argument form (`zoom 150`, `export png`, `layout lr`):
+ * selecting a command that takes a value switches the same field into that form
+ * instead of guessing a default.
  */
 export function CommandPalette() {
   const open = useGraphStore((s) => s.commandPaletteOpen);
@@ -79,7 +84,7 @@ export function CommandPalette() {
   const view = useMemo<PaletteViewActions>(() => {
     const pane = () => document.querySelector<HTMLElement>(".react-flow");
     return {
-      fitGraph: () => reactFlow.fitView({ duration: 400, padding: 0.2 }),
+      fitGraph: () => { void reactFlow.fitView({ duration: 400, padding: 0.2 }); },
       fitSelection: () => {
         const el = pane();
         const vp = selectionViewport(
@@ -87,11 +92,12 @@ export function CommandPalette() {
           el ? { width: el.clientWidth, height: el.clientHeight } : null,
         );
         if (vp) reactFlow.setViewport(vp, { duration: 400 });
-        else reactFlow.fitView({ duration: 400, padding: 0.2 });
+        else void reactFlow.fitView({ duration: 400, padding: 0.2 });
       },
-      zoomIn: () => reactFlow.zoomIn({ duration: 200 }),
-      zoomOut: () => reactFlow.zoomOut({ duration: 200 }),
-      resetZoom: () => reactFlow.zoomTo(1, { duration: 200 }),
+      zoomIn: () => { void reactFlow.zoomIn({ duration: 200 }); },
+      zoomOut: () => { void reactFlow.zoomOut({ duration: 200 }); },
+      resetZoom: () => { void reactFlow.zoomTo(1, { duration: 200 }); },
+      zoomTo: (percent) => { void reactFlow.zoomTo(percent / 100, { duration: 200 }); },
     };
   }, [reactFlow]);
 
@@ -112,20 +118,37 @@ export function CommandPalette() {
     setRecents(readPaletteRecents());
   }, [open]);
 
+  const parsed = useMemo(() => parseArgumentQuery(commands, query), [commands, query]);
+  const resolved = useMemo(() => (parsed ? resolveArgument(parsed.command, parsed.raw) : null), [parsed]);
+
   const suggested = !query.trim();
   const rows = useMemo<RankedCommand[]>(() => {
-    if (suggested) return suggestedCommands(commands, recents).map((command) => ({ command, matched: [] }));
+    if (parsed || suggested) return [];
     return rankCommands(commands, query);
-  }, [commands, query, recents, suggested]);
-  const groups = useMemo(() => groupRanked(rows, suggested), [rows, suggested]);
+  }, [commands, parsed, query, suggested]);
+  const suggestions = useMemo(
+    () => (suggested ? suggestedCommands(commands, recents).map((command) => ({ command, matched: [] })) : []),
+    [commands, recents, suggested],
+  );
+  const groups = useMemo(
+    () => groupRanked(parsed ? [] : suggested ? suggestions : rows, suggested),
+    [parsed, rows, suggested, suggestions],
+  );
 
-  const run = useCallback((cmd: PaletteCommand) => {
+  const run = useCallback((cmd: PaletteCommand, arg?: string) => {
     setRecents(recordPaletteRecent(cmd.id));
     setOpen(false);
-    cmd.run();
+    cmd.run(arg);
   }, [setOpen]);
 
-  const count = rows.length;
+  /** A command that takes a value: open its form instead of running a default. */
+  const choose = useCallback((cmd: PaletteCommand) => {
+    if (cmd.arg) setQuery(`${cmd.arg.trigger} `);
+    else run(cmd);
+  }, [run]);
+
+  const optionRows = resolved && !resolved.ok ? (resolved.options ?? []) : [];
+  const count = parsed ? (resolved?.ok ? 1 : optionRows.length) : groups.reduce((n, [, items]) => n + items.length, 0);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -155,37 +178,65 @@ export function CommandPalette() {
               autoFocus
               value={query}
               onValueChange={setQuery}
-              placeholder="Search actions…"
+              placeholder={parsed ? `${parsed.command.arg?.name ?? "value"}…` : "Search actions…"}
               className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground focus:outline-none focus-visible:outline-none"
             />
             <kbd className="shrink-0 rounded border border-border/70 px-1.5 py-0.5 font-mono text-2xs text-muted-foreground/70">esc</kbd>
           </div>
 
           <Command.List className="gm-scroll max-h-[min(52vh,380px)] overflow-y-auto overflow-x-hidden px-1 py-1.5 [scrollbar-gutter:stable]">
-            {count === 0 && (
+            {parsed && resolved && (
+              <Command.Group heading={parsed.command.title} className={HEADING_CLASS}>
+                {resolved.ok ? (
+                  <Command.Item value="arg" onSelect={() => run(parsed.command, resolved.value)} className={ROW_CLASS}>
+                    <span className="truncate">{resolved.label}</span>
+                    <span className="flex shrink-0 items-center gap-1 text-2xs text-muted-foreground/70">
+                      {resolved.clamped ? `clamped to ${resolved.value}` : <Keycap label="↵" />}
+                    </span>
+                  </Command.Item>
+                ) : (
+                  <>
+                    <p className="px-2.5 py-1.5 text-xs text-muted-foreground/80">{resolved.hint}</p>
+                    {optionRows.map((option) => (
+                      <Command.Item
+                        key={option}
+                        value={option}
+                        onSelect={() => run(parsed.command, option)}
+                        className={ROW_CLASS}
+                      >
+                        <span className="truncate">
+                          {parsed.command.arg?.optionLabel?.(option) ?? option.toUpperCase()}
+                        </span>
+                        <Keycap label="↵" />
+                      </Command.Item>
+                    ))}
+                  </>
+                )}
+              </Command.Group>
+            )}
+
+            {!parsed && count === 0 && (
               <p className="px-3 py-8 text-center text-sm text-muted-foreground">
                 No action matches “{query.trim()}”.
               </p>
             )}
-            {groups.map(([group, items]) => (
-              <Command.Group
-                key={group}
-                heading={group}
-                className="pb-0.5 [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-2xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-muted-foreground/60"
-              >
+            {!parsed && groups.map(([group, items]) => (
+              <Command.Group key={group} heading={group} className={HEADING_CLASS}>
                 {items.map(({ command: c, matched }) => (
                   <Command.Item
                     key={c.id}
                     value={c.id}
                     disabled={c.enabled === false}
-                    onSelect={() => run(c)}
-                    className="mx-0.5 flex cursor-pointer items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-sm text-foreground/85 aria-selected:bg-accent aria-selected:text-accent-foreground data-[disabled=true]:cursor-not-allowed data-[disabled=true]:text-muted-foreground/55"
+                    onSelect={() => choose(c)}
+                    className={ROW_CLASS}
                   >
                     <span className="truncate">
                       <MarkedTitle title={c.title} matched={matched} />
                     </span>
                     {c.enabled === false ? (
                       <span className="shrink-0 text-2xs text-muted-foreground/70">{c.disabledReason ?? "unavailable"}</span>
+                    ) : c.arg ? (
+                      <span className="shrink-0 font-mono text-2xs text-muted-foreground/60">{c.arg.trigger} …</span>
                     ) : c.shortcut ? (
                       <span className="flex shrink-0 items-center gap-1">
                         {c.shortcut.map((k, i) => <Keycap key={i} label={k} />)}

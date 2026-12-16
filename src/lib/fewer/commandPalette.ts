@@ -1,4 +1,4 @@
-import type { LayoutDirection } from "./types";
+import type { ExportSettings, LayoutDirection } from "./types";
 import {
   FEWER_ADD_NODE,
   FEWER_ADD_NODE_PARENT,
@@ -28,7 +28,30 @@ export interface PaletteCommand {
   enabled?: boolean;
   /** Why a row is unavailable, shown in place of its keycaps. */
   disabledReason?: string;
-  run: () => void;
+  /** Present when the command takes an inline value ("zoom 150", "export png"). */
+  arg?: PaletteArgument;
+  /** Called with the resolved argument text, or with nothing from a plain row. */
+  run: (arg?: string) => void;
+}
+
+/**
+ * An inline value a command accepts (T-342). One grammar, parsed from the same
+ * field: `<trigger> <value>`. Selecting the row without a value enters this form
+ * instead of guessing a default.
+ */
+export interface PaletteArgument {
+  /** The word that opens the form, e.g. "zoom", "export", "layout". */
+  trigger: string;
+  kind: "number" | "enum";
+  /** What the value is called in hints ("percent", "format", "direction"). */
+  name: string;
+  options?: readonly string[];
+  min?: number;
+  max?: number;
+  /** Preview copy for a resolved value. */
+  label: (value: string) => string;
+  /** Friendly name for an enum option in the option list. */
+  optionLabel?: (option: string) => string;
 }
 
 /** The slice of store state the catalog reads, plus the actions it fires. */
@@ -61,6 +84,8 @@ export interface PaletteStore {
   showAll(): void;
   organizeAll(leafId?: string | null): void;
   reset(): void;
+  /** Preselect an export format, then the existing open action shows it (T-342). */
+  setExportSettings(settings: { format: ExportSettings["format"] }): void;
 }
 
 /** Canvas operations that need React Flow, supplied by the component. */
@@ -70,9 +95,13 @@ export interface PaletteViewActions {
   zoomIn: () => void;
   zoomOut: () => void;
   resetZoom: () => void;
+  /** Absolute zoom in percent ("zoom 150"). */
+  zoomTo: (percent: number) => void;
 }
 
 const DIRECTIONS: LayoutDirection[] = ["TB", "LR", "BT", "RL"];
+/** The formats ExportSettings accepts, in the panel's order. */
+export const EXPORT_FORMATS = ["svg", "png", "json", "csv", "dot", "script", "changes", "tree", "fwr"] as const;
 const DIRECTION_TITLE: Record<LayoutDirection, string> = {
   TB: "Layout: top to bottom",
   LR: "Layout: left to right",
@@ -101,8 +130,15 @@ export function buildPaletteCommands(s: PaletteStore, view: PaletteViewActions):
     // ── Panels ───────────────────────────────────────────────────────────
     { id: "panel.search", title: "Search cards", group: "Panels", shortcut: ["⌘", "F"], keywords: "find filter",
       run: () => s.setSearchOpen(true) },
-    { id: "panel.export", title: "Export graph", group: "Panels", shortcut: ["⌘", "E"], keywords: "svg png json csv dot download",
-      run: () => s.setExportOpen(true) },
+    { id: "panel.export", title: "Export graph", group: "Panels", shortcut: ["⌘", "E"], keywords: "svg png json csv dot download format",
+      arg: {
+        trigger: "export", kind: "enum", name: "format", options: EXPORT_FORMATS,
+        label: (v) => `Export as ${v.toUpperCase()}`,
+      },
+      run: (arg) => {
+        if (arg) s.setExportSettings({ format: arg as ExportSettings["format"] });
+        s.setExportOpen(true);
+      } },
     { id: "panel.shortcuts", title: "Keyboard shortcuts", group: "Panels", shortcut: ["⌘", "I"], keywords: "keys help",
       run: () => s.setShortcutsOpen(true) },
     { id: "panel.settings", title: "Settings", group: "Panels", keywords: "preferences prefs config account billing",
@@ -149,6 +185,12 @@ export function buildPaletteCommands(s: PaletteStore, view: PaletteViewActions):
     { id: "view.zoomIn", title: "Zoom in", group: "View", shortcut: ["+"], run: view.zoomIn },
     { id: "view.zoomOut", title: "Zoom out", group: "View", shortcut: ["-"], run: view.zoomOut },
     { id: "view.resetZoom", title: "Reset zoom", group: "View", shortcut: ["0"], run: view.resetZoom },
+    { id: "view.zoomTo", title: "Zoom to a level", group: "View", keywords: "percent scale absolute set",
+      arg: {
+        trigger: "zoom", kind: "number", name: "percent", min: 25, max: 400,
+        label: (v) => `Zoom to ${v}%`,
+      },
+      run: (arg) => { if (arg) view.zoomTo(Number(arg)); } },
 
     // ── Layout ───────────────────────────────────────────────────────────
     { id: "layout.organize", title: "Organize the graph", group: "Layout", shortcut: ["Alt", "R"], keywords: "tidy relayout arrange",
@@ -156,10 +198,14 @@ export function buildPaletteCommands(s: PaletteStore, view: PaletteViewActions):
     { id: "layout.cycle", title: "Cycle the layout direction", group: "Layout", shortcut: ["⌘", "L"], keywords: "rotate axis",
       enabled: s.nodes.length > 0, disabledReason: "no cards",
       run: () => s.setDirection(DIRECTIONS[(DIRECTIONS.indexOf(s.direction) + 1) % DIRECTIONS.length]) },
-    ...DIRECTIONS.map((d): PaletteCommand => ({
-      id: `layout.${d}`, title: DIRECTION_TITLE[d], group: "Layout", keywords: "direction orientation axis",
-      enabled: s.direction !== d, disabledReason: "already set", run: () => s.setDirection(d),
-    })),
+    { id: "layout.direction", title: "Layout direction", group: "Layout", keywords: "orientation axis top bottom left right",
+      enabled: s.nodes.length > 0, disabledReason: "no cards",
+      arg: {
+        trigger: "layout", kind: "enum", name: "direction", options: DIRECTIONS,
+        label: (v) => DIRECTION_TITLE[v as LayoutDirection] ?? `Layout ${v}`,
+        optionLabel: (v) => DIRECTION_TITLE[v as LayoutDirection] ?? v,
+      },
+      run: (arg) => { if (arg) s.setDirection(arg.toUpperCase() as LayoutDirection); } },
     { id: "canvas.clear", title: "Clear the canvas", group: "Layout", shortcut: ["Alt", "⇧", "N"], keywords: "reset empty start over",
       enabled: s.nodes.length > 0, disabledReason: "no cards", run: () => s.reset() },
   ];
@@ -210,13 +256,28 @@ export function scoreText(query: string, target: string): CommandScore | null {
   return { score, matched };
 }
 
+/**
+ * Best match over the individual words of a keyword list. Matching the blob
+ * instead let a query scatter letters across unrelated words ("expo" hit
+ * "orientation axis top bottom"), which is the difference between a search
+ * result and a coincidence.
+ */
+export function bestWordScore(query: string, words: string): CommandScore | null {
+  let best: CommandScore | null = null;
+  for (const word of words.split(/\s+/)) {
+    const s = scoreText(query, word);
+    if (s && (!best || s.score > best.score)) best = s;
+  }
+  return best;
+}
+
 /** A command's best score across title, keywords and group, title first. */
 export function scoreCommand(query: string, cmd: PaletteCommand): CommandScore | null {
   const title = scoreText(query, cmd.title);
   if (title) return { score: title.score * 3 + 2, matched: title.matched };
-  const kw = cmd.keywords ? scoreText(query, cmd.keywords) : null;
+  const kw = cmd.keywords ? bestWordScore(query, cmd.keywords) : null;
   if (kw) return { score: kw.score * 2, matched: [] };
-  const group = scoreText(query, cmd.group);
+  const group = bestWordScore(query, cmd.group);
   if (group) return { score: group.score, matched: [] };
   return null;
 }
@@ -269,4 +330,72 @@ export function suggestedCommands(
     .filter((c) => !recent.includes(c))
     .slice(0, SUGGESTED_CORE_LIMIT);
   return [...recent, ...core];
+}
+
+/* ── Inline arguments (T-342) ─────────────────────────────────────────────── */
+
+export interface ParsedPaletteArgument {
+  command: PaletteCommand;
+  /** The text after the trigger, unvalidated. */
+  raw: string;
+}
+
+/**
+ * `zoom 150` → the zoom command with "150". Only the trigger word is matched,
+ * so the grammar is predictable: the value is everything after the trigger.
+ */
+export function parseArgumentQuery(
+  commands: readonly PaletteCommand[],
+  query: string,
+): ParsedPaletteArgument | null {
+  const text = query.trim();
+  if (!text) return null;
+  const lower = text.toLowerCase();
+  for (const command of commands) {
+    const arg = command.arg;
+    if (!arg) continue;
+    const trigger = arg.trigger.toLowerCase();
+    if (lower === trigger) return { command, raw: "" };
+    if (lower.startsWith(`${trigger} `)) return { command, raw: text.slice(arg.trigger.length).trim() };
+  }
+  return null;
+}
+
+export type ResolvedArgument =
+  | { ok: true; value: string; label: string; clamped?: boolean }
+  | { ok: false; hint: string; options?: readonly string[] };
+
+/**
+ * Validate the typed value. Numbers clamp to the command's range (and say so),
+ * enums take an exact or unique-prefix match, and anything else comes back with
+ * the options to show instead of running the wrong thing.
+ */
+export function resolveArgument(command: PaletteCommand, raw: string): ResolvedArgument {
+  const arg = command.arg;
+  if (!arg) return { ok: false, hint: "this command takes no value" };
+  const text = raw.trim().toLowerCase();
+
+  if (arg.kind === "number") {
+    if (!text) return { ok: false, hint: `type a ${arg.name}, for example ${arg.min ?? 100}` };
+    // A trailing % is natural to type ("zoom 150%"); anything else that is not a
+    // number is a hint, not a silent 0.
+    const cleaned = text.replace(/%/g, "").trim();
+    const n = cleaned === "" ? Number.NaN : Number(cleaned);
+    if (!Number.isFinite(n)) return { ok: false, hint: `enter a number for ${arg.name}` };
+    const min = arg.min ?? -Infinity;
+    const max = arg.max ?? Infinity;
+    const rounded = Math.round(n);
+    const value = String(Math.min(max, Math.max(min, rounded)));
+    return { ok: true, value, label: arg.label(value), clamped: Number(value) !== rounded };
+  }
+
+  const options = arg.options ?? [];
+  if (!text) return { ok: false, hint: `choose a ${arg.name}`, options };
+  const exact = options.find((o) => o.toLowerCase() === text);
+  if (exact) return { ok: true, value: exact, label: arg.label(exact) };
+  const prefixed = options.filter((o) => o.toLowerCase().startsWith(text));
+  if (prefixed.length === 1) return { ok: true, value: prefixed[0]!, label: arg.label(prefixed[0]!) };
+  return prefixed.length > 1
+    ? { ok: false, hint: `${prefixed.length} ${arg.name}s start with “${raw.trim()}”, keep typing`, options: prefixed }
+    : { ok: false, hint: `no ${arg.name} matches “${raw.trim()}”`, options };
 }

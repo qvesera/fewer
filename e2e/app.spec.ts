@@ -404,7 +404,8 @@ test("the command palette opens on Ctrl+K and runs the highlighted command", asy
   await openCanvas(page);
 
   await page.keyboard.press("Control+k");
-  const input = page.getByPlaceholder("Search actions…");
+  // The placeholder changes in argument mode, so the field is found by role.
+  const input = page.getByRole("combobox");
   await expect(input).toBeVisible({ timeout: 10000 });
   await expect(input).toBeFocused();
 
@@ -424,9 +425,29 @@ test("the command palette opens on Ctrl+K and runs the highlighted command", asy
   await expect(exportRow).toBeVisible();
   await expect(page.getByRole("option")).toHaveCount(1);
 
+  // Export takes a value since T-342: Enter opens the form, then png runs it.
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option", { name: /^SVG/ })).toBeVisible();
+  await input.fill("export png");
   await page.keyboard.press("Enter");
   await expect(input).toBeHidden();
   // The palette closed and its command ran: the export panel is up.
+  await expect(page.getByRole("button", { name: "Download" })).toBeVisible({ timeout: 10000 });
+});
+
+// T-342: a value typed in the same field, resolved before anything runs.
+test("the palette takes an inline argument", async ({ page }) => {
+  await openCanvas(page);
+  await page.keyboard.press("Control+k");
+  const input = page.getByPlaceholder("Search actions…");
+  await expect(input).toBeVisible({ timeout: 10000 });
+
+  await input.fill("export png");
+  const row = page.getByRole("option", { name: /Export as PNG/ });
+  await expect(row).toBeVisible();
+  await expect(page.getByRole("option")).toHaveCount(1);
+
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Download" })).toBeVisible({ timeout: 10000 });
 });
 
