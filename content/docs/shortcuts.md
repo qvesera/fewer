@@ -76,6 +76,11 @@ A few commands take the value inline, in the same field:
 Typing the trigger word on its own (`export `) shows the values to pick from,
 so the grammar is discoverable without memorising it.
 
+It also finds cards. A query that matches card names lists them above the
+commands, and Enter selects the card and centers it. The division with Ctrl+F is
+simple: **Ctrl+F filters the canvas** (dim it, or hide what does not match),
+while the palette **takes you to one card**.
+
 ## Search
 
 | Key        | Action            |

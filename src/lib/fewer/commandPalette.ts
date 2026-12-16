@@ -399,3 +399,21 @@ export function resolveArgument(command: PaletteCommand, raw: string): ResolvedA
     ? { ok: false, hint: `${prefixed.length} ${arg.name}s start with “${raw.trim()}”, keep typing`, options: prefixed }
     : { ok: false, hint: `no ${arg.name} matches “${raw.trim()}”`, options };
 }
+
+/**
+ * Whether the field should stay in the argument form for what has been typed.
+ *
+ * A trigger word cannot hijack the field: "export graph" starts with the export
+ * trigger but "graph" is not a format, so the query belongs to the ranked
+ * results (which is how the command is found by name). The form opens when the
+ * value is empty, resolves, or is still a prefix of an option or of a number.
+ */
+export function isArgumentPending(command: PaletteCommand, raw: string): boolean {
+  const arg = command.arg;
+  if (!arg) return false;
+  const text = raw.trim().toLowerCase();
+  if (!text) return true;
+  if (resolveArgument(command, raw).ok) return true;
+  if (arg.kind === "number") return /^[0-9]+%?$/.test(text);
+  return (arg.options ?? []).some((option) => option.toLowerCase().startsWith(text));
+}

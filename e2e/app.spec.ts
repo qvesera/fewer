@@ -419,8 +419,10 @@ test("the command palette opens on Ctrl+K and runs the highlighted command", asy
   const overflow = await page.locator("[cmdk-list]").evaluate((el) => el.scrollHeight - el.clientHeight);
   expect(overflow).toBeLessThanOrEqual(1);
 
-  // Fuzzy: "expo" has to find "Export graph" among the catalog.
-  await input.fill("expo");
+  // Fuzzy: the words have to find "Export graph" among the catalog. (Not "expo":
+  // since T-343 that also prefix-matches real files like exportUtils.ts, which
+  // rank above commands.)
+  await input.fill("export graph");
   const exportRow = page.getByRole("option", { name: /Export graph/ });
   await expect(exportRow).toBeVisible();
   await expect(page.getByRole("option")).toHaveCount(1);
@@ -449,6 +451,25 @@ test("the palette takes an inline argument", async ({ page }) => {
 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Download" })).toBeVisible({ timeout: 10000 });
+});
+
+// T-343: the same field finds cards. Cards rank above the commands, so Enter on a
+// card query lands on the card, not on a command that happens to share letters.
+test("the palette finds a card and centers it", async ({ page }) => {
+  await openCanvas(page);
+  await page.keyboard.press("Control+k");
+  const input = page.getByRole("combobox");
+  await expect(input).toBeVisible({ timeout: 10000 });
+
+  await input.fill("App.tsx");
+  const cardRow = page.getByRole("option", { name: /App\.tsx/ }).first();
+  await expect(cardRow).toBeVisible();
+  await page.keyboard.press("Enter");
+
+  await expect(input).toBeHidden();
+  // Selected on the canvas, and the palette handed the zoom to the canvas.
+  await expect(page.locator(".react-flow__node.selected").filter({ hasText: "App.tsx" }).first())
+    .toBeVisible({ timeout: 10000 });
 });
 
 // A row that needs a selection says why instead of running into a no-op.

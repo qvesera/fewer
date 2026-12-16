@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A command palette on Ctrl+K (Cmd+K on a Mac): one search box over the app's own actions (undo and redo, export, add cards, layout directions, zoom, panels, import and save), fuzzy matched as you type, with each row showing its shortcut and rows that need a selection greyed out until there is one
 - The command palette takes a value inline: zoom 150, export png and layout lr run in the same field, a bare trigger word lists the values to pick from, and an out-of-range zoom says it clamped instead of silently doing something else
+- The command palette finds cards: a query that matches card names lists them above the commands, and Enter selects the card and centers it (Ctrl+F still filters the canvas, the palette takes you to one card)
 
 ## [0.10.1] - 2026-12-15
 

@@ -13,6 +13,7 @@ import {
   rankCommands,
   scoreCommand,
   scoreText,
+  isArgumentPending,
   parseArgumentQuery,
   resolveArgument,
   suggestedCommands,
@@ -341,6 +342,20 @@ describe("inline arguments", () => {
 
     row(local, "view.zoomTo").run("150");
     expect(zoomCalls).toEqual([150]);
+  });
+
+  test("a trigger word only takes the field while a value is pending", () => {
+    const exp = row(commands, "panel.export");
+    const zoom = row(commands, "view.zoomTo");
+    expect(isArgumentPending(exp, "")).toBe(true);
+    expect(isArgumentPending(exp, "png")).toBe(true);
+    expect(isArgumentPending(exp, "p")).toBe(true);
+    // Not a format and not a prefix of one: the query belongs to the results.
+    expect(isArgumentPending(exp, "graph")).toBe(false);
+    expect(isArgumentPending(zoom, "150")).toBe(true);
+    expect(isArgumentPending(zoom, "15%")).toBe(true);
+    expect(isArgumentPending(zoom, "abc")).toBe(false);
+    expect(isArgumentPending(row(commands, "undo"), "anything")).toBe(false);
   });
 
   test("the option list is labelled for the user, not raw codes", () => {
