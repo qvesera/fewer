@@ -7,6 +7,7 @@ import {
   parseViewSettings,
   applyViewPositions,
   deriveViewLayout,
+  offsetForNewCard,
   stampSelection,
   resolveViewNodes,
   resolveViewSettings,
@@ -365,6 +366,34 @@ describe("deriveViewLayout / applyViewPositions split", () => {
     const positions = { a: { x: 1, y: 2 }, b: { x: 9, y: 9 } };
     const applied = applyViewPositions(nodes, positions);
     expect(applyViewPositions(applied, positions)).toBe(applied);
+  });
+
+  test("offsetForNewCard anchors the translation to the card the new one is next to", () => {
+    const store = new Map([
+      ["root", { x: 0, y: 0 }],
+      ["dir0", { x: 600, y: 0 }],
+    ]);
+    // A rigidly shifted view: whichever id the anchor is, the offset is the same.
+    const moved = { root: { x: 40, y: 10 }, dir0: { x: 640, y: 10 } };
+    expect(offsetForNewCard(moved, store, "root")).toEqual({ x: 40, y: 10 });
+    expect(offsetForNewCard(moved, store, "dir0")).toEqual({ x: 40, y: 10 });
+    // Anchored to a card only this map has (a per-view drift): that card wins.
+    expect(offsetForNewCard({ ...moved, dir0: { x: 900, y: 0 } }, store, "dir0")).toEqual({ x: 300, y: 0 });
+  });
+
+  test("offsetForNewCard falls back to the mean offset for a root card", () => {
+    const store = new Map([
+      ["root", { x: 0, y: 0 }],
+      ["dir0", { x: 600, y: 0 }],
+    ]);
+    expect(offsetForNewCard({ root: { x: 40, y: 10 }, dir0: { x: 700, y: 30 } }, store, null)).toEqual({ x: 70, y: 20 });
+  });
+
+  test("offsetForNewCard returns null when no view entry is possible", () => {
+    const store = new Map([["root", { x: 0, y: 0 }]]);
+    expect(offsetForNewCard(undefined, store, "root")).toBeNull();
+    // The map holds only ids this graph no longer has (a stale snapshot).
+    expect(offsetForNewCard({ gone: { x: 5, y: 5 } }, store, null)).toBeNull();
   });
 });
 

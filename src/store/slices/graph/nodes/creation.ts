@@ -8,7 +8,82 @@ import type { FewerNode, FewerEdge } from "@/lib/fewer/types";
 import { v4 as uuid } from "uuid";
 import { edgeTypeFromStyle } from "@/lib/fewer/types";
 import { sortEdges } from "@/lib/fewer/importMerge";
+import { needsLayoutDerivation, offsetForNewCard } from "@/lib/fewer/viewState";
 import type { HistoryOp } from "@/lib/fewer/types";
+
+/**
+ * The per-view position entries a freshly created card needs, or `null` when no
+ * view needs one (T-345).
+ *
+ * Every graph pane paints from its own `positions` map once the user has
+ * dragged a card in it (the first drag seeds the whole painted set), and
+ * `applyViewPositions` leaves a card the map lacks at the shared store
+ * position, which is the primary view's coordinate. So a card created in one
+ * pane used to show up in another pane at the primary's coordinate, next to
+ * none of its siblings.
+ *
+ * Two views are deliberately left alone:
+ * - a view with no map: the shared layout (or its own derived one) already
+ *   places the card correctly;
+ * - a view that derives its own layout (`needsLayoutDerivation`, or a collapsed
+ *   group, which can force a pass on its own): pinning a coordinate into its
+ *   map would override the layout pass and put the card in the wrong slot,
+ *   which is what #205 left behind when the creating pane happened to be the
+ *   active one.
+ *
+ * The entry is translated into each view's space (`offsetForNewCard`) and
+ * nudged against THAT view's arrangement, so it never lands on a card the view
+ * has dragged somewhere else.
+ */
+function newCardPositionsForViews(
+  get: any,
+  args: {
+    nodeId: string;
+    /** Card the new one was placed relative to: parent, or the wrapped card. */
+    anchorId: string | null;
+    storePos: { x: number; y: number };
+    width: number;
+    height: number;
+    /** Nodes BEFORE the creation: the nudge must not see the new card itself. */
+    priorNodes: any[];
+  },
+): Record<string, any> | null {
+  const state = get();
+  const viewSettings: Record<string, any> = state.viewSettings ?? {};
+  const storePositions = new Map<string, { x: number; y: number }>(
+    args.priorNodes.map((n: any) => [n.id, n.position] as const),
+  );
+  const fileIds = args.priorNodes
+    .filter((n: any) => n.data.type === "file")
+    .map((n: any) => n.id);
+  let next: Record<string, any> | null = null;
+  for (const leafId of Object.keys(viewSettings)) {
+    const vs = viewSettings[leafId];
+    const positions = vs?.positions;
+    if (!positions) continue;
+    if ((vs.collapsedGroupIds?.length ?? 0) > 0) continue;
+    if (needsLayoutDerivation(vs, { direction: state.direction, hiddenIds: state.hiddenIds ?? [] }, fileIds)) continue;
+    const offset = offsetForNewCard(positions, storePositions, args.anchorId);
+    if (!offset) continue;
+    const base = { x: args.storePos.x + offset.x, y: args.storePos.y + offset.y };
+    // This view's arrangement: its own map over the store, same overlay
+    // GraphCanvas paints with.
+    const viewNodes = args.priorNodes.map((n: any) => {
+      const pos = positions[n.id];
+      return pos && (pos.x !== n.position.x || pos.y !== n.position.y) ? { ...n, position: pos } : n;
+    });
+    const anchorPos = args.anchorId ? positions[args.anchorId] : undefined;
+    const placed = get()._findCreationPosition(
+      base.x, base.y, args.width, args.height,
+      anchorPos ? anchorPos.x + args.width / 2 : base.x + args.width / 2,
+      anchorPos ? anchorPos.y + args.height / 2 : base.y + args.height / 2,
+      viewNodes,
+    );
+    next = next ?? { ...viewSettings };
+    next[leafId] = { ...vs, positions: { ...positions, [args.nodeId]: placed } };
+  }
+  return next;
+}
 
 export function buildCreationMethods(_set: any, get: any) {
   return {
@@ -26,8 +101,13 @@ export function buildCreationMethods(_set: any, get: any) {
       }
       return { x, y };
     },
-    _findCreationPosition(baseX: number, baseY: number, boundsW: number, boundsH: number, originX: number | null, originY: number | null) {
-      const { nodes, nodeWidth, nodeHeight, hiddenIds, autoHiddenIds } = get();
+    _findCreationPosition(baseX: number, baseY: number, boundsW: number, boundsH: number, originX: number | null, originY: number | null, nodeSource?: any[]) {
+      const { nodes: storeNodes, nodeWidth, nodeHeight, hiddenIds, autoHiddenIds } = get();
+      // `nodeSource` lets a caller measure against a view's own arrangement (its
+      // per-view positions over the store nodes) instead of the shared one: a
+      // card created for a dock pane has to miss the cards THAT pane paints
+      // (T-345).
+      const nodes = nodeSource ?? storeNodes;
       const PADDING = 12;
       const hiddenSet = new Set([...hiddenIds, ...autoHiddenIds]);
       const isVisible = (n: any) => !hiddenSet.has(n.id);
@@ -101,9 +181,15 @@ export function buildCreationMethods(_set: any, get: any) {
       const newNodes = [...nodes, newNode];
       const sorted = sortEdges(newEdgesUnordered, newNodes);
       get().pushOp({ type: "add-node", node: newNode, edge: newEdge as FewerEdge | null });
-      _set({ nodes: applySearchHighlight(newNodes, searchQuery, get().categoryFilter), edges: sorted, graphVersion: get().graphVersion + 1 });
-      const leaf = get().activeLeafId;
-      if (leaf && get().viewSettings[leaf]?.positions) get().setNodePositionForLeaf(leaf, newNode.id, resolvedPos);
+      const viewPositions = newCardPositionsForViews(get, {
+        nodeId: newNode.id, anchorId: parentId ?? null, storePos: resolvedPos,
+        width: nodeWidth, height: nh, priorNodes: nodes,
+      });
+      _set({
+        nodes: applySearchHighlight(newNodes, searchQuery, get().categoryFilter),
+        edges: sorted, graphVersion: get().graphVersion + 1,
+        ...(viewPositions ? { viewSettings: viewPositions } : {}),
+      });
       return newNode.id;
     },
     addStandaloneNode: (label: any, type: any, position?: any) => {
@@ -124,9 +210,15 @@ export function buildCreationMethods(_set: any, get: any) {
       const newNode: FewerNode = { id: `n-${uuid().slice(0, 8)}`, type, position: resolvedPos, data: { label: nodeLabel, path: finalLabel, type, extension: ext, category: type === "file" ? categorizeByExtension(ext) : undefined, size: 0, depth: 0, isRoot: true }, style: { width: nodeWidth, height: type === "folder" ? nodeHeight : undefined, minHeight: undefined } };
       const newNodes = [...nodes, newNode];
       get().pushOp({ type: "add-node", node: newNode, edge: null });
-      _set({ nodes: applySearchHighlight(newNodes, searchQuery, get().categoryFilter), graphVersion: get().graphVersion + 1 });
-      const leaf = get().activeLeafId;
-      if (leaf && get().viewSettings[leaf]?.positions) get().setNodePositionForLeaf(leaf, newNode.id, resolvedPos);
+      const viewPositions = newCardPositionsForViews(get, {
+        nodeId: newNode.id, anchorId: null, storePos: resolvedPos,
+        width: nodeWidth, height: nh, priorNodes: nodes,
+      });
+      _set({
+        nodes: applySearchHighlight(newNodes, searchQuery, get().categoryFilter),
+        graphVersion: get().graphVersion + 1,
+        ...(viewPositions ? { viewSettings: viewPositions } : {}),
+      });
       return newNode.id;
     },
     addParentNode: (nodeId: any, label?: any, position?: any) => {
@@ -184,12 +276,18 @@ export function buildCreationMethods(_set: any, get: any) {
       if (oldEdge) ops.push({ type: "remove-edges", edges: [oldEdge] });
       ops.push({ type: "connect", edge: childEdge, prevPaths, nextPaths });
       get().pushOp(ops);
+      // The new folder wraps `nodeId`, so that card is the anchor: in a view
+      // that has moved it, the folder has to appear above where THAT view
+      // paints it, not above the shared position (T-345).
+      const viewPositions = newCardPositionsForViews(get, {
+        nodeId: newNode.id, anchorId: nodeId, storePos: resolvedPos,
+        width: nodeWidth, height: nodeHeight, priorNodes: nodes,
+      });
       _set({
         nodes: applySearchHighlight([...updatedNodes, newNode], searchQuery, get().categoryFilter),
         edges: nextEdges, graphVersion: get().graphVersion + 1, selectedNodeIds: [newNode.id],
+        ...(viewPositions ? { viewSettings: viewPositions } : {}),
       });
-      const leaf = get().activeLeafId;
-      if (leaf && get().viewSettings[leaf]?.positions) get().setNodePositionForLeaf(leaf, newNode.id, resolvedPos);
       return { ok: true, id: newNode.id };
     },
     duplicateNode: (id: string, newParentId: string | null) => {

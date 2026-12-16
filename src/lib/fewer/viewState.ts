@@ -431,6 +431,53 @@ export function applyViewPositions(
   return moved ? next : base;
 }
 
+/**
+ * How far this leaf's painting of the graph is shifted from the shared (store)
+ * positions, used to place a NEW card in that leaf's own coordinate space.
+ *
+ * A leaf's `positions` map is a dense snapshot: the first drag in a pane seeds
+ * every painted card (`seedNodePositions`), so a card the map lacks is not
+ * "unmoved", it is unknown. `applyViewPositions` would paint such a card at the
+ * shared store position, which is the PRIMARY view's coordinate, not a slot in
+ * this leaf's arrangement (T-345, follow-up to T-030 / #205). Creation
+ * therefore writes an entry per leaf, and this is the offset it translates by.
+ *
+ * The anchor is the card the new one was placed relative to (its parent, or the
+ * card a new parent folder wraps): the leaf's offset for that card is applied
+ * as a rigid translation, so the new card lands next to its anchor the way the
+ * leaf paints it. With no mapped anchor (a root card, or a sparse map) the mean
+ * offset over the ids both sides know stands in for it.
+ *
+ * `null` means "write nothing": a leaf that has no map, or one that derives its
+ * own layout (the layout pass must place the card), or a map sharing no ids.
+ */
+export function offsetForNewCard(
+  positions: Record<string, { x: number; y: number }> | undefined,
+  storePositions: ReadonlyMap<string, { x: number; y: number }>,
+  anchorId: string | null,
+): { x: number; y: number } | null {
+  if (!positions) return null;
+  const anchor = anchorId ? positions[anchorId] : undefined;
+  const anchorStore = anchorId ? storePositions.get(anchorId) : undefined;
+  if (anchor && anchorStore) return { x: anchor.x - anchorStore.x, y: anchor.y - anchorStore.y };
+  // ponytail: mean over every shared id, O(map size), creation-time only. A map
+  // whose cards drifted apart pairwise would want a median; the seeded maps are
+  // one rigid snapshot plus a few drags, where the mean is already exact for
+  // the far more common anchored case above.
+  let sx = 0;
+  let sy = 0;
+  let n = 0;
+  for (const id of Object.keys(positions)) {
+    const stored = storePositions.get(id);
+    if (!stored) continue;
+    const pos = positions[id]!;
+    sx += pos.x - stored.x;
+    sy += pos.y - stored.y;
+    n++;
+  }
+  return n === 0 ? null : { x: sx / n, y: sy / n };
+}
+
 // ── Resolution ──
 
 /** Resolve a single setting: leaf override takes precedence over global. */
