@@ -45,7 +45,7 @@ describe("CommandPalette", () => {
     const rows = items();
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.length).toBeLessThanOrEqual(10);
-    expect(screen.getByText(/command(s)?$/)).toBeTruthy();
+    expect(screen.getByText(/result(s)?$/)).toBeTruthy();
     expect(screen.getByText("move")).toBeTruthy();
   });
 
@@ -92,6 +92,18 @@ describe("CommandPalette", () => {
     fireEvent.keyDown(input(), { key: "Enter" });
     expect(useGraphStore.getState().exportOpen).toBe(true);
     expect(useGraphStore.getState().exportSettings.format).toBe("png");
+  });
+
+  test("a card match is a row, and Enter selects and hands off the zoom", () => {
+    mount();
+    fireEvent.change(input(), { target: { value: "src" } });
+    const row = items().find((r) => r.textContent?.includes("src"));
+    expect(row).toBeTruthy();
+    fireEvent.keyDown(input(), { key: "Enter" });
+    const st = useGraphStore.getState();
+    expect(st.selectedNodeIds).toEqual(["a"]);
+    expect(st.zoomToNode?.nodeId).toBe("a");
+    expect(st.commandPaletteOpen).toBe(false);
   });
 
   test("a bare trigger lists the options instead of guessing", () => {

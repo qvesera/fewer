@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Command } from "cmdk";
 import { useReactFlow } from "@xyflow/react";
-import { Search } from "lucide-react";
+import { FileIcon, Folder, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useGraphStore } from "@/store/graphStore";
 import {
   buildPaletteCommands,
+  isArgumentPending,
   parseArgumentQuery,
   rankCommands,
   resolveArgument,
@@ -17,8 +18,10 @@ import {
   type PaletteViewActions,
   type RankedCommand,
 } from "@/lib/fewer/commandPalette";
+import { cardJumpReveal, cardRows } from "@/lib/fewer/paletteCards";
 import { readPaletteRecents, recordPaletteRecent } from "@/lib/fewer/paletteRecents";
 import { selectionViewport } from "@/lib/fewer/fitBounds";
+import { useActiveLeaf } from "@/hooks/use-active-leaf";
 import { isMac } from "@/lib/fewer/platform";
 
 const SUGGESTED_GROUP = "Suggested";
@@ -118,8 +121,42 @@ export function CommandPalette() {
     setRecents(readPaletteRecents());
   }, [open]);
 
-  const parsed = useMemo(() => parseArgumentQuery(commands, query), [commands, query]);
+  const candidate = useMemo(() => parseArgumentQuery(commands, query), [commands, query]);
+  // A trigger word cannot hijack the field: only a pending value keeps the form.
+  const parsed = useMemo(
+    () => (candidate && isArgumentPending(candidate.command, candidate.raw) ? candidate : null),
+    [candidate],
+  );
   const resolved = useMemo(() => (parsed ? resolveArgument(parsed.command, parsed.raw) : null), [parsed]);
+
+  // Cards come from the same model the Ctrl+F panel uses, visible ones only.
+  const nodes = useGraphStore((s) => s.nodes);
+  const edges = useGraphStore((s) => s.edges);
+  const hiddenIds = useGraphStore((s) => s.hiddenIds);
+  const activeLeaf = useActiveLeaf();
+  const hiddenSet = useMemo(
+    () => new Set<string>(activeLeaf?.resolved.hiddenIds ?? hiddenIds),
+    [activeLeaf?.resolved.hiddenIds, hiddenIds],
+  );
+  const cards = useMemo(
+    () => (parsed ? [] : cardRows(nodes, query, hiddenSet)),
+    [parsed, nodes, query, hiddenSet],
+  );
+
+  /** Select the card and hand the zoom to the canvas, exactly as a search hit does. */
+  const jumpTo = useCallback((nodeId: string) => {
+    const store = useGraphStore.getState();
+    for (const id of cardJumpReveal(nodeId, store.edges, hiddenSet)) {
+      store.revealInView(activeLeaf?.leafId ?? null, id);
+    }
+    store.setSelectedNodeIds([nodeId]);
+    store.setFocusedNodeId(nodeId);
+    useGraphStore.setState((s) => ({
+      nodes: s.nodes.map((n) => ({ ...n, selected: n.id === nodeId })),
+      zoomToNode: { nodeId, timestamp: Date.now() },
+    }));
+    setOpen(false);
+  }, [activeLeaf?.leafId, hiddenSet, setOpen]);
 
   const suggested = !query.trim();
   const rows = useMemo<RankedCommand[]>(() => {
@@ -148,7 +185,8 @@ export function CommandPalette() {
   }, [run]);
 
   const optionRows = resolved && !resolved.ok ? (resolved.options ?? []) : [];
-  const count = parsed ? (resolved?.ok ? 1 : optionRows.length) : groups.reduce((n, [, items]) => n + items.length, 0);
+  const commandCount = groups.reduce((n, [, items]) => n + items.length, 0);
+  const count = parsed ? (resolved?.ok ? 1 : optionRows.length) : commandCount + cards.length;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -220,6 +258,27 @@ export function CommandPalette() {
                 No action matches “{query.trim()}”.
               </p>
             )}
+            {!parsed && cards.length > 0 && (
+              <Command.Group heading="Cards" className={HEADING_CLASS}>
+                {cards.map((n) => (
+                  <Command.Item
+                    key={n.id}
+                    value={`card:${n.id}`}
+                    onSelect={() => jumpTo(n.id)}
+                    className={ROW_CLASS}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      {n.data.type === "folder"
+                        ? <Folder className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                        : <FileIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />}
+                      <span className="truncate">{n.data.label}</span>
+                      <span className="truncate text-2xs text-muted-foreground/60">{n.data.path}</span>
+                    </span>
+                    <Keycap label="↵" />
+                  </Command.Item>
+                ))}
+              </Command.Group>
+            )}
             {!parsed && groups.map(([group, items]) => (
               <Command.Group key={group} heading={group} className={HEADING_CLASS}>
                 {items.map(({ command: c, matched }) => (
@@ -246,6 +305,7 @@ export function CommandPalette() {
                 ))}
               </Command.Group>
             ))}
+
           </Command.List>
 
           <div className="flex items-center justify-between gap-3 border-t border-border/60 px-3.5 py-1.5 text-2xs text-muted-foreground/80">
@@ -258,7 +318,7 @@ export function CommandPalette() {
               <span className="px-1 text-muted-foreground/40">·</span>
               <span>esc close</span>
             </span>
-            <span className="tabular-nums">{count} {count === 1 ? "command" : "commands"}</span>
+            <span className="tabular-nums">{count} {count === 1 ? "result" : "results"}</span>
           </div>
         </Command>
       </DialogContent>
