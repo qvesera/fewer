@@ -9870,7 +9870,7 @@ tasks:
   session_count: 0
 - id: "T-341"
   title: "Palette chrome and ranked search: stop the corner controls and scrollbar colliding with the list, content-sized layout, own scorer with matched-letter marking, recent commands"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: null
@@ -9899,7 +9899,7 @@ tasks:
   session_count: 1
 - id: "T-342"
   title: "Palette command arguments: inline zoom 150, export png and layout lr with number and enum validation"
-  status: "blocked"
+  status: "triaged"
   type: "feat"
   area: "ux"
   tier: null
@@ -9912,17 +9912,23 @@ tasks:
   blocked_by: ["T-341"]
   parent: "T-340"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-15T20:22:46Z"
   notes: ["2026-12-15T20:22:51Z · P2 of T-340. Inline argument grammar parsed from the query: zoom <number 25-400>, export <svg|png|json|csv|dot|script|changes|tree|fwr> (setExportSettings then the existing open action, no new export path), layout <TB|LR|BT|RL> (collapses four catalog rows into one). Selecting an argument command with no argument shows its options so the grammar is discoverable. card.rename only if the store already exposes a rename-with-name action, otherwise Enter keeps opening the canvas rename input."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-16T10:19:24Z"
+    end: "2026-12-16T10:42:58Z"
+    measured: true
+    note: "Palette inline arguments. Catalog: PaletteArgument on PaletteCommand (trigger, kind number|enum, options, min/max, label, optionLabel), run(arg?). Three commands take a value: view.zoomTo (25-400, clamps and says so), panel.export (the 9 ExportSettings formats, then setExportSettings + the existing open action, no new export path), layout.direction (one command replacing four rows, options labelled with their titles). parseArgumentQuery/resolveArgument are pure and tested: trigger word opens the form, numbers clamp with a clamped flag, enums take exact or unique-prefix matches, ambiguity lists the candidates, gibberish is a hint rather than a silent 0. Component switches the same field into the form (placeholder names the value), a bare trigger lists the options, selecting an argument command sets the query to '<trigger> ' instead of guessing a default, and a resolved row shows the preview label. Found and fixed a matching bug on the way: keywords were scored as one blob, so 'expo' hit Layout direction via orientation/axis/top/bottom; bestWordScore now scores per keyword word with a regression test. Tests: 25 lib cases (5 new argument cases + the keyword scatter regression), 6 component cases, 3 Playwright cases (the palette run flow now goes Enter -> format list -> export png -> panel). Gates: bun run test 2373+298 pass, tsc 0, lint 0 errors, build exit 0, e2e 3/3 on PORT=3100, migrations verify OK, changelog validate OK, no-em-dash clean."
+    proof: ["754b0021"]
+    effort: {commits: 1, files: 8, insertions: 3867, deletions: 42}
+  spent_min: 24
+  session_count: 1
 - id: "T-343"
   title: "Palette jump-to-card: rank the visible cards through searchNodes, then select and center the picked one"
-  status: "blocked"
+  status: "triaged"
   type: "feat"
   area: "ux"
   tier: null
@@ -9940,6 +9946,29 @@ tasks:
   assignee: "qvesera"
   created_at: "2026-12-15T20:22:46Z"
   notes: ["2026-12-15T20:22:52Z · P3 of T-340. Reuse searchNodes (src/lib/fewer/searchModel.ts) over the active leaf's visible nodes (useActiveLeaf().resolved.hiddenIds), cap 5 results under a Cards group with the path as subtitle, no letter marking (matchesQuery exposes no indices). Enter selects plus centers through selectionViewport, falling back to setCenter. Docs state the split: Ctrl+F filters the canvas, the palette takes you to one card."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-344"
+  title: "Merge the search panel into the launcher: one Ctrl+K surface with a launch mode and a card-filter mode, Ctrl+F as an alias, SearchPanel retired"
+  status: "blocked"
+  type: "feat"
+  area: "ux"
+  tier: null
+  estimate_min: 600
+  estimate_basis: "cli"
+  issue: 746
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: ["T-343"]
+  parent: "T-340"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-16T10:11:24Z"
+  notes: ["2026-12-16T10:11:29Z · Shape A from the palette plan. One launcher, two modes: Ctrl+K opens it, Ctrl+F opens the same surface with card-filter mode pre-armed (alias, not a second panel). Rule that keeps it honest: a query that matches a command never touches the canvas, so launching cannot churn the graph. Rules: card matches dim the non-matching cards live through the existing searchQuery path (Filter chip escalates to hiding), category and tag chips plus Text/Glob/Regex detection move into a secondary row, Enter runs the highlighted command or selects and centers the highlighted card, filter:/glob/regex queries go straight to card mode. Requires the palette to become non-modal (Radix modal={false}, no overlay) so dimming is readable and the canvas stays interactive, which means Escape, outside click and focus handling become explicit tests. Delete SearchPanel.tsx (366 lines); searchModel.ts stays as the card source and keeps its tests. Docs, shortcuts dialog, README and the search e2e cases rewritten."]
   sessions: []
   spent_min: 0
   session_count: 0
