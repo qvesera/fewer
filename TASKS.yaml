@@ -8395,7 +8395,7 @@ tasks:
   session_count: 0
 - id: "T-292"
   title: "Command palette (Ctrl+K): fuzzy launcher over existing action registries"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: null
@@ -9845,3 +9845,101 @@ tasks:
     effort: {commits: 1, files: 2, insertions: 3, deletions: 1}
   spent_min: 1
   session_count: 1
+- id: "T-340"
+  title: "Command palette, Spotlight-grade: chrome that stops colliding with the dialog controls, ranked search with matched-letter marking, recents, command arguments and jump-to-card"
+  status: "triaged"
+  type: "feat"
+  area: "ux"
+  tier: null
+  estimate_min: 780
+  estimate_basis: "cli"
+  issue: 741
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-15T20:17:33Z"
+  notes: ["2026-12-15T20:22:52Z · Umbrella for the palette redesign. Three children ship in order: T-341 (chrome + ranked search + recents), T-342 (arguments), T-343 (jump to card). Never start this row: start the child."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-341"
+  title: "Palette chrome and ranked search: stop the corner controls and scrollbar colliding with the list, content-sized layout, own scorer with matched-letter marking, recent commands"
+  status: "review"
+  type: "feat"
+  area: "ux"
+  tier: null
+  estimate_min: 300
+  estimate_basis: "cli"
+  issue: 742
+  pr: 745
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-340"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-15T20:22:46Z"
+  notes: ["2026-12-15T20:22:51Z · P1 of T-340. Diagnosis: DialogContent always renders an absolute top-4 right-4 cluster (drag handle + minimize), the palette has no header reserving that corner, the list is a bare overflow-y-auto so the native 15px scrollbar runs into the rounded corner, and the list is max-h-[60vh] whatever the result count. Plan: movable={false} + minimizable={false} on this dialog only, top-anchored 15% via twMerge, header row with search glyph and esc chip, gm-scroll + scrollbar-gutter stable, inset rounded rows, dim keycaps, disabled rows annotated with their reason, footer legend with the result count, own scorer (title > keywords > group) with shouldFilter=false so matched letters can be marked, recents in fewer-command-palette-recent (last 8 ids) feeding a Recent group plus 6 core actions on an empty query."]
+  sessions:
+  - start: "2026-12-15T20:30:28Z"
+    end: "2026-12-15T20:41:02Z"
+    measured: true
+    note: "Palette chrome + ranked search. dialog.tsx: new movable (default true) so a launcher can drop the drag handle, and the corner cluster renders only when it has something in it. CommandPalette: movable/minimizable false, top-anchored at 15% via twMerge, p-0, header with a search glyph and esc chip, list is gm-scroll with scrollbar-gutter stable and max-h min(52vh,380px), inset rounded rows, dim keycaps, disabled rows show their reason instead of fading, footer legend with the result count. Ranking moved off cmdk (shouldFilter=false): scoreText/scoreCommand/rankCommands in commandPalette.ts with word-start and adjacency weighting, matched indices marked in the title, and suggestedCommands shows last-run commands (paletteRecents, localStorage, capped 8) plus six core actions on an empty query. Empty state and unavailable rows annotated. Tests: 12 new lib cases (scorer ordering, indices, rank determinism, suggestions cap and dedupe, recents round-trip and hostile storage) plus 4 component cases (short suggested list, letters marked, Enter reaches the store, reason text) and the two Playwright cases rebuilt for the new chrome (no drag handle, no scrollbar at rest, reason text). Gates: bun run test 2367+296 pass, tsc 0, lint 0 errors, build exit 0, e2e 2/2 on PORT=3100, migrations verify OK, changelog validate OK, no-em-dash clean."
+    proof: ["5366681d"]
+    effort: {commits: 1, files: 11, insertions: 4037, deletions: 62}
+  spent_min: 11
+  session_count: 1
+- id: "T-342"
+  title: "Palette command arguments: inline zoom 150, export png and layout lr with number and enum validation"
+  status: "blocked"
+  type: "feat"
+  area: "ux"
+  tier: null
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 743
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: ["T-341"]
+  parent: "T-340"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-15T20:22:46Z"
+  notes: ["2026-12-15T20:22:51Z · P2 of T-340. Inline argument grammar parsed from the query: zoom <number 25-400>, export <svg|png|json|csv|dot|script|changes|tree|fwr> (setExportSettings then the existing open action, no new export path), layout <TB|LR|BT|RL> (collapses four catalog rows into one). Selecting an argument command with no argument shows its options so the grammar is discoverable. card.rename only if the store already exposes a rename-with-name action, otherwise Enter keeps opening the canvas rename input."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-343"
+  title: "Palette jump-to-card: rank the visible cards through searchNodes, then select and center the picked one"
+  status: "blocked"
+  type: "feat"
+  area: "ux"
+  tier: null
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 744
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: ["T-341"]
+  parent: "T-340"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-15T20:22:46Z"
+  notes: ["2026-12-15T20:22:52Z · P3 of T-340. Reuse searchNodes (src/lib/fewer/searchModel.ts) over the active leaf's visible nodes (useActiveLeaf().resolved.hiddenIds), cap 5 results under a Cards group with the path as subtitle, no letter marking (matchesQuery exposes no indices). Enter selects plus centers through selectionViewport, falling back to setCenter. Docs state the split: Ctrl+F filters the canvas, the palette takes you to one card."]
+  sessions: []
+  spent_min: 0
+  session_count: 0

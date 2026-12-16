@@ -60,8 +60,10 @@ Fewer is primarily a keyboard driven application. Most of the common operations 
 
 The palette lists what the app can already do (undo, export, add cards, layout
 directions, zoom, panels, import and save), so nothing is reachable only from a
-menu. Each row shows its keyboard shortcut, and a row that needs cards selected
-stays greyed out until you select some.
+menu. On opening it shows the commands you ran last, then a short set of the
+common ones, and typing searches the rest with the matched letters marked. Each
+row shows its keyboard shortcut; a row that needs cards selected stays
+unavailable and says why ("select cards") instead of failing silently.
 
 ## Search
 
