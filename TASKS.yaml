@@ -9928,14 +9928,14 @@ tasks:
   session_count: 1
 - id: "T-343"
   title: "Palette jump-to-card: rank the visible cards through searchNodes, then select and center the picked one"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: null
   estimate_min: 240
   estimate_basis: "cli"
   issue: 744
-  pr: null
+  pr: 748
   internal: false
   milestone: null
   blocked_by: ["T-341"]
