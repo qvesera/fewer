@@ -10057,14 +10057,20 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-16T20:20:47Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-16T20:39:27Z"
+    end: "2026-12-16T20:42:37Z"
+    measured: true
+    note: "root cause: only the creation actions wrote per-pane positions; pasteFromClipboard, pasteNode, duplicateNodeUnderParent and expandFolderNode append rule-built subtrees straight into nodes, so panes with their own positions map painted them at the store coordinate. Fix: newNodesPositionsForViews generalized to an inserted block (one translation for the whole subtree, one nudge, one store write), wired into the three clipboard paths and expandFolderNode via the new placeNewNodesInViews action; duplicates opt out of the nudge (they sit over their source by design). 3 new tests, 2 of them fail on the previous clipboard.ts."
+    proof: ["0e996141"]
+    effort: {commits: 1, files: 6, insertions: 149, deletions: 35}
+  spent_min: 3
+  session_count: 1
 - id: "T-348"
   title: "Pasting, duplicating or expanding from disk skips the docked panes' own card positions"
   status: "backlog"
