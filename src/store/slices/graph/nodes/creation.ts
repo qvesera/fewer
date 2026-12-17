@@ -8,10 +8,139 @@ import type { FewerNode, FewerEdge } from "@/lib/fewer/types";
 import { v4 as uuid } from "uuid";
 import { edgeTypeFromStyle } from "@/lib/fewer/types";
 import { sortEdges } from "@/lib/fewer/importMerge";
+import { cardRect, findClearSpot } from "@/lib/fewer/creationPosition";
+import { needsLayoutDerivation, offsetForNewCard, storePositionFromView } from "@/lib/fewer/viewState";
 import type { HistoryOp } from "@/lib/fewer/types";
+
+/**
+ * The per-view position entries newly inserted cards need, or `null` when no
+ * view needs one (T-345, T-347).
+ *
+ * Every graph pane paints from its own `positions` map once the user has
+ * dragged a card in it (the first drag seeds the whole painted set), and
+ * `applyViewPositions` leaves a card the map lacks at the shared store
+ * position, which is the primary view's coordinate. So a card created, pasted,
+ * duplicated or expanded from disk in one pane used to show up in another pane
+ * at the primary's coordinate, next to none of its siblings.
+ *
+ * Two views are deliberately left alone:
+ * - a view with no map: the shared layout (or its own derived one) already
+ *   places the cards correctly;
+ * - a view that derives its own layout (`needsLayoutDerivation`, or a collapsed
+ *   group, which can force a pass on its own): pinning a coordinate into its
+ *   map would override the layout pass and put the card in the wrong slot,
+ *   which is what #205 left behind when the creating pane happened to be the
+ *   active one.
+ *
+ * The inserted block is translated into each view's space as a unit
+ * (`offsetForNewCard`), so a pasted subtree keeps its internal geometry, then
+ * nudged against THAT view's arrangement, so it never lands on a card the view
+ * has dragged somewhere else.
+ */
+export function newNodesPositionsForViews(
+  get: any,
+  args: {
+    /** The nodes just inserted, positioned in store space. */
+    newNodes: any[];
+    /** Card the block was placed relative to: parent, wrapped card, source. */
+    anchorId: string | null;
+    /** Nodes BEFORE the insert: the nudge must not see the new cards themselves. */
+    priorNodes: any[];
+    /**
+     * Nudge the block clear of the view's cards (default). A duplicate is placed
+     * +40/+40 over its source on purpose, in the store as well, so it opts out:
+     * otherwise the pane would push it away from the card it was copied from.
+     */
+    nudge?: boolean;
+  },
+): Record<string, any> | null {
+  if (args.newNodes.length === 0) return null;
+  const state = get();
+  const viewSettings: Record<string, any> = state.viewSettings ?? {};
+  const storePositions = new Map<string, { x: number; y: number }>(
+    args.priorNodes.map((n: any) => [n.id, n.position] as const),
+  );
+  const fileIds = args.priorNodes
+    .filter((n: any) => n.data.type === "file")
+    .map((n: any) => n.id);
+  const dimsOf = (n: any) => ({
+    w: Number(n.style?.width ?? state.nodeWidth),
+    h: Number(n.style?.height ?? (n.data.type === "folder" ? state.nodeHeight : 58)),
+  });
+  // The inserted block's box in store space: one nudge moves the whole subtree.
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const n of args.newNodes) {
+    const { w, h } = dimsOf(n);
+    minX = Math.min(minX, n.position.x);
+    minY = Math.min(minY, n.position.y);
+    maxX = Math.max(maxX, n.position.x + w);
+    maxY = Math.max(maxY, n.position.y + h);
+  }
+  const boundsW = maxX - minX;
+  const boundsH = maxY - minY;
+  const anchorNode = args.anchorId ? args.priorNodes.find((n: any) => n.id === args.anchorId) : null;
+  let next: Record<string, any> | null = null;
+  for (const leafId of Object.keys(viewSettings)) {
+    const vs = viewSettings[leafId];
+    const positions = vs?.positions;
+    if (!positions) continue;
+    if ((vs.collapsedGroupIds?.length ?? 0) > 0) continue;
+    if (needsLayoutDerivation(vs, { direction: state.direction, hiddenIds: state.hiddenIds ?? [] }, fileIds)) continue;
+    const offset = offsetForNewCard(positions, storePositions, args.anchorId);
+    if (!offset) continue;
+    const baseX = minX + offset.x;
+    const baseY = minY + offset.y;
+    // This view's arrangement: its own map over the store, same overlay
+    // GraphCanvas paints with.
+    const viewNodes = args.priorNodes.map((n: any) => {
+      const pos = positions[n.id];
+      return pos && (pos.x !== n.position.x || pos.y !== n.position.y) ? { ...n, position: pos } : n;
+    });
+    const anchorPos = args.anchorId ? positions[args.anchorId] : undefined;
+    const anchorDims = anchorNode ? dimsOf(anchorNode) : null;
+    const placed = args.nudge === false
+      ? { x: baseX, y: baseY }
+      : get()._findCreationPosition(
+        baseX, baseY, boundsW, boundsH,
+        anchorPos && anchorDims ? anchorPos.x + anchorDims.w / 2 : baseX + boundsW / 2,
+        anchorPos && anchorDims ? anchorPos.y + anchorDims.h / 2 : baseY + boundsH / 2,
+        viewNodes,
+      );
+    const dx = placed.x - baseX;
+    const dy = placed.y - baseY;
+    const nextPositions = { ...positions };
+    for (const n of args.newNodes) {
+      nextPositions[n.id] = { x: n.position.x + offset.x + dx, y: n.position.y + offset.y + dy };
+    }
+    next = next ?? { ...viewSettings };
+    next[leafId] = { ...vs, positions: nextPositions };
+  }
+  return next;
+}
 
 export function buildCreationMethods(_set: any, get: any) {
   return {
+    /**
+     * A point a canvas measured, in store coordinates (T-346).
+     *
+     * Every drop, handle-drag and mouse position arrives tagged with the view's
+     * id: `screenToFlowPosition` answers in THAT canvas's space, and a pane with
+     * its own card positions paints elsewhere than the store has them. Convert
+     * once here, where `nodes` and `viewSettings` are already in hand, so no
+     * consumer has to know which pane a coordinate came from and no pointer
+     * handler pays for the scan.
+     */
+    _resolveViewPoint(point?: { x: number; y: number; viewId?: string }) {
+      if (!point || !point.viewId) return point;
+      const { nodes, viewSettings } = get();
+      const positions = viewSettings?.[point.viewId]?.positions;
+      // No map: this pane paints the store layout, so the point already is one.
+      if (!positions) return { x: point.x, y: point.y };
+      const storePositions = new Map<string, { x: number; y: number }>(
+        nodes.map((n: any) => [n.id, n.position] as const),
+      );
+      return storePositionFromView(point, positions, storePositions);
+    },
     _findFreePositionForBounds(baseX: number, baseY: number, boundsWidth: number, boundsHeight: number) {
       const { nodes, nodeWidth, nodeHeight } = get();
       const PADDING = 12;
@@ -26,53 +155,22 @@ export function buildCreationMethods(_set: any, get: any) {
       }
       return { x, y };
     },
-    _findCreationPosition(baseX: number, baseY: number, boundsW: number, boundsH: number, originX: number | null, originY: number | null) {
-      const { nodes, nodeWidth, nodeHeight, hiddenIds, autoHiddenIds } = get();
-      const PADDING = 12;
+    _findCreationPosition(baseX: number, baseY: number, boundsW: number, boundsH: number, originX: number | null, originY: number | null, nodeSource?: any[]) {
+      const { nodes: storeNodes, nodeWidth, nodeHeight, hiddenIds, autoHiddenIds } = get();
+      // `nodeSource` lets a caller measure against a view's own arrangement (its
+      // per-view positions over the store nodes) instead of the shared one: a
+      // card created for a dock pane has to miss the cards THAT pane paints
+      // (T-345).
+      const nodes = nodeSource ?? storeNodes;
       const hiddenSet = new Set([...hiddenIds, ...autoHiddenIds]);
-      const isVisible = (n: any) => !hiddenSet.has(n.id);
-      const nodeDims = (n: any) => {
-        const nw = n.style?.width ?? nodeWidth;
-        const nh = n.data.type === "folder" ? (n.style?.height ?? nodeHeight) : 58;
-        return { nw, nh };
-      };
-      const aabbOverlap = (x: number, y: number, nx: number, ny: number, nw: number, nh: number) =>
-        !(x + boundsW + PADDING < nx || x > nx + nw + PADDING || y + boundsH + PADDING < ny || y > ny + nh + PADDING);
-      const collides = (x: number, y: number) => nodes.some((n: any) => {
-        if (!isVisible(n)) return false;
-        const { nw, nh } = nodeDims(n);
-        return aabbOverlap(x, y, n.position.x, n.position.y, nw, nh);
-      });
-      if (!collides(baseX, baseY)) return { x: baseX, y: baseY };
-      const hit = nodes.find((n: any) => {
-        if (!isVisible(n)) return false;
-        const { nw, nh } = nodeDims(n);
-        return aabbOverlap(baseX, baseY, n.position.x, n.position.y, nw, nh);
-      });
-      if (hit) {
-        const hitCx = hit.position.x + (nodeDims(hit).nw) / 2;
-        const hitCy = hit.position.y + (nodeDims(hit).nh) / 2;
-        const cx = baseX + boundsW / 2, cy = baseY + boundsH / 2;
-        let dx = originX != null ? cx - originX : 0;
-        let dy = originY != null ? cy - originY : 1;
-        const len = Math.sqrt(dx * dx + dy * dy) || 1;
-        dx /= len; dy /= len;
-        for (let s = 1; s <= 15; s++) {
-          const nx = baseX + dx * s * 20, ny = baseY + dy * s * 20;
-          if (!collides(nx, ny)) return { x: nx, y: ny };
-        }
-      }
-      let x = baseX, y = baseY, attempts = 0;
-      while (attempts < 50) {
-        if (!collides(x, y)) return { x, y };
-        x += boundsW + PADDING;
-        if (x > baseX + boundsW * 3) { x = baseX; y += boundsH + PADDING; }
-        attempts++;
-      }
-      return { x, y };
+      const boxes = nodes
+        .filter((n: any) => !hiddenSet.has(n.id))
+        .map((n: any) => cardRect(n, { width: nodeWidth, height: nodeHeight }));
+      return findClearSpot(baseX, baseY, boundsW, boundsH, boxes, { x: originX, y: originY });
     },
     addNode: (parentId: any, label: any, type: any, position?: any) => {
       const { nodes, edges, nodeWidth, nodeHeight, searchQuery } = get();
+      const dropAt = get()._resolveViewPoint(position);
       const parent = nodes.find((n: any) => n.id === parentId);
       const ext = type === "file" ? getFileExtension(label) : "";
       const baseLabel = ext ? label.slice(0, -(ext.length + 1)) : label;
@@ -87,12 +185,12 @@ export function buildCreationMethods(_set: any, get: any) {
       const newPath = parent ? `${parent.data.path}/${finalLabel}` : finalLabel;
       const nodeLabel = ext ? finalLabel.slice(0, -(ext.length + 1)) : finalLabel;
       const nh = type === "folder" ? nodeHeight : 58;
-      const rawPos = position
-        ? { x: position.x - nodeWidth / 2, y: position.y - nh / 2 }
+      const rawPos = dropAt
+        ? { x: dropAt.x - nodeWidth / 2, y: dropAt.y - nh / 2 }
         : parent ? { x: parent.position.x + 30, y: parent.position.y + 80 } : { x: 0, y: 0 };
       const originCx = parent ? parent.position.x + nodeWidth / 2 : rawPos.x + nodeWidth / 2;
       const originCy = parent ? parent.position.y + nodeHeight / 2 : rawPos.y + nh / 2;
-      const resolvedPos = position
+      const resolvedPos = dropAt
         ? get()._findCreationPosition(rawPos.x, rawPos.y, nodeWidth, nh, originCx, originCy)
         : get()._findFreePositionForBounds(rawPos.x, rawPos.y, nodeWidth, nh);
       const newNode: FewerNode = { id: `n-new-${Date.now()}`, type, position: resolvedPos, data: { label: nodeLabel, path: newPath, type, extension: ext, category: type === "file" ? categorizeByExtension(ext) : undefined, size: 0, depth: parent ? (parent.data.depth ?? 0) + 1 : 0, isRoot: parentId === null }, style: { width: nodeWidth, height: type === "folder" ? nodeHeight : undefined, minHeight: undefined } };
@@ -101,13 +199,19 @@ export function buildCreationMethods(_set: any, get: any) {
       const newNodes = [...nodes, newNode];
       const sorted = sortEdges(newEdgesUnordered, newNodes);
       get().pushOp({ type: "add-node", node: newNode, edge: newEdge as FewerEdge | null });
-      _set({ nodes: applySearchHighlight(newNodes, searchQuery, get().categoryFilter), edges: sorted, graphVersion: get().graphVersion + 1 });
-      const leaf = get().activeLeafId;
-      if (leaf && get().viewSettings[leaf]?.positions) get().setNodePositionForLeaf(leaf, newNode.id, resolvedPos);
+      const viewPositions = newNodesPositionsForViews(get, {
+        newNodes: [newNode], anchorId: parentId ?? null, priorNodes: nodes,
+      });
+      _set({
+        nodes: applySearchHighlight(newNodes, searchQuery, get().categoryFilter),
+        edges: sorted, graphVersion: get().graphVersion + 1,
+        ...(viewPositions ? { viewSettings: viewPositions } : {}),
+      });
       return newNode.id;
     },
     addStandaloneNode: (label: any, type: any, position?: any) => {
       const { nodes, edges, nodeWidth, nodeHeight, searchQuery } = get();
+      const dropAt = get()._resolveViewPoint(position) ?? { x: 0, y: 0 };
       const trimmed = label.trim() || (type === "folder" ? "New Folder" : "new-file.txt");
       const ext = type === "file" ? getFileExtension(trimmed) : "";
       const baseLabel = ext ? trimmed.slice(0, -(ext.length + 1)) : trimmed;
@@ -120,17 +224,23 @@ export function buildCreationMethods(_set: any, get: any) {
       }
       const nodeLabel = ext ? finalLabel.slice(0, -(ext.length + 1)) : finalLabel;
       const nh = type === "folder" ? nodeHeight : 58;
-      const resolvedPos = get()._findCreationPosition(position.x, position.y, nodeWidth, nh);
+      const resolvedPos = get()._findCreationPosition(dropAt.x, dropAt.y, nodeWidth, nh);
       const newNode: FewerNode = { id: `n-${uuid().slice(0, 8)}`, type, position: resolvedPos, data: { label: nodeLabel, path: finalLabel, type, extension: ext, category: type === "file" ? categorizeByExtension(ext) : undefined, size: 0, depth: 0, isRoot: true }, style: { width: nodeWidth, height: type === "folder" ? nodeHeight : undefined, minHeight: undefined } };
       const newNodes = [...nodes, newNode];
       get().pushOp({ type: "add-node", node: newNode, edge: null });
-      _set({ nodes: applySearchHighlight(newNodes, searchQuery, get().categoryFilter), graphVersion: get().graphVersion + 1 });
-      const leaf = get().activeLeafId;
-      if (leaf && get().viewSettings[leaf]?.positions) get().setNodePositionForLeaf(leaf, newNode.id, resolvedPos);
+      const viewPositions = newNodesPositionsForViews(get, {
+        newNodes: [newNode], anchorId: null, priorNodes: nodes,
+      });
+      _set({
+        nodes: applySearchHighlight(newNodes, searchQuery, get().categoryFilter),
+        graphVersion: get().graphVersion + 1,
+        ...(viewPositions ? { viewSettings: viewPositions } : {}),
+      });
       return newNode.id;
     },
     addParentNode: (nodeId: any, label?: any, position?: any) => {
       const { nodes, edges, searchQuery, nodeWidth, nodeHeight } = get();
+      const dropAt = get()._resolveViewPoint(position);
       const node = nodes.find((n: any) => n.id === nodeId);
       if (!node) return { ok: false, reason: "Node not found." };
       const oldEdge = edges.find((e: any) => e.target === nodeId);
@@ -144,12 +254,12 @@ export function buildCreationMethods(_set: any, get: any) {
       if (siblingFullNames.has(trimmed)) return { ok: false, reason: `A node named "${trimmed}" already exists here.` };
       const newPath = oldParent ? `${oldParent.data.path}/${trimmed}` : trimmed;
       const edgeType = edgeTypeFromStyle(get().edgeStyle);
-      const rawPos = position
-        ? { x: position.x - nodeWidth / 2, y: position.y - nodeHeight / 2 }
+      const rawPos = dropAt
+        ? { x: dropAt.x - nodeWidth / 2, y: dropAt.y - nodeHeight / 2 }
         : { x: node.position.x - 40, y: node.position.y - 120 };
       const originCx = node.position.x + nodeWidth / 2;
       const originCy = node.position.y + nodeHeight / 2;
-      const resolvedPos = position
+      const resolvedPos = dropAt
         ? get()._findCreationPosition(rawPos.x, rawPos.y, nodeWidth, nodeHeight, originCx, originCy)
         : get()._findFreePositionForBounds(rawPos.x, rawPos.y, nodeWidth, nodeHeight);
       const newNode: FewerNode = {
@@ -184,13 +294,33 @@ export function buildCreationMethods(_set: any, get: any) {
       if (oldEdge) ops.push({ type: "remove-edges", edges: [oldEdge] });
       ops.push({ type: "connect", edge: childEdge, prevPaths, nextPaths });
       get().pushOp(ops);
+      // The new folder wraps `nodeId`, so that card is the anchor: in a view
+      // that has moved it, the folder has to appear above where THAT view
+      // paints it, not above the shared position (T-345).
+      const viewPositions = newNodesPositionsForViews(get, {
+        newNodes: [newNode], anchorId: nodeId, priorNodes: nodes,
+      });
       _set({
         nodes: applySearchHighlight([...updatedNodes, newNode], searchQuery, get().categoryFilter),
         edges: nextEdges, graphVersion: get().graphVersion + 1, selectedNodeIds: [newNode.id],
+        ...(viewPositions ? { viewSettings: viewPositions } : {}),
       });
-      const leaf = get().activeLeafId;
-      if (leaf && get().viewSettings[leaf]?.positions) get().setNodePositionForLeaf(leaf, newNode.id, resolvedPos);
       return { ok: true, id: newNode.id };
+    },
+    /**
+     * Give every pane that keeps its own arrangement entries for nodes inserted
+     * outside the creation actions: paste, duplicate and expand-from-disk all
+     * append rule-built subtrees straight into `nodes`, so without this they
+     * paint at the primary view's coordinate in every docked pane (T-347).
+     *
+     * One store write, one `graphVersion` bump, however many panes and nodes.
+     */
+    placeNewNodesInViews: (newNodes: any[], anchorId: string | null) => {
+      if (!newNodes || newNodes.length === 0) return;
+      const ids = new Set(newNodes.map((n: any) => n.id));
+      const priorNodes = get().nodes.filter((n: any) => !ids.has(n.id));
+      const viewPositions = newNodesPositionsForViews(get, { newNodes, anchorId, priorNodes });
+      if (viewPositions) _set({ viewSettings: viewPositions, graphVersion: get().graphVersion + 1 });
     },
     duplicateNode: (id: string, newParentId: string | null) => {
       return get().addNode(

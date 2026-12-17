@@ -47,7 +47,7 @@ import { useCanvasGraphSync } from "@/hooks/use-canvas-graph-sync";
 import { useCanvasDashClock } from "@/hooks/use-canvas-dash-clock";
 import { useCanvasDirectionRemeasure } from "@/hooks/use-canvas-direction-remeasure";
 import { useCanvasInitialFit } from "@/hooks/use-canvas-initial-fit";
-import { withCollapsedPillGeometry, applyViewPositions, deriveViewLayout, stampSelection } from "@/lib/fewer/viewState";
+import { withCollapsedPillGeometry, applyViewPositions, deriveViewLayout, resolveUnpinnedOverlaps, stampSelection } from "@/lib/fewer/viewState";
 import { LOD_FOLDER_COLLAPSE_ZOOM } from "@/lib/fewer/lodCollapse";
 import { seedRfInternals } from "@/lib/fewer/rfInternals";
 import { GraphMinimap } from "@/components/fewer/GraphMinimap";
@@ -286,7 +286,7 @@ function CanvasInner({ onOpenImport, onLoadSample, primary = true, leafId }: Can
     ],
   );
   const positionedNodes = useMemo(() => {
-    const overlaid = applyViewPositions(laid?.nodes ?? viewNodes, vs.positions);
+    const overlaid = resolveUnpinnedOverlaps(applyViewPositions(laid?.nodes ?? viewNodes, vs.positions), vs.positions);
     const collapsedIds = rawLeaf?.collapsedGroupIds ?? [];
     if (collapsedIds.length === 0) return overlaid;
     // Anchor groups' pills (T-180): a COMPACT pill arrives from the layout, but
@@ -437,7 +437,7 @@ function CanvasInner({ onOpenImport, onLoadSample, primary = true, leafId }: Can
   });
   const { baseRef: boxSelectBaseRef, onPointerDownCapture: boxSelectOnPointerDown, onPointerUp: boxSelectOnPointerUp, onPointerCancel: boxSelectOnPointerCancel } = useCanvasBoxSelect({ selectedNodeIds, setRfNodes });
   const handleNodesChange = useCanvasNodeChangeHandler({ onNodesChange, fitView, recordResize, boxSelectBaseRef, leafId, collapsedIds: dropDimensionIds, onBeforePositionCommit: seedOnFirstDrag });
-  const { onDrop, onDragOver } = useCanvasDrop({ screenToFlowPosition, addStandaloneNode, toast });
+  const { onDrop, onDragOver } = useCanvasDrop({ screenToFlowPosition, addStandaloneNode, toast, leafId });
   // Activation belongs to input, not to selection echoes: a pointer landing in
   // this canvas makes it the active view before React Flow reports anything.
   // Without this, a card click in a background canvas relied on its selection
@@ -500,7 +500,7 @@ function CanvasInner({ onOpenImport, onLoadSample, primary = true, leafId }: Can
   );
 
   const { onConnect, onConnectEnd } = useCanvasConnect({
-    connectNodes, setRfEdges, edgeStyle: vs.edgeStyle, screenToFlowPosition, toast,
+    connectNodes, setRfEdges, edgeStyle: vs.edgeStyle, screenToFlowPosition, toast, leafId,
   });
 
   const onDelete = useCanvasDelete({

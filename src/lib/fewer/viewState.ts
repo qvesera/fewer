@@ -14,6 +14,7 @@ import {
   type LayoutDirection,
 } from "./types";
 import { layoutGraphContour, type LayoutOptions } from "./layout";
+import { boxesOverlap, cardRect, findClearSpot } from "./creationPosition";
 import { collapsedGroupMembers, type Group, type GroupBounds } from "./groups";
 import { collapseToLayoutBlocks, injectGroupPillNodes, viewMemberNodes } from "./groupLayout";
 
@@ -324,7 +325,7 @@ export function resolveViewNodes(
     resolved.positions,
   );
   return injectGroupPillNodes(
-    applyViewPositions(laid, resolved.positions),
+    resolveUnpinnedOverlaps(applyViewPositions(laid, resolved.positions), resolved.positions),
     memberNodes,
     groups,
     collapsedIds,
@@ -429,6 +430,132 @@ export function applyViewPositions(
     return { ...n, position: pos };
   });
   return moved ? next : base;
+}
+
+/**
+ * How far this leaf's painting of the graph is shifted from the shared (store)
+ * positions, used to place a NEW card in that leaf's own coordinate space.
+ *
+ * A leaf's `positions` map is a dense snapshot: the first drag in a pane seeds
+ * every painted card (`seedNodePositions`), so a card the map lacks is not
+ * "unmoved", it is unknown. `applyViewPositions` would paint such a card at the
+ * shared store position, which is the PRIMARY view's coordinate, not a slot in
+ * this leaf's arrangement (T-345, follow-up to T-030 / #205). Creation
+ * therefore writes an entry per leaf, and this is the offset it translates by.
+ *
+ * The anchor is the card the new one was placed relative to (its parent, or the
+ * card a new parent folder wraps): the leaf's offset for that card is applied
+ * as a rigid translation, so the new card lands next to its anchor the way the
+ * leaf paints it. With no mapped anchor (a root card, or a sparse map) the mean
+ * offset over the ids both sides know stands in for it.
+ *
+ * `null` means "write nothing": a leaf that has no map, or one that derives its
+ * own layout (the layout pass must place the card), or a map sharing no ids.
+ */
+export function offsetForNewCard(
+  positions: Record<string, { x: number; y: number }> | undefined,
+  storePositions: ReadonlyMap<string, { x: number; y: number }>,
+  anchorId: string | null,
+): { x: number; y: number } | null {
+  if (!positions) return null;
+  const anchor = anchorId ? positions[anchorId] : undefined;
+  const anchorStore = anchorId ? storePositions.get(anchorId) : undefined;
+  if (anchor && anchorStore) return { x: anchor.x - anchorStore.x, y: anchor.y - anchorStore.y };
+  // ponytail: mean over every shared id, O(map size), creation-time only. A map
+  // whose cards drifted apart pairwise would want a median; the seeded maps are
+  // one rigid snapshot plus a few drags, where the mean is already exact for
+  // the far more common anchored case above.
+  let sx = 0;
+  let sy = 0;
+  let n = 0;
+  for (const id of Object.keys(positions)) {
+    const stored = storePositions.get(id);
+    if (!stored) continue;
+    const pos = positions[id]!;
+    sx += pos.x - stored.x;
+    sy += pos.y - stored.y;
+    n++;
+  }
+  return n === 0 ? null : { x: sx / n, y: sy / n };
+}
+
+/** A screen-to-flow point, tagged with the graph view whose canvas produced it. */
+export interface ViewPoint {
+  x: number;
+  y: number;
+  /** The leaf whose canvas measured this point (absent for store-space callers). */
+  viewId?: string;
+}
+
+/**
+ * Translate a point a canvas measured into the store's coordinate space.
+ *
+ * `screenToFlowPosition` answers in THAT canvas's flow space, and a pane with
+ * its own `positions` map paints its cards elsewhere than the store has them,
+ * so a drop or paste read straight off the canvas would place the card one
+ * pane-offset away from the cursor (T-346). The inverse of the translation
+ * `offsetForNewCard` applies, with the same mean-offset estimate: the pane's
+ * cards are a snapshot plus drags, so the mean is the only cheap whole-view
+ * answer. A pane without a map paints the store layout already, so its points
+ * are store points and pass through untouched.
+ */
+export function storePositionFromView(
+  point: { x: number; y: number },
+  positions: Record<string, { x: number; y: number }> | undefined,
+  storePositions: ReadonlyMap<string, { x: number; y: number }>,
+): { x: number; y: number } {
+  const offset = offsetForNewCard(positions, storePositions, null);
+  return offset ? { x: point.x - offset.x, y: point.y - offset.y } : { x: point.x, y: point.y };
+}
+
+/**
+ * Move a card this view does not pin out of a pinned card's way (T-349).
+ *
+ * A view that derives its own layout (a direction override, hide layers, a
+ * collapsed folder) places a card its `positions` map lacks with the layout
+ * pass, and that pass knows nothing about the cards the user dragged in this
+ * view. So a freshly created card could land exactly on a card that was moved
+ * elsewhere, and looked lost rather than placed.
+ *
+ * Only unpinned cards can move, and only when they actually overlap something.
+ * After the batch creation writer every pane with a map pins what it holds, so
+ * `unpinned` is normally empty and this returns `nodes` by identity: the pass
+ * costs one lookup per card and nothing else. A card that does move lands clear
+ * of the new obstacle too (`findClearSpot`, the same search creation uses), and
+ * pinned cards never move: where the user put them is theirs.
+ */
+export function resolveUnpinnedOverlaps(
+  nodes: FewerNode[],
+  positions: Record<string, { x: number; y: number }> | undefined,
+  fallback: { width: number; height: number } = { width: 240, height: 200 },
+): FewerNode[] {
+  if (!positions) return nodes;
+  let unpinnedCount = 0;
+  for (const n of nodes) if (!positions[n.id]) unpinnedCount++;
+  if (unpinnedCount === 0) return nodes;
+
+  const obstacles: { id: string; rect: ReturnType<typeof cardRect> }[] = nodes.map((n) => {
+    const rect = cardRect(n, fallback);
+    const pinned = positions[n.id];
+    return { id: n.id, rect: pinned ? { ...rect, x: pinned.x, y: pinned.y } : rect };
+  });
+  let moved: Map<string, { x: number; y: number }> | null = null;
+  for (const n of nodes) {
+    if (positions[n.id]) continue;
+    const rect = cardRect(n, fallback);
+    const others = obstacles.filter((o) => o.id !== n.id).map((o) => o.rect);
+    if (!others.some((r) => boxesOverlap(rect.x, rect.y, rect.w, rect.h, r))) continue;
+    const spot = findClearSpot(rect.x, rect.y, rect.w, rect.h, others);
+    moved = moved ?? new Map();
+    moved.set(n.id, spot);
+    // A later card must see where this one went, not where it used to be.
+    obstacles.find((o) => o.id === n.id)!.rect = { ...rect, x: spot.x, y: spot.y };
+  }
+  if (!moved) return nodes;
+  return nodes.map((n) => {
+    const spot = moved!.get(n.id);
+    return spot ? { ...n, position: spot } : n;
+  });
 }
 
 // ── Resolution ──

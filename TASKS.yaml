@@ -9984,3 +9984,142 @@ tasks:
     effort: {commits: 0, files: 0, insertions: 0, deletions: 0}
   spent_min: 1
   session_count: 1
+- id: "T-345"
+  title: "Card created in one pane lands at the main-graph coordinate in other panes"
+  status: "review"
+  type: "fix"
+  area: "layout"
+  tier: null
+  estimate_min: 120
+  estimate_basis: "type-default"
+  issue: 750
+  pr: 751
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#750"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-16T17:14:51Z"
+  notes: []
+  sessions:
+  - start: "2026-12-16T17:15:43Z"
+    end: "2026-12-16T17:19:42Z"
+    measured: true
+    note: "root cause: a leaf's positions map is a dense snapshot (first drag seeds it), so a card the map lacks was painted by applyViewPositions at the shared store position, i.e. the primary pane's coordinate; creation only wrote the new card's entry into the active leaf's map, and pinned the store coordinate even into a leaf that derives its own layout (#205 leftover). Fix: newCardPositionsForViews() writes a translated, collision-nudged entry into every pane that owns a positions map and does not derive, anchored to the parent (or the wrapped card for a new parent folder), in the same store write. 6 new tests (5 fail on the old code)."
+    proof: ["daa7e438"]
+    effort: {commits: 1, files: 6, insertions: 307, deletions: 12}
+  spent_min: 4
+  session_count: 1
+- id: "T-346"
+  title: "Drop, handle-drag and paste coordinates are read as store space in a docked pane"
+  status: "review"
+  type: "fix"
+  area: "layout"
+  tier: null
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 752
+  pr: 751
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-16T20:15:01Z"
+  notes: []
+  sessions:
+  - start: "2026-12-16T20:36:59Z"
+    end: "2026-12-16T20:39:10Z"
+    measured: true
+    note: "root cause: every position the store received from a canvas (drop, handle-drag pointer, mouse position feeding paste, expandFolderNode drop point) was treated as store space, but screenToFlowPosition answers in THAT canvas's space and a pane with its own positions paints elsewhere. Fix: positions carry viewId; one store helper _resolveViewPoint converts via storePositionFromView (inverse of offsetForNewCard's mean offset); creation, paste and expandFolderNode route through it. 2 new tests (viewState helper, tagged cursor drop landing on the cursor)."
+    proof: ["a66ae213"]
+    effort: {commits: 1, files: 13, insertions: 122, deletions: 25}
+  spent_min: 2
+  session_count: 1
+- id: "T-347"
+  title: "Pasting, duplicating or expanding from disk skips the docked panes' own card positions"
+  status: "review"
+  type: "fix"
+  area: "layout"
+  tier: null
+  estimate_min: 150
+  estimate_basis: "cli"
+  issue: 753
+  pr: 751
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-16T20:20:47Z"
+  notes: []
+  sessions:
+  - start: "2026-12-16T20:39:27Z"
+    end: "2026-12-16T20:42:37Z"
+    measured: true
+    note: "root cause: only the creation actions wrote per-pane positions; pasteFromClipboard, pasteNode, duplicateNodeUnderParent and expandFolderNode append rule-built subtrees straight into nodes, so panes with their own positions map painted them at the store coordinate. Fix: newNodesPositionsForViews generalized to an inserted block (one translation for the whole subtree, one nudge, one store write), wired into the three clipboard paths and expandFolderNode via the new placeNewNodesInViews action; duplicates opt out of the nudge (they sit over their source by design). 3 new tests, 2 of them fail on the previous clipboard.ts."
+    proof: ["0e996141"]
+    effort: {commits: 1, files: 6, insertions: 149, deletions: 35}
+  spent_min: 3
+  session_count: 1
+- id: "T-348"
+  title: "Pasting, duplicating or expanding from disk skips the docked panes' own card positions"
+  status: "backlog"
+  type: "fix"
+  area: "layout"
+  tier: null
+  estimate_min: 150
+  estimate_basis: "cli"
+  issue: 754
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-16T20:24:40Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-349"
+  title: "New card can land on a card you dragged in a pane with its own layout"
+  status: "review"
+  type: "fix"
+  area: "layout"
+  tier: null
+  estimate_min: 150
+  estimate_basis: "cli"
+  issue: 755
+  pr: 751
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "reconstructed"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-16T20:25:36Z"
+  notes: []
+  sessions:
+  - start: "2026-12-16T20:42:57Z"
+    end: "2026-12-16T21:32:00Z"
+    measured: false
+    note: "wall clock spanned an overnight pause; recorded the working window"
+    proof: ["4080db67"]
+    effort: {commits: 1, files: 8, insertions: 218, deletions: 50}
+  spent_min: 49
+  session_count: 1

@@ -42,10 +42,10 @@ export type SelectionSliceCreator = StateCreator<
     renameSource: "canvas" | "folder" | null;
     zoomToNode: { nodeId: string; timestamp: number } | null;
     zoomToNodeIds: string[] | null;
-    mousePosition: { x: number; y: number } | null;
-    pastePosition: { x: number; y: number } | null;
+    mousePosition: { x: number; y: number; viewId?: string } | null;
+    pastePosition: { x: number; y: number; viewId?: string } | null;
     /** Flow-space position captured when creating a node via handle drag (onConnectEnd). */
-    pendingCreatePosition: { x: number; y: number } | null;
+    pendingCreatePosition: { x: number; y: number; viewId?: string } | null;
     focusedNodeId: string | null;
 
     setSelectedNodeIds: (ids: string[]) => void;
@@ -59,9 +59,9 @@ export type SelectionSliceCreator = StateCreator<
     setRenamingId: (id: string | null, source?: "canvas" | "folder") => void;
     setZoomToNode: (nodeId: string | null) => void;
     setZoomToNodeIds: (ids: string[] | null) => void;
-    setMousePosition: (pos: { x: number; y: number } | null) => void;
-    setPastePosition: (pos: { x: number; y: number } | null) => void;
-    setPendingCreatePosition: (pos: { x: number; y: number } | null) => void;
+    setMousePosition: (pos: { x: number; y: number; viewId?: string } | null) => void;
+    setPastePosition: (pos: { x: number; y: number; viewId?: string } | null) => void;
+    setPendingCreatePosition: (pos: { x: number; y: number; viewId?: string } | null) => void;
     setFocusedNodeId: (id: string | null) => void;
   }
 >;

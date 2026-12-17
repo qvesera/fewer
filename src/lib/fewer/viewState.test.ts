@@ -7,9 +7,12 @@ import {
   parseViewSettings,
   applyViewPositions,
   deriveViewLayout,
+  offsetForNewCard,
   stampSelection,
   resolveViewNodes,
+  resolveUnpinnedOverlaps,
   resolveViewSettings,
+  storePositionFromView,
   withCollapsedPillGeometry,
   type ResolvedViewSettings,
   type ViewSettings,
@@ -246,9 +249,10 @@ describe("resolveViewNodes", () => {
 
   test("per-view card positions win over the shared ones", () => {
     const nodes = [node("a", 0, 0), node("b", 10, 10)];
-    const positions = { b: { x: 99, y: 88 } };
+    // Clear of a, so the overlap pass has nothing to say about this case.
+    const positions = { b: { x: 5000, y: 5000 } };
     const out = resolveViewNodes(nodes, [], { positions }, resolved({ positions }), global);
-    expect(out.find((n) => n.id === "b")!.position).toEqual({ x: 99, y: 88 });
+    expect(out.find((n) => n.id === "b")!.position).toEqual({ x: 5000, y: 5000 });
     // A card the view has no position for keeps the shared one, and its identity.
     expect(out[0]).toBe(nodes[0]);
   });
@@ -326,8 +330,11 @@ describe("deriveViewLayout / applyViewPositions split", () => {
       const nodes = [node("a", 0, 0), node("b", 10, 10), node("c", 20, 20)];
       const edges = chain(["a", "b", "c"]);
       const r = resolved(resolvedExtra);
-      const split = applyViewPositions(
-        deriveViewLayout(nodes, edges, raw, r, global)?.nodes ?? nodes,
+      const split = resolveUnpinnedOverlaps(
+        applyViewPositions(
+          deriveViewLayout(nodes, edges, raw, r, global)?.nodes ?? nodes,
+          r.positions,
+        ),
         r.positions,
       );
       expect(split).toEqual(resolveViewNodes(nodes, edges, raw, r, global));
@@ -365,6 +372,69 @@ describe("deriveViewLayout / applyViewPositions split", () => {
     const positions = { a: { x: 1, y: 2 }, b: { x: 9, y: 9 } };
     const applied = applyViewPositions(nodes, positions);
     expect(applyViewPositions(applied, positions)).toBe(applied);
+  });
+
+  test("offsetForNewCard anchors the translation to the card the new one is next to", () => {
+    const store = new Map([
+      ["root", { x: 0, y: 0 }],
+      ["dir0", { x: 600, y: 0 }],
+    ]);
+    // A rigidly shifted view: whichever id the anchor is, the offset is the same.
+    const moved = { root: { x: 40, y: 10 }, dir0: { x: 640, y: 10 } };
+    expect(offsetForNewCard(moved, store, "root")).toEqual({ x: 40, y: 10 });
+    expect(offsetForNewCard(moved, store, "dir0")).toEqual({ x: 40, y: 10 });
+    // Anchored to a card only this map has (a per-view drift): that card wins.
+    expect(offsetForNewCard({ ...moved, dir0: { x: 900, y: 0 } }, store, "dir0")).toEqual({ x: 300, y: 0 });
+  });
+
+  test("offsetForNewCard falls back to the mean offset for a root card", () => {
+    const store = new Map([
+      ["root", { x: 0, y: 0 }],
+      ["dir0", { x: 600, y: 0 }],
+    ]);
+    expect(offsetForNewCard({ root: { x: 40, y: 10 }, dir0: { x: 700, y: 30 } }, store, null)).toEqual({ x: 70, y: 20 });
+  });
+
+  test("storePositionFromView is the inverse of the pane's offset", () => {
+    const store = new Map([
+      ["root", { x: 0, y: 0 }],
+      ["dir0", { x: 600, y: 0 }],
+    ]);
+    // Pane cards sit 100 right and 50 down of the store: a cursor at 500,500 is
+    // a store point at 400,450, and the pane paints the card back at 500,500.
+    const shifted = { root: { x: 100, y: 50 }, dir0: { x: 700, y: 50 } };
+    expect(storePositionFromView({ x: 500, y: 500 }, shifted, store)).toEqual({ x: 400, y: 450 });
+    // No map: the pane paints the store layout, so the point already is one.
+    expect(storePositionFromView({ x: 500, y: 500 }, undefined, store)).toEqual({ x: 500, y: 500 });
+  });
+
+  test("resolveUnpinnedOverlaps leaves an unpinned card alone when nothing is in its way", () => {
+    const nodes = [node("a", 0, 0), node("b", 5000, 5000)];
+    const positions = { a: { x: 0, y: 0 } };
+    // b is unpinned but clear: identity, and the pinned card is untouched.
+    expect(resolveUnpinnedOverlaps(nodes, positions)).toBe(nodes);
+    // No map at all: the layout already guarantees the spacing.
+    expect(resolveUnpinnedOverlaps(nodes, undefined)).toBe(nodes);
+  });
+
+  test("resolveUnpinnedOverlaps moves only the card that would overlap a pinned one", () => {
+    // b was placed by the view's layout exactly where a was dragged to.
+    const nodes = [node("a", 0, 0), node("b", 0, 0)];
+    const positions = { a: { x: 0, y: 0 } };
+    const out = resolveUnpinnedOverlaps(nodes, positions);
+    const a = out.find((n) => n.id === "a")!;
+    const b = out.find((n) => n.id === "b")!;
+    // Where the user put a stays put, whatever the layout thinks.
+    expect(a.position).toEqual({ x: 0, y: 0 });
+    expect(b.position).not.toEqual({ x: 0, y: 0 });
+    expect(a).toBe(nodes[0]);
+  });
+
+  test("offsetForNewCard returns null when no view entry is possible", () => {
+    const store = new Map([["root", { x: 0, y: 0 }]]);
+    expect(offsetForNewCard(undefined, store, "root")).toBeNull();
+    // The map holds only ids this graph no longer has (a stale snapshot).
+    expect(offsetForNewCard({ gone: { x: 5, y: 5 } }, store, null)).toBeNull();
   });
 });
 
