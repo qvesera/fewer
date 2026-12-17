@@ -2105,15 +2105,25 @@ def size_label(estimate_min: int) -> str:
 
 def derived_labels(rows: list[dict[str, Any]]) -> list[str]:
     """Label set for a PR (or issue) derived from its task rows: status label +
-    type + category + one size band, unioned and deduped."""
+    type + category + ONE size band.
+
+    The band comes from the rows' TOTAL estimate (T-351): a PR is one unit of
+    work, so four rows of 120m read `size:m` (480m) rather than the union of
+    every row's own band, which could put two `size:*` labels on one PR and
+    understated the effort. A single-row PR is unchanged: its total is its own
+    estimate. The board's per-issue Size option stays per row (`size_option_name`).
+    """
     out: set[str] = set()
+    total = 0
     for row in rows:
         out.update(type_labels(row["type"]))
         out.add(f"category:{row['area']}")
-        out.add(size_label(row["estimate_min"]))
+        total += int(row.get("estimate_min") or 0)
         status_label = STATUS_LABEL.get(row.get("status") or "")
         if status_label:
             out.add(status_label)
+    if rows:
+        out.add(size_label(total))
     return sorted(l for l in out if l)
 
 
@@ -3768,11 +3778,17 @@ def cmd_selftest(_args: argparse.Namespace) -> int:
           derived_labels([{"type": "task", "area": "other", "estimate_min": 300,
                            "status": "parked"}])
           == ["category:other", "size:m"])
-    check("derived labels: unions across the PR's tasks",
+    check("derived labels: one size band from the PR's total estimate",
           derived_labels([{"type": "fix", "area": "import", "estimate_min": 120, "status": "review"},
                           {"type": "docs", "area": "blog", "estimate_min": 5000, "status": "review"}])
-          == ["bug", "category:blog", "category:import", "documentation", "size:s",
-              "size:xl", "status:review"])
+          == ["bug", "category:blog", "category:import", "documentation", "size:xl",
+              "status:review"])
+    check("derived labels: rows that are each small add up to a bigger band",
+          derived_labels([{"type": "fix", "area": "layout", "estimate_min": 120, "status": "review"},
+                          {"type": "fix", "area": "layout", "estimate_min": 90, "status": "review"},
+                          {"type": "fix", "area": "layout", "estimate_min": 150, "status": "review"},
+                          {"type": "fix", "area": "layout", "estimate_min": 150, "status": "review"}])
+          == ["bug", "category:layout", "size:m", "status:review"])
     pr_info = {"commits": [{"messageHeadline": "feat: hierarchy",
                             "messageBody": "Adds the parent field.\n\nTask: T-001"}],
                "body": "## Task & metadata\n- Task: T-002 · labels\n"}
