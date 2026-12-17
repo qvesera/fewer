@@ -52,34 +52,49 @@ const GLOBAL: ResolvedViewSettings = {
   direction: "TB",
   hiddenIds: [],
   collapsedFolderIds: [],
+  sortKey: "name",
+  sortDir: "asc",
+  shynessScale: 1,
 };
 
 function fileIds(nodes: FewerNode[]): string[] {
   return nodes.filter((n) => n.data.type === "file").map((n) => n.id);
 }
 
-/** The layout options the canvas hands resolveViewNodes. */
-function layoutOptions() {
-  const s = useGraphStore.getState();
-  return { shynessScale: s.shynessScale, sortKey: s.sortKey, sortDir: s.sortDir };
+/** The layout options the canvas hands resolveViewNodes: the VIEW's resolved
+ *  order and spacing (T-353), not the store's defaults. */
+function layoutOptions(resolved: ResolvedViewSettings) {
+  return {
+    shynessScale: resolved.shynessScale,
+    sortKey: resolved.sortKey,
+    sortDir: resolved.sortDir,
+  };
 }
 
 /** The global triple the resolver and Organize both take. */
 function globals() {
   const s = useGraphStore.getState();
-  return { direction: s.direction, hiddenIds: s.hiddenIds as string[], fileIds: fileIds(s.nodes) };
+  return {
+    direction: s.direction,
+    hiddenIds: s.hiddenIds as string[],
+    fileIds: fileIds(s.nodes),
+    sortKey: s.sortKey,
+    sortDir: s.sortDir,
+    shynessScale: s.shynessScale,
+  };
 }
 
 /** Resolve a leaf exactly as the canvas does, from current store state. */
 function resolve(leafId: string): FewerNode[] {
   const s = useGraphStore.getState();
+  const resolved = resolveViewSettings(s.viewSettings, leafId, GLOBAL);
   return resolveViewNodes(
     s.nodes,
     s.edges,
     s.viewSettings[leafId],
-    resolveViewSettings(s.viewSettings, leafId, GLOBAL),
+    resolved,
     globals(),
-    layoutOptions(),
+    layoutOptions(resolved),
   );
 }
 
@@ -95,7 +110,7 @@ function resolveDerived(leafId: string): FewerNode[] {
     raw ? { ...raw, positions: undefined } : raw,
     { ...resolved, positions: undefined },
     globals(),
-    layoutOptions(),
+    layoutOptions(resolved),
   );
 }
 
@@ -430,6 +445,69 @@ describe("card created while another pane is in charge", () => {
     expect(posOf(painted, "dir0")).toEqual(layoutSlot); // the moved card stays put
     expect(posOf(painted, second)).not.toEqual(layoutSlot);
     expect(overlapsAnother(painted, second)).toBe(false);
+  });
+});
+
+describe("per-view layout options (T-353)", () => {
+  const files = () =>
+    useGraphStore.getState().nodes.filter((n) => n.data.type === "file");
+  const siblingOrder = (leafId: string) =>
+    resolve(leafId)
+      .filter((n) => n.data.type === "file")
+      .sort((p, q) => p.position.x - q.position.x || p.position.y - q.position.y)
+      .map((n) => n.id);
+
+  test("a view that sorts differently re-orders only itself", () => {
+    // Names and sizes disagree on order: name = a,b,c / size asc = b,c,a.
+    useGraphStore.setState({
+      nodes: [
+        makeNode("root", "folder"),
+        makeNode("a", "file", 1000),
+        makeNode("b", "file", 10),
+        makeNode("c", "file", 100),
+      ],
+      edges: [makeEdge("root", "a"), makeEdge("root", "b"), makeEdge("root", "c")],
+      sortKey: "name",
+      sortDir: "asc",
+      // Pane B asks for size order; pane A keeps the store's name order.
+      viewSettings: { leafB: { sortKey: "size" } },
+    });
+
+    expect(files()).toHaveLength(3);
+    expect(siblingOrder("leafA")).toEqual(["a", "b", "c"]);
+    expect(siblingOrder("leafB")).toEqual(["b", "c", "a"]);
+    // Re-declaring the store's own sort is not a per-view layout: the view
+    // keeps painting the shared nodes instead of paying for a derived pass.
+    const nodes = useGraphStore.getState().nodes;
+    const sameSort = resolveViewSettings({ leafC: { sortKey: "name" } }, "leafC", GLOBAL);
+    const out = resolveViewNodes(
+      nodes,
+      useGraphStore.getState().edges,
+      { sortKey: "name" },
+      sameSort,
+      { ...globals(), sortKey: "name", sortDir: "asc", shynessScale: 1 },
+      layoutOptions(sameSort),
+    );
+    expect(out.find((n) => n.id === "a")).toBe(nodes.find((n) => n.id === "a"));
+  });
+
+  test("changing one view's layout options drops only that view's positions", () => {
+    useGraphStore.setState({
+      nodes: [makeNode("root", "folder"), makeNode("a", "file", 1000)],
+      edges: [makeEdge("root", "a")],
+      viewSettings: {
+        leafA: { positions: { root: { x: 10, y: 10 } } },
+        leafB: { positions: { root: { x: 20, y: 20 } } },
+      },
+    });
+
+    useGraphStore.getState().updateViewSettings("leafB", { shynessScale: 2 });
+    useGraphStore.getState().organize("leafB");
+
+    const s = useGraphStore.getState();
+    expect(s.viewSettings.leafA?.positions).toEqual({ root: { x: 10, y: 10 } });
+    expect(s.viewSettings.leafB?.positions).toBeUndefined();
+    expect(s.viewSettings.leafB?.shynessScale).toBe(2);
   });
 });
 

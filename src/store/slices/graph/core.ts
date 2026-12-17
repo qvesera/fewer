@@ -181,7 +181,13 @@ function organize(set: CoreSet, get: CoreGet, leafId?: string | null): void {
   const allFileIds = (s.nodes).filter((n) => n.data.type === "file").map((n) => n.id);
   const derivesOwnLayout = needsLayoutDerivation(
     s.viewSettings[leafId],
-    { direction: s.direction, hiddenIds: s.hiddenIds as string[] },
+    {
+      direction: s.direction,
+      hiddenIds: s.hiddenIds as string[],
+      sortKey: s.sortKey,
+      sortDir: s.sortDir,
+      shynessScale: s.shynessScale,
+    },
     allFileIds,
   );
   s.clearViewPositions(leafId);

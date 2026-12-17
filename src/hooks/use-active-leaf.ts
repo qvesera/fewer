@@ -28,6 +28,9 @@ export function useActiveLeaf(): ActiveLeafResult | null {
   const edgeStrokeStyleGlobal = useGraphStore((s) => s.edgeStrokeStyle);
   const edgeWidthGlobal = useGraphStore((s) => s.edgeWidth);
   const directionGlobal = useGraphStore((s) => s.direction);
+  const sortKeyGlobal = useGraphStore((s) => s.sortKey);
+  const sortDirGlobal = useGraphStore((s) => s.sortDir);
+  const shynessScaleGlobal = useGraphStore((s) => s.shynessScale);
   const hiddenIds = useGraphStore((s) => s.hiddenIds);
   const nodes = useGraphStore((s) => s.nodes);
   // Collapsed groups (T-164): the effective hidden list derives a group's
@@ -55,12 +58,16 @@ export function useActiveLeaf(): ActiveLeafResult | null {
       direction: directionGlobal,
       hiddenIds,
       collapsedFolderIds: [],
+      sortKey: sortKeyGlobal,
+      sortDir: sortDirGlobal,
+      shynessScale: shynessScaleGlobal,
     }, hiddenIds, fileIds, groups);
   }, [
     leafId, viewSettingsMap,
     showFilesGlobal, edgeStyleGlobal, edgeAnimatedGlobal,
     edgeAnimatedSelectedOnlyGlobal, edgeStrokeStyleGlobal, edgeWidthGlobal,
     directionGlobal, hiddenIds, fileIds, groups,
+    sortKeyGlobal, sortDirGlobal, shynessScaleGlobal,
   ]);
 
   // Content-stable, so consumers (the Hidden Cards panel) don't rebuild their

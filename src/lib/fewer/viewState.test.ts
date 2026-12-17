@@ -30,6 +30,9 @@ const GLOBAL: ResolvedViewSettings = {
   direction: "TB",
   hiddenIds: [],
   collapsedFolderIds: [],
+  sortKey: "name",
+  sortDir: "asc",
+  shynessScale: 1,
 };
 
 describe("computeEffectiveHidden", () => {
@@ -192,6 +195,13 @@ describe("parseViewSettings: sanitize + v1→v2 migration", () => {
     expect(parseViewSettings({ empty: {}, real: { minimapHidden: true } })).toEqual({
       real: { minimapHidden: true },
     });
+  });
+
+  test("per-view sort order + spacing survive a reload (T-353)", () => {
+    const out = parseViewSettings({ leaf: { sortKey: "size", sortDir: "desc", shynessScale: 2.5 } });
+    expect(out.leaf).toEqual({ sortKey: "size", sortDir: "desc", shynessScale: 2.5 });
+    // Same type guards as the rest: a wrong type is dropped, not coerced.
+    expect(parseViewSettings({ leaf: { sortKey: 7, sortDir: true, shynessScale: "2" } })).toEqual({});
   });
 });
 
@@ -521,7 +531,13 @@ describe("stampSelection", () => {
 });
 
 describe("needsLayoutDerivation", () => {
-  const global = { direction: "TB" as const, hiddenIds: [] as string[] };
+  const global = {
+    direction: "TB" as const,
+    hiddenIds: [] as string[],
+    sortKey: "name" as const,
+    sortDir: "asc" as const,
+    shynessScale: 1,
+  };
   const files = ["f1", "f2"];
 
   test("no view settings → shared layout", () => {
@@ -542,6 +558,15 @@ describe("needsLayoutDerivation", () => {
   test("collapsed folders derive", () => {
     expect(needsLayoutDerivation({ collapsedFolderIds: ["a"] }, global, files)).toBe(true);
     expect(needsLayoutDerivation({ collapsedFolderIds: [] }, global, files)).toBe(false);
+  });
+
+  test("a per-view sort or spacing derives, re-declaring the global does not (T-353)", () => {
+    expect(needsLayoutDerivation({ sortKey: "size" }, global, files)).toBe(true);
+    expect(needsLayoutDerivation({ sortKey: "name" }, global, files)).toBe(false);
+    expect(needsLayoutDerivation({ sortDir: "desc" }, global, files)).toBe(true);
+    expect(needsLayoutDerivation({ sortDir: "asc" }, global, files)).toBe(false);
+    expect(needsLayoutDerivation({ shynessScale: 2 }, global, files)).toBe(true);
+    expect(needsLayoutDerivation({ shynessScale: 1 }, global, files)).toBe(false);
   });
 
   test("hide layers only derive when they actually change the visible set", () => {

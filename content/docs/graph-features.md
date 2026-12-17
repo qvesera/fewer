@@ -250,7 +250,7 @@ Fuzzy search across filenames, paths, and extensions.
 
 ## Multiple Graph Views
 
-Split the workspace into two or more areas and every graph view keeps its own settings (hidden cards, collapsed folders, card positions, layout direction, connection style and connection width). Clicking a card, its pane, or its header makes that view the active one, so it owns clicks, selection and keyboard actions.
+Split the workspace into two or more areas and every graph view keeps its own settings (hidden cards, collapsed folders, card positions, layout direction, connection style and connection width, plus the sibling sort order, its direction, and the Crown Shyness spacing). Clicking a card, its pane, or its header makes that view the active one, so it owns clicks, selection and keyboard actions.
 
 The active view is marked with an accent inset border plus a dot in its header, so it is obvious which pane will respond. The marker only appears when the workspace holds more than one view, keeping a single-view layout unmarked. It is a UI affordance: it is never drawn into SVG/PNG exports.
 
@@ -262,7 +262,7 @@ Creating a card is the exception: it also lands in every other view that has its
 
 Organize (sidebar, **Alt+R**, or the canvas context menu) is the exception: it re-flows the whole graph, dropping the manual card positions of **every** view and re-running the layout, so a card that was moved or created in one pane never sits stale in another. Within a view, a card you dragged keeps its spot while every other card re-flows around it. Organize and a layout-direction change both re-fit the view to the whole graph once the new layout settles, so working close to a card never leaves the re-flowed tree offscreen.
 
-Sort by Name/Size/Type is a lighter touch than Organize: it re-flows the layout in every view but keeps manual card positions, so a hand-placed card stays where you put it and its siblings re-order around it.
+Sort by Name/Size/Type is a lighter touch than Organize: it re-flows the layout in every view but keeps manual card positions, so a hand-placed card stays where you put it and its siblings re-order around it. Set from the Layout panel it applies to the **active view** only (that view then runs its own layout, and Settings holds the default every other view and every new pane starts from); a view that re-orders differently re-flows by itself once, dropping just its own hand-placed cards.
 
 Non-graph panes (Layout, Connections, File & Actions, Hidden Cards, Tags, Graph Analytics) scroll vertically when the area is too short for the content, so nothing is clipped. Sidebar sections can be reordered by dragging the grip handle (⋮⋮) next to each section title; sections shift as you cross their midpoints, and Escape cancels. Dragging a section outside the sidebar docks it as a ~25% column (Pro only), with a preview band showing where the column will land. To move a section from the keyboard, focus its grip and press **Alt+↑/↓**. Panel docking and Tags both require Pro.
 

@@ -10204,3 +10204,78 @@ tasks:
   sessions: []
   spent_min: 0
   session_count: 0
+- id: "T-353"
+  title: "Per-pane layout options: sort key/direction and Crown Shyness per view"
+  status: "review"
+  type: "task"
+  area: "layout"
+  tier: null
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 762
+  pr: 765
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-289"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-17T22:30:41Z"
+  notes: []
+  sessions:
+  - start: "2026-12-17T22:48:35Z"
+    end: "2026-12-17T22:58:53Z"
+    measured: true
+    note: "root cause: sortKey/sortDir/shynessScale were store-wide and every canvas fed the store's values into its layout pass, so a per-pane sort could not exist. Fix: the three fields join ViewSettings (leaf-over-global), needsLayoutDerivation treats a differing value as a layout of its own (a leaf that re-declares the global still paints the shared nodes by identity), the canvas + image exporter use the resolved values, and the docked Layout panel routes to the active view with organize(leaf) dropping only that view's positions. 4 new tests (predicate, resolution/persistence, per-view re-order, organize scoping); 4 fail without the predicate change."
+    proof: ["2bc198fa"]
+    effort: {commits: 1, files: 14, insertions: 258, deletions: 20}
+  spent_min: 10
+  session_count: 1
+- id: "T-354"
+  title: "Cross-pane drag: re-parent a card by dropping it on a folder in another pane"
+  status: "triaged"
+  type: "task"
+  area: "layout"
+  tier: null
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 763
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-289"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-17T22:36:09Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-355"
+  title: "Per-pane filters: category, tag and display depth as leaf-derived hides"
+  status: "triaged"
+  type: "task"
+  area: "layout"
+  tier: null
+  estimate_min: 360
+  estimate_basis: "cli"
+  issue: 764
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-289"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-17T22:41:47Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0

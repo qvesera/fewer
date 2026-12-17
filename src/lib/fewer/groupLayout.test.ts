@@ -62,6 +62,9 @@ function resolved(direction: "TB" | "LR" | "BT" | "RL" = "TB"): ResolvedViewSett
     direction,
     hiddenIds: [],
     collapsedFolderIds: [],
+    sortKey: "name",
+    sortDir: "asc",
+    shynessScale: 1,
   };
 }
 
