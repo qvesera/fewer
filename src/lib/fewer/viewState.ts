@@ -14,6 +14,7 @@ import {
   type LayoutDirection,
 } from "./types";
 import { layoutGraphContour, type LayoutOptions } from "./layout";
+import type { SortDir, SortKey } from "./sorting";
 import { boxesOverlap, cardRect, findClearSpot } from "./creationPosition";
 import { collapsedGroupMembers, type Group, type GroupBounds } from "./groups";
 import { collapseToLayoutBlocks, injectGroupPillNodes, viewMemberNodes } from "./groupLayout";
@@ -49,6 +50,14 @@ export interface ViewSettings {
   edgeWidth?: number;
   direction?: "TB" | "LR" | "BT" | "RL";
   positions?: Record<string, { x: number; y: number }>;
+  /** Per-leaf sibling order for THIS view's layout pass (T-353). Absent = the
+   *  store's sort, which stays the global default and the export fallback. */
+  sortKey?: SortKey;
+  sortDir?: SortDir;
+  /** Per-leaf Crown Shyness intensity (T-353): the gaps are part of an
+   *  arrangement, so a pane that wants looser spacing no longer forces it on
+   *  every other view. Absent = the store's intensity. */
+  shynessScale?: number;
 }
 
 /** Fully resolved settings: every field is present (no undefined). */
@@ -67,6 +76,10 @@ export interface ResolvedViewSettings {
   hiddenIds: string[];
   /** Descendants hidden by per-leaf folder collapse (folder itself stays visible). */
   collapsedFolderIds: string[];
+  /** Layout order + spacing this view's own layout pass uses (T-353). */
+  sortKey: SortKey;
+  sortDir: SortDir;
+  shynessScale: number;
 }
 
 // ── Effective hidden computation ──
@@ -104,7 +117,10 @@ export function computeEffectiveHidden(
 /**
  * True when a leaf renders a layout of its own instead of the shared (store)
  * positions: its direction differs from the global one, it collapses folders,
- * or its hide layers change the visible set.
+ * its hide layers change the visible set, or it sorts/spaces its cards
+ * differently (T-353: a per-view sort or Crown Shyness is a layout of its own,
+ * otherwise the leaf would paint the shared order and the setting would read as
+ * inert).
  *
  * A collapsed GROUP deliberately does NOT appear here: a compact block forces
  * its own pass inside `deriveViewLayout` (the only collapse that changes the
@@ -120,11 +136,21 @@ export function computeEffectiveHidden(
  */
 export function needsLayoutDerivation(
   vs: ViewSettings | undefined,
-  global: { direction: "TB" | "LR" | "BT" | "RL"; hiddenIds: string[] },
+  global: {
+    direction: "TB" | "LR" | "BT" | "RL";
+    hiddenIds: string[];
+    /** Global layout order + spacing the leaf's own values are compared with. */
+    sortKey?: SortKey;
+    sortDir?: SortDir;
+    shynessScale?: number;
+  },
   allFileIds: string[],
 ): boolean {
   if (!vs) return false;
   if (vs.direction !== undefined && vs.direction !== global.direction) return true;
+  if (vs.sortKey !== undefined && vs.sortKey !== global.sortKey) return true;
+  if (vs.sortDir !== undefined && vs.sortDir !== global.sortDir) return true;
+  if (vs.shynessScale !== undefined && vs.shynessScale !== global.shynessScale) return true;
   if ((vs.collapsedFolderIds?.length ?? 0) > 0) return true;
   return computeEffectiveHidden(global.hiddenIds, vs.hideLayers, allFileIds).length !== global.hiddenIds.length;
 }
@@ -306,6 +332,10 @@ export function resolveViewNodes(
     hiddenIds: string[];
     /** All file ids: needed by the derivation predicate (bulk files layer). */
     fileIds: string[];
+    /** Global layout order + spacing, for the predicate's per-view comparison. */
+    sortKey?: SortKey;
+    sortDir?: SortDir;
+    shynessScale?: number;
   },
   layout: LayoutOptions = {},
   groups: readonly Group[] = [],
@@ -364,6 +394,10 @@ export function deriveViewLayout(
     hiddenIds: string[];
     /** All file ids: needed by the derivation predicate (bulk files layer). */
     fileIds: string[];
+    /** Global layout order + spacing, for the predicate's per-view comparison. */
+    sortKey?: SortKey;
+    sortDir?: SortDir;
+    shynessScale?: number;
   },
   layout: LayoutOptions = {},
   groups: readonly Group[] = [],
@@ -603,6 +637,9 @@ export function resolveViewSettings(
     edgeWidth: pick(vs.edgeWidth, global.edgeWidth),
     direction: pick(vs.direction, global.direction),
     positions: vs.positions,
+    sortKey: pick(vs.sortKey, global.sortKey),
+    sortDir: pick(vs.sortDir, global.sortDir),
+    shynessScale: pick(vs.shynessScale, global.shynessScale),
     hiddenIds: merged,
     // Shared empty list, not a fresh `[]`: a view with no collapsed folder must
     // not hand every consumer a new array identity each time this runs, the
@@ -665,6 +702,11 @@ const SIMPLE_FIELD_TYPES: Record<string, "boolean" | "string" | "number"> = {
   edgeStrokeStyle: "string",
   edgeWidth: "number",
   direction: "string",
+  // Per-leaf layout order + spacing (T-353): stored like the rest, so a pane
+  // that sorts by size keeps doing so across a reload.
+  sortKey: "string",
+  sortDir: "string",
+  shynessScale: "number",
 };
 
 /** Copy the recognised ViewSettings fields off a raw object, applying the

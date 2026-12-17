@@ -164,8 +164,9 @@ function CanvasInner({ onOpenImport, onLoadSample, primary = true, leafId }: Can
       edgeAnimatedSelectedOnly: edgeAnimatedSelectedOnlyGlobal,
       edgeStrokeStyle: edgeStrokeStyleGlobal, edgeWidth: edgeWidthGlobal,
       direction, hiddenIds, collapsedFolderIds: [],
+      sortKey, sortDir, shynessScale,
     }, hiddenIds, fileIds, groups),
-    [viewSettingsMap, leafId, showFilesGlobal, edgeStyleGlobal, edgeAnimatedGlobal, edgeAnimatedSelectedOnlyGlobal, edgeStrokeStyleGlobal, edgeWidthGlobal, direction, hiddenIds, fileIds, groups],
+    [viewSettingsMap, leafId, showFilesGlobal, edgeStyleGlobal, edgeAnimatedGlobal, edgeAnimatedSelectedOnlyGlobal, edgeStrokeStyleGlobal, edgeWidthGlobal, direction, hiddenIds, fileIds, groups, sortKey, sortDir, shynessScale],
   );
 
   // Surface polarity for the canvas chrome (theme colors, minimap panel/mask):
@@ -252,8 +253,8 @@ function CanvasInner({ onOpenImport, onLoadSample, primary = true, leafId }: Can
   const rawLeaf = leafId ? viewSettingsMap[leafId] : undefined;
   const tagLookup = useMemo(() => makeTagLabelLookup(tags), [tags]);
   const layoutOpts = useMemo(
-    () => ({ shynessScale, sortKey, sortDir, tagLabelById: tagLookup }),
-    [shynessScale, sortKey, sortDir, tagLookup],
+    () => ({ shynessScale: vs.shynessScale, sortKey: vs.sortKey, sortDir: vs.sortDir, tagLabelById: tagLookup }),
+    [vs.shynessScale, vs.sortKey, vs.sortDir, tagLookup],
   );
   // What this view LAYS OUT (T-179): the painted set PLUS the collapsed groups'
   // member cards. Members hide by derivation (T-164), but the layout needs them
@@ -277,7 +278,9 @@ function CanvasInner({ onOpenImport, onLoadSample, primary = true, leafId }: Can
   ]);
   const laid = useMemo(
     () => deriveViewLayout(
-      layoutInput.nodes, layoutInput.edges, rawLeaf, vs, { direction, hiddenIds, fileIds }, layoutOpts, groups,
+      layoutInput.nodes, layoutInput.edges, rawLeaf, vs,
+      { direction, hiddenIds, fileIds, sortKey, sortDir, shynessScale },
+      layoutOpts, groups,
     ),
     [
       layoutInput,

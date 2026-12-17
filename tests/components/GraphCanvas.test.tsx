@@ -34,6 +34,7 @@ const VS = {
   edgeAnimated: false, edgeAnimatedSelectedOnly: false,
   edgeStrokeStyle: "solid" as const, edgeWidth: 1,
   direction: "TB" as const, hiddenIds: [] as string[], collapsedFolderIds: [] as string[],
+  sortKey: "name" as const, sortDir: "asc" as const, shynessScale: 1,
 };
 
 // ── CanvasOverlays ───────────────────────────────────────────────────────

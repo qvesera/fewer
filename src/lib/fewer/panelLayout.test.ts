@@ -21,6 +21,7 @@ const DEFAULT_RESOLVED: ResolvedViewSettings = {
   showFiles: true, minimapHidden: false, edgeStyle: "curved",
   edgeAnimated: true, edgeAnimatedSelectedOnly: false, edgeStrokeStyle: "solid",
   edgeWidth: 1.5, direction: "TB", hiddenIds: [], collapsedFolderIds: [],
+  sortKey: "name", sortDir: "asc", shynessScale: 1,
 };
 
 describe("panelTree", () => {

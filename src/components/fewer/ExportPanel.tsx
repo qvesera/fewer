@@ -218,8 +218,13 @@ export function ExportPanel() {
           visibleEdgesAll,
           rawViewSettings,
           resolved,
-          { direction, hiddenIds, fileIds },
-          { shynessScale, sortKey, sortDir, tagLabelById: makeTagLabelLookup(tags) },
+          { direction, hiddenIds, fileIds, sortKey, sortDir, shynessScale },
+          {
+            shynessScale: resolved?.shynessScale ?? shynessScale,
+            sortKey: resolved?.sortKey ?? sortKey,
+            sortDir: resolved?.sortDir ?? sortDir,
+            tagLabelById: makeTagLabelLookup(tags),
+          },
           groups ?? [],
           nodes, // store list: an anchor pill must find its hidden members here
         )
