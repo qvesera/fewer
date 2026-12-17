@@ -10154,7 +10154,7 @@ tasks:
   session_count: 1
 - id: "T-351"
   title: "PR size label should band the total estimate, not union every task's band"
-  status: "triaged"
+  status: "done"
   type: "fix"
   area: "tooling"
   tier: null
@@ -10181,3 +10181,26 @@ tasks:
     effort: {commits: 1, files: 1, insertions: 21, deletions: 5}
   spent_min: 5
   session_count: 1
+- id: "T-352"
+  title: "E2E guard: a card created in one pane lands in the other pane's own arrangement"
+  status: "parked"
+  type: "task"
+  area: "testing"
+  tier: null
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 760
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-17T21:39:54Z"
+  notes: ["2026-12-17T22:04:51Z · Attempted the split-pane e2e guard: split via the corner grip (Pro), drag a card in pane 2 to seed its positions map, create a child in pane 1, compare each pane's child-to-parent offset normalised by its own zoom. Blocked, not shipped: (1) after the split only ONE pane mounts the new card in the DOM while both paint the parent's child list and the edge to it, so the per-pane comparison cannot read both boxes (culling and/or the pane-to-[data-leaf-id] order is not what the existing #285/T-245 cases assume); (2) each verify run rebuilds the app, ~3 min, and the terminal loses most of playwright's stdout, so instrumenting costs more than the guard is worth today. The behaviour itself is pinned by 13 unit cases (leafPositions.test.ts, viewState.test.ts). Unblock options: add a small window.__fewerStore test hook so the assertion can read viewStates/positions directly instead of geometry, or assert per-pane node counts with onlyRenderVisibleElements forced off. Reverted the draft spec; the suite is green."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
