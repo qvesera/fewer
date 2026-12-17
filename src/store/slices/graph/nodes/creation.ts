@@ -8,6 +8,7 @@ import type { FewerNode, FewerEdge } from "@/lib/fewer/types";
 import { v4 as uuid } from "uuid";
 import { edgeTypeFromStyle } from "@/lib/fewer/types";
 import { sortEdges } from "@/lib/fewer/importMerge";
+import { cardRect, findClearSpot } from "@/lib/fewer/creationPosition";
 import { needsLayoutDerivation, offsetForNewCard, storePositionFromView } from "@/lib/fewer/viewState";
 import type { HistoryOp } from "@/lib/fewer/types";
 
@@ -161,48 +162,11 @@ export function buildCreationMethods(_set: any, get: any) {
       // card created for a dock pane has to miss the cards THAT pane paints
       // (T-345).
       const nodes = nodeSource ?? storeNodes;
-      const PADDING = 12;
       const hiddenSet = new Set([...hiddenIds, ...autoHiddenIds]);
-      const isVisible = (n: any) => !hiddenSet.has(n.id);
-      const nodeDims = (n: any) => {
-        const nw = n.style?.width ?? nodeWidth;
-        const nh = n.data.type === "folder" ? (n.style?.height ?? nodeHeight) : 58;
-        return { nw, nh };
-      };
-      const aabbOverlap = (x: number, y: number, nx: number, ny: number, nw: number, nh: number) =>
-        !(x + boundsW + PADDING < nx || x > nx + nw + PADDING || y + boundsH + PADDING < ny || y > ny + nh + PADDING);
-      const collides = (x: number, y: number) => nodes.some((n: any) => {
-        if (!isVisible(n)) return false;
-        const { nw, nh } = nodeDims(n);
-        return aabbOverlap(x, y, n.position.x, n.position.y, nw, nh);
-      });
-      if (!collides(baseX, baseY)) return { x: baseX, y: baseY };
-      const hit = nodes.find((n: any) => {
-        if (!isVisible(n)) return false;
-        const { nw, nh } = nodeDims(n);
-        return aabbOverlap(baseX, baseY, n.position.x, n.position.y, nw, nh);
-      });
-      if (hit) {
-        const hitCx = hit.position.x + (nodeDims(hit).nw) / 2;
-        const hitCy = hit.position.y + (nodeDims(hit).nh) / 2;
-        const cx = baseX + boundsW / 2, cy = baseY + boundsH / 2;
-        let dx = originX != null ? cx - originX : 0;
-        let dy = originY != null ? cy - originY : 1;
-        const len = Math.sqrt(dx * dx + dy * dy) || 1;
-        dx /= len; dy /= len;
-        for (let s = 1; s <= 15; s++) {
-          const nx = baseX + dx * s * 20, ny = baseY + dy * s * 20;
-          if (!collides(nx, ny)) return { x: nx, y: ny };
-        }
-      }
-      let x = baseX, y = baseY, attempts = 0;
-      while (attempts < 50) {
-        if (!collides(x, y)) return { x, y };
-        x += boundsW + PADDING;
-        if (x > baseX + boundsW * 3) { x = baseX; y += boundsH + PADDING; }
-        attempts++;
-      }
-      return { x, y };
+      const boxes = nodes
+        .filter((n: any) => !hiddenSet.has(n.id))
+        .map((n: any) => cardRect(n, { width: nodeWidth, height: nodeHeight }));
+      return findClearSpot(baseX, baseY, boundsW, boundsH, boxes, { x: originX, y: originY });
     },
     addNode: (parentId: any, label: any, type: any, position?: any) => {
       const { nodes, edges, nodeWidth, nodeHeight, searchQuery } = get();

@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cards created in one pane no longer turn up at the primary view's coordinate in another pane: every pane that has its own card arrangement now places the new card next to its parent, the way that pane paints the parent, and a pane with its own layout (direction, hidden cards, collapsed folder) places it with that layout
 - Dropping, handle-dragging or pasting a card in a docked pane now lands it on the cursor: the pointer is read in the pane that measured it instead of being treated as a main-graph coordinate
 - Pasting, duplicating and expanding a folder from disk now place the new cards in every docked pane's own arrangement, instead of leaving them at the main graph's coordinate there
+- In a view with its own layout, a new card that would land on a card you had dragged in that view now steps aside to the nearest clear spot instead of stacking on top of it; the card you moved never shifts
 
 ### Added
 

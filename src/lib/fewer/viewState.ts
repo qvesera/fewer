@@ -14,6 +14,7 @@ import {
   type LayoutDirection,
 } from "./types";
 import { layoutGraphContour, type LayoutOptions } from "./layout";
+import { boxesOverlap, cardRect, findClearSpot } from "./creationPosition";
 import { collapsedGroupMembers, type Group, type GroupBounds } from "./groups";
 import { collapseToLayoutBlocks, injectGroupPillNodes, viewMemberNodes } from "./groupLayout";
 
@@ -324,7 +325,7 @@ export function resolveViewNodes(
     resolved.positions,
   );
   return injectGroupPillNodes(
-    applyViewPositions(laid, resolved.positions),
+    resolveUnpinnedOverlaps(applyViewPositions(laid, resolved.positions), resolved.positions),
     memberNodes,
     groups,
     collapsedIds,
@@ -505,6 +506,56 @@ export function storePositionFromView(
 ): { x: number; y: number } {
   const offset = offsetForNewCard(positions, storePositions, null);
   return offset ? { x: point.x - offset.x, y: point.y - offset.y } : { x: point.x, y: point.y };
+}
+
+/**
+ * Move a card this view does not pin out of a pinned card's way (T-349).
+ *
+ * A view that derives its own layout (a direction override, hide layers, a
+ * collapsed folder) places a card its `positions` map lacks with the layout
+ * pass, and that pass knows nothing about the cards the user dragged in this
+ * view. So a freshly created card could land exactly on a card that was moved
+ * elsewhere, and looked lost rather than placed.
+ *
+ * Only unpinned cards can move, and only when they actually overlap something.
+ * After the batch creation writer every pane with a map pins what it holds, so
+ * `unpinned` is normally empty and this returns `nodes` by identity: the pass
+ * costs one lookup per card and nothing else. A card that does move lands clear
+ * of the new obstacle too (`findClearSpot`, the same search creation uses), and
+ * pinned cards never move: where the user put them is theirs.
+ */
+export function resolveUnpinnedOverlaps(
+  nodes: FewerNode[],
+  positions: Record<string, { x: number; y: number }> | undefined,
+  fallback: { width: number; height: number } = { width: 240, height: 200 },
+): FewerNode[] {
+  if (!positions) return nodes;
+  let unpinnedCount = 0;
+  for (const n of nodes) if (!positions[n.id]) unpinnedCount++;
+  if (unpinnedCount === 0) return nodes;
+
+  const obstacles: { id: string; rect: ReturnType<typeof cardRect> }[] = nodes.map((n) => {
+    const rect = cardRect(n, fallback);
+    const pinned = positions[n.id];
+    return { id: n.id, rect: pinned ? { ...rect, x: pinned.x, y: pinned.y } : rect };
+  });
+  let moved: Map<string, { x: number; y: number }> | null = null;
+  for (const n of nodes) {
+    if (positions[n.id]) continue;
+    const rect = cardRect(n, fallback);
+    const others = obstacles.filter((o) => o.id !== n.id).map((o) => o.rect);
+    if (!others.some((r) => boxesOverlap(rect.x, rect.y, rect.w, rect.h, r))) continue;
+    const spot = findClearSpot(rect.x, rect.y, rect.w, rect.h, others);
+    moved = moved ?? new Map();
+    moved.set(n.id, spot);
+    // A later card must see where this one went, not where it used to be.
+    obstacles.find((o) => o.id === n.id)!.rect = { ...rect, x: spot.x, y: spot.y };
+  }
+  if (!moved) return nodes;
+  return nodes.map((n) => {
+    const spot = moved!.get(n.id);
+    return spot ? { ...n, position: spot } : n;
+  });
 }
 
 // ── Resolution ──

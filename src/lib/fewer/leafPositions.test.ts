@@ -155,7 +155,7 @@ describe("per-view positions over a derived layout", () => {
   test("a view that does not derive keeps the shared position for an unmapped card", () => {
     // No direction/collapse/hide divergence: the shared layout already is the
     // view's layout, and resolveViewNodes must not pay for a second layout pass.
-    const nodes = [makeNode("root", "folder"), makeNode("dir0", "folder")];
+    const nodes = [makeNode("root", "folder"), makeNode("dir0", "folder", 0, { x: 600, y: 0 })];
     useGraphStore.setState({
       nodes,
       edges: [makeEdge("root", "dir0")],
@@ -403,6 +403,33 @@ describe("card created while another pane is in charge", () => {
     s().pasteFromClipboard();
 
     expect(s().viewSettings.leafB?.positions).toBeUndefined();
+  });
+
+  test("a card a pane's layout places steps aside instead of landing on a moved card", () => {
+    // Pass 1: a layout view with no map, to learn where the layout puts a new
+    // child of root (the pane's own slot, pinned siblings aside).
+    useGraphStore.setState({
+      nodes: [makeNode("root", "folder"), makeNode("dir0", "folder", 0, { x: 600, y: 0 })],
+      edges: [makeEdge("root", "dir0")],
+      viewSettings: { leafB: { direction: "LR" } },
+    });
+    const first = useGraphStore.getState().addNode("root", "kid", "file");
+    const layoutSlot = posOf(resolve("leafB"), first);
+
+    // Pass 2: same shape, but the user dragged dir0 exactly onto that slot in
+    // this pane. The new card is unpinned (the pane derives), so without the
+    // overlap pass it would be painted on top of dir0.
+    useGraphStore.setState({
+      nodes: [makeNode("root", "folder"), makeNode("dir0", "folder", 0, { x: 600, y: 0 })],
+      edges: [makeEdge("root", "dir0")],
+      viewSettings: { leafB: { direction: "LR", positions: { dir0: layoutSlot } } },
+    });
+    const second = useGraphStore.getState().addNode("root", "kid", "file");
+    const painted = resolve("leafB");
+
+    expect(posOf(painted, "dir0")).toEqual(layoutSlot); // the moved card stays put
+    expect(posOf(painted, second)).not.toEqual(layoutSlot);
+    expect(overlapsAnother(painted, second)).toBe(false);
   });
 });
 
