@@ -10206,14 +10206,14 @@ tasks:
   session_count: 0
 - id: "T-353"
   title: "Per-pane layout options: sort key/direction and Crown Shyness per view"
-  status: "triaged"
+  status: "review"
   type: "task"
   area: "layout"
   tier: null
   estimate_min: 180
   estimate_basis: "cli"
   issue: 762
-  pr: null
+  pr: 765
   internal: false
   milestone: null
   blocked_by: []
