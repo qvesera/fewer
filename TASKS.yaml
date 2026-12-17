@@ -10015,14 +10015,14 @@ tasks:
   session_count: 1
 - id: "T-346"
   title: "Drop, handle-drag and paste coordinates are read as store space in a docked pane"
-  status: "triaged"
+  status: "review"
   type: "fix"
   area: "layout"
   tier: null
   estimate_min: 90
   estimate_basis: "cli"
   issue: 752
-  pr: null
+  pr: 751
   internal: false
   milestone: null
   blocked_by: []
@@ -10044,14 +10044,14 @@ tasks:
   session_count: 1
 - id: "T-347"
   title: "Pasting, duplicating or expanding from disk skips the docked panes' own card positions"
-  status: "triaged"
+  status: "review"
   type: "fix"
   area: "layout"
   tier: null
   estimate_min: 150
   estimate_basis: "cli"
   issue: 753
-  pr: null
+  pr: 751
   internal: false
   milestone: null
   blocked_by: []
@@ -10096,14 +10096,14 @@ tasks:
   session_count: 0
 - id: "T-349"
   title: "New card can land on a card you dragged in a pane with its own layout"
-  status: "triaged"
+  status: "review"
   type: "fix"
   area: "layout"
   tier: null
   estimate_min: 150
   estimate_basis: "cli"
   issue: 755
-  pr: null
+  pr: 751
   internal: false
   milestone: null
   blocked_by: []
