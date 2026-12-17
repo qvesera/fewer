@@ -9986,7 +9986,7 @@ tasks:
   session_count: 1
 - id: "T-345"
   title: "Card created in one pane lands at the main-graph coordinate in other panes"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "layout"
   tier: null
@@ -10015,7 +10015,7 @@ tasks:
   session_count: 1
 - id: "T-346"
   title: "Drop, handle-drag and paste coordinates are read as store space in a docked pane"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "layout"
   tier: null
@@ -10044,7 +10044,7 @@ tasks:
   session_count: 1
 - id: "T-347"
   title: "Pasting, duplicating or expanding from disk skips the docked panes' own card positions"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "layout"
   tier: null
@@ -10096,7 +10096,7 @@ tasks:
   session_count: 0
 - id: "T-349"
   title: "New card can land on a card you dragged in a pane with its own layout"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "layout"
   tier: null
