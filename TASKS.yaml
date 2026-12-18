@@ -10235,7 +10235,7 @@ tasks:
   session_count: 1
 - id: "T-354"
   title: "Cross-pane drag: re-parent a card by dropping it on a folder in another pane"
-  status: "review"
+  status: "done"
   type: "task"
   area: "layout"
   tier: null
@@ -10283,17 +10283,23 @@ tasks:
   blocked_by: []
   parent: "T-289"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-17T22:41:47Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-18T12:18:05Z"
+    end: "2026-12-18T12:19:11Z"
+    measured: true
+    note: "Started and stopped before code: the slice needs a state-model decision first. Today category/tag/depth filters compute their hide set and WRITE it into the global hiddenIds (searchSlice.setCategoryFilter, tags/filter.setTagFilter, computeDisplayDepthHiddenIds at import), so a per-leaf override would be additive: switching one pane from images to code would leave images hidden because the global layer still owns those ids. Doing it right means filters stop writing hiddenIds at all and become derived per view (resolved.hiddenIds unions them), which touches the layer-merge helpers, setGraph/import hide state, showAll, the Hidden panel counts and roughly 40 tests that seed categoryHiddenIds/tagFilterHiddenIds. That is a 360m migration of its own, so it should start fresh rather than as the tail of this session. Design sketch recorded here: ViewSettings gains categoryFilter/tagFilter/maxDisplayDepth; a pure viewFilterHiddenIds(nodes, edges, filters) unions them into resolveViewSettings; leaf-tagged view-state ops restore them (leafViewStatePatch next to leafPositionPatch); globals remain the no-leaf fallback."
+    proof: []
+    effort: {commits: 0, files: 0, insertions: 0, deletions: 0}
+  spent_min: 1
+  session_count: 1
 - id: "T-356"
   title: "ImportFlowDialog progress test races the phase text and floods the CI log"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "testing"
   tier: null
