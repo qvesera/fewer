@@ -10235,14 +10235,14 @@ tasks:
   session_count: 1
 - id: "T-354"
   title: "Cross-pane drag: re-parent a card by dropping it on a folder in another pane"
-  status: "triaged"
+  status: "review"
   type: "task"
   area: "layout"
   tier: null
   estimate_min: 240
   estimate_basis: "cli"
   issue: 763
-  pr: null
+  pr: 766
   internal: false
   milestone: null
   blocked_by: []
