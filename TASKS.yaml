@@ -10206,7 +10206,7 @@ tasks:
   session_count: 0
 - id: "T-353"
   title: "Per-pane layout options: sort key/direction and Crown Shyness per view"
-  status: "review"
+  status: "done"
   type: "task"
   area: "layout"
   tier: null
@@ -10248,14 +10248,20 @@ tasks:
   blocked_by: []
   parent: "T-289"
   source: null
-  time_source: null
+  time_source: "reconstructed"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-17T22:36:09Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-17T23:19:27Z"
+    end: "2026-12-18T00:50:00Z"
+    measured: false
+    note: "wall clock spanned an overnight pause; recorded the working window"
+    proof: ["c86e0306"]
+    effort: {commits: 1, files: 8, insertions: 344, deletions: 1}
+  spent_min: 91
+  session_count: 1
 - id: "T-355"
   title: "Per-pane filters: category, tag and display depth as leaf-derived hides"
   status: "triaged"
