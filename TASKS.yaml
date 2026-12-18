@@ -10260,8 +10260,14 @@ tasks:
     note: "wall clock spanned an overnight pause; recorded the working window"
     proof: ["c86e0306"]
     effort: {commits: 1, files: 8, insertions: 344, deletions: 1}
-  spent_min: 91
-  session_count: 1
+  - start: "2026-12-18T11:45:48Z"
+    end: "2026-12-18T11:47:00Z"
+    measured: true
+    note: "e2e caught the grip's aria-label embedding the card name: getByRole(name 'Export') matched the grip of every card called Export (strict-mode violation). Fixed to a constant name with the card name in the tooltip; tsc + lint clean."
+    proof: ["acff899a", "#766"]
+    effort: {commits: 1, files: 1, insertions: 7, deletions: 2}
+  spent_min: 92
+  session_count: 2
 - id: "T-355"
   title: "Per-pane filters: category, tag and display depth as leaf-derived hides"
   status: "triaged"
