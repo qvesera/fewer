@@ -64,6 +64,11 @@ export let draggedFolderHandle: FileSystemHandle | null = null;
  * be an HTML5 drag, and it needs its own affordance: a `draggable` card body
  * would fight RF for the same gesture. `nodrag` keeps RF from starting its own
  * drag from here, and the handle only appears on hover so a card stays calm.
+ *
+ * The accessible name is deliberately constant rather than naming the card: a
+ * name that embeds the label made every by-name query for that label match this
+ * button too (an e2e lookup for "Export" resolved to the grip of every card
+ * called Export). The card's name lives in the tooltip.
  */
 function DragGrip({ nodeId, label }: { nodeId: string; label: string }) {
   return (
@@ -74,8 +79,8 @@ function DragGrip({ nodeId, label }: { nodeId: string; label: string }) {
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
       className="nodrag flex h-6 w-4 shrink-0 cursor-grab items-center justify-center rounded text-fewer-folder-subtle-text/50 opacity-0 transition-opacity group-hover:opacity-100 active:cursor-grabbing"
-      title="Drag into another view"
-      aria-label={`Drag ${label} into another view`}
+      title={`Drag ${label} into another view`}
+      aria-label="Move into another view"
     >
       <GripVertical className="h-3.5 w-3.5" />
     </button>
