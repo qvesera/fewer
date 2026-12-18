@@ -10206,7 +10206,7 @@ tasks:
   session_count: 0
 - id: "T-353"
   title: "Per-pane layout options: sort key/direction and Crown Shyness per view"
-  status: "review"
+  status: "done"
   type: "task"
   area: "layout"
   tier: null
@@ -10235,27 +10235,39 @@ tasks:
   session_count: 1
 - id: "T-354"
   title: "Cross-pane drag: re-parent a card by dropping it on a folder in another pane"
-  status: "triaged"
+  status: "review"
   type: "task"
   area: "layout"
   tier: null
   estimate_min: 240
   estimate_basis: "cli"
   issue: 763
-  pr: null
+  pr: 766
   internal: false
   milestone: null
   blocked_by: []
   parent: "T-289"
   source: null
-  time_source: null
+  time_source: "reconstructed"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-17T22:36:09Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-17T23:19:27Z"
+    end: "2026-12-18T00:50:00Z"
+    measured: false
+    note: "wall clock spanned an overnight pause; recorded the working window"
+    proof: ["c86e0306"]
+    effort: {commits: 1, files: 8, insertions: 344, deletions: 1}
+  - start: "2026-12-18T11:45:48Z"
+    end: "2026-12-18T11:47:00Z"
+    measured: true
+    note: "e2e caught the grip's aria-label embedding the card name: getByRole(name 'Export') matched the grip of every card called Export (strict-mode violation). Fixed to a constant name with the card name in the tooltip; tsc + lint clean."
+    proof: ["acff899a", "#766"]
+    effort: {commits: 1, files: 1, insertions: 7, deletions: 2}
+  spent_min: 92
+  session_count: 2
 - id: "T-355"
   title: "Per-pane filters: category, tag and display depth as leaf-derived hides"
   status: "triaged"
@@ -10279,3 +10291,32 @@ tasks:
   sessions: []
   spent_min: 0
   session_count: 0
+- id: "T-356"
+  title: "ImportFlowDialog progress test races the phase text and floods the CI log"
+  status: "review"
+  type: "fix"
+  area: "testing"
+  tier: null
+  estimate_min: 20
+  estimate_basis: "cli"
+  issue: 767
+  pr: 766
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-18T12:01:10Z"
+  notes: []
+  sessions:
+  - start: "2026-12-18T12:07:04Z"
+    end: "2026-12-18T12:08:16Z"
+    measured: true
+    note: "raced assertion: the test waited for the progressbar then asserted the phase text/percentage synchronously; they land in a later render. Both assertions now waitFor. 70MB DOM dump on failure was the reason the job looked hung."
+    proof: ["74310f9b", "#766"]
+    effort: {commits: 1, files: 1, insertions: 8, deletions: 2}
+  spent_min: 1
+  session_count: 1

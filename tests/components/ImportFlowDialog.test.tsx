@@ -481,8 +481,14 @@ describe("ImportFlowDialog import progress", () => {
     await waitFor(() =>
       expect(screen.getByRole("progressbar", { name: /import progress/i })).toBeTruthy(),
     );
-    expect(screen.getByText("Reading folder")).toBeTruthy();
-    expect(screen.getByText("25%")).toBeTruthy();
+    // The bar and the phase/percentage are separate state writes, so the text
+    // can land a render after the bar does. Asserting it directly raced under CI
+    // load, and the failure pretty-printed the whole happy-dom tree into the job
+    // log (70MB before the run was cancelled).
+    await waitFor(() => {
+      expect(screen.getByText("Reading folder")).toBeTruthy();
+      expect(screen.getByText("25%")).toBeTruthy();
+    });
     const bar = screen.getByRole("progressbar", { name: /import progress/i });
     expect(bar.getAttribute("aria-valuenow")).toBe("25");
     // Determinate = the real fill, never the indeterminate hatch (a hatch on a

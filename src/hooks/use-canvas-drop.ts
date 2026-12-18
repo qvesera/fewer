@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import type { DragEvent } from "react";
 import { readFewerChildPayload } from "@/lib/fewer/dropImport";
+import { readNodeDrag } from "@/lib/fewer/dragPayload";
 import { LOCAL_FS_FEATURES } from "@/lib/fewer/features";
 import { useGraphStore } from "@/store/graphStore";
 import type { FewerNode } from "@/lib/fewer/types";
@@ -37,7 +38,17 @@ export function useCanvasDrop({ screenToFlowPosition, addStandaloneNode, toast, 
   const onDrop = useCallback(
     async (event: DragEvent) => {
       const payload = readFewerChildPayload(event.dataTransfer);
+      const card = readNodeDrag(event.dataTransfer);
       event.preventDefault();
+
+      // A card dragged out of its own pane (T-354): an empty canvas means the
+      // top level, at the drop point, in the pane it was dropped into.
+      if (card) {
+        const position = { ...screenToFlowPosition({ x: event.clientX, y: event.clientY }), viewId: leafId };
+        const result = useGraphStore.getState().reparentNodeToDrop(card.id, null, position);
+        if (!result.ok) toast({ title: "Move rejected", description: result.reason, variant: "destructive" });
+        return;
+      }
 
       if (payload) {
         try {
