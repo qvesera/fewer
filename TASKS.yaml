@@ -10291,3 +10291,32 @@ tasks:
   sessions: []
   spent_min: 0
   session_count: 0
+- id: "T-356"
+  title: "ImportFlowDialog progress test races the phase text and floods the CI log"
+  status: "review"
+  type: "fix"
+  area: "testing"
+  tier: null
+  estimate_min: 20
+  estimate_basis: "cli"
+  issue: 767
+  pr: 766
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-18T12:01:10Z"
+  notes: []
+  sessions:
+  - start: "2026-12-18T12:07:04Z"
+    end: "2026-12-18T12:08:16Z"
+    measured: true
+    note: "raced assertion: the test waited for the progressbar then asserted the phase text/percentage synchronously; they land in a later render. Both assertions now waitFor. 70MB DOM dump on failure was the reason the job looked hung."
+    proof: ["74310f9b", "#766"]
+    effort: {commits: 1, files: 1, insertions: 8, deletions: 2}
+  spent_min: 1
+  session_count: 1
