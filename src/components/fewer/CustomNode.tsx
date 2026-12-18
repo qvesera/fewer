@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useMemo, useRef, useState, useEffect, useCallback } from "react";
+import type { DragEvent as ReactDragEvent } from "react";
 import { Handle, type NodeProps, NodeResizer } from "@xyflow/react";
 import { useGraphViewDirection, useGraphViewScope } from "@/hooks/use-graph-view-context";
 import {
@@ -11,6 +12,7 @@ import {
   FileArchive,
   FileSymlink,
   ChevronRight,
+  GripVertical,
 } from "lucide-react";
 import type { FewerNode, FileCategory, SymlinkInfo } from "@/lib/fewer/types";
 import { NODE_ITEM_HEIGHT } from "@/lib/fewer/types";
@@ -38,6 +40,7 @@ import { isGitHubUrl } from "@/lib/fewer/importFlow";
 import { isLocalClient } from "@/lib/fewer/isLocalClient";
 import { LOCAL_FS_FEATURES } from "@/lib/fewer/features";
 import { FEWER_ADD_NODE, FEWER_ADD_NODE_PARENT, menuShortcutHint, tryMenuShortcutHint } from "@/lib/fewer/keyboardShortcuts";
+import { hasNodeDrag, readNodeDrag, writeNodeDrag } from "@/lib/fewer/dragPayload";
 import { TagRing, TagDots } from "./TagRing";
 import { TagMenu, SelectByTagSubmenu } from "./TagMenu";
 import { SymlinkBadge } from "./SymlinkBadge";
@@ -53,6 +56,62 @@ import { beginResizeGesture, endResizeGesture } from "@/lib/fewer/resizeGesture"
 import { can } from "@/lib/fewer/tiers";
 
 export let draggedFolderHandle: FileSystemHandle | null = null;
+
+/**
+ * The handle that carries a card into another view (T-354).
+ *
+ * React Flow owns pointer drags inside one canvas, so a cross-pane move has to
+ * be an HTML5 drag, and it needs its own affordance: a `draggable` card body
+ * would fight RF for the same gesture. `nodrag` keeps RF from starting its own
+ * drag from here, and the handle only appears on hover so a card stays calm.
+ */
+function DragGrip({ nodeId, label }: { nodeId: string; label: string }) {
+  return (
+    <button
+      type="button"
+      draggable
+      onDragStart={(e) => writeNodeDrag(e.dataTransfer, { id: nodeId, label })}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      className="nodrag flex h-6 w-4 shrink-0 cursor-grab items-center justify-center rounded text-fewer-folder-subtle-text/50 opacity-0 transition-opacity group-hover:opacity-100 active:cursor-grabbing"
+      title="Drag into another view"
+      aria-label={`Drag ${label} into another view`}
+    >
+      <GripVertical className="h-3.5 w-3.5" />
+    </button>
+  );
+}
+
+/**
+ * A folder card accepts a card dragged out of any pane (T-354): dropping it
+ * re-parents the card there, and a rejected move says why.
+ */
+type DropToast = (opts: { title: string; description?: string; variant?: "default" | "destructive" }) => void;
+
+function folderDropHandlers(nodeId: string, setOver: (over: boolean) => void, toast: DropToast) {
+  return {
+    onDragOver: (e: ReactDragEvent) => {
+      if (!hasNodeDrag(e.dataTransfer)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = "move";
+      setOver(true);
+    },
+    onDragLeave: () => setOver(false),
+    onDrop: (e: ReactDragEvent) => {
+      if (!hasNodeDrag(e.dataTransfer)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setOver(false);
+      const card = readNodeDrag(e.dataTransfer);
+      if (!card) return;
+      const result = useGraphStore.getState().reparentNodeToDrop(card.id, nodeId);
+      if (!result.ok) {
+        toast({ title: "Move rejected", description: result.reason, variant: "destructive" });
+      }
+    },
+  };
+}
 
 function NodeIcon({
   type,
@@ -1083,6 +1142,8 @@ function ChildEntry({ child }: { child: FewerNode }) {
 
   const childContent = (
     <div
+      draggable
+      onDragStart={(e) => writeNodeDrag(e.dataTransfer, { id: child.id, label: child.data.label })}
       className={cn(
         "flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-all duration-200 nodrag",
         "hover:bg-fewer-item-hover hover:pl-3",
@@ -1224,6 +1285,9 @@ function CustomNodeImpl({
     (s) => nodeByIdOf(s.nodes, id)?.style?.height as number | undefined,
   );
   const { toast } = useToast();
+  // A folder card is a drop target for a card dragged out of any pane (T-354).
+  const [dropOver, setDropOver] = useState(false);
+  const dropProps = isFolder ? folderDropHandlers(id, setDropOver, toast) : null;
 
   const isHovered = scope.hoverIds.has(id);
   const tags = useGraphStore((s) => s.tags);
@@ -1266,11 +1330,13 @@ if (isCollapsed) {
           nodeWebUrl={data.webUrl}
         >
           <div
+            {...(dropProps ?? {})}
             className={cn(
               "group relative flex items-center gap-3 w-full min-w-0 rounded-xl border backdrop-blur-xl gm-node-hover cursor-context-menu",
               "bg-fewer-folder-bg border-fewer-folder-border text-fewer-folder-text shadow-node-folder",
               data.highlighted && "gm-highlight-ring",
               isHovered && "gm-highlight-ring",
+              dropOver && "ring-2 ring-primary/70",
               data.dimmed && "opacity-40 saturate-50",
               selected && "gm-selected-ring",
               data.symlink?.broken && "ring-1 ring-amber-400/60",
@@ -1278,6 +1344,7 @@ if (isCollapsed) {
             style={{ width: width ?? 240 }}
           >
             <TagRing tags={tags} tagIds={nodeTagIds} selected={!!selected} width={width} height={height} />
+            <DragGrip nodeId={id} label={data.label} />
             <Handle
               type="target"
               position={target}
@@ -1352,11 +1419,13 @@ if (isCollapsed) {
     }
     return (
       <div
+        {...(dropProps ?? {})}
         className={cn(
           "group relative flex flex-col w-full rounded-2xl border backdrop-blur-xl gm-node-hover",
           "bg-fewer-folder-bg border-fewer-folder-border text-fewer-text shadow-node-folder",
           data.highlighted && "gm-highlight-ring",
           isHovered && "gm-highlight-ring",
+          dropOver && "ring-2 ring-primary/70",
           data.dimmed && "opacity-40 saturate-50",
           selected && "gm-selected-ring",
           data.symlink?.broken && "ring-1 ring-amber-400/60",
@@ -1413,6 +1482,7 @@ if (isCollapsed) {
                 "bg-fewer-folder-bg",
               )}
             >
+              <DragGrip nodeId={id} label={data.label} />
               <div
                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-fewer-folder-bg text-fewer-folder-icon"
               >
@@ -1558,6 +1628,7 @@ if (isCollapsed) {
           className="!h-2 !w-2 !rounded-full !border-2 !border-white/60 !bg-fewer-handle"
         />
 
+        <DragGrip nodeId={id} label={data.label} />
         <div
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fewer-file-icon"
         >

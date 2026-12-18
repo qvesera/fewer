@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The command palette takes a value inline: zoom 150, export png and layout lr run in the same field, a bare trigger word lists the values to pick from, and an out-of-range zoom says it clamped instead of silently doing something else
 - The command palette finds cards: a query that matches card names lists them above the commands, and Enter selects the card and centers it (Ctrl+F still filters the canvas, the palette takes you to one card)
 - Each graph view can keep its own sibling sort order, its direction, and its Crown Shyness spacing: the docked Layout panel edits the active view (Settings stays the default), and a view that re-orders differently re-flows only itself
+- Cards can be dragged from one graph view into another: grab the grip beside a card's title (or drag a row out of a folder's child list) and drop it on a folder in another pane to move it inside, or on empty canvas to move it to the top level where you dropped it
 
 ## [0.10.1] - 2026-12-15
 

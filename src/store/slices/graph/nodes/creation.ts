@@ -1,7 +1,7 @@
 // Node creation, position finding, duplicate, move.
 // Split from nodes.ts: verbatim method bodies, wrapped in builder.
 import { categorizeByExtension, getFileExtension } from "@/lib/fewer/categorize";
-import { getDescendants } from "@/lib/fewer/validation";
+import { getDescendants, isAncestor } from "@/lib/fewer/validation";
 import { applySearchHighlight } from "../../searchHighlight";
 import { fullName } from "@/lib/fewer/nodeName";
 import type { FewerNode, FewerEdge } from "@/lib/fewer/types";
@@ -321,6 +321,42 @@ export function buildCreationMethods(_set: any, get: any) {
       const priorNodes = get().nodes.filter((n: any) => !ids.has(n.id));
       const viewPositions = newNodesPositionsForViews(get, { newNodes, anchorId, priorNodes });
       if (viewPositions) _set({ viewSettings: viewPositions, graphVersion: get().graphVersion + 1 });
+    },
+    /**
+     * Move an existing card under a folder (or to the top level) from a drag
+     * that ended in another pane (T-354).
+     *
+     * `moveNode` rewrites the edge and the subtree's paths and records the undo
+     * op, but it trusts its caller: dropping a folder into its own descendant
+     * would cut that subtree out of the tree. So the guard lives here, and a
+     * rejected drop answers with a reason the caller toasts.
+     *
+     * `point` is the drop, tagged with the view it landed in (T-346): the card
+     * stays under the pointer in THAT pane, and every other pane keeps its own
+     * arrangement.
+     */
+    reparentNodeToDrop: (id: string, targetFolderId: string | null, point?: { x: number; y: number; viewId?: string }) => {
+      const { nodes, edges, nodeWidth, nodeHeight } = get();
+      const node = nodes.find((n: any) => n.id === id);
+      if (!node) return { ok: false, reason: "That card is no longer here." };
+      if (targetFolderId === id) return { ok: false, reason: "A folder cannot go inside itself." };
+      // `moveNode(id)` writes a phantom "root" source for a top-level card.
+      const currentParent = edges.find((e: any) => e.target === id)?.source ?? null;
+      if (targetFolderId) {
+        const target = nodes.find((n: any) => n.id === targetFolderId);
+        if (!target) return { ok: false, reason: "That folder is no longer here." };
+        if (target.data.type !== "folder") return { ok: false, reason: "Cards can only go inside a folder." };
+        if (isAncestor(id, targetFolderId, edges)) return { ok: false, reason: "A folder cannot go inside its own contents." };
+        if (currentParent === targetFolderId) return { ok: false, reason: `Already in "${target.data.label}".` };
+      } else if (!currentParent || currentParent === "root") {
+        return { ok: false, reason: "Already at the top level." };
+      }
+      get().moveNode(id, targetFolderId ?? null);
+      if (point?.viewId) {
+        const nh = node.data.type === "folder" ? nodeHeight : 58;
+        get().setNodePositionForLeaf(point.viewId, id, { x: point.x - nodeWidth / 2, y: point.y - nh / 2 });
+      }
+      return { ok: true };
     },
     duplicateNode: (id: string, newParentId: string | null) => {
       return get().addNode(
