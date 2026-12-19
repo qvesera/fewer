@@ -11,11 +11,13 @@ import {
   type EdgeStrokeStyle,
   type FewerEdge,
   type FewerNode,
+  type FileCategory,
   type LayoutDirection,
 } from "./types";
 import { layoutGraphContour, type LayoutOptions } from "./layout";
 import type { SortDir, SortKey } from "./sorting";
 import { boxesOverlap, cardRect, findClearSpot } from "./creationPosition";
+import { replaceFilterLayers } from "./viewFilters";
 import { collapsedGroupMembers, type Group, type GroupBounds } from "./groups";
 import { collapseToLayoutBlocks, injectGroupPillNodes, viewMemberNodes } from "./groupLayout";
 
@@ -58,6 +60,13 @@ export interface ViewSettings {
    *  arrangement, so a pane that wants looser spacing no longer forces it on
    *  every other view. Absent = the store's intensity. */
   shynessScale?: number;
+  /** Per-leaf FILTER overrides (T-355). Each one REPLACES the global layer for
+   *  this view (see `viewFilters.replaceFilterLayers`), so a pane can look at
+   *  images while another looks at code, instead of piling hides on top. */
+  categoryFilter?: FileCategory[];
+  tagFilter?: string[];
+  /** 0 = unlimited, like the global setting. */
+  maxDisplayDepth?: number;
 }
 
 /** Fully resolved settings: every field is present (no undefined). */
@@ -80,6 +89,19 @@ export interface ResolvedViewSettings {
   sortKey: SortKey;
   sortDir: SortDir;
   shynessScale: number;
+  /** Resolved filter values (T-355): the view's own, else the store's. */
+  categoryFilter: FileCategory[];
+  tagFilter: string[];
+  maxDisplayDepth: number;
+}
+
+/** Store-side inputs the filter replacement needs (T-355). */
+export interface ViewFilterContext {
+  nodes: FewerNode[];
+  edges: FewerEdge[];
+  independentlyHiddenIds: string[];
+  autoHiddenIds: string[];
+  searchHiddenIds: string[];
 }
 
 // ── Effective hidden computation ──
@@ -152,6 +174,11 @@ export function needsLayoutDerivation(
   if (vs.sortDir !== undefined && vs.sortDir !== global.sortDir) return true;
   if (vs.shynessScale !== undefined && vs.shynessScale !== global.shynessScale) return true;
   if ((vs.collapsedFolderIds?.length ?? 0) > 0) return true;
+  // A view with filter layers of its own paints a different node set, so the
+  // shared layout is not its layout (T-355). Conservative on purpose: the
+  // predicate has no graph to recompute the filter's ids from, and a view that
+  // overrides a filter is the rare case, not the steady state.
+  if (vs.categoryFilter !== undefined || vs.tagFilter !== undefined || vs.maxDisplayDepth !== undefined) return true;
   return computeEffectiveHidden(global.hiddenIds, vs.hideLayers, allFileIds).length !== global.hiddenIds.length;
 }
 
@@ -612,10 +639,30 @@ export function resolveViewSettings(
   globalHiddenIds?: string[],
   allFileIds?: string[],
   groups?: readonly Group[],
+  /** Nodes + the store's other hide layers, so a view's own filters can
+   *  REPLACE the global ones instead of adding to them (T-355). Omitted by
+   *  callers that resolve from a snapshot: they keep the union as before. */
+  filters?: ViewFilterContext,
 ): ResolvedViewSettings {
   const vs: ViewSettings = leafId && byLeaf[leafId] ? byLeaf[leafId] : {};
+  const globalHidden = globalHiddenIds ?? global.hiddenIds;
+  const replaced = filters
+    ? replaceFilterLayers(filters.nodes, filters.edges, {
+        hiddenIds: globalHidden,
+        independentlyHiddenIds: filters.independentlyHiddenIds,
+        autoHiddenIds: filters.autoHiddenIds,
+        searchHiddenIds: filters.searchHiddenIds,
+        categoryFilter: global.categoryFilter,
+        tagFilter: global.tagFilter,
+        maxDisplayDepth: global.maxDisplayDepth,
+      }, {
+        categoryFilter: vs.categoryFilter,
+        tagFilter: vs.tagFilter,
+        maxDisplayDepth: vs.maxDisplayDepth,
+      })
+    : null;
   const hidden = computeEffectiveHidden(
-    globalHiddenIds ?? global.hiddenIds,
+    replaced ?? globalHidden,
     vs.hideLayers,
     allFileIds ?? [],
   );
@@ -640,6 +687,9 @@ export function resolveViewSettings(
     sortKey: pick(vs.sortKey, global.sortKey),
     sortDir: pick(vs.sortDir, global.sortDir),
     shynessScale: pick(vs.shynessScale, global.shynessScale),
+    categoryFilter: pick(vs.categoryFilter, global.categoryFilter),
+    tagFilter: pick(vs.tagFilter, global.tagFilter),
+    maxDisplayDepth: pick(vs.maxDisplayDepth, global.maxDisplayDepth),
     hiddenIds: merged,
     // Shared empty list, not a fresh `[]`: a view with no collapsed folder must
     // not hand every consumer a new array identity each time this runs, the
@@ -718,6 +768,10 @@ function collectViewSettings(raw: unknown): ViewSettings {
   for (const [field, type] of Object.entries(SIMPLE_FIELD_TYPES)) {
     if (typeof obj[field] === type) out[field] = obj[field];
   }
+  // Per-view filters (T-355): arrays and a number, so they need their own rows.
+  if (Array.isArray(obj.categoryFilter)) out.categoryFilter = stringIds(obj.categoryFilter);
+  if (Array.isArray(obj.tagFilter)) out.tagFilter = stringIds(obj.tagFilter);
+  if (typeof obj.maxDisplayDepth === "number") out.maxDisplayDepth = obj.maxDisplayDepth;
   if (Array.isArray(obj.collapsedFolderIds)) out.collapsedFolderIds = stringIds(obj.collapsedFolderIds);
   if (Array.isArray(obj.collapsedGroupIds)) out.collapsedGroupIds = stringIds(obj.collapsedGroupIds);
   if (obj.positions && typeof obj.positions === "object") out.positions = obj.positions;

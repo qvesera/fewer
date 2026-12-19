@@ -250,7 +250,9 @@ Fuzzy search across filenames, paths, and extensions.
 
 ## Multiple Graph Views
 
-Split the workspace into two or more areas and every graph view keeps its own settings (hidden cards, collapsed folders, card positions, layout direction, connection style and connection width, plus the sibling sort order, its direction, and the Crown Shyness spacing). Clicking a card, its pane, or its header makes that view the active one, so it owns clicks, selection and keyboard actions.
+Split the workspace into two or more areas and every graph view keeps its own settings (hidden cards, collapsed folders, card positions, layout direction, connection style and connection width, plus the sibling sort order, its direction, the Crown Shyness spacing, the category filter, the tag filter and the display depth). Clicking a card, its pane, or its header makes that view the active one, so it owns clicks, selection and keyboard actions.
+
+A category, tag or depth filter set while a pane is active belongs to **that pane**: it replaces the store's filter there rather than piling more hidden cards on top, so one pane can look at images while another looks at code. Reveal All (**Alt+H**) clears the active pane's own filters along with the shared hides, and Settings keeps the defaults every new pane starts from.
 
 The active view is marked with an accent inset border plus a dot in its header, so it is obvious which pane will respond. The marker only appears when the workspace holds more than one view, keeping a single-view layout unmarked. It is a UI affordance: it is never drawn into SVG/PNG exports.
 

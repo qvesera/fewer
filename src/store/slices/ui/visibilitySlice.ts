@@ -95,7 +95,16 @@ export const createVisibilitySlice: VisibilitySliceCreator = (set, get) => ({
     const leaf = revealLeafId(s);
     const collapsed = leaf ? s.viewSettings[leaf]?.collapsedGroupIds : undefined;
     const opensGroups = Boolean(leaf && collapsed?.length);
-    if (before.hiddenIds.length === 0 && before.categoryFilter.length === 0 && !opensGroups) return;
+    // Reveal All also drops the filters the target VIEW applied itself (T-355),
+    // otherwise the pane keeps hiding by its own layers with nothing to clear.
+    const viewFilters = leaf ? s.viewSettings[leaf] : undefined;
+    const clearsViewFilters = Boolean(
+      leaf && viewFilters &&
+      (viewFilters.categoryFilter !== undefined ||
+        viewFilters.tagFilter !== undefined ||
+        viewFilters.maxDisplayDepth !== undefined),
+    );
+    if (before.hiddenIds.length === 0 && before.categoryFilter.length === 0 && !opensGroups && !clearsViewFilters) return;
     if (before.hiddenIds.length > 0 || before.categoryFilter.length > 0) {
       const after = { ...before, hiddenIds: [], categoryFilter: [] as FileCategory[], categoryHiddenIds: [] };
       get().pushOp(viewStateOp(before, after));
@@ -108,7 +117,24 @@ export const createVisibilitySlice: VisibilitySliceCreator = (set, get) => ({
       categoryFilter: [],
       categoryHiddenIds: [],
       graphVersion: st.graphVersion + 1,
-      ...(opensGroups ? { viewSettings: withGroupReveal(st.viewSettings, { leafId: leaf!, collapsedGroupIds: [], park: [] }) } : {}),
+      ...(opensGroups || clearsViewFilters
+        ? {
+            viewSettings: (() => {
+              const base = clearsViewFilters
+                ? {
+                    ...st.viewSettings,
+                    [leaf!]: {
+                      ...st.viewSettings[leaf!],
+                      categoryFilter: undefined,
+                      tagFilter: undefined,
+                      maxDisplayDepth: undefined,
+                    },
+                  }
+                : st.viewSettings;
+              return opensGroups ? withGroupReveal(base, { leafId: leaf!, collapsedGroupIds: [], park: [] }) : base;
+            })(),
+          }
+        : {}),
     }));
     if (opensGroups) get()._persistLayout();
   },

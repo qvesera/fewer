@@ -152,6 +152,45 @@ function leafPositionPatch(
   return { viewSettings: { ...viewSettings, [leafId]: { ...leaf, positions } } };
 }
 
+/**
+ * Per-leaf filter patch for a leaf-tagged view-state op (T-355): the keys land on
+ * that view's settings, never on the store's globals, so undoing one pane's
+ * filter change cannot reset every other pane's.
+ */
+function leafViewStatePatch(
+  leafId: string,
+  viewSettings: GraphState["viewSettings"],
+  view: Partial<ViewState>,
+): Partial<GraphState> {
+  const leaf = (viewSettings?.[leafId] ?? {}) as Record<string, unknown>;
+  const next: Record<string, unknown> = { ...leaf };
+  // Every key the snapshot CARRIES is applied, including an explicit undefined:
+  // that is how "this view had no override before" is restored.
+  for (const key of ["categoryFilter", "tagFilter", "maxDisplayDepth"] as const) {
+    if (key in view) next[key] = (view as Record<string, unknown>)[key];
+  }
+  return { viewSettings: { ...viewSettings, [leafId]: next } };
+}
+
+/** The view a view-state op restores, or null for the store's global fields. */
+function opLeafId(op: unknown): string | null {
+  const leafId = (op as { type?: string; leafId?: string })?.leafId;
+  return (op as { type?: string })?.type === "view-state" && leafId ? leafId : null;
+}
+
+/**
+ * A view-state op that patches ONE view's filter keys (T-355). `before`/`after`
+ * carry only the keys the change touched, so an absent override is restored as
+ * absent rather than as the store's current value.
+ */
+export function leafViewStateOp(
+  leafId: string,
+  before: Partial<ViewState>,
+  after: Partial<ViewState>,
+): HistoryOp {
+  return { type: "view-state", before: before as ViewState, after: after as ViewState, leafId };
+}
+
 export const createHistorySlice: HistorySliceCreator = (set, get) => ({
   past: [],
   future: [],
@@ -189,7 +228,10 @@ export const createHistorySlice: HistorySliceCreator = (set, get) => ({
     let viewPatch: Partial<GraphState> = {};
     const lastOp = entry.ops[entry.ops.length - 1];
     const vs = getUndoViewState(lastOp);
-    if (vs) viewPatch = applyViewState(get(), vs);
+    if (vs) {
+      const opLeaf = opLeafId(lastOp);
+      viewPatch = opLeaf ? leafViewStatePatch(opLeaf, viewSettings, vs) : applyViewState(get(), vs);
+    }
     const prevSelection = selectedNodeIds.filter((id) => prevNodes.some((n) => n.id === id));
     set({
       past: past.slice(0, -1),
@@ -211,7 +253,10 @@ export const createHistorySlice: HistorySliceCreator = (set, get) => ({
     let viewPatch: Partial<GraphState> = {};
     const lastOp = entry.ops[entry.ops.length - 1];
     const vs = getRedoViewState(lastOp);
-    if (vs) viewPatch = applyViewState(get(), vs);
+    if (vs) {
+      const opLeaf = opLeafId(lastOp);
+      viewPatch = opLeaf ? leafViewStatePatch(opLeaf, viewSettings, vs) : applyViewState(get(), vs);
+    }
     set({
       future: future.slice(1),
       past: cap([...past, entry]),

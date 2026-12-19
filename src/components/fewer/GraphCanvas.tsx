@@ -135,6 +135,14 @@ function CanvasInner({ onOpenImport, onLoadSample, primary = true, leafId }: Can
   const shynessScale = useGraphStore((s) => s.shynessScale);
   const sortKey = useGraphStore((s) => s.sortKey);
   const sortDir = useGraphStore((s) => s.sortDir);
+  // Per-view filters (T-355): the store's own layers, so a view that overrides
+  // one can REPLACE it instead of adding to it.
+  const categoryFilter = useGraphStore((s) => s.categoryFilter);
+  const tagFilter = useGraphStore((s) => s.tagFilter);
+  const maxDisplayDepth = useGraphStore((s) => s.maxDisplayDepth);
+  const independentlyHiddenIds = useGraphStore((s) => s.independentlyHiddenIds);
+  const autoHiddenIds = useGraphStore((s) => s.autoHiddenIds);
+  const searchHiddenIds = useGraphStore((s) => s.searchHiddenIds);
   const tags = useGraphStore((s) => s.tags);
   const tier = useGraphStore((s) => s.tier);
   const graphVersion = useGraphStore((s) => s.graphVersion);
@@ -165,8 +173,12 @@ function CanvasInner({ onOpenImport, onLoadSample, primary = true, leafId }: Can
       edgeStrokeStyle: edgeStrokeStyleGlobal, edgeWidth: edgeWidthGlobal,
       direction, hiddenIds, collapsedFolderIds: [],
       sortKey, sortDir, shynessScale,
-    }, hiddenIds, fileIds, groups),
-    [viewSettingsMap, leafId, showFilesGlobal, edgeStyleGlobal, edgeAnimatedGlobal, edgeAnimatedSelectedOnlyGlobal, edgeStrokeStyleGlobal, edgeWidthGlobal, direction, hiddenIds, fileIds, groups, sortKey, sortDir, shynessScale],
+      categoryFilter, tagFilter, maxDisplayDepth,
+    }, hiddenIds, fileIds, groups, {
+      nodes: allNodes, edges: allEdges,
+      independentlyHiddenIds, autoHiddenIds, searchHiddenIds,
+    }),
+    [viewSettingsMap, leafId, showFilesGlobal, edgeStyleGlobal, edgeAnimatedGlobal, edgeAnimatedSelectedOnlyGlobal, edgeStrokeStyleGlobal, edgeWidthGlobal, direction, hiddenIds, fileIds, groups, sortKey, sortDir, shynessScale, categoryFilter, tagFilter, maxDisplayDepth, allNodes, allEdges, independentlyHiddenIds, autoHiddenIds, searchHiddenIds],
   );
 
   // Surface polarity for the canvas chrome (theme colors, minimap panel/mask):

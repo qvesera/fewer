@@ -5,7 +5,8 @@ import type { FileCategory } from "@/lib/fewer/types";
 import { categoryHiddenNodeIds } from "@/lib/fewer/categorize";
 import { SEARCH_HISTORY_KEY, withSearchEntry } from "@/lib/fewer/searchHistory";
 import { searchHiddenNodeIds } from "@/lib/fewer/searchModel";
-import { captureViewState, viewStateOp } from "../historySlice";
+import { captureViewState, leafViewStateOp, viewStateOp } from "../historySlice";
+import { activeLeafTarget } from "@/lib/fewer/panelTree";
 // The layer merge is generic (one layer's ids in, the rest untouched), the tag
 // filter named it first; the search filter is a second caller.
 import { mergeTagHiddenLayers } from "../tags/shared";
@@ -98,6 +99,22 @@ export const createSearchSlice: SearchSliceCreator = (set, get) => ({
     try { sessionStorage.removeItem(SEARCH_HISTORY_KEY); } catch { /* ignore */ }
   },
   setCategoryFilter: (cats) => {
+    // A pane can filter by category on its own (T-355): the view keeps the layer
+    // and the resolver replaces the global one with it, so this writes the view
+    // and never the store's hiddenIds.
+    const leafId = activeLeafTarget(get());
+    if (leafId) {
+      get().pushOp(
+        leafViewStateOp(
+          leafId,
+          { categoryFilter: get().viewSettings[leafId]?.categoryFilter },
+          { categoryFilter: cats },
+        ),
+        leafId,
+      );
+      get().updateViewSettings(leafId, { categoryFilter: cats });
+      return;
+    }
     const {
       nodes,
       hiddenIds,

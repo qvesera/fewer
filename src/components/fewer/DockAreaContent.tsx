@@ -105,6 +105,8 @@ function LayoutSection() {
   const setSortDirGlobal = useGraphStore((s) => s.setSortDir);
   const setShynessScaleGlobal = useGraphStore((s) => s.setShynessScale);
   const directionGlobal = useGraphStore((s) => s.direction);
+  const maxDisplayDepthGlobal = useGraphStore((s) => s.maxDisplayDepth);
+  const setMaxDisplayDepth = useGraphStore((s) => s.setMaxDisplayDepth);
   const tier = useGraphStore((s) => s.tier);
 
   const showFiles = activeLeaf?.resolved.showFiles ?? true;
@@ -114,6 +116,8 @@ function LayoutSection() {
   const sortKey = activeLeaf?.resolved.sortKey ?? "name";
   const sortDir = activeLeaf?.resolved.sortDir ?? "asc";
   const shyness = activeLeaf?.resolved.shynessScale ?? 1;
+  // Depth is a filter the view can own too (T-355): 0 = unlimited, like Settings.
+  const maxDepth = activeLeaf?.resolved.maxDisplayDepth ?? maxDisplayDepthGlobal;
   const [shynessPreview, setShynessPreview] = useState(shyness);
   useEffect(() => setShynessPreview(shyness), [shyness]);
 
@@ -172,6 +176,22 @@ function LayoutSection() {
           max={3}
           step={0.1}
           aria-label="Crown shyness intensity"
+        />
+      </div>
+      <div className="space-y-1.5 w-full min-w-0">
+        <div className="flex items-center justify-between">
+          <Label className="text-xs font-medium text-muted-foreground">Max Depth</Label>
+          <span className="text-xs font-mono tabular-nums text-foreground/80">
+            {maxDepth === 0 ? "Unlimited" : `${maxDepth} lvl`}
+          </span>
+        </div>
+        <Slider
+          value={[maxDepth]}
+          onValueChange={([v]) => setMaxDisplayDepth(v, activeLeaf?.leafId)}
+          min={0}
+          max={10}
+          step={1}
+          aria-label="Maximum display depth in this view"
         />
       </div>
       <Button

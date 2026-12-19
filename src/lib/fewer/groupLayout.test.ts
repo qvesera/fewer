@@ -65,6 +65,7 @@ function resolved(direction: "TB" | "LR" | "BT" | "RL" = "TB"): ResolvedViewSett
     sortKey: "name",
     sortDir: "asc",
     shynessScale: 1,
+    categoryFilter: [], tagFilter: [], maxDisplayDepth: 0,
   };
 }
 

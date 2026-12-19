@@ -7,7 +7,7 @@ import { getDescendants, parentMapOf, ancestorChainOf } from "@/lib/fewer/valida
 import { computeLargeFolderHiddenIds, computeDisplayDepthHiddenIds, orderFromStore } from "@/lib/fewer/importMerge";
 import { layoutGraphSync } from "@/lib/fewer/layout";
 import { makeTagLabelLookup } from "@/lib/fewer/tags";
-import { captureViewState, viewStateOp } from "../historySlice";
+import { captureViewState, leafViewStateOp, viewStateOp } from "../historySlice";
 import { applySearchHighlight } from "../searchHighlight";
 import { collectShowSubtrees, walkSubtreeReveal, reconcileAutoHide } from "./reveal";
 import { openedCollapsedGroupsForLeaf, withGroupReveal, type GroupRevealPatch } from "./revealGroups";
@@ -193,7 +193,21 @@ function showAll(set: HideSet, get: HideGet): void {
   get().relayoutIfAuto();
 }
 
-function setMaxDisplayDepth(set: HideSet, get: HideGet, maxDepth: number): void {
+function setMaxDisplayDepth(set: HideSet, get: HideGet, maxDepth: number, leafId?: string | null): void {
+  // Per-view depth (T-355): the view keeps the setting, the resolver derives the
+  // hides, and the store's hiddenIds (shared by every pane) is left alone.
+  if (leafId) {
+    get().pushOp(
+      leafViewStateOp(
+        leafId,
+        { maxDisplayDepth: get().viewSettings[leafId]?.maxDisplayDepth },
+        { maxDisplayDepth: maxDepth },
+      ),
+      leafId,
+    );
+    get().updateViewSettings(leafId, { maxDisplayDepth: maxDepth });
+    return;
+  }
   const { nodes, hiddenIds, direction, edges, searchQuery, graphVersion, maxDisplayDepth: oldMaxDepth, revealedFromHidden } = get();
   const before = captureViewState(get());
   const depthHidden = new Set(computeDisplayDepthHiddenIds(nodes, maxDepth));
@@ -334,7 +348,7 @@ export const createHideShowSlice: HideShowSliceCreator = (set, get) => ({
     // runs where it belongs: import, threshold change, folder refresh.
     get().revealInView(null, id, { subtree: true });
   },
-  setMaxDisplayDepth: (maxDepth) => setMaxDisplayDepth(set, get, maxDepth),
+  setMaxDisplayDepth: (maxDepth, leafId?) => setMaxDisplayDepth(set, get, maxDepth, leafId),
   autoHideLargeFolders: (threshold?) => autoHideLargeFolders(set, get, threshold),
   setAutoHideThreshold: (threshold) => setAutoHideThreshold(set, get, threshold),
 });
