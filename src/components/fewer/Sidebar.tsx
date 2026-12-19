@@ -6,7 +6,6 @@ import { useGraphData, useLayoutConfig, useUiState, useViewState, useDialogState
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
-  RefreshCw,
   FolderOpen,
   Trash2,
   Layers,
@@ -24,7 +23,7 @@ import type { EdgeStyle } from "@/lib/fewer/types";
 import { defaultDirection } from "@/store/slices/layoutSlice";
 import { CollapsibleSection, AnimatedConditional } from "./CollapsibleSection";
 import { HiddenNodesPanel } from "./HiddenNodesPanel";
-import { LayoutPicker } from "./LayoutPicker";
+import { LayoutControls } from "./LayoutControls";
 import { StatsPanel, SavedGraphsPanel, TagsPanel } from ".";
 import { cn } from "@/lib/utils";
 import {
@@ -215,20 +214,10 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
         title="Layout"
         icon={SlidersHorizontal}
         defaultOpen
-        info="How the tree flows: vertical (top to bottom), horizontal (left to right), upward or reverse. Organize re-runs the layout with the spacing you have set."
+        info="How the tree flows and orders: vertical (top to bottom), horizontal (left to right), upward or reverse, plus the sort order, Crown Shyness spacing and display depth. With several panes open these edit the focused pane only. Organize re-runs the layout with the spacing you have set."
         {...dragProps("layout")}
       >
-        <div className="flex flex-col gap-3 w-full min-w-0">
-          <LayoutPicker
-            direction={activeLeaf?.resolved.direction ?? direction}
-            onPick={(d) => { if (activeLeaf) useGraphStore.getState().updateViewSettings(activeLeaf.leafId, { direction: d }); else setDirection(d); }}
-            advancedModeEnabled={can("layoutOrientation", tier)}
-          />
-          <Button size="sm" className="w-full gap-2 border-border/60 text-xs font-semibold min-w-0" onClick={() => { useGraphStore.getState().organizeAll(); toast({ title: "Graph organized" }); }}>
-            <RefreshCw className="h-3.5 w-3.5 shrink-0 text" />
-            <span className="truncate">Organize</span>
-          </Button>
-        </div>
+        <LayoutControls />
       </CollapsibleSection>
     );
   }

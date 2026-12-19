@@ -58,6 +58,17 @@ describe("Sidebar rendering", () => {
     expect(screen.getByText("Connections \u0026 Style")).toBeDefined();
   });
 
+  test("Layout section carries the per-view controls without a dock (T-357)", () => {
+    // Regression: sort, Crown Shyness and Max Depth used to render only in the
+    // dock-area Layout panel, which needs the panel workspace (Pro). With the
+    // section left in the sidebar (the default) they were unreachable.
+    renderSidebar();
+    expect(screen.getByText("Sort")).toBeDefined();
+    expect(screen.getByText("Crown Shyness")).toBeDefined();
+    expect(screen.getByText("Max Depth")).toBeDefined();
+    expect(screen.getByRole("button", { name: /Organize/ })).toBeDefined();
+  });
+
   test("Tags section hidden when no nodes", () => {
     renderSidebar({ nodes: [] });
     expect(screen.queryByText("Tags")).toBeNull();
