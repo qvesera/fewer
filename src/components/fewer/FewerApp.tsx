@@ -28,6 +28,7 @@ import { loadLayoutFromStorage, defaultLayout } from "@/lib/fewer/panelLayout";
 import { tierOf, can } from "@/lib/fewer/tiers";
 import { cloudFeature } from "@/lib/fewer/features";
 import { devTierOverride } from "@/lib/fewer/devTier";
+import { installE2EStoreHook } from "@/lib/fewer/e2eStoreHook";
 import { SEARCH_HISTORY_KEY } from "@/lib/fewer/searchHistory";
 import { TUTORIAL_STORAGE_KEY, TUTORIAL_BEGINNER_DONE_KEY } from "@/lib/fewer/tutorial";
 import { applySnapshot, loadGraphLocal, saveGraphLocal, pruneNodeForSave } from "@/lib/fewer/snapshot";
@@ -101,6 +102,12 @@ export function FewerApp() {
       setSidebarOpen(false);
     }
   }, [device.isMobile, setSidebarOpen]);
+
+  // E2E-only store handle (T-352): a no-op unless the build set
+  // NEXT_PUBLIC_E2E_STORE_HOOK, so split-pane specs can assert per-view state.
+  useEffect(() => {
+    installE2EStoreHook();
+  }, []);
 
   // Hydrate browser-only state once on mount (search history, tutorial flags).
   // Panel layout hydrates separately below, gated on the user's tier.
