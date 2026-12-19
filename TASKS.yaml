@@ -10344,3 +10344,32 @@ tasks:
     effort: {commits: 1, files: 1, insertions: 8, deletions: 2}
   spent_min: 1
   session_count: 1
+- id: "T-357"
+  title: "Per-view layout controls reachable from the default sidebar: extract LayoutControls out of the dock-only panel"
+  status: "review"
+  type: "feat"
+  area: "layout"
+  tier: null
+  estimate_min: 75
+  estimate_basis: "cli"
+  issue: 771
+  pr: 772
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-19T17:28:11Z"
+  notes: []
+  sessions:
+  - start: "2026-12-19T17:35:10Z"
+    end: "2026-12-19T17:50:19Z"
+    measured: true
+    note: "Extracted LayoutControls and rendered it from the sidebar Layout section, so sort/shyness/depth are no longer dock-and-Pro gated; 7 component cases (6 new + 1 sidebar reachability) plus docs and changelog. PR #772."
+    proof: ["2fc5c2dd", "#772"]
+    effort: {commits: 1, files: 8, insertions: 318, deletions: 121}
+  spent_min: 15
+  session_count: 1

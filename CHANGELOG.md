@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The privacy page now says what a saved graph holds: the tree you see (names, sizes, file types, layout, tags), never the contents of your files, because the app does not upload, store, or index file bytes
 - The command palette behaves like a launcher: it opens near the top showing the commands you ran last plus a short set of common ones, ranks results as you type and marks the matched letters, has no window controls over its list, and an unavailable row says why ("select cards") instead of fading out
 - Docs: the Multiple Graph Views page now describes where a new card lands in each pane, and that drops, paste and duplicates land where the pointer is
+- Layout section in the sidebar now carries the per-view controls (Sort key and direction, Crown Shyness, Max Depth) that used to render only in the docked Layout pane, which needs Pro, so the per-pane layout options are part of the default UI; the same body renders in both places, Organize now confirms in either, and the values still follow the focused pane (T-357)
 
 ### Fixed
 
