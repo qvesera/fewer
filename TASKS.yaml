@@ -10301,8 +10301,14 @@ tasks:
     note: "root cause: category/tag/depth filters computed ids and merged them into the store's single hiddenIds, so a view could only add hides; replacing the global layer was impossible. Fix: viewFilters.replaceFilterLayers rebuilds the set from layer provenance (replaced layers dropped, ids any surviving layer owns kept, the view's own layers added); ViewSettings gains categoryFilter/tagFilter/maxDisplayDepth and resolveViewSettings applies the replacement before the view's own hide layers; the setters write a real active pane (activeLeafTarget = leaf present in the panel tree), leaf-tagged undo restores only that pane (leafViewStateOp + leafViewStatePatch), showAll clears the pane's filters, and the Layout panel gained per-view depth. 10 new tests (5 pure layer cases, 5 store-level including undo scoping and showAll), plus the uiSlices leak pinned."
     proof: ["4ae6ff5e"]
     effort: {commits: 1, files: 25, insertions: 661, deletions: 65}
+  - start: "2026-12-19T13:26:01Z"
+    end: "2026-12-19T13:26:08Z"
+    measured: true
+    note: "the CI components phase failed on the folder-import case with a 0-call mock assertion (default 1s waitFor under load); raised that file's async waits to 5s. Local suite: 299 pass."
+    proof: ["bce3dcbc", "#769"]
+    effort: {commits: 1, files: 1, insertions: 6, deletions: 6}
   spent_min: 28
-  session_count: 2
+  session_count: 3
 - id: "T-356"
   title: "ImportFlowDialog progress test races the phase text and floods the CI log"
   status: "done"
