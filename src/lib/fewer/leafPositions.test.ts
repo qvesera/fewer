@@ -55,6 +55,7 @@ const GLOBAL: ResolvedViewSettings = {
   sortKey: "name",
   sortDir: "asc",
   shynessScale: 1,
+  categoryFilter: [], tagFilter: [], maxDisplayDepth: 0,
 };
 
 function fileIds(nodes: FewerNode[]): string[] {

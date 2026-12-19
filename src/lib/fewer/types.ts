@@ -462,6 +462,9 @@ export interface ViewStateOp {
   type: "view-state";
   before: ViewState;
   after: ViewState;
+  /** When set, the patch lands on THAT view's settings instead of the store's
+   *  global fields (T-355: a per-view filter change undoes in its own pane). */
+  leafId?: string;
 }
 
 /** Replace a folder's on-disk subtree after a re-scan.

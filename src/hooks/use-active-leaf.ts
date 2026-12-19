@@ -31,6 +31,13 @@ export function useActiveLeaf(): ActiveLeafResult | null {
   const sortKeyGlobal = useGraphStore((s) => s.sortKey);
   const sortDirGlobal = useGraphStore((s) => s.sortDir);
   const shynessScaleGlobal = useGraphStore((s) => s.shynessScale);
+  const categoryFilterGlobal = useGraphStore((s) => s.categoryFilter);
+  const tagFilterGlobal = useGraphStore((s) => s.tagFilter);
+  const maxDisplayDepthGlobal = useGraphStore((s) => s.maxDisplayDepth);
+  const independentlyHiddenIds = useGraphStore((s) => s.independentlyHiddenIds);
+  const autoHiddenIds = useGraphStore((s) => s.autoHiddenIds);
+  const searchHiddenIds = useGraphStore((s) => s.searchHiddenIds);
+  const edges = useGraphStore((s) => s.edges);
   const hiddenIds = useGraphStore((s) => s.hiddenIds);
   const nodes = useGraphStore((s) => s.nodes);
   // Collapsed groups (T-164): the effective hidden list derives a group's
@@ -61,13 +68,21 @@ export function useActiveLeaf(): ActiveLeafResult | null {
       sortKey: sortKeyGlobal,
       sortDir: sortDirGlobal,
       shynessScale: shynessScaleGlobal,
-    }, hiddenIds, fileIds, groups);
+      categoryFilter: categoryFilterGlobal,
+      tagFilter: tagFilterGlobal,
+      maxDisplayDepth: maxDisplayDepthGlobal,
+    }, hiddenIds, fileIds, groups, {
+      nodes, edges,
+      independentlyHiddenIds, autoHiddenIds, searchHiddenIds,
+    });
   }, [
     leafId, viewSettingsMap,
     showFilesGlobal, edgeStyleGlobal, edgeAnimatedGlobal,
     edgeAnimatedSelectedOnlyGlobal, edgeStrokeStyleGlobal, edgeWidthGlobal,
     directionGlobal, hiddenIds, fileIds, groups,
     sortKeyGlobal, sortDirGlobal, shynessScaleGlobal,
+    categoryFilterGlobal, tagFilterGlobal, maxDisplayDepthGlobal,
+    independentlyHiddenIds, autoHiddenIds, searchHiddenIds, edges,
   ]);
 
   // Content-stable, so consumers (the Hidden Cards panel) don't rebuild their

@@ -22,6 +22,7 @@ const DEFAULT_RESOLVED: ResolvedViewSettings = {
   edgeAnimated: true, edgeAnimatedSelectedOnly: false, edgeStrokeStyle: "solid",
   edgeWidth: 1.5, direction: "TB", hiddenIds: [], collapsedFolderIds: [],
   sortKey: "name", sortDir: "asc", shynessScale: 1,
+  categoryFilter: [], tagFilter: [], maxDisplayDepth: 0,
 };
 
 describe("panelTree", () => {

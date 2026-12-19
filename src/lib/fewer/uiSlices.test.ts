@@ -519,6 +519,10 @@ describe("searchSlice (category filter hide layer)", () => {
         makeNode("inner2", "file", { category: "image" }),
         makeNode("sibling", "file", { category: "code" }),
       ],
+      // These cases exercise the STORE's category layer; a sibling suite can
+      // leave an active leaf behind (the store is process-wide), which would
+      // route the change into that view instead (T-355).
+      activeLeafId: null,
       categoryFilter: [],
       categoryHiddenIds: [],
       hiddenIds: [],

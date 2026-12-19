@@ -324,3 +324,11 @@ export function migrateV1ToTree(data: Record<string, unknown>): PanelNode {
   for (const a of rightAreas) tree = makeSplit("h", tree, makeLeaf(a), 0.75);
   return tree;
 }
+
+/** The view a filter change should land on: the active leaf, if it is a real
+ *  pane (a stale activeLeafId from a closed pane falls back to the store). */
+export function activeLeafTarget(state: { activeLeafId?: string | null; panelTree?: unknown }): string | null {
+  const leafId = (state.activeLeafId ?? null) as string | null;
+  if (!leafId) return null;
+  return hasLeaf(state.panelTree as PanelNode, leafId) ? leafId : null;
+}

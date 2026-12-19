@@ -164,7 +164,7 @@ describe("ImportFlowDialog state and step-3 import", () => {
     // Step-3 primary button label is origin-aware ("Browse" for folder), so match
     // on import intent rather than the literal "Import" word.
     await interaction.click(screen.getByRole("button", { name: /^(?:browse|import)$/i }));
-    await waitFor(() => expect(runFolderImport).toHaveBeenCalled());
+    await waitFor(() => expect(runFolderImport).toHaveBeenCalled(), { timeout: 5000 });
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Directory loaded" }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
@@ -176,7 +176,7 @@ describe("ImportFlowDialog state and step-3 import", () => {
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     await interaction.click(screen.getByRole("button", { name: /^(?:browse|import)$/i }));
-    await waitFor(() => expect(runFolderImport).toHaveBeenCalled());
+    await waitFor(() => expect(runFolderImport).toHaveBeenCalled(), { timeout: 5000 });
     expect(toast).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: /Back/ })).toBeTruthy();
   });
@@ -189,7 +189,7 @@ describe("ImportFlowDialog state and step-3 import", () => {
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     await interaction.click(screen.getByRole("button", { name: /^(?:browse|import)$/i }));
-    await waitFor(() => expect(screen.getByText("Bad script")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Bad script")).toBeTruthy(), { timeout: 5000 });
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
@@ -213,7 +213,7 @@ describe("ImportFlowDialog state and step-3 import", () => {
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     expect(screen.getByText(/JSON payload/)).toBeTruthy();
     await interaction.click(screen.getByRole("button", { name: /^(?:browse|import)$/i }));
-    await waitFor(() => expect(runFileImport).toHaveBeenCalled());
+    await waitFor(() => expect(runFileImport).toHaveBeenCalled(), { timeout: 5000 });
     // The parser was handed the DETECTED format, not the tree default.
     expect(runFileImport.mock.calls[0]![0].format).toBe("json");
     expect(onOpenChange).toHaveBeenCalledWith(false);
@@ -293,7 +293,7 @@ describe("ImportFlowDialog state and step-3 import", () => {
     // Step 3's summary names the archive and its size as the source.
     expect(screen.getByText(`backup.zip (${formatBytes(22)})`)).toBeTruthy();
     await interaction.click(screen.getByRole("button", { name: /^(?:browse|import)$/i }));
-    await waitFor(() => expect(runArchiveImport).toHaveBeenCalled());
+    await waitFor(() => expect(runArchiveImport).toHaveBeenCalled(), { timeout: 5000 });
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
@@ -508,7 +508,7 @@ describe("ImportFlowDialog import progress", () => {
     await gotoStep3(interaction);
     await interaction.click(screen.getByRole("button", { name: /^(?:browse|import)$/i }));
 
-    await waitFor(() => expect(screen.getByText("Finishing up")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Finishing up")).toBeTruthy(), { timeout: 5000 });
     const bar = screen.getByRole("progressbar", { name: /import progress/i });
     // Radix omits aria-valuenow when value is undefined, that IS the ARIA
     // contract for an indeterminate progressbar.

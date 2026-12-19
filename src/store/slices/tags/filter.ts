@@ -2,7 +2,8 @@
  * Tag filter methods: setTagFilter, toggleTagFilter, clearTagFilter.
  */
 import type { GraphState } from "../types";
-import { captureViewState, viewStateOp } from "../historySlice";
+import { captureViewState, leafViewStateOp, viewStateOp } from "../historySlice";
+import { activeLeafTarget } from "@/lib/fewer/panelTree";
 import { tagFilterHiddenNodeIds, mergeTagHiddenLayers } from "./shared";
 
 export function buildFilterMethods(
@@ -11,6 +12,22 @@ export function buildFilterMethods(
 ) {
   return {
     setTagFilter: (ids: string[]) => {
+      // A pane can filter by tag on its own (T-355): the view keeps the layer and
+      // the resolver replaces the global one with it, so this writes the view and
+      // never the store's hiddenIds.
+      const leafId = activeLeafTarget(get());
+      if (leafId) {
+        get().pushOp(
+          leafViewStateOp(
+            leafId,
+            { tagFilter: get().viewSettings[leafId]?.tagFilter },
+            { tagFilter: ids },
+          ),
+          leafId,
+        );
+        get().updateViewSettings(leafId, { tagFilter: ids });
+        return;
+      }
       const {
         nodes,
         hiddenIds,
