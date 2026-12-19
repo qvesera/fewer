@@ -254,7 +254,7 @@ Split the workspace into two or more areas and every graph view keeps its own se
 
 The layout controls that own those per-view values (layout direction, **Sort** key and direction, **Crown Shyness**, **Max Depth**, and Organize) are in the sidebar's **Layout** section, or in the docked Layout pane if you moved the section out of the sidebar. They always follow the focused pane: with one pane open they edit the workspace defaults, and with several open they edit the pane you clicked last, leaving the other panes as they are. Changing a pane's sort key, direction or spacing re-flows that pane only, and drops its own hand-placed cards, since they were spaced for the old order.
 
-A category, tag or depth filter set while a pane is active belongs to **that pane**: it replaces the store's filter there rather than piling more hidden cards on top, so one pane can look at images while another looks at code. Reveal All (**Alt+H**) clears the active pane's own filters along with the shared hides, and Settings keeps the defaults every new pane starts from.
+A category, tag or depth filter set while a pane is active belongs to **that pane**: it replaces the store's filter there rather than piling more hidden cards on top, so one pane can look at images while another looks at code. Reveal All (**Shift+H**) clears the active pane's own filters along with the shared hides, and Settings keeps the defaults every new pane starts from.
 
 The active view is marked with an accent inset border plus a dot in its header, so it is obvious which pane will respond. The marker only appears when the workspace holds more than one view, keeping a single-view layout unmarked. It is a UI affordance: it is never drawn into SVG/PNG exports.
 

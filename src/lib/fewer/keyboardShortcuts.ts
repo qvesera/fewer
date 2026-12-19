@@ -432,7 +432,16 @@ export function buildKeyboardRules(): ShortcutRule[] {
           const leafCollapsed = st.activeLeafId
             ? (st.viewSettings[st.activeLeafId]?.collapsedGroupIds?.length ?? 0)
             : 0;
-          if (st.hiddenIds.length > 0 || leafCollapsed > 0) ctx.showAll();
+          // A pane's own category/tag/depth filter hides cards through its
+          // resolved layers, not through hiddenIds, so it has to arm the
+          // shortcut too (T-355): otherwise Shift+H is dead in exactly the pane
+          // the filter was set in.
+          const leafFilters = st.activeLeafId ? st.viewSettings[st.activeLeafId] : undefined;
+          const leafHasFilters =
+            (leafFilters?.categoryFilter?.length ?? 0) > 0 ||
+            (leafFilters?.tagFilter?.length ?? 0) > 0 ||
+            (leafFilters?.maxDisplayDepth ?? 0) > 0;
+          if (st.hiddenIds.length > 0 || leafCollapsed > 0 || leafHasFilters) ctx.showAll();
           if (restored > 0) {
             ctx.toast({
               title: "Unhid all cards",
