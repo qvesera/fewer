@@ -10379,3 +10379,26 @@ tasks:
     effort: {commits: 1, files: 8, insertions: 318, deletions: 121}
   spent_min: 15
   session_count: 1
+- id: "T-358"
+  title: "Regenerate the content_pages reseed so the served docs carry the per-pane layout and filter copy"
+  status: "triaged"
+  type: "infra"
+  area: "docs"
+  tier: null
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 774
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-19T18:49:05Z"
+  notes: ["2026-12-19T18:54:47Z · Docs edited by T-353/T-354/T-355 and T-357 (content/docs/graph-features.md: per-view sort/shyness/depth, cross-pane drag, per-pane filters, where the Layout controls live, and the Shift+H correction) are ahead of the last content_pages reseed. Run scripts/gen-seed-content.py, add the NNNN_reseed_content_pages.sql migration, and apply it via the Migrations workflow."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
