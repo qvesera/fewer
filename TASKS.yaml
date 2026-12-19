@@ -10270,14 +10270,14 @@ tasks:
   session_count: 2
 - id: "T-355"
   title: "Per-pane filters: category, tag and display depth as leaf-derived hides"
-  status: "triaged"
+  status: "review"
   type: "task"
   area: "layout"
   tier: null
   estimate_min: 360
   estimate_basis: "cli"
   issue: 764
-  pr: null
+  pr: 769
   internal: false
   milestone: null
   blocked_by: []
