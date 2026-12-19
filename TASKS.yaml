@@ -8326,7 +8326,7 @@ tasks:
   session_count: 1
 - id: "T-289"
   title: "Dual-pane view: per-pane graph state + cross-pane drag"
-  status: "triaged"
+  status: "done"
   type: "feat"
   area: "layout"
   tier: null
@@ -8339,14 +8339,20 @@ tasks:
   blocked_by: []
   parent: null
   source: "gh#645"
-  time_source: null
+  time_source: "none"
   reporter: "qvesera"
   assignee: "qvesera"
   created_at: "2026-11-27T10:50:05Z"
   notes: ["2026-11-30T15:53:39Z · adopted at intake from GitHub (open)"]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-19T13:30:00Z"
+    end: "2026-12-19T13:31:00Z"
+    measured: true
+    note: "umbrella row: per-pane graph state shipped as T-353 (#765), T-354 (#766) and T-355 (#769); no time of its own"
+    proof: []
+    effort: null
+  spent_min: 1
+  session_count: 1
 - id: "T-290"
   title: "Directory compare: 8-state CompareState model in treeDiff"
   status: "triaged"
@@ -10270,7 +10276,7 @@ tasks:
   session_count: 2
 - id: "T-355"
   title: "Per-pane filters: category, tag and display depth as leaf-derived hides"
-  status: "review"
+  status: "done"
   type: "task"
   area: "layout"
   tier: null
