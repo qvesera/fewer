@@ -31,6 +31,9 @@ export default defineConfig({
       // corner-grip split) are exercisable in CI. Inlined at build time, and
       // unset in every other build, see devTier.ts (#285).
       NEXT_PUBLIC_ALLOW_TIER_OVERRIDE: "1",
+      // Installs window.__fewer so the split-pane specs can assert per-view
+      // state instead of culled geometry (T-352). No other build sets it.
+      NEXT_PUBLIC_E2E_STORE_HOOK: "1",
     },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

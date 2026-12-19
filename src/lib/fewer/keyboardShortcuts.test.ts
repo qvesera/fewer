@@ -322,6 +322,27 @@ describe("Shift+H with the auto-hide filter on", () => {
     }
   });
 
+  test("Shift+H runs showAll when the only hiding is the active pane's own filter (T-355)", () => {
+    useGraphStore.setState({
+      nodes: [folder("root", "root"), file("f1"), file("f2")],
+      edges: [{ id: "e1", source: "root", target: "f1" } as any, { id: "e2", source: "root", target: "f2" } as any],
+      autoHideThreshold: 10,
+      revealedRootIds: [],
+      hiddenIds: [],
+      groups: [],
+      activeLeafId: "leaf1",
+      viewSettings: { leaf1: { categoryFilter: ["code"] } },
+    } as any);
+    try {
+      const a = run();
+      // The pane's filter hides cards through the view's resolved layers, so
+      // nothing is in hiddenIds, yet Shift+H must still clear it.
+      expect(a.showAll).toBe(true);
+    } finally {
+      useGraphStore.setState(useGraphStore.getInitialState(), true);
+    }
+  });
+
   test("bulk-hidden files are counted minus the eye-revealed ones", () => {
     const files = ["f1", "f2", "f3", "f4"].map(file);
     useGraphStore.setState({
