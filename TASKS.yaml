@@ -10189,27 +10189,33 @@ tasks:
   session_count: 1
 - id: "T-352"
   title: "E2E guard: a card created in one pane lands in the other pane's own arrangement"
-  status: "parked"
+  status: "review"
   type: "task"
   area: "testing"
   tier: null
   estimate_min: 90
   estimate_basis: "cli"
   issue: 760
-  pr: null
+  pr: 773
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-17T21:39:54Z"
   notes: ["2026-12-17T22:04:51Z · Attempted the split-pane e2e guard: split via the corner grip (Pro), drag a card in pane 2 to seed its positions map, create a child in pane 1, compare each pane's child-to-parent offset normalised by its own zoom. Blocked, not shipped: (1) after the split only ONE pane mounts the new card in the DOM while both paint the parent's child list and the edge to it, so the per-pane comparison cannot read both boxes (culling and/or the pane-to-[data-leaf-id] order is not what the existing #285/T-245 cases assume); (2) each verify run rebuilds the app, ~3 min, and the terminal loses most of playwright's stdout, so instrumenting costs more than the guard is worth today. The behaviour itself is pinned by 13 unit cases (leafPositions.test.ts, viewState.test.ts). Unblock options: add a small window.__fewerStore test hook so the assertion can read viewStates/positions directly instead of geometry, or assert per-pane node counts with onlyRenderVisibleElements forced off. Reverted the draft spec; the suite is green."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-19T17:51:41Z"
+    end: "2026-12-19T18:41:34Z"
+    measured: true
+    note: "Un-parked and shipped the split-pane guard: e2eStoreHook (NEXT_PUBLIC_E2E_STORE_HOOK) plus e2e/panes.spec.ts covering per-view sort, per-view filters + Reveal All, cross-pane drag + undo and per-view placement of a created card; found and fixed the Shift+H guard so a pane-only filter arms Reveal All. PR #773."
+    proof: ["389f83b8", "48aa7434", "62b1da87", "#773"]
+    effort: {commits: 3, files: 15, insertions: 642, deletions: 123}
+  spent_min: 50
+  session_count: 1
 - id: "T-353"
   title: "Per-pane layout options: sort key/direction and Crown Shyness per view"
   status: "done"
