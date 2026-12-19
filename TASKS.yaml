@@ -10189,7 +10189,7 @@ tasks:
   session_count: 1
 - id: "T-352"
   title: "E2E guard: a card created in one pane lands in the other pane's own arrangement"
-  status: "review"
+  status: "done"
   type: "task"
   area: "testing"
   tier: null
@@ -10352,7 +10352,7 @@ tasks:
   session_count: 1
 - id: "T-357"
   title: "Per-view layout controls reachable from the default sidebar: extract LayoutControls out of the dock-only panel"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "layout"
   tier: null
