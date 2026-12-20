@@ -555,6 +555,29 @@ test("palette rows that need a selection explain themselves", async ({ page }) =
   await expect(del).toContainText("select cards");
 });
 
+// T-365: a query that names a setting shows its control under the field, and the
+// control edits the setting live without closing the palette.
+test("the palette edits a setting inline", async ({ page }) => {
+  await openCanvas(page);
+  await page.keyboard.press("Control+k");
+  const input = page.getByPlaceholder("Search actions…");
+  await expect(input).toBeVisible({ timeout: 10000 });
+
+  await input.fill("crown shyness");
+  await expect(page.getByRole("option", { name: /Crown Shyness/ })).toBeVisible();
+  const dialog = page.getByRole("dialog", { name: "Command palette" });
+  const slider = dialog.getByRole("slider", { name: "Crown Shyness intensity", exact: true });
+  await expect(slider).toBeVisible();
+
+  // Enter hands keyboard focus to the control; one step right raises the value.
+  await page.keyboard.press("Enter");
+  await expect(slider).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(dialog.getByText("1.1×")).toBeVisible();
+  // A setting edit is not a command that closes the launcher.
+  await expect(input).toBeVisible();
+});
+
 
 // The PNG rasterizer decodes the exported SVG in an <img>; if that document is
 // not well-formed the browser refuses it and nothing downloads (T-219: the

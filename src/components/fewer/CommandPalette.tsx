@@ -6,6 +6,8 @@ import { useReactFlow } from "@xyflow/react";
 import { EyeOff, FileIcon, Filter, Folder, History, Search, Tag as TagIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useGraphStore } from "@/store/graphStore";
+import { PaletteSettingStrip } from "./PaletteSettingControl";
+import { useLayoutSettings } from "@/hooks/use-layout-settings";
 import {
   buildPaletteCommands,
   isArgumentPending,
@@ -108,8 +110,10 @@ export function CommandPalette() {
   const setLaunchOpen = useGraphStore((s) => s.setCommandPaletteOpen);
   const setFilterOpen = useGraphStore((s) => s.setSearchOpen);
   const reactFlow = useReactFlow();
+  const layout = useLayoutSettings();
   const [query, setQuery] = useState("");
   const [recents, setRecents] = useState<string[]>([]);
+  const [focusRequest, setFocusRequest] = useState<{ id: string; tick: number } | null>(null);
 
   // One surface, two entry points: Ctrl+K launches, Ctrl+F filters.
   const open = launchOpen || filterOpen;
@@ -166,10 +170,25 @@ export function CommandPalette() {
   const signature = useGraphStore((s) =>
     [s.selectedNodeIds.length, s.nodes.length, s.past.length, s.future.length, s.direction, s.showFiles].join(":"),
   );
-  const commands = useMemo(
-    () => (open ? buildPaletteCommands(useGraphStore.getState() as unknown as PaletteStore, view) : []),
-    [open, signature, view],
-  );
+  const commands = useMemo(() => {
+    if (!open) return [];
+    // The layout settings are read and written through the leaf-over-global
+    // hook the sidebar uses, so a palette edit hits the same pane or default.
+    const paletteStore = {
+      ...useGraphStore.getState(),
+      direction: layout.values.direction,
+      sortKey: layout.values.sortKey,
+      sortDir: layout.values.sortDir,
+      shynessScale: layout.values.shynessScale,
+      maxDisplayDepth: layout.values.maxDisplayDepth,
+      setDirection: layout.actions.setDirection,
+      setSortKey: layout.actions.setSortKey,
+      setSortDir: layout.actions.setSortDir,
+      setShynessScale: layout.actions.setShynessScale,
+      setMaxDisplayDepth: layout.actions.setMaxDisplayDepth,
+    } as unknown as PaletteStore;
+    return buildPaletteCommands(paletteStore, view);
+  }, [open, signature, view, layout.values, layout.actions]);
 
   // A fresh field each time: empty query, and the recents read at open time.
   // Switching mode (launch to filter) through a command counts as a fresh open.
@@ -177,6 +196,7 @@ export function CommandPalette() {
     if (!open) return;
     setQuery("");
     setRecents(readPaletteRecents());
+    setFocusRequest(null);
   }, [open, mode]);
 
   // What this query is: a card query only (`filter:`, glob, regex) or the
@@ -284,6 +304,8 @@ export function CommandPalette() {
   /** A command that takes a value: open its form instead of running a default. */
   const choose = useCallback((cmd: PaletteCommand) => {
     if (cmd.arg) setQuery(`${cmd.arg.trigger} `);
+    // A setting row has no run of its own: focus its control in the strip.
+    else if (cmd.control) setFocusRequest((prev) => ({ id: cmd.id, tick: (prev?.tick ?? 0) + 1 }));
     else run(cmd);
   }, [run]);
 
@@ -332,6 +354,10 @@ export function CommandPalette() {
             />
             <kbd className="shrink-0 rounded border border-border/70 px-1.5 py-0.5 font-mono text-2xs text-muted-foreground/70">esc</kbd>
           </div>
+
+          {!filterMode && !parsed && (
+            <PaletteSettingStrip rows={rows} focusRequest={focusRequest} />
+          )}
 
           {showFilterRow && (
             <div className="flex flex-wrap items-center gap-1.5 border-b border-border/60 px-3 py-1.5">

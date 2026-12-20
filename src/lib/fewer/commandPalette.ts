@@ -1,4 +1,5 @@
 import type { ExportSettings, LayoutDirection } from "./types";
+import type { SortDir, SortKey } from "./sorting";
 import {
   FEWER_ADD_NODE,
   FEWER_ADD_NODE_PARENT,
@@ -30,6 +31,13 @@ export interface PaletteCommand {
   disabledReason?: string;
   /** Present when the command takes an inline value ("zoom 150", "export png"). */
   arg?: PaletteArgument;
+  /**
+   * Present when the command edits a live setting (T-365). The palette renders
+   * this row's control in a strip under the field: a slider for a number, a
+   * toggle for an enum. The component focuses the strip on Enter instead of
+   * closing, so `run` is a no-op for these rows.
+   */
+  control?: PaletteControl;
   /** Called with the resolved argument text, or with nothing from a plain row. */
   run: (arg?: string) => void;
 }
@@ -54,6 +62,32 @@ export interface PaletteArgument {
   optionLabel?: (option: string) => string;
 }
 
+/** One choice of an enum setting control, with its display label. */
+export interface PaletteControlOption {
+  value: string;
+  label: string;
+}
+
+/**
+ * A live setting the palette can edit inline (T-365). `value` and `apply` are
+ * bound to the store snapshot the catalog was built with: the component rebuilds
+ * the catalog when the resolved setting changes, so the strip always reads and
+ * writes the same target the sidebar Layout controls do.
+ */
+export interface PaletteControl {
+  kind: "number" | "enum";
+  /** What the value is called in the strip's aria label ("intensity", "levels"). */
+  name: string;
+  min?: number;
+  max?: number;
+  step?: number;
+  options?: readonly PaletteControlOption[];
+  /** How the current number is shown ("1.0×", "6 lvl"). */
+  format?: (value: number | string) => string;
+  value: number | string;
+  apply: (value: number | string) => void;
+}
+
 /** The slice of store state the catalog reads, plus the actions it fires. */
 export interface PaletteStore {
   nodes: { id: string }[];
@@ -65,6 +99,10 @@ export interface PaletteStore {
   past: unknown[];
   future: unknown[];
   tier: string;
+  sortKey: SortKey;
+  sortDir: SortDir;
+  shynessScale: number;
+  maxDisplayDepth: number;
   undo(): void;
   redo(): void;
   setSearchOpen(open: boolean): void;
@@ -84,6 +122,10 @@ export interface PaletteStore {
   showAll(): void;
   organizeAll(leafId?: string | null): void;
   reset(): void;
+  setSortKey(key: SortKey): void;
+  setSortDir(dir: SortDir): void;
+  setShynessScale(scale: number): void;
+  setMaxDisplayDepth(depth: number): void;
   /** Preselect an export format, then the existing open action shows it (T-342). */
   setExportSettings(settings: { format: ExportSettings["format"] }): void;
 }
@@ -108,6 +150,28 @@ const DIRECTION_TITLE: Record<LayoutDirection, string> = {
   BT: "Layout: bottom to top",
   RL: "Layout: right to left",
 };
+/** Short orientation labels for the palette's toggle, matching the sidebar's LayoutPicker. */
+const DIRECTION_CONTROL: readonly PaletteControlOption[] = [
+  { value: "TB", label: "Vertical" },
+  { value: "LR", label: "Horizontal" },
+  { value: "BT", label: "Upward" },
+  { value: "RL", label: "Reverse" },
+];
+const SORT_KEY_CONTROL: readonly PaletteControlOption[] = [
+  { value: "name", label: "Name" },
+  { value: "size", label: "Size" },
+  { value: "type", label: "Type" },
+];
+const SORT_DIR_CONTROL: readonly PaletteControlOption[] = [
+  { value: "asc", label: "Asc" },
+  { value: "desc", label: "Desc" },
+];
+/** Same range and step as the sidebar slider. */
+export const SHYNESS_RANGE = { min: 0, max: 3, step: 0.1 } as const;
+/** Same range and step as the sidebar slider; 0 means unlimited. */
+export const MAX_DEPTH_RANGE = { min: 0, max: 10, step: 1 } as const;
+export const formatShyness = (value: number | string): string => `${Number(value).toFixed(1)}×`;
+export const formatMaxDepth = (value: number | string): string => (Number(value) === 0 ? "Unlimited" : `${value} lvl`);
 
 export function dispatchFewerEvent(name: string): void {
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(name));
@@ -205,7 +269,44 @@ export function buildPaletteCommands(s: PaletteStore, view: PaletteViewActions):
         label: (v) => DIRECTION_TITLE[v as LayoutDirection] ?? `Layout ${v}`,
         optionLabel: (v) => DIRECTION_TITLE[v as LayoutDirection] ?? v,
       },
+      control: {
+        kind: "enum", name: "direction", options: DIRECTION_CONTROL,
+        value: s.direction,
+        apply: (v) => s.setDirection(String(v).toUpperCase() as LayoutDirection),
+      },
       run: (arg) => { if (arg) s.setDirection(arg.toUpperCase() as LayoutDirection); } },
+
+    // ── Settings, edited live (T-365) ─────────────────────────────────────
+    // The palette focuses the strip's control on Enter; the control writes
+    // through the same leaf-over-global setters the sidebar uses.
+    { id: "setting.crownShyness", title: "Crown Shyness", group: "Layout", keywords: "crown shyness spacing gap spread branch intensity",
+      control: {
+        kind: "number", name: "intensity", ...SHYNESS_RANGE, format: formatShyness,
+        value: s.shynessScale,
+        apply: (v) => s.setShynessScale(Number(v)),
+      },
+      run: () => undefined },
+    { id: "setting.maxDepth", title: "Max Depth", group: "Layout", keywords: "max depth levels nesting truncate deeper",
+      control: {
+        kind: "number", name: "levels", ...MAX_DEPTH_RANGE, format: formatMaxDepth,
+        value: s.maxDisplayDepth,
+        apply: (v) => s.setMaxDisplayDepth(Number(v)),
+      },
+      run: () => undefined },
+    { id: "setting.sortKey", title: "Sort cards by", group: "Layout", keywords: "sort sorting order name size type sortkey",
+      control: {
+        kind: "enum", name: "order", options: SORT_KEY_CONTROL,
+        value: s.sortKey,
+        apply: (v) => s.setSortKey(String(v) as SortKey),
+      },
+      run: () => undefined },
+    { id: "setting.sortDir", title: "Sort direction", group: "Layout", keywords: "sort ascending descending asc desc order",
+      control: {
+        kind: "enum", name: "direction", options: SORT_DIR_CONTROL,
+        value: s.sortDir,
+        apply: (v) => s.setSortDir(String(v) as SortDir),
+      },
+      run: () => undefined },
     { id: "canvas.clear", title: "Clear the canvas", group: "Layout", shortcut: ["Alt", "⇧", "N"], keywords: "reset empty start over",
       enabled: s.nodes.length > 0, disabledReason: "no cards", run: () => s.reset() },
   ];
