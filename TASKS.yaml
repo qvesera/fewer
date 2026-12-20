@@ -10648,7 +10648,7 @@ tasks:
   session_count: 0
 - id: "T-367"
   title: "Theme editor: editing while in light or dark mode does nothing until Custom is selected"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "theme"
   tier: 0
