@@ -493,3 +493,22 @@ decisions:
   evidence:
   - 'Task row T-281 (issue #633, milestone v0.9.0). Audit findings in the triage note: privacy promise on the page, Netlify serverless workers, ltree and spaced filenames, canvas_meta on nodes versus 4408122, middleware authz versus RLS, presigned URL bearer, missing migration story, saved_graphs / graph_versions / shared_graphs overlap. Related rows: T-259 and T-260 (export replay), T-279 (E2EE), T-184 (content search, closed wontfix), T-040 and T-284 (#636) stay conditional.'
 
+- id: e5981ffec352c12cf982f67ac3651059
+  title: 'Per-pane documents are deferred; if asked for, build the read-only pin (step B) before editable documents (step A)'
+  decision: 'Both panes paint one graph today, so the split workspace is a set of views, not a set of files: a card drag across panes is a re-parent, not a transfer. Different graphs per leaf is a separate product shape, kept in two parked rows. Step B pins a READ-ONLY saved graph to a leaf through a new leafDoc: Record<leafId, docId>, rendering that leaf from an immutable SavedGraphData and refusing edits with a Detach into a copy escape. Step A makes documents editable: docs: Record<docId, GraphDoc> with nodes, edges, tags, groups, dataSource, localRootPath and baseline, leafDoc defaulting every leaf to the one existing document, the global arrays kept as the active document''s mirror behind one withActiveDoc() helper, history keyed by (leaf, doc), a workspace snapshot v2, and a cross-document drop that copies or moves a subtree with fresh ids. Nothing is built until a user asks for it.'
+  reason: 'Measured before deciding. The single-graph assumption is 44 files reading s.nodes or s.edges (82 and 47 selector lines), 25 explicit write sites in the store slices, 6 get().nodes call sites, one sessionStorage graph snapshot, one saved-graphs table, and share plus E2EE envelopes that carry one graph. Step B touches only the render seam and none of the writes, so it is roughly a third of step A (750m against 3000m) and it builds the leafDoc field and the per-leaf data hook that step A needs anyway. Doing A first would put undo keying, persistence migration, export/share scoping and id remapping on the critical path before anyone has used the side-by-side view at all. The drag grip is a move gesture (reparentNodeToDrop has no leaf check, and the grip renders with a single pane), so it earns its keep today; only the copy was wrong, corrected in T-359.'
+  scope:
+  - src/components/fewer/CustomNode.tsx
+  - src/components/fewer/GraphCanvas.tsx
+  - src/lib/fewer/panelTree.ts
+  - src/lib/fewer/snapshot.ts
+  - src/lib/fewer/viewState.ts
+  - src/store/hooks.ts
+  - src/store/slices/graph/nodes/creation.ts
+  - content/docs/graph-features.md
+  currency: active
+  source: cli
+  accepted_at: '2026-12-20T00:00:00Z'
+  accepted_by: qvesera
+  evidence:
+  - 'Task rows T-360 (issue #779, step B, parked, 750m) and T-361 (issue #780, step A, parked, 3000m, blocked_by T-360) carry the full plans, subtask splits and open questions. T-359 (issue #777) fixed the grip copy and the docs sentence that oversold the cross-pane drop. Counts come from this repo at ef9e19b1.'
