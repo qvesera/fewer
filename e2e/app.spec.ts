@@ -374,16 +374,34 @@ test("clicking empty canvas clears the selection, so the next Ctrl+click starts 
   await expect(src).toHaveClass(selected());
 });
 
-test("search finds nodes from the global search bar", async ({ page }) => {
+// T-344: Ctrl+F and Ctrl+K are the same surface. Ctrl+F arms the card filter,
+// and the palette is non-modal there, so no backdrop covers the canvas it dims.
+test("Ctrl+F filters cards from the launcher and jumps to the match", async ({ page }) => {
   await openCanvas(page);
 
-  const search = page.getByPlaceholder("Search directory cards...");
-  await search.click();
-  await search.fill("CustomNode");
+  await page.keyboard.press("Control+f");
+  const input = page.getByPlaceholder("Filter cards…");
+  await expect(input).toBeVisible({ timeout: 10000 });
+  await expect(input).toBeFocused();
+  await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCount(0);
 
-  const results = page.getByRole("option");
-  await expect(results.first()).toBeVisible({ timeout: 10000 });
-  await expect(results.filter({ hasText: "CustomNode.tsx" }).first()).toBeVisible();
+  await input.fill("CustomNode");
+  const row = page.getByRole("option", { name: /CustomNode\.tsx/ }).first();
+  await expect(row).toBeVisible();
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByRole("combobox")).toBeHidden();
+  await expect(page.locator(".react-flow__node.selected").filter({ hasText: "CustomNode.tsx" }).first())
+    .toBeVisible({ timeout: 10000 });
+});
+
+// The navbar field is a trigger now: it opens the same surface, it does not own
+// the query.
+test("the navbar field opens the launcher in filter mode", async ({ page }) => {
+  await openCanvas(page);
+
+  await page.getByRole("button", { name: /Search cards and actions/ }).click();
+  await expect(page.getByPlaceholder("Filter cards…")).toBeVisible({ timeout: 10000 });
 });
 
 test("opens the export panel", async ({ page }) => {

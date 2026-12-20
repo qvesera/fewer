@@ -127,7 +127,7 @@ docker run -p 3000:3000 fewer
 - **3 connection styles**: Curved, Angled (adjustable radius), Straight
 - **Custom Reingold-Tilford layout** with type-aware dimensions and crown-shyness spacing (subtree gaps scale with depth + size)
 - **Sibling sort**: order children by Name, Size, Type, or Tag (asc/desc); applies recursively
-- **Tags** *(Pro)*: assign named, colored tags to folders and files. Tagged cards show a permanent highlight ring with each tag's color split evenly around the border; filter the canvas by tag from the search panel, manage tags in the sidebar, and assign via right-click → Tags
+- **Tags** *(Pro)*: assign named, colored tags to folders and files. Tagged cards show a permanent highlight ring with each tag's color split evenly around the border; filter the canvas by tag from the Ctrl+F filter row, manage tags in the sidebar, and assign via right-click → Tags
 - **Panel workspace** *(Pro)*: multi-view dock with split views and corner grips for side-by-side comparisons
 - **Breadcrumb bar**: selected card's full path: one bar per pane, each following its own pane's selection
 
@@ -141,7 +141,7 @@ docker run -p 3000:3000 fewer
 | **↑↓←→**                  | Tree navigation (parent/child/sibling) |
 | **Alt+N**                 | New card                               |
 | **Ctrl+K**                | Command palette (search every action)  |
-| **Ctrl+F**                | Search (fuzzy, click-to-zoom)          |
+| **Ctrl+F**                | Filter the canvas (same field as Ctrl+K) |
 | **Ctrl+E**                | Export panel                           |
 | **Ctrl+Z / Ctrl+Shift+Z** | Undo / Redo                            |
 | **Ctrl+A**                | Select all                             |
@@ -329,7 +329,7 @@ src/
 │   ├── CustomNode.tsx        # Folder/file cards + context menus
 │   ├── Sidebar.tsx           # Collapsible sections (File, Layout, Appearance, Stats)
 │   ├── Toolbar.tsx           # Top bar with primary actions
-│   ├── SearchPanel.tsx       # Fuzzy search with click-to-zoom
+│   ├── CommandPalette.tsx    # Ctrl+K launcher, Ctrl+F canvas filter
 │   ├── ExportPanel.tsx       # 7-format export with "selected only" toggle
 │   ├── ImportDialog.tsx      # Directory import settings
 │   ├── ImportFromFileDialog.tsx  # JSON/ASCII tree/script import

@@ -78,7 +78,7 @@ export type FolderSliceCreator = StateCreator<
     setFilesBulkForLeaf: (leafId: string, active: boolean) => void;
     /**
      * ONE reveal gesture: the sidebar's eye, the canvas' hidden child row, the
-     * SearchPanel jump. Moves the view's layers, the global hide sets and the
+     * launcher's card jump. Moves the view's layers, the global hide sets and the
      * auto-hide exemption list in a single store write: one graphVersion bump,
      * one layout pass, one undo step. It deliberately does NOT re-run the
      * auto-hide reconcile: that pass re-hides every non-exempt child of an

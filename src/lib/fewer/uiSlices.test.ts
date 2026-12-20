@@ -606,7 +606,7 @@ describe("dialogsSlice", () => {
     expect(localStorage.getItem(TUTORIAL_BEGINNER_DONE_KEY)).toBeNull();
   });
 
-  it("isAnyDialogOpen gates every *Open flag except the search panel and sidebar", () => {
+  it("isAnyDialogOpen gates every *Open flag except the filter session and sidebar", () => {
     // Derived from live state, so a dialog added without updating the gate fails here.
     // Boolean-only: the `set*Open` setters end in "Open" too.
     const flags = Object.keys(s()).filter((k) => k.endsWith("Open") && typeof s()[k] === "boolean");

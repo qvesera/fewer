@@ -41,7 +41,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
     title: "General",
     shortcuts: [
       { keys: ["⌘", "Ctrl", "K"], action: "Open the command palette" },
-      { keys: ["⌘", "Ctrl", "F"], action: "Open search panel" },
+      { keys: ["⌘", "Ctrl", "F"], action: "Filter cards on the canvas" },
       { keys: ["⌘", "Ctrl", "E"], action: "Open export panel" },
       { keys: ["⌘", "Ctrl", "L"], action: "Cycle layout direction" },
       { keys: ["⌘", "Ctrl", "I"], action: "Show shortcuts" },

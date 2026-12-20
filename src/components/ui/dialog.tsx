@@ -414,6 +414,7 @@ function DialogContent({
   minimizable = true,
   minimizeCloses = true,
   movable = true,
+  overlay = true,
   dialogTitle = "Dialog",
   dialogIcon,
   ...props
@@ -427,6 +428,9 @@ function DialogContent({
   /** When false, no drag handle. A launcher (the command palette) is not a
    *  workspace window: its corner stays free for content (T-341). */
   movable?: boolean
+  /** When false, no dimming backdrop, so the canvas stays readable and
+   *  clickable behind the dialog. A filter surface needs that (T-344). */
+  overlay?: boolean
   dialogTitle?: string
   dialogIcon?: React.ReactNode
 }) {
@@ -465,7 +469,7 @@ function DialogContent({
 
   return (
     <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
+      {overlay && <DialogOverlay />}
       <DialogPrimitive.Content
         ref={ref}
         data-slot="dialog-content"

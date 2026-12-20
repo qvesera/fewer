@@ -64,7 +64,7 @@ The graph on your canvas is cached locally, so refreshing or reopening the app b
 | ------------------------- | -------------------------------------- |
 | **↑↓←→**                  | Tree navigation (parent/child/sibling) |
 | **Alt+N**                 | New card                               |
-| **Ctrl+F**                | Search (fuzzy, click-to-zoom)          |
+| **Ctrl+F**                | Filter the canvas (same field as Ctrl+K) |
 | **Ctrl+E**                | Export panel                           |
 | **Ctrl+Z / Ctrl+Shift+Z** | Undo / Redo                            |
 | **Ctrl+A**                | Select all                             |

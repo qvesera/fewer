@@ -5,7 +5,7 @@ import { keywordFieldsOf, keywordMatches } from "@/lib/fewer/keywordMatch";
  * Highlight nodes whose label, path, extension or symlink target matches
  * `query`, dimming the rest. An empty query clears all highlight/dim flags.
  * The rule itself lives in keywordMatch, so a `/pattern/flags` query dims the
- * same cards the search panel lists (T-329).
+ * same cards the launcher's filter mode lists (T-329).
  *
  * ponytail: `categoryFilter` is accepted but unused: kept so every call site
  * keeps its shape. Upgrade path: category-aware matching when needed.
