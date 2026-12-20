@@ -10402,3 +10402,107 @@ tasks:
   sessions: []
   spent_min: 0
   session_count: 0
+- id: "T-359"
+  title: "Say what the card drag grip does: it moves a card onto a folder, not only into another view"
+  status: "done"
+  type: "fix"
+  area: "ui"
+  tier: null
+  estimate_min: 20
+  estimate_basis: "cli"
+  issue: 777
+  pr: 778
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-20T07:16:37Z"
+  notes: []
+  sessions:
+  - start: "2026-12-20T07:17:21Z"
+    end: "2026-12-20T07:42:22Z"
+    measured: true
+    note: "Renamed the drag grip to Drag to move (the drop is a move onto a folder, in this pane or another one), rewrote the docs sentence, pinned the constant accessible name in a component case, and fixed the userSettings test leak that was failing leafPositions. PR #778."
+    proof: ["d2db92d3", "4d0af75d"]
+    effort: {commits: 2, files: 7, insertions: 39, deletions: 8}
+  spent_min: 25
+  session_count: 1
+- id: "T-360"
+  title: "Per-pane documents, step B: pin a saved graph to a pane (read-only)"
+  status: "parked"
+  type: "feat"
+  area: "ui"
+  tier: null
+  estimate_min: 750
+  estimate_basis: "cli"
+  issue: 779
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-20T07:34:12Z"
+  notes: ["2026-12-20T07:37:00Z · Plan (step B, read-only pin). Model: add leafDoc: Record<leafId, docId> beside panelTree. The store keeps its single working copy as today; a pinned leaf points at a saved graph (saved_graphs row, .fwr file or a share payload) held as an immutable SavedGraphData. Render: useGraphData(leafId) returns the pinned snapshot's nodes and edges for that leaf, and GraphCanvas, overlays and minimap read per leaf; per-leaf view settings keep applying, so a pinned pane still sorts, filters and zooms on its own. Writes: any mutating action while the focused leaf is pinned is refused with a toast, plus a Detach into a copy action that clones the snapshot into a working document and points the leaf at it. Settle first: what Organize and Alt+R do with a pinned focused pane (refuse, or re-flow only that pane's derived layout), and that a pinned document's coordinates come from the snapshot's own saved positions, never from the live graph. Export and share act on the focused leaf's document. Persistence: the panel layout snapshot gains leafDoc plus saved-graph references, version bump and migrate-on-load; pinned panes stay Pro like the rest of the panel workspace. Subtasks: leafDoc plus render seam (~180), pinned data source from saved graphs and files (~180), refusal/detach UX (~120), export and share scoping (~120), persistence and migration (~120), tests including one e2e that opens a saved graph into pane 2 (~120). Why this is a third of step A: it touches the render seam and none of the 25 write sites."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-361"
+  title: "Per-pane documents, step A: two editable documents with cross-pane transfer"
+  status: "parked"
+  type: "feat"
+  area: "ui"
+  tier: null
+  estimate_min: 3000
+  estimate_basis: "cli"
+  issue: 780
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: ["T-360"]
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-20T07:34:58Z"
+  notes: ["2026-12-20T07:37:04Z · Plan (step A, two editable documents). Model: docs: Record<docId, GraphDoc> with GraphDoc = nodes, edges, tags, groups, dataSource, localRootPath, baseline; leafDoc defaults every leaf to the one existing document, so today's behaviour is the degenerate case, and activeDocId follows the focused leaf. Compatibility: keep nodes, edges, tags and groups as the active document's mirror written through one withActiveDoc() helper, so the 44 files that read selectors keep working; route the 25 explicit write sites and the 6 get().nodes sites through it. Render: useGraphData(leafId) resolves docs[leafDoc[leafId]], so each pane paints its own document. History: key the stacks by (leaf, doc), and undo must never replay an op into another document. Cross-document drop: the existing grip becomes a transfer, and the product call is copy vs move; moving a subtree between documents needs new ids plus remapped edges, tags and groups and one undo entry for the pair. Persistence: workspace snapshot v2 in sessionStorage {docs, leafDoc, panelTree} with migrate-on-load; saved graphs map to documents; share links and E2EE envelopes must name the document they carry. Import, crawl and Export Changes target the focused document, and the export panels plus the docs language (full graph) need a document-scoped rewrite. Open questions before starting: whether documents share global settings (direction, card size, theme) or each keep their own; what Organize and Reveal All mean with two documents; whether a workspace is capped at two documents; whether the URL or hash carries the workspace. Subtasks: document model plus mirror (~600), render seam (~300), history keying (~300), persistence v2 plus migration (~300), import/export/share/crawl scoping (~300), cross-document transfer with id remapping (~600), docs and tests (~300). Measurements: 44 files, 82 and 47 selector lines, 25 write sites, 6 get().nodes, one session snapshot, one saved-graph table, share links and E2EE envelopes that all assume one graph. Blocked by T-360, which builds leafDoc and the render seam."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-362"
+  title: "Document the per-pane document options: decision record plus the two parked plans"
+  status: "in-progress"
+  type: "docs"
+  area: "docs"
+  tier: null
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 781
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-20T07:44:42Z"
+  notes: []
+  sessions:
+  - start: "2026-12-20T07:50:54Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
+  spent_min: 0
+  session_count: 1
