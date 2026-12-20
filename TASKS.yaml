@@ -10634,3 +10634,32 @@ tasks:
   sessions: []
   spent_min: 0
   session_count: 0
+- id: "T-367"
+  title: "Theme editor: editing while in light or dark mode does nothing until Custom is selected"
+  status: "review"
+  type: "fix"
+  area: "theme"
+  tier: 0
+  estimate_min: 60
+  estimate_basis: "cli"
+  issue: 795
+  pr: 796
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "cli"
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-20T20:17:32Z"
+  notes: ["2026-12-20T20:17:36Z · Root cause: setCustomTheme only applies to the DOM when themeMode is custom, so from light/dark the theme editor (preset pick, saved theme, colour edit, undo, reset) writes the stored theme silently. Fix: editor edits enter custom mode; sidebar/settings entry and row already switch to custom on edit."]
+  sessions:
+  - start: "2026-12-20T19:52:34Z"
+    end: "2026-12-20T19:58:19Z"
+    measured: true
+    note: "Theme editor edits now enter custom mode (preset pick, saved theme, colour change, undo and reset) so opening it from the command palette while Light or Dark is active applies immediately. Reset button got a title. Gates: tsc 0, lint 0 errors, test 2425+305 pass, build OK, migrations verify OK, changelog validate OK, no-em-dash clean."
+    proof: ["033a66cc"]
+    effort: {commits: 1, files: 5, insertions: 3594, deletions: 7}
+  spent_min: 6
+  session_count: 1

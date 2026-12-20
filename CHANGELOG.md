@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reveal All (Shift+H) now clears the focused pane's own category, tag or depth filter even when nothing else is hidden, which it silently skipped when a pane filter was the only thing hiding cards (T-352)
 - Dragging a multi-selection onto a folder now moves every selected card, laid out as it was around the card you dragged, in one undo step; it used to move only the card whose grip you grabbed, and a selection dragged onto empty canvas only moved one card to the top level
 - Launcher layout: the dialog no longer keeps 24px of desktop padding, a long card path truncates instead of pushing its row past the right edge, and the scrollbar gutter is reserved on both sides so the right inset matches the left
+- The theme editor now applies every edit at once: picking a preset or a saved theme, changing a colour, undoing a section or resetting the palette switches the app to the Custom theme, so editing from the command palette while Light or Dark is active is no longer a silent no-op
 
 ### Added
 
