@@ -145,7 +145,7 @@ test("a card dragged into another pane's folder re-parents there, and undo resto
     ({ cardSel, targetSel }) => {
       const dt = new DataTransfer();
       const card = document.querySelector(cardSel) as HTMLElement;
-      const grip = card.querySelector('[aria-label="Move into another view"]') as HTMLElement;
+      const grip = card.querySelector('[aria-label="Drag to move"]') as HTMLElement;
       const target = document.querySelector(targetSel) as HTMLElement;
       const dropOn = (target.firstElementChild ?? target) as HTMLElement;
       grip.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: dt }));

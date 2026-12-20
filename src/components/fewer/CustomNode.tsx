@@ -58,12 +58,16 @@ import { can } from "@/lib/fewer/tiers";
 export let draggedFolderHandle: FileSystemHandle | null = null;
 
 /**
- * The handle that carries a card into another view (T-354).
+ * The handle that moves a card onto a folder (T-354, renamed in T-359).
  *
- * React Flow owns pointer drags inside one canvas, so a cross-pane move has to
- * be an HTML5 drag, and it needs its own affordance: a `draggable` card body
+ * React Flow owns pointer drags inside one canvas, so a move onto a folder has
+ * to be an HTML5 drag, and it needs its own affordance: a `draggable` card body
  * would fight RF for the same gesture. `nodrag` keeps RF from starting its own
  * drag from here, and the handle only appears on hover so a card stays calm.
+ *
+ * The gesture is a move, not a cross-pane transfer: the drop works on a folder
+ * in the same pane, and on a folder in another pane when one is open, which the
+ * old "into another view" copy oversold since both panes paint the same graph.
  *
  * The accessible name is deliberately constant rather than naming the card: a
  * name that embeds the label made every by-name query for that label match this
@@ -79,8 +83,8 @@ function DragGrip({ nodeId, label }: { nodeId: string; label: string }) {
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
       className="nodrag flex h-6 w-4 shrink-0 cursor-grab items-center justify-center rounded text-fewer-folder-subtle-text/50 opacity-0 transition-opacity group-hover:opacity-100 active:cursor-grabbing"
-      title={`Drag ${label} into another view`}
-      aria-label="Move into another view"
+      title={`Drag ${label} onto a folder to move it, or onto empty canvas for the top level`}
+      aria-label="Drag to move"
     >
       <GripVertical className="h-3.5 w-3.5" />
     </button>
