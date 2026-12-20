@@ -129,6 +129,19 @@ describe("CustomNode rendering", () => {
     expect(handle).toBeDefined();
     expect(handle!.getAttribute("data-handlepos")).toBe("bottom");
   });
+
+  test("the drag grip's accessible name is constant, never the card's label (T-359)", () => {
+    // The name once embedded the label, so every by-name lookup for a card
+    // called "Export" also matched that card's grip. The gesture is a move:
+    // onto a folder, or onto empty canvas for the top level, in this pane or
+    // another one, so the name stays action-shaped.
+    renderNode("f2", FILE_DATA, { nodes: [{ id: "f2", type: "file", position: { x: 0, y: 0 }, data: FILE_DATA }], width: 200, height: 60 });
+    const grip = screen.getByLabelText("Drag to move");
+    expect(grip.getAttribute("draggable")).toBe("true");
+    expect(grip.getAttribute("title")).toContain("index");
+    // The label lives in the tooltip, not in the name.
+    expect(screen.queryByRole("button", { name: /index/ })).toBeNull();
+  });
 });
 
 // ── T-240 parity ─────────────────────────────────────────────────────────

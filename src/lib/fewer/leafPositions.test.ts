@@ -213,6 +213,10 @@ describe("sort on a per-view canvas", () => {
         makeNode("c", "file", 100),
       ],
       edges: [makeEdge("root", "a"), makeEdge("root", "b"), makeEdge("root", "c")],
+      // State the direction this case's geometry depends on (siblings spread
+      // along x) rather than inheriting whatever an earlier test file left in
+      // the store: userSettings' cases install an LR direction.
+      direction: "TB",
       sortKey: "name",
       viewSettings: { leafA: { direction: "TB", positions: { root: { x: 0, y: 0 } } } },
     });
