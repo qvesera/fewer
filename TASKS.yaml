@@ -10506,3 +10506,32 @@ tasks:
     effort: {commits: 1, files: 2, insertions: 123, deletions: 0}
   spent_min: 6
   session_count: 1
+- id: "T-363"
+  title: "Dragging a multi-selection onto a folder moves the whole selection, not just the card you grabbed"
+  status: "done"
+  type: "fix"
+  area: "ui"
+  tier: null
+  estimate_min: 200
+  estimate_basis: "cli"
+  issue: 784
+  pr: 785
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-20T10:06:50Z"
+  notes: []
+  sessions:
+  - start: "2026-12-20T10:07:59Z"
+    end: "2026-12-20T11:02:17Z"
+    measured: true
+    note: "Multi-selection drag onto a folder now moves the whole set in one undo step, anchored on the dragged card (option A). Payload ids, grip reads the selection at dragstart, new reparentNodesToDrop routing to parentNodesTo/unparentNodes, block position translate, partial-move toast; selectionRoots extracted. 12 unit/component cases plus an e2e case in a single pane. PR #785."
+    proof: ["663e7329", "a1353313"]
+    effort: {commits: 2, files: 12, insertions: 454, deletions: 31}
+  spent_min: 54
+  session_count: 1
