@@ -10582,3 +10582,55 @@ tasks:
     effort: {commits: 1, files: 3, insertions: 51, deletions: 10}
   spent_min: 4
   session_count: 1
+- id: "T-365"
+  title: "Command palette: live setting controls (slider/toggle) for the matched setting"
+  status: "triaged"
+  type: "feat"
+  area: "ui"
+  tier: 0
+  estimate_min: 200
+  estimate_basis: "cli"
+  issue: 792
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-20T19:01:48Z"
+  notes: ["2026-12-20T19:04:39Z · Live setting controls in the palette: highlight-driven strip under the field with Slider / SlidingToggle bound to the highlighted setting row (Crown Shyness, Max Depth, Sort key, Sort direction, Layout direction). Shared leaf-over-global setters extracted from LayoutControls so palette and sidebar edit the same target. Strip only in launch mode, commit on release, Enter focuses control, Escape unchanged."]
+  sessions:
+  - start: "2026-12-20T19:09:50Z"
+    end: "2026-12-20T19:44:51Z"
+    measured: true
+    note: "Palette setting strip shipped: crown shyness, max depth, sort key, sort dir and layout direction render a live slider or toggle under the field for the highlighted row; useLayoutSettings shared with LayoutControls; slider thumb now carries the aria-label. Gates: tsc 0, lint 0 errors, test 2431+311 pass, build OK, palette e2e 5/5, migrations verify OK, changelog validate OK, no-em-dash clean."
+    proof: ["0c0e35b9"]
+    effort: {commits: 1, files: 15, insertions: 4155, deletions: 57}
+  spent_min: 35
+  session_count: 1
+- id: "T-366"
+  title: "Command palette: live setting controls (slider/toggle) for the matched setting"
+  status: "wontfix"
+  type: "feat"
+  area: "ui"
+  tier: null
+  estimate_min: 480
+  estimate_basis: "type-default"
+  issue: 793
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-20T19:02:24Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
