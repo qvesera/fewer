@@ -128,7 +128,7 @@ export function buildPaletteCommands(s: PaletteStore, view: PaletteViewActions):
       enabled: s.future.length > 0, disabledReason: "nothing to redo", run: () => s.redo() },
 
     // ── Panels ───────────────────────────────────────────────────────────
-    { id: "panel.search", title: "Search cards", group: "Panels", shortcut: ["⌘", "F"], keywords: "find filter",
+    { id: "panel.search", title: "Filter cards on the canvas", group: "Panels", shortcut: ["⌘", "F"], keywords: "search find filter dim hide",
       run: () => s.setSearchOpen(true) },
     { id: "panel.export", title: "Export graph", group: "Panels", shortcut: ["⌘", "E"], keywords: "svg png json csv dot download format",
       arg: {

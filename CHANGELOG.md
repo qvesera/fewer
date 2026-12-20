@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Layout section in the sidebar now carries the per-view controls (Sort key and direction, Crown Shyness, Max Depth) that used to render only in the docked Layout pane, which needs Pro, so the per-pane layout options are part of the default UI; the same body renders in both places, Organize now confirms in either, and the values still follow the focused pane (T-357)
 - The card drag grip now says what it does ("Drag to move", onto a folder or onto empty canvas for the top level) instead of promising another view: both panes paint the same graph, so the drop is a move that also works inside a single pane
 - Docs served from the database match the repo markdown again for per-pane layout controls, cross-pane drag and the per-pane filters, so /docs/graph-features no longer describes the pre-per-pane behaviour (migration 0085 reseeds the content_pages copy)
+- One search surface: Ctrl+K (launch an action) and Ctrl+F (filter the canvas) open the same launcher, the standalone search panel is retired, and the navbar field is a trigger that arms the filter mode
+- The Ctrl+F filter is non-modal, so the canvas it dims stays readable and clickable, and its row carries the Text/Glob/Regex badge, the Filter chip that hides instead of dims, and the file-type and tag chips
 
 ### Fixed
 

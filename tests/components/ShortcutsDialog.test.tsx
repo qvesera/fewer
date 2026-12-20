@@ -63,7 +63,7 @@ describe("ShortcutsDialog rendering", () => {
 
   test("renders expected shortcuts in General group", () => {
     render(<ShortcutsDialog />);
-    expect(bodyText()).toContain("Open search panel");
+    expect(bodyText()).toContain("Filter cards on the canvas");
     expect(bodyText()).toContain("Fit graph to viewport");
     expect(bodyText()).toContain("Zoom in");
   });

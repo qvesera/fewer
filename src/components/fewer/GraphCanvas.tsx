@@ -465,6 +465,14 @@ function CanvasInner({ onOpenImport, onLoadSample, primary = true, leafId }: Can
   // (those echoes lag a frame and oscillated the selection, #285).
   const pointerActiveRef = useRef(false);
   const onPointerDownCapture = useCallback((e: React.PointerEvent) => {
+    // A dialog surface (the launcher, panels) is app chrome, not a gesture in
+    // this canvas: its clicks must not flip the active pane (T-344). The launcher
+    // is mounted under the primary canvas, so a chip click there used to re-arm
+    // the primary view and land the filter on the wrong pane. Radix Portal drops
+    // unknown props, so the guard matches the content and overlay slots it does
+    // render, not the portal wrapper.
+    const target = e.target as HTMLElement | null;
+    if (target?.closest?.('[data-slot="dialog-content"], [data-slot="dialog-overlay"]')) return;
     pointerActiveRef.current = true;
     if (leafId) useGraphStore.getState().setActiveLeaf(leafId);
     boxSelectOnPointerDown(e);

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   Sidebar,
-  SearchPanel,
   ErrorBoundary,
   GraphCanvas,
 } from ".";
@@ -635,7 +634,6 @@ export function FewerApp() {
       <SectionDragLayer />
 
       <ExportPanel />
-      <SearchPanel />
       <CanvasLiveRegion />
       <BatchRenameDialog />
       <ParentPickerDialog />

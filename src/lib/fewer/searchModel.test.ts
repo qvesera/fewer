@@ -6,16 +6,13 @@ import {
   labelMatchRank,
   matchesCategoryFilter,
   matchesQuery,
-  nextActiveIndex,
-  searchKeyAction,
   searchHiddenNodeIds,
   searchNodes,
-  searchPanelView,
   visibleMatches,
 } from "./searchModel";
 
-// The search panel's pure decisions: match ranking, result ordering, the filter
-// predicates, the 50-result cap, the keyboard decision table and view choice.
+// The card search's pure decisions: match ranking, result ordering, the filter
+// predicates and the 50-result cap the filter mode renders.
 
 /** Minimal node fixture: label/path default to the id, files at the root. */
 function node(id: string, data: Partial<FewerNodeData> = {}): FewerNode {
@@ -183,73 +180,5 @@ describe("visibleMatches", () => {
 
   it("leaves a short list alone", () => {
     expect(visibleMatches([1, 2, 3])).toEqual([1, 2, 3]);
-  });
-});
-
-describe("nextActiveIndex", () => {
-  it("walks down and clamps to the last result", () => {
-    expect(nextActiveIndex(-1, 3, "down")).toBe(0);
-    expect(nextActiveIndex(0, 3, "down")).toBe(1);
-    expect(nextActiveIndex(2, 3, "down")).toBe(2);
-  });
-
-  it("with no results the down-clamp floor is 0, not -1 (pre-existing quirk)", () => {
-    expect(nextActiveIndex(-1, 0, "down")).toBe(0);
-    expect(nextActiveIndex(5, 0, "down")).toBe(0);
-  });
-
-  it("up never goes below zero", () => {
-    expect(nextActiveIndex(3, 5, "up")).toBe(2);
-    expect(nextActiveIndex(0, 5, "up")).toBe(0);
-    expect(nextActiveIndex(-1, 5, "up")).toBe(0);
-  });
-});
-
-describe("searchKeyAction", () => {
-  const ctx = { activeIndex: -1, resultCount: 3, canCommit: false };
-
-  it("Escape closes", () => {
-    expect(searchKeyAction("Escape", ctx)).toEqual({ type: "close" });
-  });
-
-  it("the arrow keys move the active result", () => {
-    expect(searchKeyAction("ArrowDown", ctx)).toEqual({ type: "move", next: 0 });
-    expect(searchKeyAction("ArrowUp", { ...ctx, activeIndex: 2 })).toEqual({ type: "move", next: 1 });
-  });
-
-  it("Enter opens the active result, taking precedence over committing", () => {
-    expect(searchKeyAction("Enter", { ...ctx, activeIndex: 1, canCommit: true })).toEqual({
-      type: "open",
-      index: 1,
-    });
-  });
-
-  it("Enter commits only with no active result and a usable query", () => {
-    expect(searchKeyAction("Enter", { ...ctx, canCommit: true })).toEqual({ type: "commit" });
-    expect(searchKeyAction("Enter", { ...ctx, canCommit: false })).toEqual({ type: "none" });
-  });
-
-  it("ignores every other key", () => {
-    expect(searchKeyAction("a", ctx)).toEqual({ type: "none" });
-    expect(searchKeyAction("Tab", ctx)).toEqual({ type: "none" });
-  });
-});
-
-describe("searchPanelView", () => {
-  const base = { hasQuery: false, categoryFilterCount: 0, historyCount: 0, matchCount: 0 };
-
-  it("with nothing to search for: recent searches, else the start prompt", () => {
-    expect(searchPanelView({ ...base, historyCount: 2 })).toBe("history");
-    expect(searchPanelView(base)).toBe("prompt");
-  });
-
-  it("a query or an active category filter switches to results", () => {
-    expect(searchPanelView({ ...base, hasQuery: true, matchCount: 2 })).toBe("results");
-    expect(searchPanelView({ ...base, categoryFilterCount: 1, matchCount: 2 })).toBe("results");
-  });
-
-  it("no matches says so instead of showing a stale history", () => {
-    expect(searchPanelView({ ...base, hasQuery: true, historyCount: 3 })).toBe("empty");
-    expect(searchPanelView({ ...base, categoryFilterCount: 1, matchCount: 0 })).toBe("empty");
   });
 });

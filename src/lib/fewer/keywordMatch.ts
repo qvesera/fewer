@@ -1,6 +1,6 @@
-// Keyword matching shared by the search box and the canvas highlight (T-329).
+// Keyword matching shared by the launcher's filter mode and the canvas highlight (T-329).
 //
-// One rule, two readers: the search panel decides which results to list and the
+// One rule, two readers: the launcher decides which cards to list and the
 // canvas decides which cards to dim, so both must agree on what a query means.
 // A `/pattern/flags` query is a JavaScript RegExp (case-sensitive unless `i` is
 // given); anything else stays a plain, case-insensitive substring search. An

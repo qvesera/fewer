@@ -1,7 +1,7 @@
 /**
- * Palette card rows (T-343). The matcher is the search panel's own
- * `searchNodes`, so these tests only pin what the palette adds: the visible-only
- * filter, the cap, and the ancestor-reveal plan for a hidden hit.
+ * Palette card rows (T-343, widened by T-344). The matcher is the launcher's own
+ * `searchNodes`, so these tests only pin what it adds: the hidden-card rule, the
+ * cap, and the ancestor-reveal plan for a hidden hit.
  */
 import { describe, expect, test } from "bun:test";
 import { PALETTE_CARD_LIMIT, cardJumpReveal, cardRows } from "./paletteCards";
@@ -40,6 +40,12 @@ describe("cardRows", () => {
   test("caps the rows", () => {
     expect(cardRows(NODES, "app", new Set(), 1).length).toBe(1);
     expect(cardRows(NODES, "a", new Set()).length).toBeLessThanOrEqual(PALETTE_CARD_LIMIT);
+  });
+
+  test("filter mode can list a hidden card, launch mode cannot", () => {
+    const hidden = new Set(["hidden"]);
+    expect(cardRows(NODES, "app", hidden, PALETTE_CARD_LIMIT, false).map((n) => n.id)).not.toContain("hidden");
+    expect(cardRows(NODES, "app", hidden, PALETTE_CARD_LIMIT, true).map((n) => n.id)).toContain("hidden");
   });
 
   test("finds folders as well as files", () => {

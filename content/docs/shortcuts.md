@@ -77,16 +77,19 @@ Typing the trigger word on its own (`export `) shows the values to pick from,
 so the grammar is discoverable without memorising it.
 
 It also finds cards. A query that matches card names lists them above the
-commands, and Enter selects the card and centers it. The division with Ctrl+F is
-simple: **Ctrl+F filters the canvas** (dim it, or hide what does not match),
-while the palette **takes you to one card**.
+commands, and Enter selects the card and centers it. Ctrl+F opens the same
+surface with the card filter pre-armed: there a card query dims the canvas, the
+Filter chip hides what does not match instead of dimming it, and the chips under
+the field filter by file type and tag. A query that matches a command never
+touches the canvas, so launching cannot churn the graph. `*.glob`, `/regex/` and
+the `filter:` prefix go straight to card mode.
 
-## Search
+## Filter the canvas
 
-| Key        | Action            |
-| ---------- | ----------------- |
-| **Ctrl+F** | Open search panel |
-| **Escape** | Close search      |
+| Key        | Action                                 |
+| ---------- | -------------------------------------- |
+| **Ctrl+F** | Open the launcher in card filter mode  |
+| **Escape** | Close it, and release the query        |
 
 ## View
 

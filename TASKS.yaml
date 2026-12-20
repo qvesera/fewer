@@ -9963,14 +9963,14 @@ tasks:
   session_count: 1
 - id: "T-344"
   title: "Merge the search panel into the launcher: one Ctrl+K surface with a launch mode and a card-filter mode, Ctrl+F as an alias, SearchPanel retired"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: null
   estimate_min: 600
   estimate_basis: "cli"
   issue: 746
-  pr: null
+  pr: 789
   internal: false
   milestone: null
   blocked_by: ["T-343"]
@@ -9988,8 +9988,20 @@ tasks:
     note: "Not started: this session closed after P1-P3 shipped. Scope confirmed from the code before starting: the duplication is three surfaces (GlobalNavbar's data-search-input field that writes searchQuery and opens the results panel, SearchPanel itself, and the palette), so shape A also has to turn the navbar field into a trigger, delete SearchPanel.tsx (366 lines), move the Filter toggle plus category and tag chips into the palette, mirror card-only queries into setSearchQuery for live dimming (gated by the rule that a command match never touches the canvas), make the palette non-modal (Radix modal false, no overlay, explicit Escape/outside-click/focus tests), add the history group, and rewrite the search e2e and SearchPanel component suite. Plan recorded in the triage note; blocked-by T-343 is done, so this row is ready to start next session."
     proof: []
     effort: {commits: 0, files: 0, insertions: 0, deletions: 0}
-  spent_min: 1
-  session_count: 1
+  - start: "2026-12-20T14:36:37Z"
+    end: "2026-12-20T14:53:01Z"
+    measured: true
+    note: "One launcher, two modes: Ctrl+K launches, Ctrl+F (or the navbar trigger) filters the canvas, and SearchPanel.tsx (366 lines) is retired. Filter mode leads with card rows (hidden cards listed with their badge, up to SEARCH_RESULT_LIMIT) and a secondary row for the Text/Glob/Regex badge, the Filter chip and the file-type and tag chips. A query that matches a command never touches the canvas; a card query dims it through searchQuery and the Filter chip escalates to hiding; filter:, *.glob and /regex/ are card mode by construction. The dialog is non-modal with no backdrop in filter mode (dialog.tsx gained an overlay opt-out), and the navbar field is a trigger. Tests: 11 filter-mode component cases, 1 paletteCards case, shortcuts-dialog expectation, 2 rewritten e2e cases; searchModel lost the keyboard table and view chooser. Gates: test 2425+302 pass, tsc 0, lint 0 errors, build exit 0, e2e 6/6, changelog/no-em-dash/migrations OK. PR #789."
+    proof: ["f1f97131", "#789"]
+    effort: {commits: 1, files: 25, insertions: 528, deletions: 917}
+  - start: "2026-12-20T15:17:01Z"
+    end: "2026-12-20T15:18:19Z"
+    measured: true
+    note: "Follow-up on the same PR: CI e2e found that a click inside the portalled launcher bubbled through the primary pane's onPointerDownCapture and re-armed it, so a category chip clicked in pane 2 filtered pane 1. GraphCanvas's capture now ignores dialog surfaces, and the non-modal dialog closes on an outside pointerdown itself (Radix non-modal only records it). The panes e2e sets the category through the filter row; outside-click is covered in component and e2e. Gates: tsc 0, lint 0 errors, test 2425+303 pass, affected e2e 8/8."
+    proof: ["3b675a7c"]
+    effort: {commits: 1, files: 6, insertions: 54, deletions: 10}
+  spent_min: 18
+  session_count: 3
 - id: "T-345"
   title: "Card created in one pane lands at the main-graph coordinate in other panes"
   status: "done"
