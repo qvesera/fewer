@@ -10079,7 +10079,7 @@ tasks:
   session_count: 1
 - id: "T-348"
   title: "Pasting, duplicating or expanding from disk skips the docked panes' own card positions"
-  status: "backlog"
+  status: "wontfix"
   type: "fix"
   area: "layout"
   tier: null
@@ -10096,7 +10096,7 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-16T20:24:40Z"
-  notes: []
+  notes: ["2026-12-20T12:21:28Z · Duplicate of T-347 (issue #753, identical title): pasteFromClipboard, pasteNode, duplicateNodeUnderParent and expandFolderNode placement shipped in PR #751 and was hardened by T-349. Issue #754 closed as not planned, row wontfix so it stops surfacing as a startable 150m ticket."]
   sessions: []
   spent_min: 0
   session_count: 0
@@ -10381,27 +10381,33 @@ tasks:
   session_count: 1
 - id: "T-358"
   title: "Regenerate the content_pages reseed so the served docs carry the per-pane layout and filter copy"
-  status: "triaged"
+  status: "review"
   type: "infra"
   area: "docs"
   tier: null
   estimate_min: 30
   estimate_basis: "cli"
   issue: 774
-  pr: null
+  pr: 787
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-19T18:49:05Z"
   notes: ["2026-12-19T18:54:47Z · Docs edited by T-353/T-354/T-355 and T-357 (content/docs/graph-features.md: per-view sort/shyness/depth, cross-pane drag, per-pane filters, where the Layout controls live, and the Shift+H correction) are ahead of the last content_pages reseed. Run scripts/gen-seed-content.py, add the NNNN_reseed_content_pages.sql migration, and apply it via the Migrations workflow."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-20T12:17:43Z"
+    end: "2026-12-20T12:24:26Z"
+    measured: true
+    note: "Regenerated the content_pages seed with scripts/gen-seed-content.py into 0085_content_pages_reseed.sql, so the served /docs copy carries the per-pane layout, cross-pane drag, per-pane filters and Shift+H correction that were only in the markdown. Also closed duplicate issue #754 (identical title to #753, fix shipped as T-347/T-349 in PR #751) and set T-348 wontfix with the evidence noted. PR #787."
+    proof: ["17629839", "#787"]
+    effort: {commits: 1, files: 2, insertions: 3528, deletions: 0}
+  spent_min: 7
+  session_count: 1
 - id: "T-359"
   title: "Say what the card drag grip does: it moves a card onto a folder, not only into another view"
   status: "done"
