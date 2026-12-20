@@ -98,8 +98,9 @@ function groupRanked(rows: RankedCommand[], suggested: boolean): [string, Ranked
  * hiding through the store's own search layer. `filter:`, `*.glob` and
  * `/regex/` go straight to card mode.
  *
- * The dialog is non-modal, with no backdrop in filter mode, so the dimming it
- * causes stays readable and the canvas stays interactive.
+ * The dialog is non-modal (Radix `modal={false}`), so there is no backdrop in
+ * either mode: the canvas the filter dims stays readable and clickable, and an
+ * outside click closes the launcher.
  */
 export function CommandPalette() {
   const launchOpen = useGraphStore((s) => s.commandPaletteOpen);
@@ -124,6 +125,21 @@ export function CommandPalette() {
   useEffect(() => {
     if (launchOpen && filterOpen) setFilterOpen(false);
   }, [launchOpen, filterOpen, setFilterOpen]);
+
+  // Non-modal means Radix does not close on an outside click by itself (its
+  // non-modal content only records the interaction), so the launcher does it:
+  // a pointer landing anywhere but the dialog dismisses it, and the canvas the
+  // click hit handles the gesture as usual (T-344).
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.('[data-slot="dialog-content"], [data-slot="dialog-overlay"]')) return;
+      close();
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    return () => document.removeEventListener("pointerdown", onDown, true);
+  }, [open, close]);
 
   const view = useMemo<PaletteViewActions>(() => {
     const pane = () => document.querySelector<HTMLElement>(".react-flow");
@@ -284,7 +300,6 @@ export function CommandPalette() {
         showCloseButton={false}
         minimizable={false}
         movable={false}
-        overlay={!filterMode}
         className="top-[15%] w-[95vw] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-[560px]"
       >
         <DialogTitle className="sr-only">{filterMode ? "Filter cards" : "Command palette"}</DialogTitle>

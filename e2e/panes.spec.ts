@@ -225,8 +225,12 @@ test("a category filter belongs to the pane that set it, and Reveal All clears i
   const [leafA, leafB] = await openPanes(page);
   await activatePane(page, leafB);
 
-  await page.getByRole("button", { name: "Filter by file type" }).click();
-  await page.getByRole("menuitem", { name: /Code/ }).click();
+  // The file-type chips live in the launcher's filter mode now (T-344).
+  await page.keyboard.press("Control+f");
+  await expect(page.getByPlaceholder("Filter cards…")).toBeVisible();
+  await page.getByRole("button", { name: "Code", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("combobox")).toBeHidden();
 
   const filtered = await snapshot(page);
   expect(filtered.viewSettings[leafB]?.categoryFilter).toContain("code");

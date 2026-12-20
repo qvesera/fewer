@@ -142,4 +142,12 @@ describe("launcher filter mode", () => {
     expect(state.searchOpen).toBe(false);
     expect(state.searchQuery).toBe("");
   });
+
+  test("an outside pointerdown dismisses it, a pointerdown inside does not", () => {
+    open();
+    fireEvent.pointerDown(input());
+    expect(useGraphStore.getState().searchOpen).toBe(true);
+    fireEvent.pointerDown(document.body);
+    expect(useGraphStore.getState().searchOpen).toBe(false);
+  });
 });

@@ -383,6 +383,8 @@ test("Ctrl+F filters cards from the launcher and jumps to the match", async ({ p
   const input = page.getByPlaceholder("Filter cards…");
   await expect(input).toBeVisible({ timeout: 10000 });
   await expect(input).toBeFocused();
+  // Non-modal: Radix renders no overlay, so nothing sits between the field and
+  // the canvas it filters (T-344).
   await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCount(0);
 
   await input.fill("CustomNode");
@@ -402,6 +404,17 @@ test("the navbar field opens the launcher in filter mode", async ({ page }) => {
 
   await page.getByRole("button", { name: /Search cards and actions/ }).click();
   await expect(page.getByPlaceholder("Filter cards…")).toBeVisible({ timeout: 10000 });
+});
+
+// Non-modal means the canvas stays live behind the field: clicking it closes the
+// launcher instead of the click being swallowed by a backdrop.
+test("an outside click closes the launcher", async ({ page }) => {
+  await openCanvas(page);
+
+  await page.keyboard.press("Control+f");
+  await expect(page.getByPlaceholder("Filter cards…")).toBeVisible({ timeout: 10000 });
+  await page.locator(".react-flow__pane").first().click({ position: { x: 6, y: 6 } });
+  await expect(page.getByRole("combobox")).toBeHidden();
 });
 
 test("opens the export panel", async ({ page }) => {
