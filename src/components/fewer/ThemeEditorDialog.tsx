@@ -94,6 +94,21 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
   const customTheme = useGraphStore((s) => s.customTheme);
   const setCustomTheme = useGraphStore((s) => s.setCustomTheme);
   const resetCustomTheme = useGraphStore((s) => s.resetCustomTheme);
+  const setThemeMode = useGraphStore((s) => s.setThemeMode);
+
+  // Any edit made here is a request to see the custom theme: switching to custom
+  // mode is what paints it over the light/dark palettes. setCustomTheme alone
+  // only stores the theme while another mode is active, which made every edit
+  // (preset pick, saved theme, colour change, undo, reset) look like a no-op
+  // when the editor was opened from the command palette in light or dark mode.
+  const commitCustomTheme = useCallback((next: Partial<CustomTheme>) => {
+    setCustomTheme(next);
+    if (useGraphStore.getState().themeMode !== "custom") setThemeMode("custom");
+  }, [setCustomTheme, setThemeMode]);
+  const resetToDefaultTheme = useCallback(() => {
+    resetCustomTheme();
+    if (useGraphStore.getState().themeMode !== "custom") setThemeMode("custom");
+  }, [resetCustomTheme, setThemeMode]);
   const [expandedPicker, setExpandedPicker] = useState<string | null>(null);
   const { user } = useAuth();
   const tier = useGraphStore((s) => s.tier);
@@ -354,7 +369,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
   const handleChange = (key: keyof CustomTheme, value: CustomThemeColor) => {
     // Merge with the current slot so partial updates (e.g. the main color
     // picker's {color, opacity}) never drop the slot's gradient fields.
-    setCustomTheme({ [key]: { ...customTheme[key], ...value } } as Partial<CustomTheme>);
+    commitCustomTheme({ [key]: { ...customTheme[key], ...value } } as Partial<CustomTheme>);
   };
 
   /** Patch a slot, preserving gradient fields and opacity unless overridden. */
@@ -435,11 +450,11 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
       undoingRef.current = true;
       lastChangeAtRef.current[sectionTitle] = 0; // next real edit starts a fresh burst
       setSectionStacks((s) => ({ ...s, [sectionTitle]: stack }));
-      setCustomTheme(snapshot);
+      commitCustomTheme(snapshot);
       // Release on next tick so the resulting store change isn't recorded.
       queueMicrotask(() => { undoingRef.current = false; });
     },
-    [sectionStacks],
+    [sectionStacks, commitCustomTheme],
   );
 
   // Position + minimize + drag state
@@ -605,7 +620,8 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
             variant="ghost"
             size="sm"
             className="h-6 gap-1 px-2 text-2xs"
-            onClick={resetCustomTheme}
+            onClick={resetToDefaultTheme}
+            title="Reset to the default custom theme"
           >
             <RotateCcw className="h-3 w-3" />
           </Button>
@@ -684,7 +700,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
                         />
                       ) : (
                         <button
-                          onClick={() => setCustomTheme(t.theme)}
+                          onClick={() => commitCustomTheme(t.theme)}
                           className="flex flex-1 min-w-0 items-center gap-1 text-left"
                           title={`Apply "${t.name}"`}
                         >
@@ -767,7 +783,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
                   {presets.map((preset) => (
                     <button
                       key={preset.name}
-                      onClick={() => setCustomTheme(preset.theme)}
+                      onClick={() => commitCustomTheme(preset.theme)}
                       className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-2xs hover:bg-muted/50 transition-colors text-left"
                     >
                       <div className="flex gap-0.5 shrink-0">
