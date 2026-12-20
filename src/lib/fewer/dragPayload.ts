@@ -12,6 +12,12 @@ export const NODE_DRAG_MIME = "application/fewer-node";
 export interface NodeDragPayload {
   id: string;
   label: string;
+  /**
+   * The whole drag set, the card whose grip was grabbed first (T-363). Omitted
+   * for a single card, and by anything written before multi-drag existed, so a
+   * reader must treat a missing list as `[id]`.
+   */
+  ids?: string[];
 }
 
 /** Put the dragged card on the DataTransfer. A browser may refuse (sandboxed
@@ -34,7 +40,11 @@ export function readNodeDrag(dataTransfer: DataTransfer | null | undefined): Nod
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<NodeDragPayload> | null;
     if (!parsed || typeof parsed.id !== "string" || !parsed.id) return null;
-    return { id: parsed.id, label: typeof parsed.label === "string" ? parsed.label : parsed.id };
+    return {
+      id: parsed.id,
+      label: typeof parsed.label === "string" ? parsed.label : parsed.id,
+      ids: normalizeDragIds(parsed.id, parsed.ids),
+    };
   } catch {
     return null;
   }
@@ -46,4 +56,18 @@ export function hasNodeDrag(dataTransfer: DataTransfer | null | undefined): bool
   if (!types) return false;
   // DataTransfer.types is a frozen array-like in most browsers.
   return Array.from(types).includes(NODE_DRAG_MIME);
+}
+
+/**
+ * The drag set as it should be applied: the dragged card first, then the rest of
+ * the selection, deduped. One shape for callers, whichever payload they got.
+ */
+export function dragIds(payload: NodeDragPayload): string[] {
+  return payload.ids ?? [payload.id];
+}
+
+function normalizeDragIds(draggedId: string, raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [draggedId];
+  const rest = raw.filter((id): id is string => typeof id === "string" && id !== "" && id !== draggedId);
+  return [draggedId, ...Array.from(new Set(rest))];
 }

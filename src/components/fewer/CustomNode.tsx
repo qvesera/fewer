@@ -40,7 +40,7 @@ import { isGitHubUrl } from "@/lib/fewer/importFlow";
 import { isLocalClient } from "@/lib/fewer/isLocalClient";
 import { LOCAL_FS_FEATURES } from "@/lib/fewer/features";
 import { FEWER_ADD_NODE, FEWER_ADD_NODE_PARENT, menuShortcutHint, tryMenuShortcutHint } from "@/lib/fewer/keyboardShortcuts";
-import { hasNodeDrag, readNodeDrag, writeNodeDrag } from "@/lib/fewer/dragPayload";
+import { hasNodeDrag, readNodeDrag, writeNodeDrag, dragIds } from "@/lib/fewer/dragPayload";
 import { TagRing, TagDots } from "./TagRing";
 import { TagMenu, SelectByTagSubmenu } from "./TagMenu";
 import { SymlinkBadge } from "./SymlinkBadge";
@@ -75,11 +75,22 @@ export let draggedFolderHandle: FileSystemHandle | null = null;
  * called Export). The card's name lives in the tooltip.
  */
 function DragGrip({ nodeId, label }: { nodeId: string; label: string }) {
+  // The selection is read at gesture time, not subscribed: every card would
+  // otherwise re-render on every selection change. Dragging any selected card
+  // carries the whole selection (T-363); dragging an unselected one carries it
+  // alone.
+  const onDragStart = (e: React.DragEvent) => {
+    const selected = useGraphStore.getState().selectedNodeIds;
+    const ids = selected.length > 1 && selected.includes(nodeId)
+      ? [nodeId, ...selected.filter((id) => id !== nodeId)]
+      : [nodeId];
+    writeNodeDrag(e.dataTransfer, { id: nodeId, label, ids });
+  };
   return (
     <button
       type="button"
       draggable
-      onDragStart={(e) => writeNodeDrag(e.dataTransfer, { id: nodeId, label })}
+      onDragStart={onDragStart}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
       className="nodrag flex h-6 w-4 shrink-0 cursor-grab items-center justify-center rounded text-fewer-folder-subtle-text/50 opacity-0 transition-opacity group-hover:opacity-100 active:cursor-grabbing"
@@ -92,8 +103,10 @@ function DragGrip({ nodeId, label }: { nodeId: string; label: string }) {
 }
 
 /**
- * A folder card accepts a card dragged out of any pane (T-354): dropping it
- * re-parents the card there, and a rejected move says why.
+ * A folder card accepts a card dragged out of any pane (T-354), and with a
+ * multi-selection it accepts the whole set (T-363): dropping a group moves
+ * every selected card into the folder, keeping the arrangement it had around
+ * the card that was dragged.
  */
 type DropToast = (opts: { title: string; description?: string; variant?: "default" | "destructive" }) => void;
 
@@ -114,9 +127,18 @@ function folderDropHandlers(nodeId: string, setOver: (over: boolean) => void, to
       setOver(false);
       const card = readNodeDrag(e.dataTransfer);
       if (!card) return;
-      const result = useGraphStore.getState().reparentNodeToDrop(card.id, nodeId);
-      if (!result.ok) {
-        toast({ title: "Move rejected", description: result.reason, variant: "destructive" });
+      const ids = dragIds(card);
+      const result = useGraphStore.getState().reparentNodesToDrop(ids, nodeId);
+      if (!result?.ok) {
+        toast({ title: "Move rejected", description: result?.reason, variant: "destructive" });
+        return;
+      }
+      // Partial: some cards were already in there, or cannot legally travel.
+      if (result.moved < ids.length) {
+        toast({
+          title: `Moved ${result.moved} of ${ids.length}`,
+          description: "The rest were already in that folder or cannot go there.",
+        });
       }
     },
   };
