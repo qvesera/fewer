@@ -10381,7 +10381,7 @@ tasks:
   session_count: 1
 - id: "T-358"
   title: "Regenerate the content_pages reseed so the served docs carry the per-pane layout and filter copy"
-  status: "review"
+  status: "done"
   type: "infra"
   area: "docs"
   tier: null
