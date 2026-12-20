@@ -10584,14 +10584,14 @@ tasks:
   session_count: 1
 - id: "T-365"
   title: "Command palette: live setting controls (slider/toggle) for the matched setting"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ui"
   tier: 0
   estimate_min: 200
   estimate_basis: "cli"
   issue: 792
-  pr: null
+  pr: 794
   internal: false
   milestone: null
   blocked_by: []
