@@ -3,15 +3,13 @@
 import { useEffect, useState } from "react";
 import { useGraphStore } from "@/store/graphStore";
 import { Slider } from "@/components/ui/slider";
-import type { SortDir, SortKey } from "@/lib/fewer/sorting";
-import type { ViewSettings } from "@/lib/fewer/viewState";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { RefreshCw } from "lucide-react";
 import { SlidingToggle } from "@/components/ui/sliding-toggle";
 import { LayoutPicker } from "./LayoutPicker";
 import { can } from "@/lib/fewer/tiers";
-import { useActiveLeaf } from "@/hooks/use-active-leaf";
+import { useLayoutSettings } from "@/hooks/use-layout-settings";
 import { useToast } from "@/hooks/use-toast";
 
 /**
@@ -24,61 +22,23 @@ import { useToast } from "@/hooks/use-toast";
  * controls were unreachable. Rendering the same body in both places keeps them
  * in step and puts them in the default UI.
  *
- * Everything resolves leaf-over-global: with a pane active the controls edit
- * THAT view, otherwise the global default (T-353, T-355).
+ * Everything resolves leaf-over-global through useLayoutSettings, the same hook
+ * the command palette's setting strip calls (T-365): with a pane active the
+ * controls edit THAT view, otherwise the global default (T-353, T-355).
  */
 export function LayoutControls() {
-  const activeLeaf = useActiveLeaf();
-  const updateViewSettings = useGraphStore((s) => s.updateViewSettings);
-  const organize = useGraphStore((s) => s.organize);
-  const setSortKeyGlobal = useGraphStore((s) => s.setSortKey);
-  const setSortDirGlobal = useGraphStore((s) => s.setSortDir);
-  const setShynessScaleGlobal = useGraphStore((s) => s.setShynessScale);
-  const directionGlobal = useGraphStore((s) => s.direction);
-  const maxDisplayDepthGlobal = useGraphStore((s) => s.maxDisplayDepth);
-  const setMaxDisplayDepth = useGraphStore((s) => s.setMaxDisplayDepth);
+  const { values, actions } = useLayoutSettings();
+  const { direction, sortKey, sortDir, shynessScale: shyness, maxDisplayDepth: maxDepth } = values;
   const tier = useGraphStore((s) => s.tier);
-
-  const direction = activeLeaf?.resolved.direction ?? directionGlobal;
-  const sortKey = activeLeaf?.resolved.sortKey ?? "name";
-  const sortDir = activeLeaf?.resolved.sortDir ?? "asc";
-  const shyness = activeLeaf?.resolved.shynessScale ?? 1;
-  // Depth is a filter the view can own too (T-355): 0 = unlimited, like Settings.
-  const maxDepth = activeLeaf?.resolved.maxDisplayDepth ?? maxDisplayDepthGlobal;
   const { toast } = useToast();
   const [shynessPreview, setShynessPreview] = useState(shyness);
   useEffect(() => setShynessPreview(shyness), [shyness]);
-
-  // A view that sorts or spaces differently re-derives its own layout, and its
-  // hand-placed cards are dropped with organize(leaf): they were spaced for the
-  // old order/intensity. Only that view re-flows, never the others.
-  const applyLeafLayout = (patch: Partial<ViewSettings>) => {
-    if (!activeLeaf) return false;
-    updateViewSettings(activeLeaf.leafId, patch);
-    organize(activeLeaf.leafId);
-    return true;
-  };
-  const pickSort = (key: string) => {
-    if (key === sortKey) return;
-    if (!applyLeafLayout({ sortKey: key as SortKey })) setSortKeyGlobal(key as SortKey);
-  };
-  const pickSortDir = (dir: string) => {
-    if (dir === sortDir) return;
-    if (!applyLeafLayout({ sortDir: dir as SortDir })) setSortDirGlobal(dir as SortDir);
-  };
-  const commitShyness = (value: number) => {
-    if (value === shyness) return;
-    if (!applyLeafLayout({ shynessScale: value })) setShynessScaleGlobal(value);
-  };
 
   return (
     <div className="flex flex-col gap-3 w-full min-w-0">
       <LayoutPicker
         direction={direction}
-        onPick={(d) => {
-          if (activeLeaf) updateViewSettings(activeLeaf.leafId, { direction: d });
-          else useGraphStore.getState().setDirection(d);
-        }}
+        onPick={(d) => actions.setDirection(d)}
         advancedModeEnabled={can("layoutOrientation", tier)}
       />
       <div className="space-y-1.5 w-full min-w-0">
@@ -86,12 +46,12 @@ export function LayoutControls() {
         <SlidingToggle
           options={[{ value: "name", label: "Name" }, { value: "size", label: "Size" }, { value: "type", label: "Type" }]}
           value={sortKey}
-          onValueChange={pickSort}
+          onValueChange={(key) => actions.setSortKey(key as Parameters<typeof actions.setSortKey>[0])}
         />
         <SlidingToggle
           options={[{ value: "asc", label: "Asc" }, { value: "desc", label: "Desc" }]}
           value={sortDir}
-          onValueChange={pickSortDir}
+          onValueChange={(dir) => actions.setSortDir(dir as Parameters<typeof actions.setSortDir>[0])}
         />
       </div>
       <div className="space-y-1.5 w-full min-w-0">
@@ -102,7 +62,7 @@ export function LayoutControls() {
         <Slider
           value={[shynessPreview]}
           onValueChange={([v]) => setShynessPreview(v)}
-          onValueCommit={([v]) => commitShyness(v)}
+          onValueCommit={([v]) => actions.setShynessScale(v)}
           min={0}
           max={3}
           step={0.1}
@@ -118,7 +78,7 @@ export function LayoutControls() {
         </div>
         <Slider
           value={[maxDepth]}
-          onValueChange={([v]) => setMaxDisplayDepth(v, activeLeaf?.leafId)}
+          onValueChange={([v]) => actions.setMaxDisplayDepth(v)}
           min={0}
           max={10}
           step={1}
@@ -139,3 +99,4 @@ export function LayoutControls() {
     </div>
   );
 }
+

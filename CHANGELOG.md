@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Each graph view can keep its own sibling sort order, its direction, and its Crown Shyness spacing: the docked Layout panel edits the active view (Settings stays the default), and a view that re-orders differently re-flows only itself
 - Cards can be dragged from one graph view into another: grab the grip beside a card's title (or drag a row out of a folder's child list) and drop it on a folder in another pane to move it inside, or on empty canvas to move it to the top level where you dropped it
 - Each graph view can now keep its own category filter, tag filter and display depth: set from a pane, the filter replaces the shared one in that pane only (so one view can look at images while another looks at code), Reveal All clears the pane's own filters, and Settings keeps the defaults
+- The command palette edits layout settings in place: a query that matches Crown Shyness, Max Depth, Sort cards by, Sort direction or Layout direction shows that setting's slider or toggle under the field, the strip follows the highlighted row, Enter focuses the control, and the edit lands on the same pane the sidebar Layout controls edit
 
 ## [0.10.1] - 2026-12-15
 

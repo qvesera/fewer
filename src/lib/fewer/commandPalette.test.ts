@@ -44,6 +44,10 @@ function store(over: Partial<PaletteStore> = {}, calls: Calls = {}): PaletteStor
     past: [],
     future: [],
     tier: "free",
+    sortKey: "name",
+    sortDir: "asc",
+    shynessScale: 1,
+    maxDisplayDepth: 0,
     undo: rec("undo") as PaletteStore["undo"],
     redo: rec("redo") as PaletteStore["redo"],
     setSearchOpen: rec("setSearchOpen") as PaletteStore["setSearchOpen"],
@@ -63,6 +67,10 @@ function store(over: Partial<PaletteStore> = {}, calls: Calls = {}): PaletteStor
     showAll: rec("showAll") as PaletteStore["showAll"],
     organizeAll: rec("organizeAll") as PaletteStore["organizeAll"],
     reset: rec("reset") as PaletteStore["reset"],
+    setSortKey: rec("setSortKey") as PaletteStore["setSortKey"],
+    setSortDir: rec("setSortDir") as PaletteStore["setSortDir"],
+    setShynessScale: rec("setShynessScale") as PaletteStore["setShynessScale"],
+    setMaxDisplayDepth: rec("setMaxDisplayDepth") as PaletteStore["setMaxDisplayDepth"],
     setExportSettings: rec("setExportSettings") as PaletteStore["setExportSettings"],
     ...over,
   };
@@ -362,5 +370,75 @@ describe("inline arguments", () => {
     const dir = row(commands, "layout.direction");
     expect(dir.arg?.optionLabel?.("LR")).toBe("Layout: left to right");
     expect(dir.arg?.label("LR")).toBe("Layout: left to right");
+  });
+});
+
+describe("setting controls (T-365)", () => {
+  test("a setting query finds its row instead of the empty state", () => {
+    const commands = buildPaletteCommands(store(), view);
+    expect(rankCommands(commands, "crown shyness")[0]!.command.id).toBe("setting.crownShyness");
+    expect(rankCommands(commands, "max depth")[0]!.command.id).toBe("setting.maxDepth");
+    expect(rankCommands(commands, "ascending")[0]!.command.id).toBe("setting.sortDir");
+    expect(rankCommands(commands, "orientation")[0]!.command.id).toBe("layout.direction");
+  });
+
+  test("each control reads the snapshot value and writes through its setter", () => {
+    const calls: Calls = {};
+    const commands = buildPaletteCommands(store(
+      { sortKey: "size", sortDir: "desc", shynessScale: 1.5, maxDisplayDepth: 4 },
+      calls,
+    ), view);
+    const shy = row(commands, "setting.crownShyness").control!;
+    expect(shy.value).toBe(1.5);
+    shy.apply(2.5);
+    expect(calls.setShynessScale).toBe(2.5);
+    const depth = row(commands, "setting.maxDepth").control!;
+    expect(depth.value).toBe(4);
+    depth.apply(7);
+    expect(calls.setMaxDisplayDepth).toBe(7);
+    const key = row(commands, "setting.sortKey").control!;
+    expect(key.value).toBe("size");
+    key.apply("type");
+    expect(calls.setSortKey).toBe("type");
+    const dir = row(commands, "setting.sortDir").control!;
+    expect(dir.value).toBe("desc");
+    dir.apply("asc");
+    expect(calls.setSortDir).toBe("asc");
+    const layout = row(commands, "layout.direction").control!;
+    expect(layout.value).toBe("TB");
+    layout.apply("lr");
+    expect(calls.setDirection).toBe("LR");
+  });
+
+  test("ranges and options match the sidebar controls", () => {
+    const commands = buildPaletteCommands(store(), view);
+    const shy = row(commands, "setting.crownShyness").control!;
+    expect([shy.kind, shy.min, shy.max, shy.step]).toEqual(["number", 0, 3, 0.1]);
+    const depth = row(commands, "setting.maxDepth").control!;
+    expect([depth.kind, depth.min, depth.max, depth.step]).toEqual(["number", 0, 10, 1]);
+    expect(row(commands, "setting.sortKey").control!.options!.map((o) => o.value)).toEqual(["name", "size", "type"]);
+    expect(row(commands, "setting.sortDir").control!.options!.map((o) => o.value)).toEqual(["asc", "desc"]);
+    expect(row(commands, "layout.direction").control!.options!.map((o) => o.value)).toEqual(["TB", "LR", "BT", "RL"]);
+  });
+
+  test("number readouts format like the sidebar", () => {
+    const commands = buildPaletteCommands(store(), view);
+    expect(row(commands, "setting.crownShyness").control!.format!(1)).toBe("1.0×");
+    expect(row(commands, "setting.maxDepth").control!.format!(0)).toBe("Unlimited");
+    expect(row(commands, "setting.maxDepth").control!.format!(6)).toBe("6 lvl");
+  });
+
+  test("a setting row does not depend on a card selection, layout direction still does", () => {
+    const empty = buildPaletteCommands(store({ nodes: [], selectedNodeIds: [] }), view);
+    expect(row(empty, "setting.crownShyness").enabled).toBeUndefined();
+    expect(row(empty, "setting.sortKey").enabled).toBeUndefined();
+    expect(row(empty, "layout.direction").enabled).toBe(false);
+    expect(row(empty, "layout.direction").control).toBeDefined();
+  });
+
+  test("the typed grammar still works beside the control", () => {
+    const commands = buildPaletteCommands(store(), view);
+    expect(parseArgumentQuery(commands, "layout lr")?.command.id).toBe("layout.direction");
+    expect(parseArgumentQuery(commands, "crown shyness")).toBeNull();
   });
 });

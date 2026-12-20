@@ -76,6 +76,14 @@ A few commands take the value inline, in the same field:
 Typing the trigger word on its own (`export `) shows the values to pick from,
 so the grammar is discoverable without memorising it.
 
+Settings matched by name show a control right under the field: **Crown Shyness**
+and **Max Depth** as sliders, **Sort cards by**, **Sort direction** and **Layout
+direction** as toggles. The strip follows the highlighted row, so the arrow keys
+move it between matches, and Enter hands focus to the control (Tab reaches it
+too): left and right arrows step a slider, buttons toggle a value, and the edit
+lands on the same pane the sidebar Layout controls edit. The palette stays open
+while you adjust.
+
 It also finds cards. A query that matches card names lists them above the
 commands, and Enter selects the card and centers it. Ctrl+F opens the same
 surface with the card filter pre-armed: there a card query dims the canvas, the
