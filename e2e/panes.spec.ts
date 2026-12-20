@@ -26,6 +26,7 @@ interface Snapshot {
   viewSettings: Record<string, any>;
   nodes: { id: string; label: string; path: string; type: string }[];
   edges: { source: string; target: string }[];
+  pastLength: number;
 }
 
 async function snapshot(page: Page): Promise<Snapshot> {
@@ -40,6 +41,7 @@ async function snapshot(page: Page): Promise<Snapshot> {
       viewSettings: s.viewSettings,
       nodes: s.nodes.map((n: any) => ({ id: n.id, label: n.data.label, path: n.data.path, type: n.data.type })),
       edges: s.edges.map((e: any) => ({ source: e.source, target: e.target })),
+      pastLength: s.past.length,
     };
   });
 }
@@ -51,8 +53,8 @@ async function paintedCards(page: Page, leafId: string): Promise<string[]> {
     .evaluateAll((els) => els.map((e) => e.getAttribute("data-id") as string));
 }
 
-/** Load the sample graph, split the primary pane in two, return both area ids. */
-async function openPanes(page: Page): Promise<[string, string]> {
+/** Load the sample graph in a single pane and return that pane's area id. */
+async function openCanvas(page: Page): Promise<string> {
   await page.addInitScript(() => {
     localStorage.setItem("fewer-tutorial-dismissed", "true");
     localStorage.setItem("fewer-tutorial-beginner-done", JSON.stringify([]));
@@ -61,6 +63,12 @@ async function openPanes(page: Page): Promise<[string, string]> {
   await page.getByRole("button", { name: "Load Sample" }).first().click();
   await expect(page.locator(".react-flow__node").first()).toBeVisible({ timeout: 15000 });
   await page.waitForFunction(() => !!(window as unknown as { __fewer?: unknown }).__fewer);
+  return (await snapshot(page)).leaves[0];
+}
+
+/** Load the sample graph, split the primary pane in two, return both area ids. */
+async function openPanes(page: Page): Promise<[string, string]> {
+  await openCanvas(page);
 
   await page.evaluate(() => {
     const h = (window as unknown as { __fewer: any }).__fewer;
@@ -83,10 +91,121 @@ async function activatePane(page: Page, leafId: string) {
   await expect(page.locator(`[data-leaf-id="${leafId}"]`)).toHaveAttribute("data-active-leaf", "true");
 }
 
+/**
+ * The same for a single-pane workspace, which draws no active marker: there is
+ * no choice to mark. Verified through the store, since that is what per-view
+ * undo keys on.
+ */
+async function activateSinglePane(page: Page, leafId: string) {
+  const card = page.locator(`[data-leaf-id="${leafId}"] .react-flow__node`).first();
+  await expect(card).toBeVisible({ timeout: 15000 });
+  await card.click({ position: { x: 20, y: 10 } });
+  await expect.poll(async () => (await snapshot(page)).activeLeafId).toBe(leafId);
+}
+
 // A card's stored label drops the extension ("App" for App.tsx), and the sample
 // tree holds several App.tsx files, so match on the full path.
 const nodeByPath = (snap: Snapshot, suffix: string) =>
   snap.nodes.find((n) => n.path.endsWith(suffix))?.id as string;
+
+/**
+ * Pick, select and drop in ONE page evaluation: the sample load repaints after
+ * its first fit, so anything derived in Node and applied later is racing a
+ * re-render (and the ids come from the same store the drag reads).
+ *
+ * Returns what it picked, or a reason the sample offered no legal group.
+ */
+async function dragGroupOntoFolder(page: Page, leaf: string) {
+  return page.evaluate(({ leafId }) => {
+    const h = (window as unknown as { __fewer: any }).__fewer;
+    const s = h.state();
+    const parentOf = new Map<string, string>(s.edges.map((e: any) => [e.target, e.source]));
+    const painted = new Set<string>(
+      Array.from(document.querySelectorAll(`[data-leaf-id="${leafId}"] .react-flow__node[data-id]`))
+        .map((el) => el.getAttribute("data-id") as string),
+    );
+
+    const byParent = new Map<string, string[]>();
+    for (const n of s.nodes) {
+      if (n.data.type !== "file" || !painted.has(n.id)) continue;
+      const parent = parentOf.get(n.id);
+      if (!parent || parent === "root") continue;
+      byParent.set(parent, [...(byParent.get(parent) ?? []), n.id]);
+    }
+    const entry = [...byParent.entries()].find(([, list]) => list.length >= 2);
+    if (!entry) return { ok: false as const, reason: "no parent with two painted files" };
+    const [parent, files] = entry;
+    const group = files.slice(0, 2);
+
+    const withinSelection = (folderId: string) => {
+      let cur: string | undefined = folderId;
+      const seen = new Set<string>();
+      while (cur && !seen.has(cur)) {
+        if (group.includes(cur)) return true;
+        seen.add(cur);
+        cur = parentOf.get(cur);
+      }
+      return false;
+    };
+    // Not the current parent (that drop is a no-op) and not inside the group
+    // (that drop is refused): a folder the move is actually legal into.
+    const target = s.nodes.find(
+      (n: any) =>
+        n.data.type === "folder" &&
+        painted.has(n.id) &&
+        n.id !== parent &&
+        !group.includes(n.id) &&
+        !withinSelection(n.id),
+    );
+    if (!target) return { ok: false as const, reason: "no legal target folder painted" };
+
+    s.setSelectedNodeIds(group);
+
+    const cardSel = `[data-leaf-id="${leafId}"] .react-flow__node[data-id="${group[0]}"]`;
+    const targetSel = `[data-leaf-id="${leafId}"] .react-flow__node[data-id="${target.id}"]`;
+    const card = document.querySelector(cardSel) as HTMLElement | null;
+    const dropOn = (document.querySelector(targetSel) as HTMLElement | null)?.firstElementChild as HTMLElement | null;
+    if (!card || !dropOn) return { ok: false as const, reason: "cards not painted yet" };
+
+    const grip = card.querySelector('[aria-label="Drag to move"]') as HTMLElement;
+    const dt = new DataTransfer();
+    grip.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    for (const type of ["dragenter", "dragover", "drop"]) {
+      dropOn.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt }));
+    }
+    grip.dispatchEvent(new DragEvent("dragend", { bubbles: true, dataTransfer: dt }));
+    return { ok: true as const, group, target: target.id as string, parent: parent as string };
+  }, { leafId: leaf });
+}
+
+test("dragging a multi-selection onto a folder moves every card, in one undo (T-363)", async ({ page }) => {
+  const leaf = await openCanvas(page);
+  // Click first: that is what makes the pane active, and undo is per view, so a
+  // drop with no active leaf pushes its ops onto a stack nothing goes back to.
+  await activateSinglePane(page, leaf);
+
+  const pick = await dragGroupOntoFolder(page, leaf);
+  expect(pick).toMatchObject({ ok: true });
+  if (!pick.ok) return;
+  const { group, target, parent } = pick;
+
+  const movedAll = async () => {
+    const snap = await snapshot(page);
+    return group.every((id) => snap.edges.some((e) => e.source === target && e.target === id));
+  };
+  await expect.poll(movedAll, { timeout: 8000 }).toBe(true);
+  // Both cards travelled in ONE history entry, which is what makes the undo
+  // below a single step.
+  expect((await snapshot(page)).pastLength).toBe(1);
+
+  await page.keyboard.press("Control+z");
+  await expect.poll(movedAll, { timeout: 8000 }).toBe(false);
+  expect((await snapshot(page)).pastLength).toBe(0);
+  const restored = await snapshot(page);
+  for (const id of group) {
+    expect(restored.edges.some((e) => e.source === parent && e.target === id)).toBe(true);
+  }
+});
 
 test("the Layout controls edit only the pane you clicked (T-353, T-357)", async ({ page }) => {
   const [leafA, leafB] = await openPanes(page);

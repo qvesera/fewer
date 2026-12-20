@@ -116,3 +116,123 @@ describe("reparentNodeToDrop", () => {
     expect(parentOf("loose")).toBe("dest");
   });
 });
+
+/**
+ * Dragging a multi-selection (T-363). The batch work lives in `parentNodesTo` /
+ * `unparentNodes`; what these pin is the wiring in front of them: whole-set
+ * moves, one undo step, the drop point translating the group as a block, and
+ * the cases where only part of the selection can travel.
+ */
+describe("reparentNodesToDrop", () => {
+  test("the whole selection moves into the folder, in one undo step", () => {
+    useGraphStore.setState({
+      nodes: [mk("src", "folder"), mk("dest", "folder"), mk("a", "file"), mk("b", "file"), mk("c", "file")],
+      edges: [edge("src", "a"), edge("src", "b"), edge("src", "c")],
+    });
+
+    expect(s().reparentNodesToDrop(["a", "b", "c"], "dest")).toMatchObject({ ok: true, moved: 3 });
+
+    for (const id of ["a", "b", "c"]) expect(parentOf(id)).toBe("dest");
+    expect(s().past).toHaveLength(1);
+
+    s().undo();
+    for (const id of ["a", "b", "c"]) expect(parentOf(id)).toBe("src");
+  });
+
+  test("a selected folder carries its selected child, so the child is not moved twice", () => {
+    useGraphStore.setState({
+      nodes: [mk("src", "folder"), mk("sub", "folder"), mk("leaf", "file"), mk("dest", "folder")],
+      edges: [edge("src", "sub"), edge("sub", "leaf")],
+    });
+
+    // Both selected: only `sub` is a root, `leaf` travels with it.
+    expect(s().reparentNodesToDrop(["sub", "leaf"], "dest")).toMatchObject({ ok: true, moved: 1, requested: 1 });
+    expect(parentOf("sub")).toBe("dest");
+    expect(parentOf("leaf")).toBe("sub");
+    expect(s().past).toHaveLength(1);
+  });
+
+  test("a group dropped on empty canvas goes to the top level in one undo step", () => {
+    useGraphStore.setState({
+      nodes: [mk("src", "folder"), mk("a", "file"), mk("b", "file")],
+      edges: [edge("src", "a"), edge("src", "b")],
+    });
+
+    expect(s().reparentNodesToDrop(["a", "b"], null)).toMatchObject({ ok: true, moved: 2 });
+    expect(parentOf("a")).toBeUndefined();
+    expect(parentOf("b")).toBeUndefined();
+    expect(s().past).toHaveLength(1);
+
+    s().undo();
+    expect(parentOf("a")).toBe("src");
+    expect(parentOf("b")).toBe("src");
+  });
+
+  test("the drop point anchors the dragged card and the rest keep their offsets", () => {
+    useGraphStore.setState({
+      nodes: [mk("src", "folder"), mk("dest", "folder"), mk("a", "file"), mk("b", "file"), mk("c", "file")],
+      edges: [edge("src", "a"), edge("src", "b"), edge("src", "c")],
+      viewSettings: {
+        leafA: { positions: { a: { x: 1, y: 1 } } },
+        leafB: { positions: { a: { x: 100, y: 100 }, b: { x: 300, y: 100 }, c: { x: 500, y: 100 } } },
+      },
+    });
+
+    // "a" is the card whose grip was grabbed: it lands centred on the pointer.
+    expect(s().reparentNodesToDrop(["a", "b", "c"], "dest", { x: 700, y: 400, viewId: "leafB" }))
+      .toMatchObject({ ok: true, moved: 3 });
+
+    const pos = s().viewSettings.leafB!.positions!;
+    expect(pos.a).toEqual({ x: 700 - FW / 2, y: 400 - CH / 2 });
+    // dx = 580 - 100 = 480, dy = 371 - 100 = 271: the block keeps its shape.
+    expect(pos.b).toEqual({ x: 300 + 480, y: 100 + 271 });
+    expect(pos.c).toEqual({ x: 500 + 480, y: 100 + 271 });
+    // The pane that did not receive the drop is untouched.
+    expect(s().viewSettings.leafA!.positions).toEqual({ a: { x: 1, y: 1 } });
+  });
+
+  test("a target inside the selection is refused before anything moves", () => {
+    useGraphStore.setState({
+      nodes: [mk("src", "folder"), mk("sub", "folder"), mk("dest", "folder")],
+      edges: [edge("src", "sub")],
+    });
+
+    // The target IS in the selection.
+    expect(s().reparentNodesToDrop(["src", "sub"], "sub")).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining("itself"),
+    });
+    // The target is a descendant of a selected folder but not selected itself.
+    expect(s().reparentNodesToDrop(["src", "dest"], "sub")).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining("own contents"),
+    });
+    expect(s().past).toHaveLength(0);
+  });
+
+  test("cards already in the target are skipped, the rest still move", () => {
+    useGraphStore.setState({
+      nodes: [mk("src", "folder"), mk("dest", "folder"), mk("a", "file"), mk("b", "file")],
+      edges: [edge("src", "b"), edge("dest", "a")],
+    });
+
+    expect(s().reparentNodesToDrop(["a", "b"], "dest")).toMatchObject({ ok: true, moved: 1 });
+    expect(parentOf("b")).toBe("dest");
+    expect(parentOf("a")).toBe("dest");
+  });
+
+  test("a single id delegates to the one-card path, refusals included", () => {
+    useGraphStore.setState({
+      nodes: [mk("src", "folder"), mk("sub", "folder"), mk("dest", "folder")],
+      edges: [edge("src", "sub")],
+    });
+
+    expect(s().reparentNodesToDrop(["sub"], "dest")).toEqual({ ok: true });
+    expect(parentOf("sub")).toBe("dest");
+    // Same guard, same wording as a one-card drag.
+    expect(s().reparentNodesToDrop(["dest"], "dest")).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining("itself"),
+    });
+  });
+});

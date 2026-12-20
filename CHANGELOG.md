@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Pasting, duplicating and expanding a folder from disk now place the new cards in every docked pane's own arrangement, instead of leaving them at the main graph's coordinate there
 - In a view with its own layout, a new card that would land on a card you had dragged in that view now steps aside to the nearest clear spot instead of stacking on top of it; the card you moved never shifts
 - Reveal All (Shift+H) now clears the focused pane's own category, tag or depth filter even when nothing else is hidden, which it silently skipped when a pane filter was the only thing hiding cards (T-352)
+- Dragging a multi-selection onto a folder now moves every selected card, laid out as it was around the card you dragged, in one undo step; it used to move only the card whose grip you grabbed, and a selection dragged onto empty canvas only moved one card to the top level
 
 ### Added
 
