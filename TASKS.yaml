@@ -10553,3 +10553,32 @@ tasks:
     effort: {commits: 2, files: 12, insertions: 454, deletions: 31}
   spent_min: 54
   session_count: 1
+- id: "T-364"
+  title: "Launcher right margin: dialog padding, grid blowout and the one-sided scrollbar gutter"
+  status: "review"
+  type: "fix"
+  area: "ux"
+  tier: null
+  estimate_min: 60
+  estimate_basis: "cli"
+  issue: 790
+  pr: 791
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-20T17:24:05Z"
+  notes: []
+  sessions:
+  - start: "2026-12-20T17:35:24Z"
+    end: "2026-12-20T17:39:28Z"
+    measured: true
+    note: "Launcher right margin fixed: p-0 sm:p-0 on the dialog content (sm:p-6 was surviving tailwind-merge), the card row text block is min-w-0 flex-1 overflow-hidden with the label capped and the path truncating, and the list reserves the scrollbar gutter on both edges. Measured at 1280/700/600/420 before and after: content padding 0 everywhere, list scrollWidth equals clientWidth, insets symmetric at 12px, keycap 10px inside the row. New e2e case pins the geometry at 420px. Gates: tsc 0, lint 0 errors, test 2425+303 pass, affected e2e 8/8. PR #791."
+    proof: ["0f4b429c", "#791"]
+    effort: {commits: 1, files: 3, insertions: 51, deletions: 10}
+  spent_min: 4
+  session_count: 1

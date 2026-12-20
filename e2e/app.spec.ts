@@ -417,6 +417,46 @@ test("an outside click closes the launcher", async ({ page }) => {
   await expect(page.getByRole("combobox")).toBeHidden();
 });
 
+// T-364: at a narrow width the card rows used to push the grid track past the
+// dialog (the path span had no min-w-0), so the right side of every row was
+// clipped, and the reserved scrollbar gutter made the right inset 6px deeper
+// than the left. The row and its keycap stay inside the dialog, both insets
+// match, and the list never scrolls sideways.
+test("the launcher keeps its rows inside the dialog at a narrow width (T-364)", async ({ page }) => {
+  await openCanvas(page);
+  await page.setViewportSize({ width: 420, height: 800 });
+
+  await page.keyboard.press("Control+f");
+  const input = page.getByPlaceholder("Filter cards…");
+  await expect(input).toBeVisible({ timeout: 10000 });
+  await input.fill("*.ts");
+
+  const m = await page.evaluate(() => {
+    const content = document.querySelector('[data-slot="dialog-content"]')!.getBoundingClientRect();
+    const list = document.querySelector("[cmdk-list]") as HTMLElement;
+    const row = document.querySelector("[cmdk-item]")!.getBoundingClientRect();
+    const keycap = document.querySelector("[cmdk-item] kbd")!.getBoundingClientRect();
+    return {
+      contentLeft: content.left,
+      contentRight: content.right,
+      rowLeft: row.left,
+      rowRight: row.right,
+      keycapRight: keycap.right,
+      listClient: list.clientWidth,
+      listScroll: list.scrollWidth,
+    };
+  });
+
+  expect(m.listScroll).toBeLessThanOrEqual(m.listClient);
+  expect(m.rowLeft).toBeGreaterThanOrEqual(m.contentLeft);
+  expect(m.rowRight).toBeLessThanOrEqual(m.contentRight);
+  expect(m.keycapRight).toBeLessThanOrEqual(m.contentRight);
+  // Left and right insets agree within a pixel: no one-sided gutter.
+  const left = m.rowLeft - m.contentLeft;
+  const right = m.contentRight - m.rowRight;
+  expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
+});
+
 test("opens the export panel", async ({ page }) => {
   await openCanvas(page);
 

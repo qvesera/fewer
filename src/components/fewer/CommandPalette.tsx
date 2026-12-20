@@ -300,14 +300,14 @@ export function CommandPalette() {
         showCloseButton={false}
         minimizable={false}
         movable={false}
-        className="top-[15%] w-[95vw] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-[560px]"
+        className="top-[15%] w-[95vw] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-[560px] sm:p-0"
       >
         <DialogTitle className="sr-only">{filterMode ? "Filter cards" : "Command palette"}</DialogTitle>
         <Command
           label={filterMode ? "Filter cards" : "Command palette"}
           loop
           shouldFilter={false}
-          className="flex flex-col"
+          className="flex min-w-0 flex-col"
           onKeyDown={(e) => {
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
               e.preventDefault();
@@ -416,13 +416,13 @@ export function CommandPalette() {
             </div>
           )}
 
-          <Command.List className="gm-scroll max-h-[min(52vh,380px)] overflow-y-auto overflow-x-hidden px-1 py-1.5 [scrollbar-gutter:stable]">
+          <Command.List className="gm-scroll max-h-[min(52vh,380px)] min-w-0 overflow-y-auto overflow-x-hidden px-1 py-1.5 [scrollbar-gutter:stable_both-edges]">
 
             {parsed && resolved && (
               <Command.Group heading={parsed.command.title} className={HEADING_CLASS}>
                 {resolved.ok ? (
                   <Command.Item value="arg" onSelect={() => run(parsed.command, resolved.value)} className={ROW_CLASS}>
-                    <span className="truncate">{resolved.label}</span>
+                    <span className="min-w-0 truncate">{resolved.label}</span>
                     <span className="flex shrink-0 items-center gap-1 text-2xs text-muted-foreground/70">
                       {resolved.clamped ? `clamped to ${resolved.value}` : <Keycap label="↵" />}
                     </span>
@@ -457,9 +457,9 @@ export function CommandPalette() {
                     onSelect={() => setQuery(term)}
                     className={ROW_CLASS}
                   >
-                    <span className="flex min-w-0 items-center gap-2">
+                    <span className="flex min-w-0 flex-1 items-center gap-2">
                       <History className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-                      <span className="truncate">{term}</span>
+                      <span className="min-w-0 truncate">{term}</span>
                     </span>
                     <Keycap label="↵" />
                   </Command.Item>
@@ -488,12 +488,12 @@ export function CommandPalette() {
                       onSelect={() => jumpTo(n.id)}
                       className={ROW_CLASS}
                     >
-                      <span className="flex min-w-0 items-center gap-2">
+                      <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
                         {n.data.type === "folder"
                           ? <Folder className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
                           : <FileIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />}
-                        <span className="truncate">{n.data.label}</span>
-                        <span className="truncate text-2xs text-muted-foreground/60">{n.data.path}</span>
+                        <span className="max-w-[50%] shrink-0 truncate">{n.data.label}</span>
+                        <span className="min-w-0 flex-1 truncate text-2xs text-muted-foreground/60">{n.data.path}</span>
                         {hidden && (
                           <span className="flex shrink-0 items-center gap-1 rounded bg-amber-500/20 px-1 py-0.5 text-2xs font-semibold text-amber-600 dark:text-amber-300">
                             <EyeOff className="h-2.5 w-2.5" aria-hidden />
@@ -517,7 +517,7 @@ export function CommandPalette() {
                     onSelect={() => choose(c)}
                     className={ROW_CLASS}
                   >
-                    <span className="truncate">
+                    <span className="min-w-0 truncate">
                       <MarkedTitle title={c.title} matched={matched} />
                     </span>
                     {c.enabled === false ? (
