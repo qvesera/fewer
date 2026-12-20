@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { NODE_DRAG_MIME } from "@/lib/fewer/dragPayload";
 
 // ── Mocks ───────────────────────────────────────────────────────────────
 const toast = mock(() => {});
@@ -102,6 +103,18 @@ function openContextMenu(targetText: string) {
   fireEvent.contextMenu(el);
 }
 
+/** Minimal DataTransfer stand-in for the grip's dragstart (T-363). */
+function fakeDataTransfer() {
+  const store = new Map<string, string>();
+  return {
+    effectAllowed: "none",
+    getData: (type: string) => store.get(type) ?? "",
+    setData: (type: string, value: string) => { store.set(type, value); },
+    /** Read back what the component wrote. */
+    data: (type: string) => store.get(type) ?? "",
+  };
+}
+
 beforeEach(() => { toast.mockClear(); });
 afterEach(cleanup);
 
@@ -141,6 +154,26 @@ describe("CustomNode rendering", () => {
     expect(grip.getAttribute("title")).toContain("index");
     // The label lives in the tooltip, not in the name.
     expect(screen.queryByRole("button", { name: /index/ })).toBeNull();
+  });
+
+  test("dragging a selected card carries the whole selection (T-363)", () => {
+    renderNode("f2", FILE_DATA, { nodes: [{ id: "f2", type: "file", position: { x: 0, y: 0 }, data: FILE_DATA }], width: 200, height: 60 });
+    act(() => useGraphStore.setState({ selectedNodeIds: ["f2", "f3"] }));
+
+    const dt = fakeDataTransfer();
+    fireEvent.dragStart(screen.getByLabelText("Drag to move"), { dataTransfer: dt });
+
+    expect(JSON.parse(dt.data(NODE_DRAG_MIME))).toEqual({ id: "f2", label: "index", ids: ["f2", "f3"] });
+  });
+
+  test("dragging a card outside the selection carries only itself (T-363)", () => {
+    renderNode("f2", FILE_DATA, { nodes: [{ id: "f2", type: "file", position: { x: 0, y: 0 }, data: FILE_DATA }], width: 200, height: 60 });
+    act(() => useGraphStore.setState({ selectedNodeIds: ["other-1", "other-2"] }));
+
+    const dt = fakeDataTransfer();
+    fireEvent.dragStart(screen.getByLabelText("Drag to move"), { dataTransfer: dt });
+
+    expect(JSON.parse(dt.data(NODE_DRAG_MIME)).ids).toEqual(["f2"]);
   });
 });
 

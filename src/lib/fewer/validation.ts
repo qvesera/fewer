@@ -158,6 +158,21 @@ export function ancestorChainOf(id: string, parentMap: Map<string, string>): str
 }
 
 /**
+ * The top-most ids of a selection: a card whose ancestor is also selected
+ * travels with that ancestor, so it is not a separate root.
+ *
+ * Used wherever a batch acts on a selection (unparent, move to a folder, the
+ * group drop), so "select a folder and one of its children" means one move, not
+ * two that would fight each other.
+ */
+export function selectionRoots(ids: string[], edges: FewerEdge[]): string[] {
+  if (ids.length <= 1) return ids;
+  const idSet = new Set(ids);
+  const parentMap = parentMapOf(edges);
+  return ids.filter((id) => !ancestorChainOf(id, parentMap).some((a) => idSet.has(a)));
+}
+
+/**
  * Collect the descendant node ids of the given root, in BFS order: every
  * descendant listed exactly once, never including the root itself.
  *

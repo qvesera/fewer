@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { NODE_DRAG_MIME, hasNodeDrag, readNodeDrag, writeNodeDrag } from "./dragPayload";
+import { NODE_DRAG_MIME, dragIds, hasNodeDrag, readNodeDrag, writeNodeDrag } from "./dragPayload";
 
 /** Minimal DataTransfer stand-in: a Map with the two methods we use. */
 function fakeDataTransfer(initial: Record<string, string> = {}) {
@@ -20,7 +20,27 @@ describe("card drag payload", () => {
     const dt = fakeDataTransfer();
     writeNodeDrag(dt, { id: "n-1", label: "src" });
     expect(dt.effectAllowed).toBe("move");
-    expect(readNodeDrag(dt)).toEqual({ id: "n-1", label: "src" });
+    expect(readNodeDrag(dt)).toEqual({ id: "n-1", label: "src", ids: ["n-1"] });
+  });
+
+  test("a multi-selection travels as one set, the dragged card first (T-363)", () => {
+    const dt = fakeDataTransfer();
+    writeNodeDrag(dt, { id: "b", label: "b", ids: ["b", "a", "c"] });
+    expect(readNodeDrag(dt)).toEqual({ id: "b", label: "b", ids: ["b", "a", "c"] });
+  });
+
+  test("the set is normalized: dragged id first, deduped, junk dropped", () => {
+    const dt = fakeDataTransfer({
+      [NODE_DRAG_MIME]: JSON.stringify({ id: "b", label: "b", ids: ["a", "b", "a", "", 7] }),
+    });
+    expect(readNodeDrag(dt)!.ids).toEqual(["b", "a"]);
+  });
+
+  test("a payload written before multi-drag reads as a single card", () => {
+    const dt = fakeDataTransfer({ [NODE_DRAG_MIME]: '{"id":"n-1","label":"src"}' });
+    const payload = readNodeDrag(dt)!;
+    expect(payload.ids).toEqual(["n-1"]);
+    expect(dragIds(payload)).toEqual(["n-1"]);
   });
 
   test("an empty or foreign drag reads as null", () => {
@@ -35,7 +55,7 @@ describe("card drag payload", () => {
 
   test("a missing label falls back to the id", () => {
     const dt = fakeDataTransfer({ [NODE_DRAG_MIME]: '{"id":"n-2"}' });
-    expect(readNodeDrag(dt)).toEqual({ id: "n-2", label: "n-2" });
+    expect(readNodeDrag(dt)).toEqual({ id: "n-2", label: "n-2", ids: ["n-2"] });
   });
 
   test("hasNodeDrag answers from the drag types, without parsing", () => {

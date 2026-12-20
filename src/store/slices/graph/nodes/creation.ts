@@ -1,7 +1,7 @@
 // Node creation, position finding, duplicate, move.
 // Split from nodes.ts: verbatim method bodies, wrapped in builder.
 import { categorizeByExtension, getFileExtension } from "@/lib/fewer/categorize";
-import { getDescendants, isAncestor } from "@/lib/fewer/validation";
+import { getDescendants, isAncestor, selectionRoots } from "@/lib/fewer/validation";
 import { applySearchHighlight } from "../../searchHighlight";
 import { fullName } from "@/lib/fewer/nodeName";
 import type { FewerNode, FewerEdge } from "@/lib/fewer/types";
@@ -323,8 +323,78 @@ export function buildCreationMethods(_set: any, get: any) {
       if (viewPositions) _set({ viewSettings: viewPositions, graphVersion: get().graphVersion + 1 });
     },
     /**
-     * Move an existing card under a folder (or to the top level) from a drag
-     * that ended in another pane (T-354).
+     * Move a whole drag set under a folder (or to the top level) from a drop
+     * (T-363). One card keeps `reparentNodeToDrop` and its per-card copy; two or
+     * more go through `parentNodesTo` / `unparentNodes`, which already act on a
+     * selection in one undo step and skip the cards that cannot travel.
+     *
+     * The group keeps the arrangement it had in the pane it was dropped into,
+     * anchored on the card that was dragged: that card lands under the pointer
+     * and every other moved card keeps its offset from it. Positions are written
+     * once, batched, so this stays a single store write.
+     */
+    reparentNodesToDrop: (
+      ids: string[],
+      targetFolderId: string | null,
+      point?: { x: number; y: number; viewId?: string },
+    ) => {
+      const unique = Array.from(new Set(ids.filter((id: string) => typeof id === "string" && id !== "")));
+      if (unique.length === 0) return { ok: false, reason: "Nothing to move." };
+      if (unique.length === 1) return get().reparentNodeToDrop(unique[0], targetFolderId, point);
+
+      const { nodes, edges, nodeWidth, nodeHeight } = get();
+      const byId = new Map<string, any>(nodes.map((n: any) => [n.id, n] as const));
+      const target = targetFolderId ? byId.get(targetFolderId) : null;
+      if (targetFolderId && !target) return { ok: false, reason: "That folder is no longer here." };
+      if (target && target.data.type !== "folder") return { ok: false, reason: "Cards can only go inside a folder." };
+      if (targetFolderId && unique.includes(targetFolderId)) {
+        return { ok: false, reason: "A folder cannot go inside itself." };
+      }
+      const roots = selectionRoots(unique, edges);
+      if (targetFolderId && roots.some((id) => isAncestor(id, targetFolderId, edges))) {
+        return { ok: false, reason: "A folder cannot go inside its own contents." };
+      }
+      const parentOf = new Map(edges.map((e: any) => [e.target, e.source] as const));
+
+      let movedIds: string[];
+      if (targetFolderId) {
+        const result = get().parentNodesTo(unique, targetFolderId);
+        movedIds = result?.movedIds ?? [];
+        if (movedIds.length === 0) {
+          return { ok: false, reason: result?.reason ?? "None of the selected cards can be moved there." };
+        }
+      } else {
+        // `unparentNodes` answers with a count, so read the set it will detach
+        // from the same roots and the same edge rule it uses.
+        movedIds = roots.filter((id) => {
+          const parent = parentOf.get(id);
+          return parent && parent !== "root";
+        });
+        if (movedIds.length === 0) return { ok: false, reason: "Already at the top level." };
+        get().unparentNodes(unique);
+      }
+
+      if (point?.viewId && movedIds.length > 0) {
+        const view = point.viewId;
+        const positions: Record<string, { x: number; y: number }> = get().viewSettings[view]?.positions ?? {};
+        const painted = (id: string) => positions[id] ?? byId.get(id)?.position ?? { x: 0, y: 0 };
+        const anchorNode = byId.get(unique[0]);
+        const anchorH = anchorNode?.data.type === "folder" ? nodeHeight : 58;
+        const base = painted(unique[0]);
+        const dx = point.x - nodeWidth / 2 - base.x;
+        const dy = point.y - anchorH / 2 - base.y;
+        const batch = movedIds.map((id) => {
+          const p = painted(id);
+          return { id, pos: { x: p.x + dx, y: p.y + dy } };
+        });
+        get().setNodePositionsBatch(view, batch);
+      }
+
+      return { ok: true, moved: movedIds.length, requested: roots.length };
+    },
+    /**
+     * Move one card under a folder (or to the top level) from a drag that
+     * ended in another pane (T-354).
      *
      * `moveNode` rewrites the edge and the subtree's paths and records the undo
      * op, but it trusts its caller: dropping a folder into its own descendant
