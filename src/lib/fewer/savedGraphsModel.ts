@@ -85,6 +85,23 @@ export function noChangesToast(name: string): { title: string; description: stri
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Trash path (T-283)                                                        */
+/* -------------------------------------------------------------------------- */
+
+/** Toast after a saved graph is moved to Trash. */
+export function trashDeleteToast(name: string): { title: string; description: string } {
+  return {
+    title: "Moved to trash",
+    description: `"${name}" can be restored from Trash for 30 days.`,
+  };
+}
+
+/** Toast after a trashed saved graph is restored. */
+export function trashRestoredToast(name: string): { title: string; description: string } {
+  return { title: "Restored", description: `"${name}" is back in your list.` };
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Share path                                                                */
 /* -------------------------------------------------------------------------- */
 

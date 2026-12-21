@@ -22,7 +22,7 @@ let pendingResults: any[] = [];
 function queue(...r: any[]) { pendingResults = [...r]; }
 function chain(t: any = { data: [], error: null }) {
   return {
-    eq: () => chain(t), neq: () => chain(t), not: () => chain(t),
+    eq: () => chain(t), neq: () => chain(t), not: () => chain(t), is: () => chain(t),
     gte: () => chain(t), lte: () => chain(t), in: () => chain(t),
     order: () => chain(t), limit: () => chain(t),
     select: () => chain(t), insert: () => chain(t), update: () => chain(t),
@@ -53,6 +53,8 @@ mock.module("@/lib/fewer/plans", () => ({
 
 // -- Route imports --
 const graphs = await import("../graphs/route");
+const graphDetail = await import("../graphs/[id]/route");
+const graphRestore = await import("../graphs/[id]/restore/route");
 const share = await import("../share/route");
 const themes = await import("../themes/route");
 const themesShare = await import("../themes/share/route");
@@ -66,10 +68,14 @@ function req(method: string, url: string, body?: unknown) {
   });
 }
 
+const LIST_URL = "http://localhost/api/graphs";
+const TRASH_URL = "http://localhost/api/graphs?trash=1";
+const idParams = (id: string) => ({ params: Promise.resolve({ id }) });
+
 describe("graphs", () => {
   test("GET without user -> 401", async () => {
     mockGetUser.mockReturnValue({ data: { user: null } });
-    expect((await graphs.GET()).status).toBe(401);
+    expect((await graphs.GET(new Request(LIST_URL))).status).toBe(401);
   });
 
   test("GET with user -> returns graphs", async () => {
@@ -78,9 +84,20 @@ describe("graphs", () => {
       { data: [{ id: "g1", name: "test", data: {} }], error: null },
       { data: null, error: null },
     );
-    const body = await (await graphs.GET()).json();
+    const body = await (await graphs.GET(new Request(LIST_URL))).json();
     expect(body.graphs).toBeDefined();
     expect(body.graphs).toHaveLength(1);
+  });
+
+  test("GET ?trash=1 lists the Trash instead of the live list (T-283)", async () => {
+    mockGetUser.mockReturnValue({ data: { user: { id: "u1" } } });
+    queue(
+      { data: [{ id: "g-trashed", name: "old", data: {}, deleted_at: "2026-12-20T00:00:00Z" }], error: null },
+      { data: null, error: null },
+    );
+    const body = await (await graphs.GET(new Request(TRASH_URL))).json();
+    expect(body.graphs).toHaveLength(1);
+    expect(body.graphs[0].deleted_at).toBe("2026-12-20T00:00:00Z");
   });
 
   test("POST without user -> 401", async () => {
@@ -115,6 +132,81 @@ describe("graphs", () => {
   // NOTE: "GET handles missing env" omitted, mock always returns mockClient
   // regardless of env vars. The env guard is on getSupabaseCookieClient, not
   // the route handler.
+});
+
+describe("graphs/[id] trash (T-283)", () => {
+  test("DELETE without user -> 401", async () => {
+    mockGetUser.mockReturnValue({ data: { user: null } });
+    const res = await graphDetail.DELETE(new Request("http://localhost/api/graphs/g1", { method: "DELETE" }), idParams("g1"));
+    expect(res.status).toBe(401);
+  });
+
+  test("DELETE stamps deleted_at instead of removing the row", async () => {
+    mockGetUser.mockReturnValue({ data: { user: { id: "u1" } } });
+    queue({ data: { id: "g1", deleted_at: "2026-12-21T00:00:00Z" }, error: null });
+    const res = await graphDetail.DELETE(
+      new Request("http://localhost/api/graphs/g1", { method: "DELETE" }),
+      idParams("g1"),
+    );
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(body.graph.deleted_at).toBeTruthy();
+  });
+
+  test("DELETE on a row that is not live (already trashed or missing) -> 404", async () => {
+    mockGetUser.mockReturnValue({ data: { user: { id: "u1" } } });
+    queue({ data: null, error: null });
+    const res = await graphDetail.DELETE(
+      new Request("http://localhost/api/graphs/g1", { method: "DELETE" }),
+      idParams("g1"),
+    );
+    expect(res.status).toBe(404);
+  });
+
+  test("restore without user -> 401", async () => {
+    mockGetUser.mockReturnValue({ data: { user: null } });
+    const res = await graphRestore.POST(new Request("http://localhost/api/graphs/g1/restore", { method: "POST" }), idParams("g1"));
+    expect(res.status).toBe(401);
+  });
+
+  test("restore clears deleted_at and returns the graph", async () => {
+    mockGetUser.mockReturnValue({ data: { user: { id: "u1" } } });
+    countOwnedResult = 1;
+    queue({ data: { id: "g1", name: "G", data: {}, deleted_at: null }, error: null });
+    const res = await graphRestore.POST(
+      new Request("http://localhost/api/graphs/g1/restore", { method: "POST" }),
+      idParams("g1"),
+    );
+    countOwnedResult = 0;
+    expect(res.status).toBe(200);
+    expect((await res.json()).graph.id).toBe("g1");
+  });
+
+  test("restore is refused at the plan cap -> 403 plan_limit", async () => {
+    mockGetUser.mockReturnValue({ data: { user: { id: "u1" } } });
+    // The mocked limitsFor() caps saved graphs at 100, so that is the boundary.
+    countOwnedResult = 100;
+    const res = await graphRestore.POST(
+      new Request("http://localhost/api/graphs/g1/restore", { method: "POST" }),
+      idParams("g1"),
+    );
+    countOwnedResult = 0;
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.code).toBe("plan_limit");
+    expect(body.error).toContain("100 graphs");
+  });
+
+  test("restore on a row that is not in Trash -> 404", async () => {
+    mockGetUser.mockReturnValue({ data: { user: { id: "u1" } } });
+    countOwnedResult = 0;
+    queue({ data: null, error: null });
+    const res = await graphRestore.POST(
+      new Request("http://localhost/api/graphs/g1/restore", { method: "POST" }),
+      idParams("g1"),
+    );
+    expect(res.status).toBe(404);
+  });
 });
 
 describe("themes", () => {

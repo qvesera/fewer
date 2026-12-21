@@ -1,6 +1,6 @@
 ---
 title: Accounts & Saved Graphs
-description: Sign in to save your directories, access them across devices, and share them. Covers sign in, save, load, rename, delete, and theme/settings sync.
+description: Sign in to save your directories, access them across devices, and share them. Covers sign in, save, load, rename, delete, trash and restore, and theme/settings sync.
 ---
 
 Fewer works fully without an account. Signing in is optional and unlocks saving your directories to your account, accessing them from any device, and sharing them with more control.
@@ -71,7 +71,19 @@ The **Your Directories** section lists your saved graphs. Each row lets you:
 - **Load** the graph: click the graph name
 - **Rename**: click the pencil icon, type a new name, press Enter
 - **Share**: click the link icon (see [Sharing](/docs/sharing))
-- **Delete**: click the trash icon
+- **Delete**: click the trash icon; the graph moves to **Trash** and can be restored for 30 days
+
+## Trash
+
+Deleting a saved graph does not remove it straight away. The row moves to
+**Trash**, the collapsed list under **Your Directories**, and stays there for 30
+days.
+
+- Click the **Trash (n)** toggle to see what you deleted; each row shows its name and when it was deleted.
+- Click the restore icon on a row to bring the graph back into **Your Directories** unchanged, with its version history intact.
+- Trashed graphs do not count toward your saved graph limit, so deleting one frees the slot right away.
+- A trashed graph cannot be loaded, renamed, shared or updated until it is restored; saving to a trashed graph's id is refused.
+- After 30 days a trashed graph is permanently removed, together with its version history.
 
 ## Version History
 

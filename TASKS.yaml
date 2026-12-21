@@ -8182,14 +8182,14 @@ tasks:
   session_count: 0
 - id: "T-283"
   title: "Server-side trash for saved graphs: deleted_at column, restore route, pg_cron purge"
-  status: "triaged"
+  status: "in-progress"
   type: "feat"
   area: "infra"
   tier: 0
   estimate_min: 360
   estimate_basis: "cli"
   issue: 635
-  pr: null
+  pr: 798
   internal: false
   milestone: null
   blocked_by: []
@@ -8200,9 +8200,15 @@ tasks:
   assignee: "qvesera"
   created_at: "2026-11-25T13:58:17Z"
   notes: ["2026-11-25T14:08:51Z · Server-side trash for saved graphs: deleted_at column, restore route, and a pg_cron purge after retention. Reuses the deleteUndo UX. This is the FMS plan Phase 2 only genuine gap: version history and restore already ship for graphs (0017_graph_versions.sql plus VersionHistoryDialog.tsx), trash does not. Migration must be idempotent and numbered above 0068."]
-  sessions: []
+  sessions:
+  - start: "2026-12-21T05:57:40Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-284"
   title: "Conditional opt-in blob workspace: Supabase Storage plus Postgres-only, RLS-first (only when a customer demands bytes)"
   status: "blocked"

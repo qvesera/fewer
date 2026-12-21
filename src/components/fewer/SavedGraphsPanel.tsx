@@ -33,6 +33,8 @@ import {
   saveSuccessToast,
   shareCreateError,
   shareCreatedToast,
+  trashDeleteToast,
+  trashRestoredToast,
 } from "@/lib/fewer/savedGraphsModel";
 
 import { VersionHistoryDialog } from "./VersionHistoryDialog";
@@ -52,6 +54,8 @@ import {
   Share2,
   History,
   Globe2,
+  RotateCcw,
+  ChevronDown,
 } from "lucide-react";
 import {
   Dialog,
@@ -71,6 +75,8 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
   const nodes = useGraphStore((s) => s.nodes);
   const { status: e2eeStatus } = useE2ee();
   const [graphs, setGraphs] = useState<SavedGraph[]>([]);
+  const [trash, setTrash] = useState<SavedGraph[]>([]);
+  const [trashOpen, setTrashOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveName, setSaveName] = useState("");
@@ -86,11 +92,13 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
   const loadGraphs = useCallback(async () => {
     if (tier === "guest") {
       setGraphs([]);
+      setTrash([]);
       return;
     }
     setLoading(true);
     try {
       setGraphs(await backend.list());
+      setTrash(await backend.listTrash());
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not load saved graphs";
       toast({ title: "Could not load saved graphs", description: msg, variant: "destructive" });
@@ -204,10 +212,29 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     if (tier === "guest") return;
     try {
       await backend.remove(id);
+      const moved = graphs.find((x) => x.id === id);
       setGraphs((g) => g.filter((x) => x.id !== id));
-      toast({ title: "Deleted", description: `"${name}" removed.` });
+      // The row is not gone: the server stamped deleted_at, so it shows in
+      // Trash until the purge window lapses (T-283).
+      if (moved) {
+        setTrash((t) => [{ ...moved, deleted_at: new Date().toISOString() }, ...t]);
+      }
+      toast(trashDeleteToast(name));
     } catch {
       toast({ title: "Could not delete", variant: "destructive" });
+    }
+  };
+
+  const handleRestore = async (graph: SavedGraph) => {
+    if (tier === "guest") return;
+    try {
+      await backend.restore(graph.id);
+      setTrash((t) => t.filter((x) => x.id !== graph.id));
+      await loadGraphs();
+      toast(trashRestoredToast(graph.name));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Restore failed";
+      toast({ title: "Could not restore", description: msg, variant: "destructive" });
     }
   };
 
@@ -414,6 +441,47 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Trash (T-283): rows deleted in the last 30 days, restorable in one click */}
+      {tier !== "guest" && trash.length > 0 && (
+        <div className="space-y-1.5 w-full min-w-0">
+          <button
+            type="button"
+            onClick={() => setTrashOpen((o) => !o)}
+            aria-expanded={trashOpen}
+            className="flex items-center gap-1.5 w-full text-left text-2xs uppercase tracking-wide text-muted-foreground/70 hover:text-foreground cursor-pointer"
+            title="Deleted saved graphs, kept for 30 days"
+          >
+            <Trash2 className="h-3 w-3 shrink-0" />
+            Trash ({trash.length})
+            <ChevronDown
+              className={`h-3 w-3 ml-auto transition-transform ${trashOpen ? "rotate-180" : ""}`}
+            />
+          </button>
+          {trashOpen &&
+            trash.map((g) => (
+              <div
+                key={g.id}
+                className="flex items-center gap-1.5 rounded-lg border border-border/30 bg-muted/5 p-1.5 w-full min-w-0"
+              >
+                <span className="truncate text-xs text-muted-foreground flex-1 min-w-0">
+                  {g.name}
+                  <span className="ml-1 text-2xs text-muted-foreground/60">
+                    deleted {timeAgo(g.deleted_at ?? g.updated_at)}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleRestore(g)}
+                  className="h-5 w-5 shrink-0 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-foreground/10 cursor-pointer"
+                  title={`Restore ${g.name}`}
+                >
+                  <RotateCcw className="h-3 w-3" />
+                </button>
+              </div>
+            ))}
         </div>
       )}
 

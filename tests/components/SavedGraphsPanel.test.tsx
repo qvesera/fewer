@@ -35,6 +35,7 @@ const initial = useGraphStore.getInitialState();
 
 const requests: { url: string; init?: RequestInit }[] = [];
 let graphs: unknown[] = [];
+let trashRows: unknown[] = [];
 let saveStatus = 200;
 let saveBody: Record<string, unknown> = { id: "g-new" };
 let shareStatus = 200;
@@ -53,6 +54,7 @@ const oneNode = [{ id: "n1", position: { x: 0, y: 0 }, data: { label: "root", ty
 
 beforeEach(() => {
   graphs = [];
+  trashRows = [];
   saveStatus = 200;
   saveBody = { id: "g-new" };
   shareStatus = 200;
@@ -67,7 +69,9 @@ beforeEach(() => {
     if (url.startsWith("/api/share?")) return Response.json({}, { status: 404 });
     if (url === "/api/share" && init?.method === "POST") return Response.json(shareBody, { status: shareStatus });
     if (url === "/api/graphs" && init?.method === "POST") return Response.json(saveBody, { status: saveStatus });
+    if (url === "/api/graphs?trash=1") return Response.json({ graphs: trashRows });
     if (url === "/api/graphs") return Response.json({ graphs });
+    if (url.endsWith("/restore") && init?.method === "POST") return Response.json({ graph: { id: "g1" } });
     if (url.startsWith("/api/graphs/") && init?.method === "DELETE") return Response.json({ ok: true });
     throw new Error(`Unexpected fetch: ${url}`);
   }) as typeof fetch;
@@ -145,15 +149,39 @@ describe("Saved graphs panel: save path", () => {
 });
 
 describe("Saved graphs panel: list actions", () => {
-  test("delete removes the row once the API confirms", async () => {
+  test("delete moves the row to Trash once the API confirms (T-283)", async () => {
     useGraphStore.setState({ tier: "free" });
     graphs = [savedRow()];
     render(<SavedGraphsPanel onRequireAuth={onRequireAuth} />);
     await waitFor(() => expect(screen.getByTitle("Delete")).toBeTruthy());
     fireEvent.click(screen.getByTitle("Delete"));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: "Deleted", description: '"G" removed.' }));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({
+        title: "Moved to trash",
+        description: '"G" can be restored from Trash for 30 days.',
+      }),
+    );
     const del = requests.find((r) => r.init?.method === "DELETE");
     expect(del?.url).toBe("/api/graphs/g1");
+    // The row is gone from the live list but stays in Trash, collapsed behind
+    // the toggle.
+    await waitFor(() => expect(screen.getByTitle("Deleted saved graphs, kept for 30 days")).toBeTruthy());
+    expect(screen.getByRole("button", { name: /Trash \(1\)/ })).toBeTruthy();
+  });
+
+  test("a row in Trash restores back into the live list", async () => {
+    useGraphStore.setState({ tier: "free" });
+    trashRows = [savedRow({ deleted_at: new Date().toISOString() })];
+    render(<SavedGraphsPanel onRequireAuth={onRequireAuth} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: /Trash \(1\)/ })).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: /Trash \(1\)/ }));
+    await waitFor(() => expect(screen.getByTitle("Restore G")).toBeTruthy());
+    fireEvent.click(screen.getByTitle("Restore G"));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({ title: "Restored", description: '"G" is back in your list.' }),
+    );
+    const restore = requests.find((r) => r.url === "/api/graphs/g1/restore");
+    expect(restore?.init?.method).toBe("POST");
   });
 });
 
