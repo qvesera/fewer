@@ -8396,14 +8396,14 @@ tasks:
   session_count: 1
 - id: "T-291"
   title: "Disk usage overlay: per-folder size rollup + proportional card sizing"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "layout"
   tier: null
   estimate_min: 480
   estimate_basis: "type-default"
   issue: 643
-  pr: null
+  pr: 802
   internal: false
   milestone: null
   blocked_by: []
