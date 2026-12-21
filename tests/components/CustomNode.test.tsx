@@ -366,3 +366,46 @@ describe("LOD collapse", () => {
     ).not.toContain("f1");
   });
 });
+
+// ── T-291 disk-usage overlay ────────────────────────────────────────────
+
+describe("T-291 disk-usage overlay", () => {
+  const folderNode = { id: "f1", type: "folder", position: { x: 0, y: 0 }, data: FOLDER_DATA };
+  const childNode = {
+    id: "c1",
+    type: "file",
+    position: { x: 0, y: 0 },
+    data: { ...FILE_DATA, label: "big.bin", path: "/src/big.bin", size: 2048 },
+  };
+  const childEdge = { id: "e1", source: "f1", target: "c1" };
+
+  function renderFolder(diskUsageSizing: boolean) {
+    seedStore({ nodes: [folderNode, childNode], edges: [childEdge], diskUsageSizing });
+    return render(
+      <ReactFlowProvider>
+        <GraphViewProvider value={DEFAULT_SCOPE}>
+          <CustomNode id="f1" data={FOLDER_DATA} selected={false} width={240} height={200} />
+        </GraphViewProvider>
+      </ReactFlowProvider>,
+    );
+  }
+
+  test("the footer names the subtree bytes only while the overlay is on", () => {
+    const off = renderFolder(false);
+    expect(screen.queryByTestId("folder-bytes")).toBeNull();
+    off.unmount();
+    cleanup();
+
+    renderFolder(true);
+    expect(screen.getByTestId("folder-bytes").textContent).toBe("2.0 KB");
+  });
+
+  test("the folder context menu shows the rolled-up Size row", async () => {
+    renderFolder(false); // the row is a fact, it does not need the overlay
+    openContextMenu("src");
+    // The facts live in the Details submenu; a click opens it in the test env.
+    fireEvent.click(screen.getByText("Details"));
+    expect(await screen.findByText("Size")).toBeDefined();
+    expect(screen.getAllByText("2.0 KB").length).toBeGreaterThan(0);
+  });
+});

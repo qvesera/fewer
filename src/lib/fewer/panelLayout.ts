@@ -32,6 +32,7 @@ export const AREA_EDITOR_LABELS: Record<AreaEditor, string> = {
   hidden: "Hidden Cards",
   tags: "Tags",
   analytics: "Graph Analytics",
+  usage: "Disk Usage",
 };
 
 export const MIN_AREA_WIDTH = 200;
@@ -63,7 +64,7 @@ interface LayoutSnapshot {
 const STORAGE_KEY = "fewer:panelLayout";
 
 const VALID_EDITORS: Set<string> = new Set([
-  "graph", "file", "directories", "layout", "edges", "hidden", "tags", "analytics",
+  "graph", "file", "directories", "layout", "edges", "hidden", "tags", "analytics", "usage",
 ]);
 const VALID_SIDES: Set<string> = new Set(["left", "right"]);
 

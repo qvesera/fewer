@@ -68,6 +68,9 @@ export interface UserSettings {
   sortDir: SortDir;
   /** Let show/hide and folder-collapse re-run the layout (see layoutSlice). */
   autoRelayout: boolean;
+  /** Disk-usage overlay: folder cards sized by their subtree bytes (T-291).
+   *  Optional so blobs written before the field still read. */
+  diskUsageSizing?: boolean;
   // Display
   showMiniMap: boolean;
   miniMapPosition: string;
@@ -116,6 +119,7 @@ function pick(store: Record<string, unknown>): UserSettings {
     sortKey: store.sortKey as SortKey,
     sortDir: store.sortDir as SortDir,
     autoRelayout: store.autoRelayout as boolean,
+    diskUsageSizing: store.diskUsageSizing as boolean,
     showMiniMap: store.showMiniMap as boolean,
     miniMapPosition: store.miniMapPosition as string,
     miniMapSize: store.miniMapSize as number,
@@ -254,6 +258,12 @@ export function applyUserSettings(data: Partial<UserSettings>): void {
   // `!== undefined` (not `??`) so a stored Auto (null) is applied, not skipped.
   if (data.uiScale !== undefined) s.setUiScale(data.uiScale);
   if (data.a11y !== undefined) s.setA11y(data.a11y);
+  // Disk-usage overlay (T-291): the scalars above are set without setters, but
+  // this flag owns folder footprints, so a change coming from another tab or
+  // the cloud has to restamp and re-flow through its own action.
+  if (data.diskUsageSizing !== undefined && data.diskUsageSizing !== s.diskUsageSizing) {
+    s.setDiskUsageSizing(data.diskUsageSizing);
+  }
 
   if (data.exportSettings) s.setExportSettings(data.exportSettings);
 

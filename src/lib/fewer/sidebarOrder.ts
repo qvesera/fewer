@@ -14,6 +14,7 @@ export const DEFAULT_SIDEBAR_ORDER: AreaEditor[] = [
   "edges",
   "tags",
   "analytics",
+  "usage",
   "hidden",
 ];
 

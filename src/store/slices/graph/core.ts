@@ -14,6 +14,7 @@ import { categoryHiddenNodeIds } from "@/lib/fewer/categorize";
 import { captureViewState } from "../historySlice";
 import { applySearchHighlight } from "../searchHighlight";
 import { resetCardChildSlots } from "@/lib/fewer/cardChildRows";
+import { applyDiskUsage } from "@/lib/fewer/diskUsage";
 import { captureBaseline } from "@/lib/fewer/importBaseline";
 
 const DEFAULT_AUTO_HIDE_THRESHOLD = 10;
@@ -74,9 +75,18 @@ function placeImportedNodes(
   options?: { preservePositions?: boolean },
 ): any[] {
   const highlighted = (placed: any[]) => applySearchHighlight(placed, state.searchQuery, state.categoryFilter);
-  if (options?.preservePositions) return highlighted(styledNodes);
+  // Disk-usage overlay (T-291): an import while it is on lands sized, so the
+  // first paint already matches the toggle instead of waiting for an Organize.
+  const sized = state.diskUsageSizing
+    ? applyDiskUsage(styledNodes as never, edges as never, {
+        width: state.nodeWidth,
+        height: state.nodeHeight,
+        on: true,
+      })
+    : styledNodes;
+  if (options?.preservePositions) return highlighted(sized);
   return highlighted(
-    layoutGraphSync(styledNodes, edges, state.direction, {
+    layoutGraphSync(sized, edges, state.direction, {
       excludeFromLayout: idsToHide.length > 0 ? new Set(idsToHide) : undefined,
       shynessScale: state.shynessScale,
       sortKey: state.sortKey,
@@ -152,7 +162,7 @@ function setGraph(
 }
 
 function relayout(set: CoreSet, get: CoreGet): void {
-  const { nodes, edges, direction, searchQuery, categoryFilter, hiddenIds, graphVersion, shynessScale, sortKey, sortDir } = get();
+  const { nodes, edges, direction, searchQuery, categoryFilter, hiddenIds, graphVersion, shynessScale, sortKey, sortDir, nodeWidth, nodeHeight, diskUsageSizing } = get();
   if (nodes.length === 0) return;
   // A collapsed group's members are NOT in hiddenIds at all since T-164
   // (collapse is per-view state on the leaf; their hidden-ness derives from
@@ -160,7 +170,13 @@ function relayout(set: CoreSet, get: CoreGet): void {
   // T-140 block reservation now falls out of the model instead of a filter.
   const hidden = hiddenIds as string[];
   const excludeFromLayout = hidden.length > 0 ? new Set(hidden) : undefined;
-  const laid = layoutGraphSync(nodes, edges, direction, { excludeFromLayout, shynessScale, sortKey, sortDir, tagLabelById: makeTagLabelLookup(get().tags) });
+  // Disk-usage overlay (T-291): re-stamp folder footprints from the current
+  // subtree bytes before positioning, so a card added, deleted or resized in
+  // the tree cannot keep a size computed for the old one. A no-op when off.
+  const sized = diskUsageSizing
+    ? applyDiskUsage(nodes, edges, { width: nodeWidth, height: nodeHeight, on: true })
+    : nodes;
+  const laid = layoutGraphSync(sized, edges, direction, { excludeFromLayout, shynessScale, sortKey, sortDir, tagLabelById: makeTagLabelLookup(get().tags) });
   const searched = applySearchHighlight(laid, searchQuery, categoryFilter);
   set({ nodes: searched, graphVersion: graphVersion + 1 });
 }

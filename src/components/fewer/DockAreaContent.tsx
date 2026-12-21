@@ -11,7 +11,9 @@ import { type AreaEditor, type PanelArea, AREA_EDITOR_LABELS } from "@/lib/fewer
 import { sectionMetaById } from "./sectionRegistry";
 import { HiddenNodesPanel } from "./HiddenNodesPanel";
 import { LayoutControls } from "./LayoutControls";
+import { DiskUsagePanel } from "./DiskUsagePanel";
 import { StatsPanel, SavedGraphsPanel, TagsPanel } from ".";
+import { hasDiskSizes } from "@/lib/fewer/diskUsage";
 import type { EdgeStyle } from "@/lib/fewer/types";
 import { useActiveLeaf } from "@/hooks/use-active-leaf";
 
@@ -35,6 +37,9 @@ export function DockAreaContent({ area }: { area: PanelArea }) {
     nodes,
     tier,
     activeLeafHiddenIds: activeLeaf?.resolved.hiddenIds.length ?? 0,
+    // T-291: the Disk Usage pane is only meaningful on a graph that carries
+    // file sizes; computed once here so the catalog's `available` stays cheap.
+    hasSizes: hasDiskSizes(nodes),
   };
   const meta = sectionMetaById(area.editor);
   const isAvailable = meta ? meta.available(storeSnapshot) : true;
@@ -86,6 +91,8 @@ function SectionContent({ editor }: { editor: AreaEditor }) {
       return <TagsPanel />;
     case "analytics":
       return <StatsPanel />;
+    case "usage":
+      return <DiskUsagePanel />;
     default:
       return null;
   }

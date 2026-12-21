@@ -84,6 +84,26 @@ describe("Sidebar rendering", () => {
     expect(screen.getByText("Tags")).toBeDefined();
   });
 
+  test("T-291: Disk Usage section hidden when no file carries a size", () => {
+    renderSidebar({
+      nodes: [
+        { id: "n1", type: "folder", position: { x: 0, y: 0 }, data: { label: "src", path: "/src", type: "folder" } },
+      ],
+    });
+    expect(screen.queryByText("Disk Usage")).toBeNull();
+  });
+
+  test("T-291: Disk Usage section visible when files report sizes", () => {
+    renderSidebar({
+      nodes: [
+        { id: "root", type: "folder", position: { x: 0, y: 0 }, data: { label: "root", path: "/root", type: "folder" } },
+        { id: "f", type: "file", position: { x: 0, y: 0 }, data: { label: "a.bin", path: "/root/a.bin", type: "file", size: 2048 } },
+      ],
+      edges: [{ id: "e1", source: "root", target: "f" }],
+    });
+    expect(screen.getByText("Disk Usage")).toBeDefined();
+  });
+
   test("Graph Analytics hidden in basic mode", () => {
     renderSidebar({ advancedModeEnabled: false });
     expect(screen.queryByText("Graph Analytics")).toBeNull();

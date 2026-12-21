@@ -50,6 +50,7 @@ import { CATEGORY_ICON, getHandlePositions, formatSize, providerLabelFromSource,
 import { childRowsOf, childCountOf, nodeByIdOf, EMPTY_ROWS } from "@/lib/fewer/cardChildRows";
 import { nodeIndexOf } from "@/lib/fewer/graphIndex";
 import { nodeInfoRows, nodeMenuHeader, selectionCounts, selectionMenuHeader } from "@/lib/fewer/menuInfo";
+import { folderBytesOf } from "@/lib/fewer/diskUsage";
 import { isMac } from "@/lib/fewer/platform";
 import { MenuHeader, MenuInfoRows } from "./MenuChrome";
 import { beginResizeGesture, endResizeGesture } from "@/lib/fewer/resizeGesture";
@@ -391,6 +392,9 @@ function FolderMenuContent({
     dataSource,
     folderCount,
     fileCount: childNodes.length - folderCount,
+    // T-291: a folder's Size row is its subtree rollup (`menuInfo` has always
+    // had the field; nothing passed it, so the row never appeared for folders).
+    totalSize: (node?.data.type ?? "folder") === "folder" ? folderBytesOf(nodeId, nodes, edges) : undefined,
     tagLabels: tags.filter((t) => (node?.data.tagIds ?? []).includes(t.id)).map((t) => t.label),
   });
 
@@ -1315,6 +1319,13 @@ function CustomNodeImpl({
   const manualHeight = useGraphStore(
     (s) => nodeByIdOf(s.nodes, id)?.style?.height as number | undefined,
   );
+  // Disk-usage overlay (T-291): the footer names the folder's subtree bytes
+  // while it is on. A number from an identity-memoised rollup, so the
+  // selector only fires when this folder's own bytes change.
+  const folderBytes = useGraphStore(
+    (s) => (isFolder && s.diskUsageSizing ? folderBytesOf(id, s.nodes, s.edges) : 0),
+  );
+  const cardHeight = manualHeight ?? nodeHeight;
   const { toast } = useToast();
   // A folder card is a drop target for a card dragged out of any pane (T-354).
   const [dropOver, setDropOver] = useState(false);
@@ -1346,12 +1357,12 @@ function CustomNodeImpl({
 
   const isRenaming = !!scope?.isActive && renamingId === id;
   const [childListEl, setChildListEl] = useState<HTMLDivElement | null>(null);
-  const fallbackChildListHeight = isFolder ? Math.max(60, nodeHeight - 72) : 0;
+  const fallbackChildListHeight = isFolder ? Math.max(60, cardHeight - 72) : 0;
   const virtual = useVirtualScroll(childListEl, children.length, fallbackChildListHeight);
 
   // ---------- FOLDER CARD ----------
   if (isFolder) {
-    const childListMaxHeight = Math.max(60, nodeHeight - 72);
+    const childListMaxHeight = Math.max(60, cardHeight - 72);
 if (isCollapsed) {
       return (
         <FolderContextMenu
@@ -1461,7 +1472,7 @@ if (isCollapsed) {
           selected && "gm-selected-ring",
           data.symlink?.broken && "ring-1 ring-amber-400/60",
         )}
-        style={{ height: manualHeight ?? nodeHeight, background: "var(--fewer-folder-bg-gradient, var(--fewer-folder-bg))" }}
+        style={{ height: cardHeight, background: "var(--fewer-folder-bg-gradient, var(--fewer-folder-bg))" }}
       >
         <TagRing tags={tags} tagIds={nodeTagIds} selected={!!selected} width={width} height={height} />
         {selected && (
@@ -1592,8 +1603,16 @@ if (isCollapsed) {
 <div
               className="flex items-center justify-between rounded-b-xl border-t border-fewer-folder-border px-3 py-1.5 text-2xs text-fewer-folder-subtle-text bg-fewer-folder-bg"
             >
-              <span>
-                {plural(childCount, "item")}
+              <span className="flex items-center gap-1.5">
+                <span>{plural(childCount, "item")}</span>
+                {folderBytes > 0 && (
+                  <>
+                    <span className="opacity-50">·</span>
+                    <span data-testid="folder-bytes" className="tabular-nums">
+                      {formatSize(folderBytes)}
+                    </span>
+                  </>
+                )}
               </span>
               {hiddenChildCount > 0 && (
                 <span className="rounded bg-fewer-folder-subtle-text/15 px-1 py-px text-2xs text-fewer-folder-subtle-text">

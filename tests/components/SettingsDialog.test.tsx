@@ -313,6 +313,29 @@ describe("Advanced tab controls", () => {
     expect(useGraphStore.getState().autoRelayout).toBe(true);
   });
 
+  test("T-291: size-by-disk-usage switch needs sizes, then toggles the store flag", async () => {
+    // openAdvanced() seeds an empty graph: nothing to size, so the switch is off-limits.
+    await openAdvanced();
+    const disabled = screen.getByRole("switch", { name: "Size cards by disk usage" }) as HTMLButtonElement;
+    expect(disabled.disabled).toBe(true);
+
+    cleanup();
+    const nodes = [
+      { id: "root", type: "folder", position: { x: 0, y: 0 }, data: { label: "root", path: "/root", type: "folder" } },
+      { id: "f", type: "file", position: { x: 0, y: 0 }, data: { label: "a.bin", path: "/root/a.bin", type: "file", size: 2048 } },
+    ];
+    const edges = [{ id: "e1", source: "root", target: "f" }];
+    useGraphStore.setState({ tier: "free", advancedModeEnabled: true, nodes, edges, diskUsageSizing: false });
+    render(<SettingsDialog />);
+    await userEvent.setup().click(screen.getByRole("tab", { name: "Advanced" }));
+
+    const control = screen.getByRole("switch", { name: "Size cards by disk usage" }) as HTMLButtonElement;
+    expect(control.disabled).toBe(false);
+    fireEvent.click(control);
+    expect(useGraphStore.getState().diskUsageSizing).toBe(true);
+    expect(control.getAttribute("aria-checked")).toBe("true");
+  });
+
   test("mobile retains advanced layout controls but hides canvas navigation", async () => {
     mobile = true;
     await openAdvanced();
