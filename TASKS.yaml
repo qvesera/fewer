@@ -8396,7 +8396,7 @@ tasks:
   session_count: 1
 - id: "T-291"
   title: "Disk usage overlay: per-folder size rollup + proportional card sizing"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "layout"
   tier: null
