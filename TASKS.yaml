@@ -8163,7 +8163,7 @@ tasks:
   type: "feat"
   area: "security"
   tier: 1
-  estimate_min: 1920
+  estimate_min: 2760
   estimate_basis: "cli"
   issue: 634
   pr: null
@@ -8176,7 +8176,7 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-25T13:53:26Z"
-  notes: ["2026-11-25T14:07:38Z · Workspace-lite: membership and roles viewer/editor over saved_graphs plus graph_versions, both already RLS-gated (0017_graph_versions.sql) and versioned. Invite by email, no CRDT, no file blobs. Narrows T-040 (collab WebSocket) rather than duplicating it; if T-279 E2EE lands first, membership rows must stay payload-blind. This is the cheap 80 percent team path."]
+  notes: ["2026-11-25T14:07:38Z · Workspace-lite: membership and roles viewer/editor over saved_graphs plus graph_versions, both already RLS-gated (0017_graph_versions.sql) and versioned. Invite by email, no CRDT, no file blobs. Narrows T-040 (collab WebSocket) rather than duplicating it; if T-279 E2EE lands first, membership rows must stay payload-blind. This is the cheap 80 percent team path.", "2026-12-21T20:42:51Z · Decomposed into five children (T-368..T-372, 2760m). The E2EE decision added the per-graph key layer: membership on encrypted graphs cannot reuse the account data key. Children ship in order T-368, T-369, T-370, T-371, T-372; rekey follow-up is its own row."]
   sessions: []
   spent_min: 0
   session_count: 0
@@ -10699,3 +10699,141 @@ tasks:
     effort: {commits: 1, files: 5, insertions: 3594, deletions: 7}
   spent_min: 6
   session_count: 1
+- id: "T-368"
+  title: "Schema: graph membership and invites over saved_graphs, member RLS, membership RPCs"
+  status: "triaged"
+  type: "feat"
+  area: "security"
+  tier: 0
+  estimate_min: 600
+  estimate_basis: "cli"
+  issue: 806
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-282"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-21T20:42:42Z"
+  notes: ["2026-12-21T20:42:50Z · Additive schema + RLS only: graph_members + graph_invites (cascade both ways, one pending invite per graph and lower(email)), member select plus editor-only update on saved_graphs, member select on graph_versions, and add_graph_member / accept_graph_invite as SECURITY DEFINER with search_path pinned and EXECUTE revoked. Trash: a trashed graph vanishes from member lists and membership survives restore."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-369"
+  title: "API: membership invite, accept, roles and the shared graph list"
+  status: "triaged"
+  type: "feat"
+  area: "security"
+  tier: 0
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 807
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-282"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-21T20:42:43Z"
+  notes: ["2026-12-21T20:42:50Z · Owner-only management routes (invite, accept, list, role change, remove) and a shared array added beside graphs in GET /api/graphs so the owner list, trash list and panel contract stay untouched. Pro gate reuses the existing inviteSharing flag. Invite email reuses the shareModel helpers. Until T-371 lands, an envelope payload gets a documented 409 encrypted_membership_pending."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-370"
+  title: "Client: shared-with-you list, role-aware read-only UI, invite and manage dialog"
+  status: "triaged"
+  type: "feat"
+  area: "ux"
+  tier: 0
+  estimate_min: 600
+  estimate_basis: "cli"
+  issue: 808
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-282"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-21T20:42:43Z"
+  notes: ["2026-12-21T20:42:50Z · Shared-with-you section with a role badge; viewer affordances absent, not cosmetic (no rename, pin, delete, share or version restore); editor saves normally. graphsData gains listShared, inviteMember, listMembers, setMemberRole, removeMember, leave. Manager dialog for the owner: invite, pending invites with revoke, role change, remove."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-371"
+  title: "E2EE per-graph keys: v2 envelope, GCK wrapping, encrypted graphs join membership"
+  status: "triaged"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 720
+  estimate_basis: "cli"
+  issue: 809
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-282"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-21T20:42:43Z"
+  notes: ["2026-12-21T20:42:50Z · Requirements: envelope v2 with graph AAD (v2|surface|gid), graph_keys per reader wrapped under their own ADK (opaque blobs, shape-gated), lazy re-seal on the owner's first membership share (no bulk migration), legacy v1 ADK envelopes keep opening, version rows under the GCK, sealSharePayload and rewrapAllGraphs compatible, non-E2EE member keeps the GCK as a non-extractable CryptoKey in the existing IndexedDB store. Two-account round trip test. Deletes T-369's encrypted refusal."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-372"
+  title: "Hardening, docs and cross-surface sweep for graph membership"
+  status: "triaged"
+  type: "feat"
+  area: "docs"
+  tier: 0
+  estimate_min: 360
+  estimate_basis: "cli"
+  issue: 810
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-282"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-21T20:42:43Z"
+  notes: ["2026-12-21T20:42:50Z · Authorization sweep (delete, restore, versions insert and delete, PATCH explicit owner-or-editor checks; versions route comment corrected), account-deletion cascade and countOwned verified, docs for the key-in-invite trust model, device-only keys for non-E2EE members, forward-looking revocation and legacy versions owner-only, README + changelog + reseed migration."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-373"
+  title: "Rekey the per-graph content key when a member is removed (identity-key wrapping)"
+  status: "blocked"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 811
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: ["T-371"]
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-21T20:43:26Z"
+  notes: ["2026-12-21T20:43:30Z · Design A upgrade path for T-371: account identity keypair (public key published, private half wrapped under the ADK), GCK wrapped to each member's public key instead of a key in the invite email, and a real rekey when a member is removed. v1 revocation is forward-looking; T-371 docs point here."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
