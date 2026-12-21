@@ -8409,14 +8409,20 @@ tasks:
   blocked_by: []
   parent: null
   source: "gh#643"
-  time_source: null
+  time_source: "measured"
   reporter: "qvesera"
   assignee: "qvesera"
   created_at: "2026-11-27T10:40:13Z"
   notes: ["2026-11-30T15:53:44Z · adopted at intake from GitHub (open)"]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-21T16:26:36Z"
+    end: "2026-12-21T16:44:05Z"
+    measured: true
+    note: "Disk usage overlay + dockable Disk Usage pane. src/lib/fewer/diskUsage.ts: rollupBytes (post-order, cycle-cut, memoised on nodes+edges identity), folderBytesOf, hasDiskSizes, usageScale (0.75x-1.75x area-proportional), applyDiskUsage (stamps folder style width/height, clears measured, files untouched). Store: diskUsageSizing flag + setDiskUsageSizing in layoutSlice (restamp + organize), relayout and import restamp, setNodeDimensions keeps the scale, persisted in UserSettings. Card: footer bytes label + per-card height math; folder context menu finally passes totalSize to menuInfo; SVG/PNG export paints the same footer. Dockable: AreaEditor usage in both VALID_EDITORS sets, AREA_EDITOR_LABELS, DEFAULT_SIDEBAR_ORDER, SECTION_CATALOG (available with sizes), DockAreaContent case, Sidebar section, DiskUsagePanel (Folders/Files scopes, ranked rows, click selects + zooms, sizing switch). Settings Advanced Card Metrics switch. Tests: diskUsage 15, diskUsageStore 7, graphRenderer footer, panelLayout round-trip, CustomNode footer + menu, SettingsDialog switch, DiskUsagePanel 4, DockArea leaf, Sidebar section. Gates: bun run test 2474+325 pass, tsc 0, lint 0 errors, build OK, changelog validate OK, no-em-dash clean."
+    proof: ["ff10ec5c"]
+    effort: {commits: 1, files: 29, insertions: 1057, deletions: 25}
+  spent_min: 17
+  session_count: 1
 - id: "T-292"
   title: "Command palette (Ctrl+K): fuzzy launcher over existing action registries"
   status: "done"
