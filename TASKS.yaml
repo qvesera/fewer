@@ -7649,7 +7649,7 @@ tasks:
   session_count: 1
 - id: "T-264"
   title: "Archive to folder transitions and Compress folder action"
-  status: "triaged"
+  status: "done"
   type: "feat"
   area: "export"
   tier: 1
@@ -7662,14 +7662,20 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "none"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-23T12:58:06Z"
   notes: []
-  sessions: []
+  sessions:
+  - start: "2026-12-20T20:26:23Z"
+    end: "2026-12-20T20:26:23Z"
+    measured: true
+    note: "Umbrella closure: no direct work on the umbrella; effort lives on the children T-265 (7m, #616), T-266 (5m, #616), T-267 (6m, #617) and T-268 (3m, #620). All four children are done, so the archive transitions umbrella closes."
+    proof: ["#616", "#617", "#620"]
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-265"
   title: "Changes plan: archive-folder transitions and cross-boundary moves"
   status: "done"
@@ -9853,7 +9859,7 @@ tasks:
   session_count: 1
 - id: "T-340"
   title: "Command palette, Spotlight-grade: chrome that stops colliding with the dialog controls, ranked search with matched-letter marking, recents, command arguments and jump-to-card"
-  status: "triaged"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: null
@@ -9866,14 +9872,20 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "none"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-15T20:17:33Z"
   notes: ["2026-12-15T20:22:52Z · Umbrella for the palette redesign. Three children ship in order: T-341 (chrome + ranked search + recents), T-342 (arguments), T-343 (jump to card). Never start this row: start the child."]
-  sessions: []
+  sessions:
+  - start: "2026-12-20T20:26:23Z"
+    end: "2026-12-20T20:26:23Z"
+    measured: true
+    note: "Umbrella closure: no direct work on the umbrella; effort lives on the children T-341 (11m, #745), T-342 (24m, #747), T-343 (19m, #748) and T-344 (18m, PR #789, merged). All four children are done, so the palette umbrella closes."
+    proof: ["#745", "#747", "#748", "#789"]
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-341"
   title: "Palette chrome and ranked search: stop the corner controls and scrollbar colliding with the list, content-sized layout, own scorer with matched-letter marking, recent commands"
   status: "done"
@@ -9963,7 +9975,7 @@ tasks:
   session_count: 1
 - id: "T-344"
   title: "Merge the search panel into the launcher: one Ctrl+K surface with a launch mode and a card-filter mode, Ctrl+F as an alias, SearchPanel retired"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: null
@@ -10555,7 +10567,7 @@ tasks:
   session_count: 1
 - id: "T-364"
   title: "Launcher right margin: dialog padding, grid blowout and the one-sided scrollbar gutter"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "ux"
   tier: null
@@ -10584,7 +10596,7 @@ tasks:
   session_count: 1
 - id: "T-365"
   title: "Command palette: live setting controls (slider/toggle) for the matched setting"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ui"
   tier: 0
@@ -10636,7 +10648,7 @@ tasks:
   session_count: 0
 - id: "T-367"
   title: "Theme editor: editing while in light or dark mode does nothing until Custom is selected"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "theme"
   tier: 0
