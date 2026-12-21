@@ -8263,7 +8263,7 @@ tasks:
   session_count: 1
 - id: "T-286"
   title: "Port the browser perf harness: Playwright perf spec and budget table, skip the Electron host rows"
-  status: "in-progress"
+  status: "done"
   type: "task"
   area: "devtools"
   tier: 0
@@ -8276,19 +8276,19 @@ tasks:
   blocked_by: []
   parent: null
   source: "plan-review"
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-26T16:43:20Z"
   notes: ["2026-11-26T16:58:10Z · Port the browser half of fewer-desktop perf harness v2: e2e/perf.spec.ts plus playwright.perf.config.ts and the budget table from docs/perf-baseline.md. Playwright is already a dep here and e2e/app.spec.ts exists. Skip the Electron-only rows (cold start via electron.launch, PSS from /proc, --user-data-dir, installer size) and skip scripts/perf-host-gate.ts. Purpose: make the T-285/T-287 verdicts measurable instead of argued; keep the doc discipline where every row states what it is NOT measuring."]
   sessions:
   - start: "2026-12-21T17:53:59Z"
-    end: null
+    end: "2026-12-21T18:09:21Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "Browser perf harness ported: e2e/perf.spec.ts (open-5k, open-25k, relayout-25k, mounted-cards-25k, heap-25k), playwright.perf.config.ts on the base webServer, base config ignores perf.spec.ts so CI e2e is untouched, window.__fewer.loadPerfGraph builds the deterministic perfTree in-page (dynamic import), budget table in perfBrowserBudgets.ts mirrored by docs/perf-baseline.md with a drift test. Calibrated locally: 66/160/74ms, 8 mounted cards, 78MB heap; budgets 500/900/600/400/500; perf:e2e 5/5 pass twice. Electron host rows and perf-host-gate stay in the desktop repo and the doc says so. Gates: lint 0, tsc 0, 2478+325 tests pass, build OK, no-em-dash clean. PR #804."
+    proof: ["fc315059"]
+    effort: {commits: 1, files: 9, insertions: 346, deletions: 4}
+  spent_min: 15
   session_count: 1
 - id: "T-287"
   title: "Port the WebGL2 surface renderer: renderer choice by graph size, surface stack, hit testing"
