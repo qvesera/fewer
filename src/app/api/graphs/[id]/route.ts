@@ -41,7 +41,17 @@ export async function DELETE(
   const { supabase } = authed;
 
   const { id } = await params;
-  const { error } = await supabase.from("saved_graphs").delete().eq("id", id);
+  // Soft delete (T-283): stamp deleted_at so the row lands in Trash for the
+  // purge window instead of vanishing. A row already in Trash is not re-stamped
+  // (the filter misses it, so the 30 day clock never restarts) and reads as 404.
+  const { data, error } = await supabase
+    .from("saved_graphs")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("deleted_at", null)
+    .select("id, deleted_at")
+    .maybeSingle();
   if (error) return serverError(error);
-  return NextResponse.json({ ok: true });
+  if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  return NextResponse.json({ ok: true, graph: data });
 }

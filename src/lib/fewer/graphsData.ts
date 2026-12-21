@@ -16,8 +16,13 @@ export interface GraphSaveInput {
 
 export interface GraphsBackend {
   list(): Promise<SavedGraph[]>;
+  /** Rows in Trash: deleted in the last 30 days, restorable (T-283). */
+  listTrash(): Promise<SavedGraph[]>;
   save(input: GraphSaveInput): Promise<void>;
+  /** Move to Trash (soft delete in the cloud backend). */
   remove(id: string): Promise<void>;
+  /** Bring a trashed graph back into the live list. */
+  restore(id: string): Promise<void>;
   setFavorite(id: string, isFavorite: boolean): Promise<void>;
 }
 
@@ -28,9 +33,9 @@ async function ensureE2eeKnown(): Promise<void> {
   if (e2eeState().status === "unknown") await refreshE2ee();
 }
 
-async function cloudList(): Promise<SavedGraph[]> {
+async function cloudList(trash = false): Promise<SavedGraph[]> {
   await ensureE2eeKnown();
-  const res = await fetch("/api/graphs");
+  const res = await fetch(trash ? "/api/graphs?trash=1" : "/api/graphs");
   if (res.status === 401) return [];
   const json = await res.json();
   if (!res.ok) throw new Error(json.error || `Failed to load (${res.status})`);
@@ -52,7 +57,8 @@ async function cloudList(): Promise<SavedGraph[]> {
 
 export function cloudGraphsBackend(): GraphsBackend {
   return {
-    list: cloudList,
+    list: () => cloudList(false),
+    listTrash: () => cloudList(true),
     async save({ id, name, data }) {
       await ensureE2eeKnown();
       // A locked session has no key: writing now would replace ciphertext with
@@ -79,6 +85,13 @@ export function cloudGraphsBackend(): GraphsBackend {
     async remove(id) {
       const res = await fetch(`/api/graphs/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Delete failed");
+    },
+    async restore(id) {
+      const res = await fetch(`/api/graphs/${id}/restore`, { method: "POST" });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.error || "Restore failed");
+      }
     },
     async setFavorite(id, is_favorite) {
       const res = await fetch(`/api/graphs/${id}`, {

@@ -47,6 +47,9 @@ export interface SavedGraph {
   updated_at: string;
   /** Pinned to the top of the saved-graph list. */
   is_favorite?: boolean;
+  /** Set when the graph is in Trash (T-283): the row is recoverable until the
+   *  purge window (30 days) lapses. Absent/null on a live row. */
+  deleted_at?: string | null;
   /** Active share for this graph (owner only), if any. */
   share?: { access: "public" | "invite" } | null;
   /** True when the row is end-to-end encrypted and this session has no key:

@@ -124,10 +124,13 @@ export async function countOwned(
   table: "saved_graphs" | "saved_themes" | "watched_indexes",
   userId: string,
 ): Promise<number> {
-  const { count, error } = await supabase
+  const owned = supabase
     .from(table)
     .select("id", { count: "exact", head: true })
     .eq("user_id", userId);
+  // Trashed saved graphs do not hold a plan slot (T-283): the trash is a
+  // recovery window, not storage the cap should count against.
+  const { count, error } = await (table === "saved_graphs" ? owned.is("deleted_at", null) : owned);
   if (error || count === null) return -1;
   return count;
 }

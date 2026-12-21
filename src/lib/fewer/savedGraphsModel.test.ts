@@ -10,6 +10,8 @@ import {
   saveSuccessToast,
   shareCreateError,
   shareCreatedToast,
+  trashDeleteToast,
+  trashRestoredToast,
 } from "./savedGraphsModel";
 
 // The saved-graphs panel's pure decisions: save naming, the update-noop rule,
@@ -97,6 +99,19 @@ describe("save toasts", () => {
     expect(noChangesToast("G")).toEqual({
       title: "No changes",
       description: '"G" is already up to date: no new version was added.',
+    });
+  });
+});
+
+describe("trash toasts (T-283)", () => {
+  it("delete says the graph is recoverable, restore says it is back", () => {
+    expect(trashDeleteToast("G")).toEqual({
+      title: "Moved to trash",
+      description: '"G" can be restored from Trash for 30 days.',
+    });
+    expect(trashRestoredToast("G")).toEqual({
+      title: "Restored",
+      description: '"G" is back in your list.',
     });
   });
 });

@@ -44,16 +44,24 @@ function parseNodeCount(value: unknown): number | undefined {
   return Math.min(Math.floor(value), 1_000_000);
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const authed = await getAuthed();
   if (!authed) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const { supabase, user } = authed;
 
-  const { data, error } = await supabase
+  // `?trash=1` lists the Trash (rows deleted in the last 30 days) instead of
+  // the live list. Trashed rows never appear in the live list (T-283).
+  const trash = new URL(request.url).searchParams.get("trash") === "1";
+
+  const table = supabase
     .from("saved_graphs")
-    .select("id, name, data, created_at, updated_at, is_favorite")
-    .order("is_favorite", { ascending: false })
-    .order("updated_at", { ascending: false });
+    .select("id, name, data, created_at, updated_at, is_favorite, deleted_at");
+  const { data, error } = trash
+    ? await table.not("deleted_at", "is", null).order("deleted_at", { ascending: false })
+    : await table
+        .is("deleted_at", null)
+        .order("is_favorite", { ascending: false })
+        .order("updated_at", { ascending: false });
 
   if (error) return serverError(error);
 
@@ -103,11 +111,14 @@ export async function POST(request: Request) {
   }
 
   if (body.id) {
-    // Upsert: update existing saved graph (owner-only via RLS).
+    // Upsert: update existing saved graph (owner-only via RLS). A trashed row
+    // is not updatable: it must be restored first, so a save never silently
+    // writes into a graph the user has deleted (T-283).
     const { data, error } = await supabase
       .from("saved_graphs")
       .update({ name, data: body.data })
       .eq("id", body.id)
+      .is("deleted_at", null)
       .select("id, name, data, created_at, updated_at")
       .maybeSingle();
     if (error) return serverError(error);
