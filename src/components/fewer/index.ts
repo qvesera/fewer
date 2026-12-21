@@ -23,6 +23,7 @@ export { ShareDialog } from "./ShareDialog";
 export { ShortcutsDialog } from "./ShortcutsDialog";
 export { Sidebar } from "./Sidebar";
 export { StatsPanel } from "./StatsPanel";
+export { DiskUsagePanel } from "./DiskUsagePanel";
 export { ThemeProvider } from "./ThemeProvider";
 export { TutorialDialog } from "./TutorialDialog";
 export { SavedGraphsPanel } from "./SavedGraphsPanel";

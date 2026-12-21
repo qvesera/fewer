@@ -82,4 +82,25 @@ describe("DockArea scroll container", () => {
     expect(el).not.toBeNull();
     expect(el!.className).toContain("overflow-y-auto");
   });
+
+  test("T-291: usage leaf renders the Disk Usage pane when the graph carries sizes", () => {
+    const { container } = renderLeaf("usage", {
+      nodes: [
+        { id: "root", type: "folder", position: { x: 0, y: 0 }, data: { label: "root", path: "/root", type: "folder" } },
+        { id: "f", type: "file", position: { x: 0, y: 0 }, data: { label: "a.bin", path: "/root/a.bin", type: "file", size: 2048 } },
+      ],
+      edges: [{ id: "e1", source: "root", target: "f" }],
+    });
+    const el = container.querySelector("[data-leaf-scroll]");
+    expect(el).not.toBeNull();
+    expect(container.textContent).toContain("Total size");
+    expect(container.querySelector("#disk-usage-sizing")).not.toBeNull();
+  });
+
+  test("T-291: usage leaf shows the unavailable state on a graph with no sizes", () => {
+    const { container } = renderLeaf("usage", {
+      nodes: [{ id: "root", type: "folder", position: { x: 0, y: 0 }, data: { label: "root", path: "/root", type: "folder" } }],
+    });
+    expect(container.textContent).toContain("Disk Usage unavailable");
+  });
 });

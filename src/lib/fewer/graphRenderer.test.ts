@@ -423,3 +423,21 @@ test("the scene is unchanged when no font is supplied", () => {
   const nodes = [makeNode("r", "root")];
   expect(buildGraphSVG(nodes, [], opts()).svg).not.toContain("<style");
 });
+/* -------------------------------------------------------------------------- */
+/*  T-291: the disk-usage overlay paints folder bytes in the footer          */
+/* -------------------------------------------------------------------------- */
+
+test("a folder footer names its subtree bytes when the overlay supplies them", () => {
+  const nodes = [
+    makeNode("r", "root"),
+    makeNode("f", "file", { type: "file", x: 300, w: 220 }),
+  ];
+  const edges = [makeEdge("e0", "r", "f")];
+  const withBytes = buildGraphSVG(nodes, edges, opts({ folderBytes: new Map([["r", 2048]]) }));
+  expect(withBytes.svg).toContain("1 item · 2.0 KB");
+
+  // No map (overlay off): the footer is the item count alone, as before.
+  const plain = buildGraphSVG(nodes, edges, opts());
+  expect(plain.svg).toContain("1 item");
+  expect(plain.svg).not.toContain("1 item ·");
+});

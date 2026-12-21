@@ -270,12 +270,21 @@ Organize (sidebar, **Alt+R**, or the canvas context menu) is the exception: it r
 
 Sort by Name/Size/Type is a lighter touch than Organize: it re-flows the layout in every view but keeps manual card positions, so a hand-placed card stays where you put it and its siblings re-order around it. Set from the Layout panel it applies to the **active view** only (that view then runs its own layout, and Settings holds the default every other view and every new pane starts from); a view that re-orders differently re-flows by itself once, dropping just its own hand-placed cards.
 
-Non-graph panes (Layout, Connections, File & Actions, Hidden Cards, Tags, Graph Analytics) scroll vertically when the area is too short for the content, so nothing is clipped. Sidebar sections can be reordered by dragging the grip handle (⋮⋮) next to each section title; sections shift as you cross their midpoints, and Escape cancels. Dragging a section outside the sidebar docks it as a ~25% column (Pro only), with a preview band showing where the column will land. To move a section from the keyboard, focus its grip and press **Alt+↑/↓**. Panel docking and Tags both require Pro.
+Non-graph panes (Layout, Connections, File & Actions, Hidden Cards, Tags, Graph Analytics, Disk Usage) scroll vertically when the area is too short for the content, so nothing is clipped. Sidebar sections can be reordered by dragging the grip handle (⋮⋮) next to each section title; sections shift as you cross their midpoints, and Escape cancels. Dragging a section outside the sidebar docks it as a ~25% column (Pro only), with a preview band showing where the column will land. To move a section from the keyboard, focus its grip and press **Alt+↑/↓**. Panel docking and Tags both require Pro.
 
 ## Sidebar
 
 - **Drag-resizable**: drag the right edge to resize (200-560px)
-- **Collapsible sections**: File & Actions, Layout, Connections & Style, Hidden Cards, Graph Analytics
+- **Collapsible sections**: File & Actions, Layout, Connections & Style, Hidden Cards, Graph Analytics, Disk Usage
+
+## Disk Usage
+
+Where the bytes are, ranked, from the one rollup the whole app reads:
+
+- **Disk Usage** section and dockable pane: folders and files ordered by size, each with a share-of-graph bar. Click a row to select that card and zoom to it. Appears when the graph carries file sizes (folder, archive or public-index imports).
+- **Size cards by usage** switch (in the pane and in Settings → Advanced → Card Metrics): folder cards grow with their subtree bytes, area-proportional, 0.75× to 1.75× the configured card size, and the card footer names the total. Exports paint the same footer.
+- **Context menu Size row** for folders is the subtree rollup, overlay or not.
+- Graphs with no sizes (pasted trees, scripts) leave every card at its configured size; the switch is disabled with a hint instead.
 
 ## Stats Panel
 

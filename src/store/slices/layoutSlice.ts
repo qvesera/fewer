@@ -7,6 +7,7 @@ import { edgeDashPattern, edgeTypeFromStyle } from "@/lib/fewer/types";
 import type { SortKey, SortDir } from "@/lib/fewer/sorting";
 import { DEFAULT_SORT_KEY, DEFAULT_SORT_DIR } from "@/lib/fewer/sorting";
 import { normalizeUiScale, type UiScale } from "@/lib/fewer/settingsModel";
+import { applyDiskUsage } from "@/lib/fewer/diskUsage";
 import { A11Y_DEFAULTS, applyA11yToDom, normalizeA11y, type A11ySettings } from "@/lib/fewer/a11ySettings";
 
 export type LayoutSliceCreator = StateCreator<
@@ -69,6 +70,9 @@ export type LayoutSliceCreator = StateCreator<
     setSortKey: (key: SortKey) => void;
     setSortDir: (dir: SortDir) => void;
     setAutoRelayout: (v: boolean) => void;
+    /** Disk-usage overlay (T-291): folder cards sized by their subtree bytes. */
+    diskUsageSizing: boolean;
+    setDiskUsageSizing: (on: boolean) => void;
   }
 >;
 
@@ -142,6 +146,7 @@ export const createLayoutSlice: LayoutSliceCreator = (set, get) => ({
   sortKey: DEFAULT_SORT_KEY,
   sortDir: DEFAULT_SORT_DIR,
   autoRelayout: true,
+  diskUsageSizing: false,
 
   setDirection: (direction) => {
     // No automatic relayout: nodes keep their positions and edges re-route to
@@ -223,16 +228,23 @@ export const createLayoutSlice: LayoutSliceCreator = (set, get) => ({
   setNodeDimensions: (w, h) => {
     const newW = Math.max(120, w);
     const newH = Math.max(40, h);
-    set((s) => ({
-      nodeWidth: newW,
-      nodeHeight: newH,
-      nodes: s.nodes.map((n) => ({
+    set((s) => {
+      const restyled = s.nodes.map((n) => ({
         ...n,
         style: { ...n.style, width: newW, height: n.data.type === "folder" ? newH : undefined, minHeight: undefined },
         measured: undefined,
-      })),
-      graphVersion: s.graphVersion + 1,
-    }));
+      }));
+      return {
+        nodeWidth: newW,
+        nodeHeight: newH,
+        // The disk-usage overlay owns folder footprints (T-291): restamp at the
+        // new base size instead of flattening every card back to it.
+        nodes: s.diskUsageSizing
+          ? applyDiskUsage(restyled, s.edges, { width: newW, height: newH, on: true })
+          : restyled,
+        graphVersion: s.graphVersion + 1,
+      };
+    });
   },
 
   setShynessScale: (scale) => {
@@ -280,4 +292,27 @@ export const createLayoutSlice: LayoutSliceCreator = (set, get) => ({
   },
 
   setAutoRelayout: (v) => set({ autoRelayout: v }),
+
+  /**
+   * Disk-usage overlay (T-291). Stamps every folder card's footprint from its
+   * subtree bytes, or restores the configured footprint when turned off.
+   * Re-flows through organize, the same door setShynessScale takes, because
+   * the new footprints invalidate a view's hand-placed cards.
+   *
+   * The flag itself is always stored, even on a graph with no file sizes (a
+   * script/JSON import, or the empty graph a synced setting lands on before
+   * the file loads): `applyDiskUsage` leaves such a graph untouched, and the
+   * UI is what disables the switch. Refusing here would drop the preference.
+   */
+  setDiskUsageSizing: (on) => {
+    const s = get();
+    if (on === s.diskUsageSizing) return;
+    const nodes = applyDiskUsage(s.nodes, s.edges, {
+      width: s.nodeWidth,
+      height: s.nodeHeight,
+      on,
+    });
+    set({ diskUsageSizing: on, nodes, graphVersion: s.graphVersion + 1 });
+    if (s.nodes.length > 0) s.organize(s.activeLeafId);
+  },
 });

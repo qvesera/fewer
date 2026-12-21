@@ -16,6 +16,7 @@ import {
   FolderPlus,
   EyeOff,
   Tag as TagIcon,
+  Database,
   PanelLeft,
   PanelRight,
 } from "lucide-react";
@@ -25,6 +26,8 @@ import { CollapsibleSection, AnimatedConditional } from "./CollapsibleSection";
 import { HiddenNodesPanel } from "./HiddenNodesPanel";
 import { LayoutControls } from "./LayoutControls";
 import { StatsPanel, SavedGraphsPanel, TagsPanel } from ".";
+import { DiskUsagePanel } from "./DiskUsagePanel";
+import { hasDiskSizes } from "@/lib/fewer/diskUsage";
 import { cn } from "@/lib/utils";
 import {
   AlertDialog,
@@ -269,6 +272,22 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
           <StatsPanel />
         </CollapsibleSection>
       </AnimatedConditional>
+    );
+  }
+
+  // T-291: the pane is only meaningful where files report sizes (a folder,
+  // archive or index import); a pasted tree or script has nothing to rank.
+  if (!dockedIds.has("usage") && hasDiskSizes(nodes)) {
+    sections.usage = (
+      <CollapsibleSection
+        title="Disk Usage"
+        icon={Database}
+        defaultOpen={false}
+        info="Where the bytes are: folders and files ranked by size, and the switch that sizes folder cards by their disk usage."
+        {...dragProps("usage")}
+      >
+        <DiskUsagePanel />
+      </CollapsibleSection>
     );
   }
 

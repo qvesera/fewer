@@ -16,6 +16,7 @@ import type { Tag } from "./tags";
 import type { Group } from "./groups";
 import { normalizeGroups } from "./groups";
 import { qualityToScale } from "./exportPanelModel";
+import { rollupBytes } from "./diskUsage";
 import { resolveFontFaceCss } from "./exportFont";
 import { useGraphStore } from "@/store/graphStore";
 import { SNAPSHOT_VERSION, type SavedGraphData } from "./savedGraphs";
@@ -81,6 +82,8 @@ export interface ExportExtraOptions {
 function imageRenderOptions(
   settings: ExportSettings,
   opts: ExportExtraOptions,
+  nodes: FewerNode[] = [],
+  edges: FewerEdge[] = [],
 ): GraphRenderOptions {
   return {
     palette: readThemePalette(),
@@ -101,6 +104,9 @@ function imageRenderOptions(
     a11yColorBlindSafe: useGraphStore.getState().a11y?.colorBlindSafe ?? false,
     a11yInitials: useGraphStore.getState().a11y?.tagInitials ?? false,
     direction: opts.direction,
+    // T-291: the disk-usage overlay paints folder bytes in the exported footer
+    // too, read off the same store flag the canvas card reads.
+    folderBytes: useGraphStore.getState().diskUsageSizing ? rollupBytes(nodes, edges) : undefined,
     fontFaceCss: opts.fontFaceCss,
   };
 }
@@ -116,7 +122,7 @@ export function exportSVG(
   opts: ExportExtraOptions = {},
 ) {
   if (nodes.length === 0) return;
-  const { svg, width } = buildGraphSVG(nodes, edges, imageRenderOptions(settings, opts));
+  const { svg, width } = buildGraphSVG(nodes, edges, imageRenderOptions(settings, opts, nodes, edges));
   if (width === 0) return;
   downloadBlob(svg, `fewer-${timestamp()}.svg`, "image/svg+xml");
 }
@@ -181,7 +187,7 @@ export async function exportPNG(
   const requestedScale = qualityToScale(settings.quality);
   const base = { requestedScale, scale: requestedScale };
   if (nodes.length === 0) return { ...base, ok: true };
-  const scene = buildGraphSVG(nodes, edges, imageRenderOptions(settings, opts));
+  const scene = buildGraphSVG(nodes, edges, imageRenderOptions(settings, opts, nodes, edges));
   if (scene.width === 0 || scene.height === 0) return { ...base, ok: true };
 
   const fallbackScale = safeScale(scene.width, scene.height, requestedScale);

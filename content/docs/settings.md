@@ -50,6 +50,7 @@ Settings in Advanced:
 | **Minimap Size**     | Slider, 80–300px                               |
 | **Width**            | Card width slider (Card Metrics), 120–400px    |
 | **Height**           | Card height slider (Card Metrics), 40–300px    |
+| **Size cards by disk usage** | Turn on the disk-usage overlay: folder cards grow with the bytes underneath them (area-proportional, 0.75× to 1.75× the configured size, the largest folder at the top) and their footer names the total. Folder menus show the rolled-up size either way. Needs a graph whose files carry sizes (a folder, archive or public-index import); a pasted tree or script has none, so the switch stays off |
 | **Crown Shyness**    | Branch-spacing intensity, 0–3: gaps between sibling subtrees scale with their depth and size. Click the value to type a custom intensity; it applies as soon as you release the slider (or commit a typed value; changing it clears the active view's manual card positions, which were spaced for the old intensity). The slider responds on a curve: 0 is flat, 1 (the default) keeps the usual spacing, 2 is clearly looser, and 3 opens the tree right up. The top of the range is capped there, so 3 is as loose as it gets |
 | **Auto-relayout**    | On (default), showing, revealing or bulk-revealing cards re-flows the tree so the new cards find their slots. Turn it off to keep the current arrangement through those actions and re-flow when you choose. Hiding a card never moved anything on its own, and **Organize** and **Sort** always re-flow, whatever this is set to |
 

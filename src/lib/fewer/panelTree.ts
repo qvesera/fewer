@@ -19,7 +19,8 @@ export type AreaEditor =
   | "edges"
   | "hidden"
   | "tags"
-  | "analytics";
+  | "analytics"
+  | "usage";
 
 export interface PanelArea {
   id: string;
@@ -256,7 +257,7 @@ export function serializeTree(root: PanelNode): object {
   return { kind: "split", dir: root.dir, ratio: root.ratio, first: serializeTree(root.first), second: serializeTree(root.second) };
 }
 
-const VALID_EDITORS: Set<string> = new Set(["graph", "file", "directories", "layout", "edges", "hidden", "tags", "analytics"]);
+const VALID_EDITORS: Set<string> = new Set(["graph", "file", "directories", "layout", "edges", "hidden", "tags", "analytics", "usage"]);
 
 function parseNode(v: unknown): PanelNode | null {
   if (!v || typeof v !== "object") return null;

@@ -113,6 +113,7 @@ import { invalidateProfileCache } from "@/hooks/use-profile";
 import { useBilling } from "@/hooks/use-billing";
 import { getBrowserSupabase } from "@/lib/supabase";
 import { can } from "@/lib/fewer/tiers";
+import { hasDiskSizes } from "@/lib/fewer/diskUsage";
 import { useToast } from "@/hooks/use-toast";
 import { errMessage, isValidEmail } from "@/lib/fewer/authValidation";
 import { FEWER_HOME_URL } from "@/lib/fewer/branding";
@@ -1622,6 +1623,9 @@ function AdvancedTab() {
   const setShynessScale = useGraphStore((s) => s.setShynessScale);
   const autoRelayout = useGraphStore((s) => s.autoRelayout);
   const setAutoRelayout = useGraphStore((s) => s.setAutoRelayout);
+  const diskUsageSizing = useGraphStore((s) => s.diskUsageSizing);
+  const setDiskUsageSizing = useGraphStore((s) => s.setDiskUsageSizing);
+  const hasSizes = useGraphStore((s) => hasDiskSizes(s.nodes));
 
   // Crown-shyness slider: local value for live drag preview; the store commit
   // happens on drag release (or when a custom value is typed). No auto-relayout
@@ -1791,6 +1795,27 @@ function AdvancedTab() {
               min={40}
               max={300}
               step={5}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1">
+              <Label htmlFor="setting-disk-usage-sizing" className="text-xs font-medium text-foreground">
+                Size cards by disk usage
+              </Label>
+              <Hint id="hint-disk-usage" label="Size cards by disk usage">
+                Folder cards grow with the bytes underneath them (area-proportional, 0.75x to
+                1.75x) and their footer names the total. Needs file sizes: a folder, archive or
+                public-index import.
+              </Hint>
+            </div>
+            <Switch
+              id="setting-disk-usage-sizing"
+              checked={!!diskUsageSizing}
+              disabled={!hasSizes}
+              onCheckedChange={(v) => setDiskUsageSizing(v)}
+              aria-label="Size cards by disk usage"
+              aria-describedby="hint-disk-usage"
+              className="shrink-0"
             />
           </div>
         </div>

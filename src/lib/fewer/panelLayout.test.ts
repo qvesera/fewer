@@ -246,6 +246,26 @@ describe("insertLeafAtEdge", () => {
   });
 });
 
+describe("T-291: the disk-usage editor is dockable", () => {
+  it("a saved layout with a Disk Usage pane survives parseTree", () => {
+    const saved = {
+      kind: "split",
+      dir: "h",
+      ratio: 0.75,
+      first: { kind: "leaf", area: { id: "primary", width: 480, editor: "graph" }, primary: true },
+      second: { kind: "leaf", area: { id: "usage-1", width: 280, editor: "usage" } },
+    };
+    const tree = parseTree(saved as never)!;
+    expect(tree).not.toBeNull();
+    expect(leafList(tree).map((l) => l.area.editor)).toEqual(["graph", "usage"]);
+  });
+
+  it("insertLeafAtEdge accepts it like any other section", () => {
+    const tree = insertLeafAtEdge(defaultTree(), "right", "usage");
+    expect(leafList(tree)[1].area.editor).toBe("usage");
+  });
+});
+
 describe("dropSideForX", () => {
   it("returns left when pointer is in the left half", () => {
     expect(dropSideForX(300, { left: 200, right: 1000 })).toBe("left");

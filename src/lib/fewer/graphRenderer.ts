@@ -11,6 +11,7 @@ import { sortedChildRows } from "./nodeDisplay";
 import { formatBytes as formatSize } from "./bytes";
 import { isGroupPillNodeId } from "./groupLayout";
 import { plural } from "./plural";
+import { formatBytes } from "./bytes";
 import { maxVisibleRows } from "./visibleRange";
 import { symlinkBadgeText } from "./symlinkDisplay";
 import {
@@ -94,6 +95,12 @@ export interface GraphRenderOptions {
    * PNG rasterizes) cannot fetch external fonts, so without this the text falls
    * back to a system sans while the canvas shows the real face.
    */
+  /**
+   * T-291: folder subtree bytes, painted in the footer beside the item count
+   * while the disk-usage overlay is on, exactly as the canvas card does. The
+   * export entry computes the rollup once and hands the map over.
+   */
+  folderBytes?: Map<string, number>;
   fontFaceCss?: string;
 }
 
@@ -652,6 +659,8 @@ function renderFolderCard(
 
   const { stroke, width: strokeWidth } = cardStroke(n, p.folderBorder);
   const rowsCount = plural(rows.length, "item");
+  const folderBytes = o.folderBytes?.get(n.id) ?? 0;
+  const footerText = folderBytes > 0 ? `${rowsCount} · ${formatBytes(folderBytes)}` : rowsCount;
   const selRing = selected ? renderSelectionRing(n, size, p.selectRing) : "";
   const ring = selected ? "" : renderTagRing(n, size, tagColors(n, o));
   // Header tag dots sit right-aligned (canvas: TagDots + chevron in the header
@@ -671,7 +680,7 @@ function renderFolderCard(
     <line x1="${x}" y1="${y + HEADER_HEIGHT}" x2="${x + w}" y2="${y + HEADER_HEIGHT}" stroke="${escapeXml(p.folderBorder)}" stroke-width="1"/>
     <g transform="translate(${x}, ${y})">${bodyHtml}</g>
     <line x1="${x}" y1="${y + footerTop}" x2="${x + w}" y2="${y + footerTop}" stroke="${escapeXml(p.folderBorder)}" stroke-width="1"/>
-    <text x="${x + 12}" y="${y + footerTop + 18}" font-size="11" fill="${escapeXml(subtleColor)}">${escapeXml(rowsCount)}</text>
+    <text x="${x + 12}" y="${y + footerTop + 18}" font-size="11" fill="${escapeXml(subtleColor)}">${escapeXml(footerText)}</text>
   </g>`;
 }
 
