@@ -20,6 +20,13 @@ export interface FewerE2EHandle {
   state: () => ReturnType<typeof useGraphStore.getState>;
   /** Area ids of the mounted panes, primary first. */
   leaves: () => string[];
+  /**
+   * Perf harness (T-286): build a deterministic perf tree in the page and open
+   * it through the real `setGraph` path, returning the two synchronous timings
+   * so the spec can assert against the budget table. The fixture generator is
+   * imported dynamically, so a build that never calls this ships none of it.
+   */
+  loadPerfGraph: (folders: number) => Promise<{ buildMs: number; openMs: number; nodes: number }>;
 }
 
 /** Property the handle installs itself under. */
@@ -32,5 +39,16 @@ export function installE2EStoreHook(): void {
   (window as unknown as Record<string, FewerE2EHandle>)[E2E_HANDLE] = {
     state: () => useGraphStore.getState(),
     leaves: () => leafList(useGraphStore.getState().panelTree).map((l) => l.area.id),
+    loadPerfGraph: async (folders: number) => {
+      const t0 = performance.now();
+      const { perfTree } = await import("./perfFixtures");
+      const { nodes, edges } = perfTree({ folders, filesPerFolder: 2 });
+      const buildMs = performance.now() - t0;
+      const t1 = performance.now();
+      // The real open path: setGraph styles, hides and lays out in one call.
+      useGraphStore.getState().setGraph(nodes, edges, false);
+      const openMs = performance.now() - t1;
+      return { buildMs, openMs, nodes: nodes.length };
+    },
   };
 }

@@ -7,6 +7,10 @@ const baseURL = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
+  // The browser perf harness has its own config (playwright.perf.config.ts) and
+  // is run on purpose with `bun run perf:e2e`: perf budgets are noisy on a
+  // shared runner and must not gate ordinary e2e runs (T-286).
+  testIgnore: ["perf.spec.ts"],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
