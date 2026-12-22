@@ -8159,7 +8159,7 @@ tasks:
   session_count: 1
 - id: "T-282"
   title: "Workspace-lite: membership + roles over saved_graphs and graph_versions, share a graph with another account (no CRDT, no blobs)"
-  status: "triaged"
+  status: "done"
   type: "feat"
   area: "security"
   tier: 1
@@ -8172,14 +8172,20 @@ tasks:
   blocked_by: []
   parent: null
   source: "plan-review"
-  time_source: null
+  time_source: "none"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-25T13:53:26Z"
   notes: ["2026-11-25T14:07:38Z · Workspace-lite: membership and roles viewer/editor over saved_graphs plus graph_versions, both already RLS-gated (0017_graph_versions.sql) and versioned. Invite by email, no CRDT, no file blobs. Narrows T-040 (collab WebSocket) rather than duplicating it; if T-279 E2EE lands first, membership rows must stay payload-blind. This is the cheap 80 percent team path.", "2026-12-21T20:42:51Z · Decomposed into five children (T-368..T-372, 2760m). The E2EE decision added the per-graph key layer: membership on encrypted graphs cannot reuse the account data key. Children ship in order T-368, T-369, T-370, T-371, T-372; rekey follow-up is its own row."]
-  sessions: []
+  sessions:
+  - start: "2026-12-22T17:00:12Z"
+    end: "2026-12-22T17:00:12Z"
+    measured: true
+    note: "Umbrella closure: no direct work on the umbrella; effort lives on the five children (schema #813, API #820, client #823, E2EE per-graph keys #825, hardening and docs #827). All five are done, so workspace-lite closes."
+    proof: ["#813", "#820", "#823", "#825", "#827"]
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-283"
   title: "Server-side trash for saved graphs: deleted_at column, restore route, pg_cron purge"
   status: "done"
@@ -10817,7 +10823,7 @@ tasks:
   session_count: 1
 - id: "T-372"
   title: "Hardening, docs and cross-surface sweep for graph membership"
-  status: "in-progress"
+  status: "done"
   type: "feat"
   area: "docs"
   tier: 0
@@ -10830,19 +10836,19 @@ tasks:
   blocked_by: []
   parent: "T-282"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-21T20:42:43Z"
   notes: ["2026-12-21T20:42:50Z · Authorization sweep (delete, restore, versions insert and delete, PATCH explicit owner-or-editor checks; versions route comment corrected), account-deletion cascade and countOwned verified, docs for the key-in-invite trust model, device-only keys for non-E2EE members, forward-looking revocation and legacy versions owner-only, README + changelog + reseed migration.", "2026-12-22T15:43:59Z · Docs pass must cover the membership UI landed in T-370 plus the small API follow-ons that rode in PR #823: members GET returns me (caller id) and the owner pending-invite listing includes the invite token; DELETE /api/graphs/[id]/invites/[token] revokes a pending invite (owner-only, 404 when RLS hides the row); gm:<token> invite links hold for signed-out visitors and accept after sign-in; the Changelog Added entry under Unreleased is already in, so T-372 writes the content/docs pages (accounts, sharing, encryption, plans), README and the content_pages reseed."]
   sessions:
   - start: "2026-12-22T16:51:31Z"
-    end: null
+    end: "2026-12-22T17:00:05Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "Membership hardening + docs: graphAccess helper (owner/editor/viewer/none); explicit owner-only guards on PATCH pin, DELETE trash and restore; owner-or-editor guards on versions POST and DELETE; versions GET comment corrected; accountDeletion docstring notes the membership cascade. Docs: accounts (Share with People), sharing (three doors + share with people), encryption (per-graph key model, key in invite link, device-only non-E2EE members, forward-looking revocation, versions under the graph key), plans (membership is Pro), README bullet, regenerated 0093_content_pages_reseed. Tests: authorization sweep cases plus trash/restore queue updates. Gates: lint 0, tsc 0, 2531+330 tests pass, build OK, migrations verify OK, no-em-dash clean, apply-dev succeeded on 65cc9ee5. PR #827."
+    proof: ["65cc9ee5"]
+    effort: {commits: 1, files: 14, insertions: 3859, deletions: 15}
+  spent_min: 9
   session_count: 1
 - id: "T-373"
   title: "Rekey the per-graph content key when a member is removed (identity-key wrapping)"
