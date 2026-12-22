@@ -10870,5 +10870,11 @@ tasks:
     note: "Moved Clear Canvas to canvas toolbar; added ClearCanvasConfirmDialog with cannot-be-undone warning for toolbar/sidebar/dock/shortcut/context-menu/palette; Delete selection relocated to sidebar + docked pane"
     proof: ["b0e2bbde", "#816"]
     effort: {commits: 1, files: 17, insertions: 154, deletions: 105}
-  spent_min: 176
-  session_count: 1
+  - start: "2026-12-22T11:00:30Z"
+    end: "2026-12-22T11:09:00Z"
+    measured: true
+    note: "Layout cleanup: Clear Canvas on its own full-width line in sidebar and docked pane, Delete selection as trash icon button, toolbar Clear Canvas compact ghost style"
+    proof: ["d5614fc8", "#816"]
+    effort: {commits: 1, files: 5, insertions: 34, deletions: 34}
+  spent_min: 184
+  session_count: 2
