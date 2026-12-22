@@ -10788,32 +10788,32 @@ tasks:
   session_count: 1
 - id: "T-371"
   title: "E2EE per-graph keys: v2 envelope, GCK wrapping, encrypted graphs join membership"
-  status: "in-progress"
+  status: "done"
   type: "feat"
   area: "security"
   tier: 1
   estimate_min: 720
   estimate_basis: "cli"
   issue: 809
-  pr: null
+  pr: 825
   internal: false
   milestone: null
   blocked_by: []
   parent: "T-282"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-21T20:42:43Z"
   notes: ["2026-12-21T20:42:50Z · Requirements: envelope v2 with graph AAD (v2|surface|gid), graph_keys per reader wrapped under their own ADK (opaque blobs, shape-gated), lazy re-seal on the owner's first membership share (no bulk migration), legacy v1 ADK envelopes keep opening, version rows under the GCK, sealSharePayload and rewrapAllGraphs compatible, non-E2EE member keeps the GCK as a non-extractable CryptoKey in the existing IndexedDB store. Two-account round trip test. Deletes T-369's encrypted refusal."]
   sessions:
   - start: "2026-12-22T15:44:42Z"
-    end: null
+    end: "2026-12-22T15:56:47Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "E2EE per-graph keys landed: v2 GraphEnvelope with AAD v2|surface|gid, wrap/unwrap graph key under a reader ADK with AAD gk|v1|user|gid, isWrappedGraphKey shape gate; e2eeGraphKeys module (read wrapped copy, prepare shared key with lazy re-seal, store accepted key wrapped or device-only); sealGraphData/openGraphData/openVersionData/rewrapAllGraphs honor the graph key; sealSharePayload re-seals v2 for share links; migration 0092_graph_keys with own-row RLS and a member-delete trigger dropping the wrapped copy; GET/PUT /api/graphs/[id]/keys; members POST takes graph_key and puts it in the #gm:token:key invite link, dialog prepares the key when unlocked, FewerApp stores it on accept. Gates: lint 0, tsc 0, 2528+330 tests pass, build OK, migrations verify OK, no-em-dash clean, apply-dev succeeded on 8dc232bb. PR #825."
+    proof: ["8dc232bb"]
+    effort: {commits: 1, files: 16, insertions: 824, deletions: 52}
+  spent_min: 12
   session_count: 1
 - id: "T-372"
   title: "Hardening, docs and cross-surface sweep for graph membership"
