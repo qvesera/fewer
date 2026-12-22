@@ -119,8 +119,8 @@ describe("Sidebar rendering", () => {
 
   test("Clear Canvas button is disabled when no nodes", () => {
     renderSidebar({ nodes: [] });
-    const button = screen.getByRole("button", { name: "Clear Canvas" });
-    expect(button).toBeDisabled();
+    const button = screen.getByRole("button", { name: "Clear Canvas" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
   });
 
   test("Clear Canvas confirm action keeps white text on the destructive background (T-235)", () => {

@@ -70,9 +70,9 @@ export function CanvasToolbar({ onLoadSample }: CanvasToolbarProps) {
           </Button>
           <div className="h-4 w-px bg-border/60 mx-1" />
           <Button
-            variant="destructive"
+            variant="ghost"
             size="sm"
-            className="h-7 gap-1 text-xs hover:text-destructive disabled:opacity-30 min-hit shrink-0"
+            className="h-7 px-2 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-30 min-hit shrink-0"
             onClick={() => setClearCanvasConfirmOpen(true)}
             disabled={!hasNodes}
             title="Clear canvas"

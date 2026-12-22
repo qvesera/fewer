@@ -167,9 +167,11 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
               <span className="truncate">Folder</span>
             </Button>
             <Button
-              variant="destructive"
-              size="sm"
-              className="flex-1 min-w-0 gap-1 text-xs hover:text-destructive/90 justify-start px-2"
+              variant="ghost"
+              size="icon"
+              aria-label="Delete selection"
+              title="Delete selection"
+              className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0 ml-auto"
               onClick={() => {
                 deleteNodes(selectedNodeIds);
                 toast({
@@ -180,18 +182,17 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
               disabled={selectedNodeIds.length === 0}
             >
               <Trash2 className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">Delete Selection</span>
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              className="flex-1 min-w-0 gap-1 text-xs hover:text-destructive/90 justify-start px-2"
-              onClick={() => setClearCanvasConfirmOpen(true)}
-              disabled={nodes.length === 0}
-            >
-              Clear Canvas
             </Button>
           </div>
+          <Button
+            variant="destructive"
+            size="sm"
+            className="w-full text-xs"
+            onClick={() => setClearCanvasConfirmOpen(true)}
+            disabled={nodes.length === 0}
+          >
+            Clear Canvas
+          </Button>
         </div>
       </CollapsibleSection>
     );
