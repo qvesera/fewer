@@ -116,7 +116,7 @@ describe("CanvasContextMenu", () => {
     expect(screen.getByText("Delete Connection")).toBeDefined();
   });
 
-  test("Clear Canvas resets store nodes", () => {
+  test("Clear Canvas opens the confirm dialog instead of resetting directly", () => {
     seedStore({ nodes: [{ id: "n1" }] });
     render(
       <CanvasContextMenu
@@ -127,7 +127,10 @@ describe("CanvasContextMenu", () => {
       />,
     );
     fireEvent.click(screen.getByText("Clear Canvas"));
-    expect(useGraphStore.getState().nodes).toEqual([]);
+    // Clearing now requires confirmation; the graph is not reset until the user
+    // confirms (the action cannot be undone).
+    expect(useGraphStore.getState().clearCanvasConfirmOpen).toBe(true);
+    expect(useGraphStore.getState().nodes).toEqual([{ id: "n1" }]);
   });
 });
 

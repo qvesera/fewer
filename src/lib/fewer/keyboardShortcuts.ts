@@ -238,6 +238,7 @@ export interface ShortcutCtx {
   hideNodesForLeaf(leafId: string, ids: string[]): void;
   revealAllForLeaf(leafId: string): void;
   setExportOpen(v: boolean): void; setShortcutsOpen(v: boolean): void; reset(): void;
+  setClearCanvasConfirmOpen(v: boolean): void;
   /** Ctrl/Cmd+K: the fuzzy launcher over the app's own actions (T-292). */
   setCommandPaletteOpen(v: boolean): void;
   pasteFromClipboard(parentId?: string | null): void; moveNode(id: string): void;
@@ -291,9 +292,9 @@ export function buildKeyboardRules(): ShortcutRule[] {
       handle(e,ctx,_kc) { e.preventDefault();
         const o: ("TB"|"LR"|"BT"|"RL")[] = ["TB","LR","BT","RL"];
         ctx.setDirection(o[(o.indexOf(ctx.getState().direction)+1)%o.length]); } },
-    // Alt+Shift+N: clear canvas
+    // Alt+Shift+N: clear canvas (opens confirm dialog; cannot be undone)
     { test(_e,_ctx,kc) { return kc.alt && kc.shift && kc.altKey === "n"; },
-      handle(e,ctx,_kc) { e.preventDefault(); if (ctx.getState().nodes.length>0) { ctx.reset(); ctx.toast({ title:"Canvas cleared" }); } } },
+      handle(e,ctx,_kc) { e.preventDefault(); if (ctx.getState().nodes.length>0) { ctx.setClearCanvasConfirmOpen(true); } } },
     // Alt+N: open Add Node dialog
     { test(_e,_ctx,kc) { return kc.alt && !kc.shift && kc.altKey === "n"; },
       handle(e,ctx,_kc) { e.preventDefault();

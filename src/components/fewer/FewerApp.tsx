@@ -8,6 +8,7 @@ import {
   GraphCanvas,
 } from ".";
 import { CanvasLiveRegion } from "./CanvasLiveRegion";
+import { ClearCanvasConfirmDialog } from "./ClearCanvasConfirmDialog";
 import { useGraphStore } from "@/store/graphStore";
 import { useDialogState, useViewState } from "@/store/hooks";
 import { treeToGraph } from "@/lib/fewer/treeToGraph";
@@ -88,7 +89,7 @@ export function FewerApp() {
   const [referralCode, setReferralCode] = useState("");
   const resizingRef = useRef(false);
 
-  const { importFlowOpen, setImportFlowOpen, addChildOpen, setAddChildOpen, addStandaloneOpen, setAddStandaloneOpen, addParentOpen, setAddParentOpen, notificationOpen, setNotificationOpen, authOpen, setAuthOpen, passkeyOnboardingOpen, setPasskeyOnboardingOpen, sidebarSide } = useDialogState();
+  const { importFlowOpen, setImportFlowOpen, addChildOpen, setAddChildOpen, addStandaloneOpen, setAddStandaloneOpen, addParentOpen, setAddParentOpen, notificationOpen, setNotificationOpen, clearCanvasConfirmOpen, setClearCanvasConfirmOpen, authOpen, setAuthOpen, passkeyOnboardingOpen, setPasskeyOnboardingOpen, sidebarSide } = useDialogState();
   const { panelTree } = useViewState();
 
   // Offers a passkey right after a new account is created (email confirmation
@@ -635,6 +636,7 @@ export function FewerApp() {
 
       <ExportPanel />
       <CanvasLiveRegion />
+      <ClearCanvasConfirmDialog open={clearCanvasConfirmOpen} onOpenChange={setClearCanvasConfirmOpen} />
       <BatchRenameDialog />
       <ParentPickerDialog />
       <NotificationPanel open={notificationOpen} onClose={() => setNotificationOpen(false)} />

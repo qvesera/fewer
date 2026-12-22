@@ -36,6 +36,7 @@ export type DialogsSliceCreator = StateCreator<
     batchRenameOpen: boolean;
     parentPickerOpen: boolean;
     notificationOpen: boolean;
+    clearCanvasConfirmOpen: boolean;
 
     advancedModeEnabled: boolean;
     showFiles: boolean;
@@ -68,6 +69,7 @@ export type DialogsSliceCreator = StateCreator<
     setBatchRenameOpen: (open: boolean) => void;
     setParentPickerOpen: (open: boolean) => void;
     setNotificationOpen: (open: boolean) => void;
+    setClearCanvasConfirmOpen: (open: boolean) => void;
 
     setLoading: (loading: boolean) => void;
     setExportSettings: (settings: Partial<ExportSettings>) => void;
@@ -103,6 +105,7 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
   batchRenameOpen: false,
   parentPickerOpen: false,
   notificationOpen: false,
+  clearCanvasConfirmOpen: false,
   advancedModeEnabled: false,
   showFiles: true,
   loading: false,
@@ -135,6 +138,7 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
   setBatchRenameOpen: (open) => set({ batchRenameOpen: open }),
   setParentPickerOpen: (open) => set({ parentPickerOpen: open }),
   setNotificationOpen: (open) => set({ notificationOpen: open }),
+  setClearCanvasConfirmOpen: (open) => set({ clearCanvasConfirmOpen: open }),
   setLoading: (loading) => set({ loading }),
 
   setExportSettings: (settings) => set((s) => ({ exportSettings: { ...s.exportSettings, ...settings } })),
@@ -193,6 +197,7 @@ export function isAnyDialogOpen(s: GraphState): boolean {
     s.addParentOpen ||
     s.batchRenameOpen ||
     s.parentPickerOpen ||
-    s.notificationOpen
+    s.notificationOpen ||
+    s.clearCanvasConfirmOpen
   );
 }

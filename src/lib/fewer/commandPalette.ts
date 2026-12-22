@@ -122,6 +122,7 @@ export interface PaletteStore {
   showAll(): void;
   organizeAll(leafId?: string | null): void;
   reset(): void;
+  setClearCanvasConfirmOpen(open: boolean): void;
   setSortKey(key: SortKey): void;
   setSortDir(dir: SortDir): void;
   setShynessScale(scale: number): void;
@@ -308,7 +309,7 @@ export function buildPaletteCommands(s: PaletteStore, view: PaletteViewActions):
       },
       run: () => undefined },
     { id: "canvas.clear", title: "Clear the canvas", group: "Layout", shortcut: ["Alt", "⇧", "N"], keywords: "reset empty start over",
-      enabled: s.nodes.length > 0, disabledReason: "no cards", run: () => s.reset() },
+      enabled: s.nodes.length > 0, disabledReason: "no cards", run: () => s.setClearCanvasConfirmOpen(true) },
   ];
 }
 

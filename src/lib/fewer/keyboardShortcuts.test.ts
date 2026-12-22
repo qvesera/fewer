@@ -394,6 +394,7 @@ function makeCtx(overrides?: Partial<ShortcutCtx>): { ctx: ShortcutCtx; a: Recor
     setShortcutsOpen: (v) => { a.setShortcutsOpen = v; },
     setCommandPaletteOpen: (v) => { a.setCommandPaletteOpen = v; },
     reset: () => { a.reset = true; },
+    setClearCanvasConfirmOpen: (v) => { a.setClearCanvasConfirmOpen = v; },
     pasteFromClipboard: (id) => { a.pasteFromClipboard = id; },
     moveNode: (id) => { a.moveNode = id; },
     connectNodes: () => ({ ok: true }),
