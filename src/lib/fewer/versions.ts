@@ -25,7 +25,10 @@ export function retentionCutoffIso(days: number): string {
  * Order-independent deep equality for graph snapshots. Compares object keys by
  * name (not insertion order) and arrays index-wise. Needed because the server
  * stores `data` as Postgres `jsonb`, which does not preserve object key order,
- * so `JSON.stringify` comparisons would mismatch identical snapshots.
+ * so `JSON.stringify` comparisons would mismatch identical snapshots. Keys
+ * whose value is `undefined` are ignored: JSON drops them on the way to the
+ * server, so a fresh snapshot (`baseline: undefined`) must equal the stored row
+ * that never had the key.
  */
 export function graphDataEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true;
@@ -38,8 +41,9 @@ export function graphDataEqual(a: unknown, b: unknown): boolean {
   }
   const objA = a as Record<string, unknown>;
   const objB = b as Record<string, unknown>;
-  const aKeys = Object.keys(objA);
-  if (aKeys.length !== Object.keys(objB).length) return false;
+  const definedKeys = (o: Record<string, unknown>) => Object.keys(o).filter((k) => o[k] !== undefined);
+  const aKeys = definedKeys(objA);
+  if (aKeys.length !== definedKeys(objB).length) return false;
   for (const k of aKeys) {
     if (!Object.prototype.hasOwnProperty.call(objB, k)) return false;
     if (!graphDataEqual(objA[k], objB[k])) return false;

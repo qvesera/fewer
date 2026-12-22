@@ -20,6 +20,61 @@ export type ShareAccessChoice = "none" | "public" | "invite";
 /* -------------------------------------------------------------------------- */
 
 /**
+ * The saved directory the canvas currently maps to: the row Save updates.
+ *
+ * A saved graph opened from the sidebar becomes the current directory, and it
+ * stays current across a reload (sessionStorage). `role` decides whether Save
+ * writes back (owner/editor) or offers a copy (viewer).
+ */
+export interface CurrentDirectory {
+  id: string;
+  name: string;
+  /** owner: your own row. editor/viewer: a graph shared with you. */
+  role: "owner" | "editor" | "viewer";
+  /** Owner's display name, for a graph shared with the caller. */
+  ownerName?: string | null;
+}
+
+/**
+ * What the Save action (button, Alt+S, palette) should do right now:
+ *
+ * - auth: signed out, open the auth dialog
+ * - nothing: empty canvas, nothing to save
+ * - locked: encrypted account locked, unlock before writing
+ * - update: rewrite the current directory in place
+ * - copy: the canvas is a view-only shared graph, save your own copy
+ * - new: no current directory, ask for a name first
+ */
+export type SaveIntent = "auth" | "nothing" | "locked" | "update" | "copy" | "new";
+
+export function saveIntent(opts: {
+  tier: string;
+  nodeCount: number;
+  locked: boolean;
+  current: CurrentDirectory | null;
+}): SaveIntent {
+  if (opts.tier === "guest") return "auth";
+  if (opts.nodeCount === 0) return "nothing";
+  if (opts.locked) return "locked";
+  if (!opts.current) return "new";
+  return opts.current.role === "viewer" ? "copy" : "update";
+}
+
+/**
+ * Name a first save starts with: the root folder's basename when the graph came
+ * from a local directory, else "Untitled".
+ */
+export function defaultSaveName(localRootPath: string | null): string {
+  const base = (localRootPath ?? "").replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? "";
+  return base.trim() || "Untitled";
+}
+
+/** Name prefilled by "Save as copy": the current name plus a copy suffix. */
+export function copyName(name: string): string {
+  return `${safeText(name) || "Untitled"} (copy)`.slice(0, 200);
+}
+
+/**
  * Name to persist for a save: the sanitised input when non-empty, otherwise
  * the existing graph's name (update) or "Untitled" (new). A blank field never
  * overwrites an existing name.
@@ -81,6 +136,14 @@ export function noChangesToast(name: string): { title: string; description: stri
   return {
     title: "No changes",
     description: `"${name}" is already up to date: no new version was added.`,
+  };
+}
+
+/** Confirmation for "Save as copy": the original is untouched. */
+export function saveCopyToast(name: string): { title: string; description: string } {
+  return {
+    title: "Saved a copy",
+    description: `"${name}" is a new directory. The original is unchanged.`,
   };
 }
 

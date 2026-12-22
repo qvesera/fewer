@@ -65,7 +65,8 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ["Alt", "Shift", "N"], action: "Clear canvas" },
       { keys: ["Alt", "P"], action: "Parent selected cards" },
       { keys: ["Alt", "Shift", "P"], action: "Unparent selected cards" },
-      { keys: ["Alt", "S"], action: "Save current graph", minTier: "free" },
+      { keys: ["Alt", "S"], action: "Save (updates the current directory)", minTier: "free" },
+      { keys: ["Alt", "Shift", "S"], action: "Save a copy of the graph", minTier: "free" },
     ],
   },
   {

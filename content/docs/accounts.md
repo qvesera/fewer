@@ -51,8 +51,25 @@ In **Settings → Account**, the **Delete account** action schedules your accoun
 ## Save a Graph
 
 1. Sign in
-2. Click **Save Current Graph** in the **Your Directories** sidebar section
-3. Name the graph and click **Save**
+2. Click **Save** in the **Your Directories** sidebar section
+3. Name the directory and click **Save**
+
+The first save asks for a name and remembers that directory: from then on
+**Save changes** writes back to it in place, with no dialog and no duplicate.
+The panel names the open directory under the button, shows a dot while the
+canvas has unsaved changes, and marks its row **current** in the list.
+
+- **Alt+S** saves: it updates the open directory, or asks for a name on the
+  first save.
+- **Save as copy** (the copy button next to Save, or **Alt+Shift+S**) saves the
+  canvas as a new directory and leaves the original unchanged. The copy becomes
+  the open directory. Rename a directory with the pencil icon in the list.
+- A directory shared with you as an **Editor** saves in place; a **Viewer** can
+  only **Save a copy**.
+- Opening another directory while the canvas has unsaved changes asks first:
+  **Save and open**, **Discard and open**, or **Cancel**.
+- If your account uses end-to-end encryption and is locked, Save is disabled
+  until you unlock it in **Settings → Account**.
 
 Saving is always user-initiated. Fewer never auto-uploads your graph.
 

@@ -6,6 +6,7 @@ import {
   FEWER_ADD_NODE_STANDALONE,
   FEWER_IMPORT_FOLDER,
   FEWER_SAVE_GRAPH,
+  FEWER_SAVE_GRAPH_AS,
 } from "./keyboardShortcuts";
 
 /**
@@ -222,6 +223,8 @@ export function buildPaletteCommands(s: PaletteStore, view: PaletteViewActions):
       run: () => dispatchFewerEvent(FEWER_IMPORT_FOLDER) },
     { id: "io.save", title: "Save graph to your account", group: "Import and save", shortcut: ["Alt", "S"], keywords: "cloud sync persist",
       run: saveGraph },
+    { id: "io.saveAs", title: "Save a copy of the graph", group: "Import and save", shortcut: ["Alt", "Shift", "S"], keywords: "duplicate copy backup new version",
+      run: s.tier === "guest" ? () => s.setAuthOpen(true) : () => dispatchFewerEvent(FEWER_SAVE_GRAPH_AS) },
     // ── Cards ────────────────────────────────────────────────────────────
     { id: "card.add", title: "Add a card", group: "Cards", keywords: "new node create",
       run: () => dispatchFewerEvent(FEWER_ADD_NODE_STANDALONE) },

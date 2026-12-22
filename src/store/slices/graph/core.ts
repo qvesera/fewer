@@ -23,6 +23,9 @@ export type CoreSliceCreator = StateCreator<GraphState, [], [], {
   setGraph: GraphState["setGraph"];
   setDataSource: GraphState["setDataSource"];
   setLocalRootPath: GraphState["setLocalRootPath"];
+  /** The saved directory the canvas maps to, null when it is not saved yet. */
+  currentDirectory: GraphState["currentDirectory"];
+  setCurrentDirectory: GraphState["setCurrentDirectory"];
   triggerHiddenPanelExpand: GraphState["triggerHiddenPanelExpand"];
   triggerSavedGraphsExpand: GraphState["triggerSavedGraphsExpand"];
   relayout: GraphState["relayout"];
@@ -103,7 +106,7 @@ function setGraph(
   edges: any[],
   pushHistory = true,
   hiddenFileIds?: string[],
-  options?: { preservePositions?: boolean },
+  options?: { preservePositions?: boolean; preserveCurrent?: boolean },
 ): void {
   const state = get();
   if (pushHistory && state.nodes.length > 0) {
@@ -136,6 +139,11 @@ function setGraph(
   set({
     nodes: laidFinal,
     edges: sortedEdges,
+    // A fresh load (pushHistory === false) is a new document, so the canvas no
+    // longer maps to the saved directory it came from. applySnapshot keeps it
+    // for a version restore, and the saved-graphs panel sets the loaded row
+    // right after its own applySnapshot.
+    currentDirectory: options?.preserveCurrent || pushHistory ? state.currentDirectory : null,
     // A fresh load (pushHistory === false) is a new import: remember the tree
     // as it arrived so the changes script can diff against it. Merges keep the
     // existing baseline: the import did not change, the graph did.
@@ -320,6 +328,8 @@ export const createCoreSlice: CoreSliceCreator = (set, get) => ({
   edges: [],
   dataSource: null,
   localRootPath: null,
+  /** The saved graph this canvas came from / last saved to (see savedGraphsModel). */
+  currentDirectory: null,
   /**
    * The tree as it was imported: the baseline the "Export Changes" script
    * diffs against. Captured on every fresh load (see `setGraph`).
@@ -330,6 +340,7 @@ export const createCoreSlice: CoreSliceCreator = (set, get) => ({
   savedGraphsExpandTrigger: 0,
   setDataSource: (v) => set({ dataSource: v }),
   setLocalRootPath: (v) => set({ localRootPath: v }),
+  setCurrentDirectory: (v) => set({ currentDirectory: v }),
   triggerHiddenPanelExpand: () => {
     set((s) => ({ hiddenPanelExpandTrigger: s.hiddenPanelExpandTrigger + 1 }));
   },

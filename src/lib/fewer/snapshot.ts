@@ -1,5 +1,6 @@
 import { useGraphStore } from "@/store/graphStore";
 import type { SavedGraphData } from "./savedGraphs";
+import type { CurrentDirectory } from "./savedGraphsModel";
 import { SNAPSHOT_VERSION } from "./savedGraphs";
 import type { FewerNode, FewerEdge } from "./types";
 import { TAG_FALLBACK_COLOR, type Tag } from "./tags";
@@ -94,6 +95,9 @@ export function buildSnapshot(): SavedGraphData {
 export interface ApplySnapshotOptions {
   /** `dataSource` label stamped on the loaded graph; default "saved". */
   source?: string;
+  /** Keep the canvas's current saved directory link. A version restore is the
+   *  same directory, so it must stay Save-able in place. */
+  preserveCurrent?: boolean;
 }
 
 /**
@@ -106,7 +110,10 @@ export function applySnapshot(data: SavedGraphData, opts?: ApplySnapshotOptions)
   const s = useGraphStore.getState();
   const normalized = normalizeSnapshot(data);
 
-  s.setGraph(normalized.nodes as never, normalized.edges as never, false, undefined, { preservePositions: true });
+  s.setGraph(normalized.nodes as never, normalized.edges as never, false, undefined, {
+    preservePositions: true,
+    preserveCurrent: opts?.preserveCurrent,
+  });
 
   useGraphStore.setState({
     dataSource: opts?.source ?? "saved",
@@ -141,6 +148,9 @@ interface LocalGraphSnapshot {
   groups?: Group[];
   dataSource: string | null;
   localRootPath: string | null;
+  /** The saved directory the canvas maps to, so a reload keeps Save in place
+   *  (T-378). Optional: a cache written before it existed loads as null. */
+  currentDirectory?: CurrentDirectory | null;
   /** The import baseline: rides along so a reload keeps the pending changes. */
   baseline?: import("./importBaseline").BaselineEntry[];
 }
@@ -153,6 +163,7 @@ export function saveGraphLocal(snap: {
   groups?: Group[];
   dataSource: string | null;
   localRootPath: string | null;
+  currentDirectory?: CurrentDirectory | null;
   baseline?: import("./importBaseline").BaselineEntry[];
 }): void {
   if (typeof window === "undefined") return;
@@ -183,7 +194,11 @@ function liftLegacyGraphIntoSessionStorage(): void {
 }
 
 /** Load the cached graph, if any. Returns null when absent/corrupt/empty. */
-export function loadGraphLocal(): { data: SavedGraphData; dataSource: string | null } | null {
+export function loadGraphLocal(): {
+  data: SavedGraphData;
+  dataSource: string | null;
+  currentDirectory: CurrentDirectory | null;
+} | null {
   if (typeof window === "undefined") return null;
   try {
     liftLegacyGraphIntoSessionStorage();
@@ -204,6 +219,7 @@ export function loadGraphLocal(): { data: SavedGraphData; dataSource: string | n
         baseline: parsed.baseline,
       },
       dataSource: parsed.dataSource ?? null,
+      currentDirectory: parsed.currentDirectory ?? null,
     };
   } catch {
     return null;

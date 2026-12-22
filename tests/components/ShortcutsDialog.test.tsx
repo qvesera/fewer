@@ -82,14 +82,14 @@ describe("ShortcutsDialog signed-in gating", () => {
     useGraphStore.setState({ tier: "free" });
     render(<ShortcutsDialog />);
     await waitFor(() => {
-      expect(bodyText()).toContain("Save current graph");
+      expect(bodyText()).toContain("Save (updates the current directory)");
     });
   });
 
   test("minTier shortcut hidden when signed out", () => {
     useGraphStore.setState({ tier: "guest" });
     render(<ShortcutsDialog />);
-    expect(bodyText()).not.toContain("Save current graph");
+    expect(bodyText()).not.toContain("Save (updates the current directory)");
   });
 });
 

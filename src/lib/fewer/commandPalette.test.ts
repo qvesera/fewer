@@ -27,6 +27,7 @@ import {
   FEWER_ADD_NODE_STANDALONE,
   FEWER_IMPORT_FOLDER,
   FEWER_SAVE_GRAPH,
+  FEWER_SAVE_GRAPH_AS,
 } from "./keyboardShortcuts";
 
 type Calls = Record<string, unknown>;
@@ -193,12 +194,13 @@ describe("buildPaletteCommands", () => {
     const commands = buildPaletteCommands(store(), view);
     row(commands, "io.import").run();
     row(commands, "io.save").run();
+    row(commands, "io.saveAs").run();
     row(commands, "card.add").run();
     row(commands, "card.addChild").run();
     row(commands, "card.addParent").run();
     row(commands, "panel.tutorial").run();
     expect(events).toEqual([
-      FEWER_IMPORT_FOLDER, FEWER_SAVE_GRAPH, FEWER_ADD_NODE_STANDALONE,
+      FEWER_IMPORT_FOLDER, FEWER_SAVE_GRAPH, FEWER_SAVE_GRAPH_AS, FEWER_ADD_NODE_STANDALONE,
       FEWER_ADD_NODE, FEWER_ADD_NODE_PARENT, "fewer-restart-tutorial",
     ]);
   });
@@ -207,6 +209,7 @@ describe("buildPaletteCommands", () => {
     const calls: Calls = {};
     const commands = buildPaletteCommands(store({ tier: "guest" }, calls), view);
     row(commands, "io.save").run();
+    row(commands, "io.saveAs").run();
     expect(events).toEqual([]);
     expect(calls.setAuthOpen).toBe(true);
   });

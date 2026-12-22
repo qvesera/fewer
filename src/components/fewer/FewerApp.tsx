@@ -485,6 +485,7 @@ export function FewerApp() {
     if (!local) { clearHistoryLocal(); return; }
     try {
       applySnapshot(local.data, { source: local.dataSource ?? "local" });
+      useGraphStore.setState({ currentDirectory: local.currentDirectory ?? null });
       const hist = loadHistoryLocal();
       if (hist) useGraphStore.setState({ past: hist.past, future: hist.future });
     } catch {
@@ -506,14 +507,15 @@ export function FewerApp() {
         state.edges === prev.edges &&
         state.groups === prev.groups &&
         state.dataSource === prev.dataSource &&
-        state.localRootPath === prev.localRootPath
+        state.localRootPath === prev.localRootPath &&
+        state.currentDirectory === prev.currentDirectory
       ) {
         return;
       }
       if (graphTimerRef.current) clearTimeout(graphTimerRef.current);
       graphTimerRef.current = setTimeout(() => {
         const s = useGraphStore.getState();
-        saveGraphLocal({ nodes: s.nodes.map(pruneNodeForSave), edges: s.edges, tags: s.tags, groups: s.groups ?? [], dataSource: s.dataSource, localRootPath: s.localRootPath, baseline: s.baseline ?? undefined });
+        saveGraphLocal({ nodes: s.nodes.map(pruneNodeForSave), edges: s.edges, tags: s.tags, groups: s.groups ?? [], dataSource: s.dataSource, localRootPath: s.localRootPath, currentDirectory: s.currentDirectory ?? null, baseline: s.baseline ?? undefined });
       }, 500);
     });
     return () => {

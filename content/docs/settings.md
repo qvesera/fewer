@@ -84,8 +84,14 @@ Click the **Sign in** button in the top navbar to open the auth dialog. You can:
 ### Save a graph
 
 1. Sign in
-2. Click **Save Current Graph** in the **Your Directories** sidebar section
-3. Name the graph and click **Save**
+2. Click **Save** in the **Your Directories** sidebar section
+3. Name the directory and click **Save**
+
+After the first save the panel remembers that directory: **Save changes**
+(Alt+S) writes back to it with no dialog, **Save as copy** (Alt+Shift+S) creates
+a separate one, and opening a different row while there are unsaved changes asks
+before the canvas is replaced. A shared graph opened as an Editor saves in place;
+a Viewer can only save a copy.
 
 Saved graphs capture the graph itself: cards, connections, and their positions. Your app settings (layout direction, connection style, theme, minimap, display filters) are separate account-level preferences that follow you, so restoring a saved graph never overwrites your current settings.
 

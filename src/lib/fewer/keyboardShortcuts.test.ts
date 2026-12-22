@@ -553,6 +553,11 @@ test("Alt+S with no user opens auth", () => {
   expect(fire(buildKeyboardRules(), ctx, { altKey: true, key: "s" })).toBe(true);
   expect(a.setAuthOpen).toBe(true);
 });
+test("Alt+Shift+S (save a copy) with no user opens auth", () => {
+  const { ctx, a } = makeCtx({ getState: () => toStoreReader({ tier: "guest" }) });
+  expect(fire(buildKeyboardRules(), ctx, { altKey: true, shiftKey: true, key: "s" })).toBe(true);
+  expect(a.setAuthOpen).toBe(true);
+});
 test("F2 triggers rename", () => {
   const { ctx, a } = makeCtx({ getState: () => toStoreReader({ selectedNodeIds: ["n1"] }) });
   expect(fire(buildKeyboardRules(), ctx, { key: "F2" })).toBe(true);

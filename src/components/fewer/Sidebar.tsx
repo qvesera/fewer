@@ -206,7 +206,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
           icon={FolderOpen}
           defaultOpen
           forceOpen={savedGraphsExpandTrigger}
-          info="Your saved graphs: save the current canvas here, then reopen, rename, share or delete a saved graph later."
+          info="Your saved graphs: Save updates the open directory in place, Save as copy makes a new one, then reopen, rename, share or delete a saved graph later."
           {...dragProps("directories")}
         >
           <SavedGraphsPanel onRequireAuth={onRequireAuth} />
