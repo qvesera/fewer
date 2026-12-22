@@ -10701,7 +10701,7 @@ tasks:
   session_count: 1
 - id: "T-368"
   title: "Schema: graph membership and invites over saved_graphs, member RLS, membership RPCs"
-  status: "in-progress"
+  status: "done"
   type: "feat"
   area: "security"
   tier: 0
@@ -10714,19 +10714,19 @@ tasks:
   blocked_by: []
   parent: "T-282"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-21T20:42:42Z"
   notes: ["2026-12-21T20:42:50Z · Additive schema + RLS only: graph_members + graph_invites (cascade both ways, one pending invite per graph and lower(email)), member select plus editor-only update on saved_graphs, member select on graph_versions, and add_graph_member / accept_graph_invite as SECURITY DEFINER with search_path pinned and EXECUTE revoked. Trash: a trashed graph vanishes from member lists and membership survives restore."]
   sessions:
   - start: "2026-12-21T21:06:55Z"
-    end: null
+    end: "2026-12-22T04:52:05Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "Membership schema landed: graph_members + graph_invites, graph_role/owns_graph SECURITY DEFINER helpers (flat policies, no RLS recursion), member select and editor update on saved_graphs with a column-gate trigger (owner, deleted_at and is_favorite are owner-only), graph_versions select widened and insert tightened, accept_graph_invite + preview_graph_invite RPCs. Pre-flighted on fewer-dev in a rolled-back txn before push; after apply-dev verified objects plus RLS behaviour on fewer-dev in rolled-back txns: editor reads and renames, editor owner-steal and trash refused (42501), viewer update is a no-op, stranger sees 0 rows and owns nothing, accept works case-insensitively and rejects a wrong email, second accept returns null. Gates: migrations verify OK, lint 0, tsc 0, no-em-dash clean. PR #813."
+    proof: ["bab252f9"]
+    effort: {commits: 1, files: 2, insertions: 282, deletions: 4}
+  spent_min: 465
   session_count: 1
 - id: "T-369"
   title: "API: membership invite, accept, roles and the shared graph list"
