@@ -360,14 +360,26 @@ describe("graph membership (T-369)", () => {
 
   test("members GET for a graph the caller cannot see -> 404", async () => {
     owner();
-    queue({ data: [], error: null }, { data: [], error: null });
+    queue({ data: null, error: null });
     const res = await graphMembers.GET(new Request(MEMBERS_URL), idParams("g1"));
     expect(res.status).toBe(404);
+  });
+
+  test("members GET as the owner of a graph with nobody else in it is an empty list, not 404", async () => {
+    owner();
+    queue(ownerAccess(), { data: [], error: null }, { data: [], error: null });
+    const res = await graphMembers.GET(new Request(MEMBERS_URL), idParams("g1"));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.members).toEqual([]);
+    expect(body.invites).toEqual([]);
+    expect(body.role).toBeNull();
   });
 
   test("members GET returns the caller's role, members and pending invites", async () => {
     owner();
     queue(
+      ownerAccess(),
       { data: [{ user_id: "u1", role: "editor", created_at: "2026-12-21T00:00:00Z" }], error: null },
       { data: [{ email: "b@x.com", role: "viewer", created_at: "2026-12-21T00:00:00Z", expires_at: "2027-01-04T00:00:00Z" }], error: null },
     );
