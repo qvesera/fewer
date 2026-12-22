@@ -29,16 +29,6 @@ import { StatsPanel, SavedGraphsPanel, TagsPanel } from ".";
 import { DiskUsagePanel } from "./DiskUsagePanel";
 import { hasDiskSizes } from "@/lib/fewer/diskUsage";
 import { cn } from "@/lib/utils";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import {
   Tooltip,
@@ -46,7 +36,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { SlidingToggle } from "../ui/sliding-toggle";
-import { plural } from "@/lib/fewer/plural";
 import { sectionsDockedInTree } from "@/lib/fewer/panelTree";
 import type { AreaEditor } from "@/lib/fewer/panelLayout";
 import { useActiveLeaf } from "@/hooks/use-active-leaf";
@@ -68,8 +57,8 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
   const { direction, edgeStyle } = useLayoutConfig();
   const { selectedNodeIds } = useUiState();
   const { panelTree } = useViewState();
-  const { sidebarSide, setSidebarSide } = useDialogState();
-  const { setDirection, setEdgeStyle, reset } = useStoreActions();
+  const { sidebarSide, setSidebarSide, setClearCanvasConfirmOpen } = useDialogState();
+  const { setDirection, setEdgeStyle, deleteNodes } = useStoreActions();
   const tags = useGraphStore((s) => s.tags);
   const hiddenPanelExpandTrigger = useGraphStore((s) => s.hiddenPanelExpandTrigger);
   const savedGraphsExpandTrigger = useGraphStore((s) => s.savedGraphsExpandTrigger);
@@ -80,9 +69,6 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
   // Section ids currently docked in an area: these get hidden from sidebar
   const dockedIds = useMemo(() => sectionsDockedInTree(panelTree), [panelTree]);
 
-  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
-
-  // W1: scroll "Your Directories" into view when the expand trigger fires
   const dirRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (savedGraphsExpandTrigger > 0) {
@@ -180,15 +166,33 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
               <FolderPlus className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">Folder</span>
             </Button>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Clear Canvas" className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0 ml-auto" onClick={() => setResetConfirmOpen(true)} disabled={nodes.length === 0}>
-                  <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="top" className="text-xs">Clear Canvas</TooltipContent>
-            </Tooltip>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Delete selection"
+              title="Delete selection"
+              className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0 ml-auto"
+              onClick={() => {
+                deleteNodes(selectedNodeIds);
+                toast({
+                  title: "Deleted",
+                  description: `${selectedNodeIds.length} item${selectedNodeIds.length === 1 ? "" : "s"} removed`,
+                });
+              }}
+              disabled={selectedNodeIds.length === 0}
+            >
+              <Trash2 className="h-3.5 w-3.5 shrink-0" />
+            </Button>
           </div>
+          <Button
+            variant="destructive"
+            size="sm"
+            className="w-full text-xs"
+            onClick={() => setClearCanvasConfirmOpen(true)}
+            disabled={nodes.length === 0}
+          >
+            Clear Canvas
+          </Button>
         </div>
       </CollapsibleSection>
     );
@@ -340,31 +344,6 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
           <div key={id} data-section-id={id}>{sections[id]}</div>
         ))}
       </div>
-
-      <AlertDialog open={resetConfirmOpen} onOpenChange={setResetConfirmOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-sm font-medium">Clear canvas?</AlertDialogTitle>
-            <AlertDialogDescription className="text-xs text-muted-foreground">
-              This will remove all {plural(nodes.length, "card")} and{" "}
-              {plural(edges.length, "connection")} from your graph.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="text-xs text-muted-foreground">Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                reset();
-                setResetConfirmOpen(false);
-                toast({ title: "Canvas cleared" });
-              }}
-              className="bg-destructive text-white hover:bg-destructive/90 text-xs"
-            >
-              Clear Canvas
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </aside>
   );
 }

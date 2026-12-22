@@ -341,11 +341,7 @@ export function CanvasContextMenu({
       <DropdownMenuItem
         disabled={allNodes.length === 0}
         onSelect={() => {
-          useGraphStore.getState().reset();
-          toast({
-            title: "Canvas cleared",
-            description: `${plural(allNodes.length, "card")} removed`,
-          });
+          useGraphStore.getState().setClearCanvasConfirmOpen(true);
           close();
         }}
         className="text-red-500 focus:bg-red-500/10 focus:text-red-500"

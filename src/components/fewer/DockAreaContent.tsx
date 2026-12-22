@@ -147,7 +147,9 @@ function EdgesSection() {
 
 function FileSection() {
   const nodes = useGraphStore((s) => s.nodes);
-  const reset = useGraphStore((s) => s.reset);
+  const selectedNodeIds = useGraphStore((s) => s.selectedNodeIds);
+  const deleteNodes = useGraphStore((s) => s.deleteNodes);
+  const setClearCanvasConfirmOpen = useGraphStore((s) => s.setClearCanvasConfirmOpen);
 
   const handleAddNode = (type: "file" | "folder") => {
     const name = type === "file" ? "new-file.txt" : "New Folder";
@@ -175,14 +177,26 @@ function FileSection() {
           <span className="truncate">Folder</span>
         </Button>
         <Button
-          variant="ghost" size="icon"
+          variant="ghost"
+          size="icon"
+          aria-label="Delete selection"
+          title="Delete selection"
           className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0 ml-auto"
-          onClick={() => reset()}
-          disabled={nodes.length === 0}
+          onClick={() => deleteNodes(selectedNodeIds)}
+          disabled={selectedNodeIds.length === 0}
         >
           <Trash2 className="h-3.5 w-3.5 shrink-0" />
         </Button>
       </div>
+      <Button
+        variant="destructive"
+        size="sm"
+        className="w-full text-xs"
+        onClick={() => setClearCanvasConfirmOpen(true)}
+        disabled={nodes.length === 0}
+      >
+        Clear Canvas
+      </Button>
     </div>
   );
 }

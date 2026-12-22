@@ -35,7 +35,7 @@ From the context menu, **Paste** on a folder pastes the clipboard contents into 
 - **Delete / Backspace**: removes selected card(s)
 - **Right-click → Delete**: removes a single card
 - Deleting a folder cascades: all descendants (children, grandchildren, connections) are removed too
-- **Clear Canvas** (trash icon in the sidebar) wipes the whole graph after a confirmation dialog
+- **Clear Canvas** (text button in the canvas toolbar, and in the **File & Actions** section of the sidebar / docked pane) wipes the whole graph after a confirmation dialog. **This action cannot be undone.**
 
 ## Unparenting
 

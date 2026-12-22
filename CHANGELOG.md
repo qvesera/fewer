@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docs served from the database match the repo markdown again for per-pane layout controls, cross-pane drag and the per-pane filters, so /docs/graph-features no longer describes the pre-per-pane behaviour (migration 0085 reseeds the content_pages copy)
 - One search surface: Ctrl+K (launch an action) and Ctrl+F (filter the canvas) open the same launcher, the standalone search panel is retired, and the navbar field is a trigger that arms the filter mode
 - The Ctrl+F filter is non-modal, so the canvas it dims stays readable and clickable, and its row carries the Text/Glob/Regex badge, the Filter chip that hides instead of dims, and the file-type and tag chips
+- Clear Canvas moved out of the sidebar File & Actions section into a clearly marked text button on the canvas toolbar (compact ghost style matching the toolbar), with the sidebar and docked pane carrying a full-width Clear Canvas text button on its own line and Delete selection as a trash-icon button beside File and Folder. Every Clear Canvas path (toolbar, sidebar, docked pane, Alt+Shift+N, right-click canvas, command palette) opens a confirmation dialog listing the card and connection count and warning it cannot be undone.
 
 ### Fixed
 

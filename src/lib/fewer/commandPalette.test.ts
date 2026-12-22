@@ -67,6 +67,7 @@ function store(over: Partial<PaletteStore> = {}, calls: Calls = {}): PaletteStor
     showAll: rec("showAll") as PaletteStore["showAll"],
     organizeAll: rec("organizeAll") as PaletteStore["organizeAll"],
     reset: rec("reset") as PaletteStore["reset"],
+    setClearCanvasConfirmOpen: rec("setClearCanvasConfirmOpen") as PaletteStore["setClearCanvasConfirmOpen"],
     setSortKey: rec("setSortKey") as PaletteStore["setSortKey"],
     setSortDir: rec("setSortDir") as PaletteStore["setSortDir"],
     setShynessScale: rec("setShynessScale") as PaletteStore["setShynessScale"],
