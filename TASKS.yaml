@@ -10997,7 +10997,7 @@ tasks:
   session_count: 1
 - id: "T-378"
   title: "Saved directories: save in place, Save as copy, current-directory tracking"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: 2
@@ -11032,7 +11032,7 @@ tasks:
   session_count: 2
 - id: "T-379"
   title: "E2EE: stay unlocked across a refresh and add an Unlock button in Your Directories"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "security"
   tier: 2
@@ -11061,14 +11061,14 @@ tasks:
   session_count: 1
 - id: "T-380"
   title: "Saved directories: show row details without hover"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "ux"
   tier: 2
   estimate_min: 45
   estimate_basis: "cli"
   issue: 836
-  pr: 837
+  pr: 843
   internal: false
   milestone: null
   blocked_by: []
