@@ -232,6 +232,7 @@ docker run -p 3000:3000 fewer
 - **Optional accounts**: email/password sign-in, Google/GitHub sign-in, or passwordless email links (magic link) via Supabase Auth. Account deletion runs with a 7-day grace window (sign in again to cancel). The app works fully logged-out
 - **Save graphs**: save the current graph (cards, layout, theme, settings) to your account
 - **Your Directories**: load, rename, share, delete, and restore saved graphs from the sidebar (deletes land in Trash for 30 days)
+- **Shared graphs (Pro)**: invite another account to a saved graph as Viewers or Editors, and graphs shared with you appear in your own sidebar under "Shared with you"
 - **Selective sharing**: share saved graphs as "anyone with the link" or invite-only
 - **Short share links**: large graphs use a short server-backed `#s:<id>` link instead of a long URL hash
 

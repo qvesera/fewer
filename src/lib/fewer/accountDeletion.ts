@@ -15,6 +15,9 @@
  *    `shared_graphs` rows (share_invites cascade; owner_id has no FK so they
  *    would otherwise orphan) and then the auth user itself, `saved_graphs`,
  *    `watched_indexes`, `cloud_connections`, and `graph_versions` all cascade.
+ *    Graph membership follows the same cascade: rows the user owned go with the
+ *    graph, their own memberships, wrapped graph keys and open invites go with
+ *    the auth user (T-372).
  *  - "wait": grace window still running, user has not signed in again.
  */
 

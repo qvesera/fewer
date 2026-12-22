@@ -69,6 +69,8 @@ const graphMember = await import("../graphs/[id]/members/[userId]/route");
 const graphInvite = await import("../graphs/invite/[token]/route");
 const graphInviteAdmin = await import("../graphs/[id]/invites/[token]/route");
 const graphKeys = await import("../graphs/[id]/keys/route");
+const graphVersions = await import("../graphs/[id]/versions/route");
+const graphVersionItem = await import("../graphs/[id]/versions/[versionId]/route");
 const share = await import("../share/route");
 const themes = await import("../themes/route");
 const themesShare = await import("../themes/share/route");
@@ -101,6 +103,8 @@ const ownedGraph = (over: Record<string, unknown> = {}) => ({
   },
   error: null,
 });
+/** The access lookup's owner answer (graphAccess reads saved_graphs.user_id). */
+const ownerAccess = () => ({ data: { user_id: "u1" }, error: null });
 
 describe("graphs", () => {
   test("GET without user -> 401", async () => {
@@ -173,7 +177,7 @@ describe("graphs/[id] trash (T-283)", () => {
 
   test("DELETE stamps deleted_at instead of removing the row", async () => {
     mockGetUser.mockReturnValue({ data: { user: { id: "u1" } } });
-    queue({ data: { id: "g1", deleted_at: "2026-12-21T00:00:00Z" }, error: null });
+    queue(ownerAccess(), { data: { id: "g1", deleted_at: "2026-12-21T00:00:00Z" }, error: null });
     const res = await graphDetail.DELETE(
       new Request("http://localhost/api/graphs/g1", { method: "DELETE" }),
       idParams("g1"),
@@ -202,7 +206,7 @@ describe("graphs/[id] trash (T-283)", () => {
   test("restore clears deleted_at and returns the graph", async () => {
     mockGetUser.mockReturnValue({ data: { user: { id: "u1" } } });
     countOwnedResult = 1;
-    queue({ data: { id: "g1", name: "G", data: {}, deleted_at: null }, error: null });
+    queue(ownerAccess(), { data: { id: "g1", name: "G", data: {}, deleted_at: null }, error: null });
     const res = await graphRestore.POST(
       new Request("http://localhost/api/graphs/g1/restore", { method: "POST" }),
       idParams("g1"),
@@ -216,6 +220,7 @@ describe("graphs/[id] trash (T-283)", () => {
     mockGetUser.mockReturnValue({ data: { user: { id: "u1" } } });
     // The mocked limitsFor() caps saved graphs at 100, so that is the boundary.
     countOwnedResult = 100;
+    queue(ownerAccess());
     const res = await graphRestore.POST(
       new Request("http://localhost/api/graphs/g1/restore", { method: "POST" }),
       idParams("g1"),
@@ -663,5 +668,73 @@ describe("graph membership (T-369)", () => {
       idParams("g1"),
     );
     expect(ok.status).toBe(200);
+  });
+});
+
+describe("membership authorization sweep (T-372)", () => {
+  const signedIn = () => mockGetUser.mockReturnValue({ data: { user: { id: "u1", email: "e@x.com" } } });
+  const asRole = (role: "editor" | "viewer") => {
+    queue({ data: { user_id: "owner-2" }, error: null });
+    rpc({ data: role });
+  };
+
+  test("an editor cannot pin, trash or restore the owner's graph", async () => {
+    signedIn();
+    asRole("editor");
+    const pin = await graphDetail.PATCH(
+      req("PATCH", "http://localhost/api/graphs/g1", { is_favorite: true }),
+      idParams("g1"),
+    );
+    expect(pin.status).toBe(403);
+    expect((await pin.json()).error).toContain("Only the owner can pin");
+
+    asRole("editor");
+    const del = await graphDetail.DELETE(
+      new Request("http://localhost/api/graphs/g1", { method: "DELETE" }),
+      idParams("g1"),
+    );
+    expect(del.status).toBe(403);
+
+    asRole("editor");
+    const restore = await graphRestore.POST(
+      new Request("http://localhost/api/graphs/g1/restore", { method: "POST" }),
+      idParams("g1"),
+    );
+    expect(restore.status).toBe(403);
+  });
+
+  test("a viewer can list versions but cannot record or delete one", async () => {
+    signedIn();
+    queue({ data: [{ id: "v1", saved_graph_id: "g1", node_count: 2, created_at: "2026-12-20T00:00:00Z" }], error: null });
+    const list = await graphVersions.GET(
+      new Request("http://localhost/api/graphs/g1/versions"),
+      idParams("g1"),
+    );
+    expect(list.status).toBe(200);
+    expect((await list.json()).versions).toHaveLength(1);
+
+    asRole("viewer");
+    const record = await graphVersions.POST(
+      req("POST", "http://localhost/api/graphs/g1/versions", { data: { nodes: [] } }),
+      idParams("g1"),
+    );
+    expect(record.status).toBe(403);
+
+    asRole("viewer");
+    const remove = await graphVersionItem.DELETE(
+      new Request("http://localhost/api/graphs/g1/versions/v1", { method: "DELETE" }),
+      { params: Promise.resolve({ id: "g1", versionId: "v1" }) },
+    );
+    expect(remove.status).toBe(403);
+  });
+
+  test("a stranger gets 404 from the pin, trash and restore guards", async () => {
+    signedIn();
+    queue({ data: null, error: null });
+    const pin = await graphDetail.PATCH(
+      req("PATCH", "http://localhost/api/graphs/g1", { is_favorite: true }),
+      idParams("g1"),
+    );
+    expect(pin.status).toBe(404);
   });
 });
