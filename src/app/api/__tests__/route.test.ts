@@ -68,6 +68,7 @@ const graphMembers = await import("../graphs/[id]/members/route");
 const graphMember = await import("../graphs/[id]/members/[userId]/route");
 const graphInvite = await import("../graphs/invite/[token]/route");
 const graphInviteAdmin = await import("../graphs/[id]/invites/[token]/route");
+const graphKeys = await import("../graphs/[id]/keys/route");
 const share = await import("../share/route");
 const themes = await import("../themes/route");
 const themesShare = await import("../themes/share/route");
@@ -423,7 +424,7 @@ describe("graph membership (T-369)", () => {
     expect(res.status).toBe(409);
   });
 
-  test("members POST refuses an encrypted graph until per-graph keys land -> 409", async () => {
+  test("members POST refuses an encrypted graph without a graph key -> 409", async () => {
     owner();
     queue(ownedGraph({ data: { e2ee: 1, alg: "A256GCM", dv: 2, h: "h", iv: "iv", ct: "ct" } }));
     const res = await graphMembers.POST(
@@ -432,7 +433,31 @@ describe("graph membership (T-369)", () => {
     );
     const body = await res.json();
     expect(res.status).toBe(409);
-    expect(body.code).toBe("encrypted_membership_pending");
+    expect(body.code).toBe("encrypted_membership_key_missing");
+  });
+
+  test("members POST invites onto an encrypted graph when the graph key rides along", async () => {
+    owner();
+    const graphKey = "a".repeat(43);
+    queue(
+      ownedGraph({ data: { e2ee: 2, k: "graph", alg: "A256GCM", gid: "g1", dv: 2, h: "h", iv: "iv", ct: "ct" } }),
+      { data: null, error: null },
+    );
+    const res = await graphMembers.POST(
+      req("POST", MEMBERS_URL, { email: "b@x.com", role: "viewer", graph_key: graphKey }),
+      idParams("g1"),
+    );
+    expect(res.status).toBe(200);
+  });
+
+  test("members POST ignores a malformed graph key on an encrypted graph", async () => {
+    owner();
+    queue(ownedGraph({ data: { e2ee: 1, alg: "A256GCM", dv: 2, h: "h", iv: "iv", ct: "ct" } }));
+    const res = await graphMembers.POST(
+      req("POST", MEMBERS_URL, { email: "b@x.com", role: "viewer", graph_key: "too-short" }),
+      idParams("g1"),
+    );
+    expect(res.status).toBe(409);
   });
 
   test("members POST is Pro-gated -> 403 plan_limit", async () => {
@@ -610,5 +635,33 @@ describe("graph membership (T-369)", () => {
       params,
     );
     expect(denied.status).toBe(401);
+  });
+
+  test("graph keys GET returns the caller's wrapped key or null", async () => {
+    stranger();
+    const unauth = await graphKeys.GET(new Request("http://localhost/api/graphs/g1/keys"), idParams("g1"));
+    expect(unauth.status).toBe(401);
+    owner();
+    queue({ data: { wrapped_key: { v: 1, iv: "abcdefgh", ct: "AAAA" } }, error: null });
+    const body = await (await graphKeys.GET(new Request("http://localhost/api/graphs/g1/keys"), idParams("g1"))).json();
+    expect(body.wrapped_key.ct).toBe("AAAA");
+    queue({ data: null, error: null });
+    const none = await (await graphKeys.GET(new Request("http://localhost/api/graphs/g1/keys"), idParams("g1"))).json();
+    expect(none.wrapped_key).toBeNull();
+  });
+
+  test("graph keys PUT stores a well-shaped wrapped key and rejects a malformed one", async () => {
+    owner();
+    const bad = await graphKeys.PUT(
+      req("PUT", "http://localhost/api/graphs/g1/keys", { wrapped_key: { v: 1, iv: "short", ct: "x" } }),
+      idParams("g1"),
+    );
+    expect(bad.status).toBe(400);
+    queue({ data: null, error: null });
+    const ok = await graphKeys.PUT(
+      req("PUT", "http://localhost/api/graphs/g1/keys", { wrapped_key: { v: 1, iv: "abcdefgh", ct: "AAAA" } }),
+      idParams("g1"),
+    );
+    expect(ok.status).toBe(200);
   });
 });

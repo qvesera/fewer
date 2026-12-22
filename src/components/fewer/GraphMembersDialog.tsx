@@ -92,7 +92,22 @@ export function GraphMembersDialog({
     }
     setBusy(true);
     try {
-      await backend.inviteMember(graph.id, address, role);
+      // An encrypted account shares an encrypted graph: move the graph onto a
+      // per-graph key first (T-371), so the invite link can carry that key and
+      // the member can open the payload.
+      let graphKey: string | null = null;
+      const { e2eeState } = await import("@/lib/fewer/e2eeKeys");
+      if (e2eeState().status === "unlocked") {
+        const [{ prepareSharedGraphKey }, state] = await Promise.all([
+          import("@/lib/fewer/e2eeGraphKeys"),
+          Promise.resolve(e2eeState()),
+        ]);
+        graphKey = await prepareSharedGraphKey(graph.id, graph.name, graph.data, {
+          adk: state.adk,
+          userId: state.userId,
+        });
+      }
+      await backend.inviteMember(graph.id, address, role, graphKey);
       setEmail("");
       await load();
       toast({ title: "Invite sent", description: `${address} was invited as ${roleLabel(role)}.` });

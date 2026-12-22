@@ -14,6 +14,7 @@ import {
   generateShareKey,
   importShareKey,
   isEnvelope,
+  isGraphEnvelope,
 } from "./e2ee";
 import { currentAdk } from "./e2eeKeys";
 
@@ -31,9 +32,20 @@ export interface SealedShare {
 
 /** Encrypt a share payload under a fresh per-share key. */
 export async function sealSharePayload(data: unknown): Promise<SealedShare> {
-  if (!shareEncryptionAvailable() || isEnvelope(data)) return { data, key: null };
+  if (!shareEncryptionAvailable()) return { data, key: null };
+  let payload = data;
+  if (isEnvelope(payload)) {
+    // A v2 graph envelope (T-371) opens with the graph key this session holds,
+    // so re-seal it under a fresh share key and keep the link self-contained. A
+    // v1 account envelope cannot be handed out as is (unchanged behaviour).
+    if (!isGraphEnvelope(payload)) return { data, key: null };
+    const { openGraphData } = await import("./e2eeKeys");
+    const opened = await openGraphData(payload);
+    if (opened == null) return { data, key: null };
+    payload = opened;
+  }
   const { key, encoded } = await generateShareKey();
-  return { data: await encryptWithKey(key, data), key: encoded };
+  return { data: await encryptWithKey(key, payload), key: encoded };
 }
 
 /** Open a share payload: plaintext passes through, an envelope needs the key

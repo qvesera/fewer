@@ -9,6 +9,7 @@ import {
   memberInviteLink,
   memberRole,
   normalizeMemberEmail,
+  parseMemberInvite,
   parseMemberInviteHash,
   roleLabel,
   sharedSaveOptionLabel,
@@ -76,6 +77,16 @@ describe("member invite hash", () => {
     const token = "a/b+c=";
     const link = memberInviteLink("https://fewer.app", token);
     expect(parseMemberInviteHash(link.split("#")[1]!)).toBe(token);
+  });
+
+  test("an encrypted invite carries the graph key after a second colon (T-371)", () => {
+    const link = memberInviteLink("https://fewer.app", "tok", "GRAPHKEY_-123");
+    expect(link).toBe("https://fewer.app/#gm:tok:GRAPHKEY_-123");
+    const parsed = parseMemberInvite(link.split("#")[1]!);
+    expect(parsed).toEqual({ token: "tok", key: "GRAPHKEY_-123" });
+    expect(parseMemberInvite("gm:tok")).toEqual({ token: "tok", key: null });
+    expect(parseMemberInvite("gm:")).toBeNull();
+    expect(parseMemberInvite("i:tok")).toBeNull();
   });
 });
 

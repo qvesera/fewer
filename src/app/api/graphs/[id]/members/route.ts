@@ -26,13 +26,14 @@ async function sendMemberInvite(
   role: MemberRole,
   inviterEmail: string,
   token: string,
+  graphKey?: string | null,
 ): Promise<void> {
   const resendKey = process.env.RESEND_API_KEY;
   if (!resendKey) {
     console.warn("RESEND_API_KEY not set: skipping membership invite email");
     return;
   }
-  const link = memberInviteLink(APP_ORIGIN, token);
+  const link = memberInviteLink(APP_ORIGIN, token, graphKey);
   try {
     await new Resend(resendKey).emails.send({
       from: FROM_EMAIL,
@@ -103,7 +104,7 @@ export async function POST(
   const { supabase, user } = authed;
   const { id } = await params;
 
-  let body: { email?: unknown; role?: unknown };
+  let body: { email?: unknown; role?: unknown; graph_key?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -131,11 +132,19 @@ export async function POST(
   if (graph.deleted_at) {
     return NextResponse.json({ error: "Restore the graph before inviting members" }, { status: 409 });
   }
-  if (isEnvelope(graph.data)) {
+  // An encrypted graph's invite has to carry its per-graph key (T-371): the
+  // member cannot open an envelope without it. The client converts the graph to
+  // a v2 graph-key envelope first and sends the encoded key; the key rides the
+  // email link and is never stored.
+  const graphKey =
+    typeof body.graph_key === "string" && /^[A-Za-z0-9_-]{40,64}$/.test(body.graph_key)
+      ? body.graph_key
+      : null;
+  if (isEnvelope(graph.data) && !graphKey) {
     return NextResponse.json(
       {
-        error: "Encrypted graphs cannot take members yet: per-graph keys land next.",
-        code: "encrypted_membership_pending",
+        error: "Unlock end-to-end encryption to invite members to an encrypted graph.",
+        code: "encrypted_membership_key_missing",
       },
       { status: 409 },
     );
@@ -182,6 +191,6 @@ export async function POST(
     if (error) return serverError(error);
   }
 
-  await sendMemberInvite(email, graph.name, role, user.email ?? "a fewer user", token);
+  await sendMemberInvite(email, graph.name, role, user.email ?? "a fewer user", token, graphKey);
   return NextResponse.json({ invite: { email, role } });
 }

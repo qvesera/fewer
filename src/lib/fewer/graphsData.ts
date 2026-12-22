@@ -36,8 +36,9 @@ export interface GraphsBackend {
   /** Bring a trashed graph back into the live list. */
   restore(id: string): Promise<void>;
   setFavorite(id: string, isFavorite: boolean): Promise<void>;
-  /** Owner: invite an address with a role (T-370). */
-  inviteMember(graphId: string, email: string, role: MemberRole): Promise<void>;
+  /** Owner: invite an address with a role (T-370). An encrypted graph needs the
+   *  encoded graph key so the invite link can carry it (T-371). */
+  inviteMember(graphId: string, email: string, role: MemberRole, graphKey?: string | null): Promise<void>;
   /** Owner or member: who is in the graph, and the caller's own role. */
   listMembers(graphId: string): Promise<MembersPayload>;
   /** Owner: change a member's role. */
@@ -119,7 +120,7 @@ export function cloudGraphsBackend(): GraphsBackend {
           "Saved graphs are encrypted. Unlock end-to-end encryption in Settings → Account to save.",
         );
       }
-      const payload = await sealGraphData(data);
+      const payload = await sealGraphData(data, "saved_graphs", id);
       // Encrypted payloads have no readable nodes server-side, so the version
       // row gets the count from here. Plaintext stays byte-identical to before
       // (the server counts those itself).
@@ -152,10 +153,10 @@ export function cloudGraphsBackend(): GraphsBackend {
       });
       if (!res.ok) throw new Error("Pin failed");
     },
-    async inviteMember(graphId, email, role) {
+    async inviteMember(graphId, email, role, graphKey?: string | null) {
       await memberFetch(`/api/graphs/${graphId}/members`, {
         method: "POST",
-        body: JSON.stringify({ email, role }),
+        body: JSON.stringify({ email, role, graph_key: graphKey ?? undefined }),
       });
     },
     listMembers(graphId) {
