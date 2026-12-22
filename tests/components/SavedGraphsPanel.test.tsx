@@ -70,7 +70,11 @@ beforeEach(() => {
     requests.push({ url, init });
     if (url.startsWith("/api/share?")) return Response.json({}, { status: 404 });
     if (url === "/api/share" && init?.method === "POST") return Response.json(shareBody, { status: shareStatus });
-    if (url === "/api/graphs" && init?.method === "POST") return Response.json(saveBody, { status: saveStatus });
+    if (url === "/api/graphs" && init?.method === "POST") {
+      if (saveStatus !== 200) return Response.json(saveBody, { status: saveStatus });
+      const sent = JSON.parse(String(init.body)) as { id?: string; name: string };
+      return Response.json({ graph: { id: sent.id ?? "g-new", name: sent.name } });
+    }
     if (url === "/api/graphs?trash=1") return Response.json({ graphs: trashRows });
     if (url === "/api/graphs") return Response.json({ graphs, shared: sharedRows });
     if (url === "/api/graphs/g9/members") return Response.json({ role: "viewer", me: "u1", members: [{ user_id: "u1", role: "viewer" }], invites: [] });
@@ -150,6 +154,45 @@ describe("Saved graphs panel: save path", () => {
       }),
     );
     expect(screen.getByLabelText("Name")).toBeTruthy();
+  });
+
+  test("Save changes updates the open directory in place, with no dialog", async () => {
+    useGraphStore.setState({ ...initial, nodes: oneNode, edges: [], tier: "free" }, true);
+    // A row whose saved snapshot differs from the canvas forces a real write.
+    graphs = [savedRow({ data: { nodes: [], edges: [] } })];
+    render(<SavedGraphsPanel onRequireAuth={onRequireAuth} />);
+    fireEvent.click(await screen.findByTitle("Load G"));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Save changes/ })).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: /Save changes/ }));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({
+        title: "Graph updated",
+        description: '"G" updated with a new version.',
+      }),
+    );
+    expect(screen.queryByLabelText("Name")).toBeNull();
+    const post = requests.find((r) => r.url === "/api/graphs" && r.init?.method === "POST");
+    expect(JSON.parse(String(post?.init?.body))).toEqual({ id: "g1", name: "G", data: SNAPSHOT });
+  });
+
+  test("Save as copy names a new row and leaves the original alone", async () => {
+    useGraphStore.setState({ ...initial, nodes: oneNode, edges: [], tier: "free" }, true);
+    graphs = [savedRow()];
+    render(<SavedGraphsPanel onRequireAuth={onRequireAuth} />);
+    fireEvent.click(await screen.findByTitle("Load G"));
+    await waitFor(() => expect(screen.getByLabelText("Save as copy")).toBeTruthy());
+    fireEvent.click(screen.getByLabelText("Save as copy"));
+    await waitFor(() => expect(screen.getByLabelText("Name")).toBeTruthy());
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("G (copy)");
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^Save copy$/ }));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({
+        title: "Saved a copy",
+        description: '"G (copy)" is a new directory. The original is unchanged.',
+      }),
+    );
+    const post = requests.find((r) => r.url === "/api/graphs" && r.init?.method === "POST");
+    expect(JSON.parse(String(post?.init?.body))).toEqual({ name: "G (copy)", data: SNAPSHOT });
   });
 });
 

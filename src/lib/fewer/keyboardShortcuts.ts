@@ -19,6 +19,7 @@ export const FEWER_ADD_NODE_STANDALONE = "fewer-add-node-standalone";
 export const FEWER_ADD_NODE_PARENT = "fewer-add-node-parent";
 export const FEWER_IMPORT_FOLDER = "fewer-import-folder";
 export const FEWER_SAVE_GRAPH = "fewer-save-graph";
+export const FEWER_SAVE_GRAPH_AS = "fewer-save-graph-as";
 
 // ─── Pure helpers ─────────────────────────────────────────────────
 
@@ -343,7 +344,10 @@ export function buildKeyboardRules(): ShortcutRule[] {
           const node=st.nodes.find((n)=>n.id===st.selectedNodeIds[0]);
           if (node?.data.type==="folder"&&(st.dataSource==="directory"||st.localRootPath))
             ctx.openFolderInExplorer(node.data.path).then((ok)=>{ctx.toast({title:ok?"Opening folder":"Folder not found",description:node.data.label,...(ok?{}:{variant:"destructive"})});}); } } },
-    // Alt+S: save graph
+    // Alt+Shift+S: save the canvas as a copy (new saved directory)
+    { test(_e,_ctx,kc) { return kc.alt&&kc.shift&&kc.altKey==="s"&&!kc.inEditable; },
+      handle(e,ctx,_kc) { e.preventDefault(); if(ctx.getState().tier==="guest"){ctx.setAuthOpen(true);return;} window.dispatchEvent(new CustomEvent(FEWER_SAVE_GRAPH_AS)); } },
+    // Alt+S: save graph (in place when a saved directory is current)
     { test(_e,_ctx,kc) { return kc.alt&&!kc.shift&&kc.altKey==="s"&&!kc.inEditable; },
       handle(e,ctx,_kc) { e.preventDefault(); if(ctx.getState().tier==="guest"){ctx.setAuthOpen(true);return;} window.dispatchEvent(new CustomEvent(FEWER_SAVE_GRAPH)); } },
     // Alt+P: parent nodes

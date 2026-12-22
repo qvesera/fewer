@@ -5,46 +5,39 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useE2ee } from "@/hooks/use-e2ee";
 import { safeText, validateTextField } from "@/lib/fewer/textValidation";
 import { useProfile } from "@/hooks/use-profile";
 import { useGraphStore } from "@/store/graphStore";
 import { buildSnapshot, applySnapshot } from "@/lib/fewer/snapshot";
-import { FEWER_SAVE_GRAPH } from "@/lib/fewer/keyboardShortcuts";
+import { FEWER_SAVE_GRAPH, FEWER_SAVE_GRAPH_AS } from "@/lib/fewer/keyboardShortcuts";
 import { resolveRootLocalPath } from "@/lib/fewer/fileOps";
-import type { SavedGraph, SharedGraph } from "@/lib/fewer/savedGraphs";
+import type { SavedGraph, SavedGraphData, SharedGraph } from "@/lib/fewer/savedGraphs";
 import { buildDbShareUrl } from "@/lib/fewer/savedGraphs";
 import { getGraphsBackend, type GraphsBackend } from "@/lib/fewer/graphsData";
 import { cloudFeature } from "@/lib/fewer/features";
 import {
   buildShareRequestBody,
+  copyName,
+  defaultSaveName,
   graphSaveUnchanged,
   noChangesToast,
   parseEmailList,
+  saveCopyToast,
   saveGraphName,
+  saveIntent,
   saveSuccessToast,
   shareCreateError,
   shareCreatedToast,
   trashDeleteToast,
   trashRestoredToast,
+  type CurrentDirectory,
 } from "@/lib/fewer/savedGraphsModel";
 
 import { VersionHistoryDialog } from "./VersionHistoryDialog";
 import { GraphMembersDialog } from "./GraphMembersDialog";
-import {
-  GRAPHS_CHANGED_EVENT,
-  canSaveShared,
-  roleLabel,
-  sharedSaveOptionLabel,
-} from "@/lib/fewer/memberModel";
+import { GRAPHS_CHANGED_EVENT, roleLabel } from "@/lib/fewer/memberModel";
 import {
   FolderOpen,
   Save,
@@ -68,7 +61,8 @@ import {
 import {
   Dialog,
   DialogContent,
-  DialogDescription,  DialogFooter,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -90,13 +84,27 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveName, setSaveName] = useState("");
-  const [savingOpen, setSavingOpen] = useState(false);
-  const [saveTarget, setSaveTarget] = useState<"new" | SavedGraph>("new");
+  /** Which save dialog is open: first save, save-a-copy, or none. */
+  const [saveMode, setSaveMode] = useState<"new" | "copy" | null>(null);
+  /** The canvas differs from what was last loaded or saved. */
+  const [dirty, setDirty] = useState(false);
+  /** A row the user asked to open while the canvas had unsaved changes. */
+  const [pendingLoad, setPendingLoad] = useState<SavedGraph | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [sharing, setSharing] = useState<SavedGraph | null>(null);
   const [historyFor, setHistoryFor] = useState<SavedGraph | null>(null);
   const [membersFor, setMembersFor] = useState<SavedGraph | null>(null);
+  // The saved directory this canvas maps to: Save updates it in place, no dialog.
+  const localRootPath = useGraphStore((s) => s.localRootPath) as string | null;
+  const currentDirectory = useGraphStore((s) => s.currentDirectory) as CurrentDirectory | null;
+  const setCurrentDirectory = useGraphStore((s) => s.setCurrentDirectory) as (
+    v: CurrentDirectory | null,
+  ) => void;
+  /** The snapshot the current directory holds, for the unchanged check. */
+  const savedDataRef = useRef<SavedGraphData | null>(null);
+  /** Graph references seen at the last load/save, the basis of `dirty`. */
+  const cleanRef = useRef<{ nodes: unknown; edges: unknown; groups: unknown; tags: unknown } | null>(null);
   // Data backend: the cloud account (T-089).
   const [backend] = useState<GraphsBackend>(() => getGraphsBackend());
 
@@ -144,49 +152,96 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     void loadGraphs();
   }, [e2eeStatus, loadGraphs]);
 
-  /** Close the save dialog and reset it back to "save as new". */
+  /** Record the current graph as the clean baseline (after a load or a save). */
+  const markClean = useCallback(() => {
+    const s = useGraphStore.getState();
+    cleanRef.current = { nodes: s.nodes, edges: s.edges, groups: s.groups, tags: s.tags };
+    setDirty(false);
+  }, []);
+
+  // Any structural change after the last load/save marks the canvas dirty. A
+  // reference check is enough: every graph mutation replaces the array, and the
+  // exact "is it really different" test stays in graphSaveUnchanged on save.
+  useEffect(() => {
+    const unsub = useGraphStore.subscribe((s) => {
+      const c = cleanRef.current;
+      if (!c) return;
+      setDirty(
+        s.nodes !== c.nodes || s.edges !== c.edges || s.groups !== c.groups || s.tags !== c.tags,
+      );
+    });
+    return unsub;
+  }, []);
+
+  // Reattach a restored current directory (session reload) to its row: this
+  // recovers the unchanged-check baseline and the dirty flag, neither of which
+  // the session cache carries.
+  useEffect(() => {
+    if (!currentDirectory || savedDataRef.current) return;
+    const row = graphs.find((g) => g.id === currentDirectory.id);
+    if (!row || row.locked) return;
+    savedDataRef.current = row.data;
+    markClean();
+    setDirty(!graphSaveUnchanged(true, buildSnapshot(), row.data));
+  }, [graphs, currentDirectory, markClean]);
+
+  /** Close the save dialog and forget its name. */
   const closeSaveDialog = () => {
-    setSavingOpen(false);
+    setSaveMode(null);
     setSaveName("");
-    setSaveTarget("new");
   };
 
-  /** Success path shared by a new save and an in-place update: reset the dialog,
-      refresh the list, then confirm what happened. */
-  const finishSave = async (name: string, updating: boolean) => {
-    closeSaveDialog();
-    await loadGraphs();
-    toast(saveSuccessToast(name, updating));
+  /** Open the name dialog: a first save, or "Save a copy" of the current row. */
+  const openSaveDialog = (mode: "new" | "copy") => {
+    const intent = saveIntent({
+      tier,
+      nodeCount: nodes.length,
+      locked: e2eeStatus === "locked",
+      current: currentDirectory,
+    });
+    if (intent === "auth") return onRequireAuth();
+    if (intent === "nothing") {
+      toast({ title: "Nothing to save", description: "Add cards to your canvas first." });
+      return;
+    }
+    if (intent === "locked") {
+      toast({
+        title: "Unlock to save",
+        description: "Saved graphs are encrypted. Unlock end-to-end encryption in Settings → Account first.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setSaveName(mode === "copy" && currentDirectory ? copyName(currentDirectory.name) : defaultSaveName(localRootPath));
+    setSaveMode(mode);
   };
 
+  /**
+   * Create the directory named in the dialog (`new`) or a copy of the canvas
+   * (`copy`). Both write a new row; the current directory becomes the new row.
+   */
   const handleSave = async () => {
-    if (tier === "guest") return onRequireAuth();
-    const updating = saveTarget !== "new";
-    // Guard: refuse dangerous/oversized values; blank falls back to existing/Untitled.
+    if (saveMode === null) return;
     const nameError = validateTextField(saveName, { label: "Name", max: 200 });
     if (nameError) {
       toast({ title: "Could not save", description: nameError, variant: "destructive" });
       return;
     }
-    // The graph being updated, or null for a brand-new save.
-    const target = updating ? saveTarget : null;
-    const name = saveGraphName(saveName, target?.name ?? null);
+    const name = saveGraphName(saveName, null);
+    const copying = saveMode === "copy" && currentDirectory !== null;
     setSaving(true);
     try {
       // Refresh the graph's root local path (if resolvable) so it's persisted
       // with the save and re-openable later without re-searching the system.
       await resolveRootLocalPath();
       const data = buildSnapshot();
-      // When updating an existing graph, validate against its saved data first:
-      // an identical snapshot means nothing changed, so skip the write (and skip
-      // creating a redundant version) and just tell the user.
-      if (graphSaveUnchanged(updating, data, target?.data ?? null)) {
-        closeSaveDialog();
-        toast(noChangesToast(target?.name ?? ""));
-        return;
-      }
-      await backend.save({ id: target?.id ?? null, name, data });
-      await finishSave(name, updating);
+      const result = await backend.save({ id: null, name, data });
+      setCurrentDirectory({ id: result.id, name: result.name, role: "owner" });
+      savedDataRef.current = data;
+      markClean();
+      closeSaveDialog();
+      await loadGraphs();
+      toast(copying ? saveCopyToast(result.name) : saveSuccessToast(result.name, false));
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Save failed";
       toast({ title: "Could not save", description: msg, variant: "destructive" });
@@ -195,24 +250,111 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     }
   };
 
-  const openSaveDialog = () => {
-    if (tier === "guest") return onRequireAuth();
-    if (nodes.length === 0) {
-      toast({ title: "Nothing to save", description: "Add cards to your canvas first." });
-      return;
+  /**
+   * Save (button, Alt+S, palette): write the current directory in place, or
+   * fall back to the name dialog when there is no current directory yet, the
+   * row is a view-only share, or the account is locked.
+   *
+   * Resolves true when the canvas is stored (including the no-changes skip), so
+   * "Save and open" can continue to the next row.
+   */
+  const saveCurrent = async (): Promise<boolean> => {
+    const intent = saveIntent({
+      tier,
+      nodeCount: nodes.length,
+      locked: e2eeStatus === "locked",
+      current: currentDirectory,
+    });
+    if (intent === "auth") {
+      onRequireAuth();
+      return false;
     }
-    setSaveTarget("new");
-    setSavingOpen(true);
+    if (intent === "nothing") {
+      toast({ title: "Nothing to save", description: "Add cards to your canvas first." });
+      return false;
+    }
+    if (intent === "locked") {
+      toast({
+        title: "Unlock to save",
+        description: "Saved graphs are encrypted. Unlock end-to-end encryption in Settings → Account first.",
+        variant: "destructive",
+      });
+      return false;
+    }
+    if (intent === "copy") {
+      openSaveDialog("copy");
+      return false;
+    }
+    if (!currentDirectory) {
+      openSaveDialog("new");
+      return false;
+    }
+    setSaving(true);
+    try {
+      await resolveRootLocalPath();
+      const data = buildSnapshot();
+      // An identical snapshot means nothing changed: skip the write (and the
+      // redundant version) and say so.
+      if (graphSaveUnchanged(true, data, savedDataRef.current)) {
+        toast(noChangesToast(currentDirectory.name));
+        markClean();
+        return true;
+      }
+      const result = await backend.save({ id: currentDirectory.id, name: currentDirectory.name, data });
+      savedDataRef.current = data;
+      setCurrentDirectory({ ...currentDirectory, name: result.name });
+      markClean();
+      await loadGraphs();
+      toast(saveSuccessToast(result.name, true));
+      return true;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Save failed";
+      // The row is gone (deleted elsewhere, trashed, or another account): drop
+      // the link so the next Save asks for a name instead of failing again.
+      if (/not found/i.test(msg)) {
+        setCurrentDirectory(null);
+        savedDataRef.current = null;
+        cleanRef.current = null;
+      }
+      toast({ title: "Could not save", description: msg, variant: "destructive" });
+      return false;
+    } finally {
+      setSaving(false);
+    }
   };
 
-  // Alt+S (KeyboardShortcuts) opens the same save dialog as the button.
+  // Alt+S saves (in place when a directory is current); Alt+Shift+S opens the
+  // save-a-copy dialog. A ref carries the latest closures without re-registering
+  // the listeners on every render; the assignment runs in an effect so render
+  // itself never touches a ref.
+  const saveActions = useRef({ save: () => {}, saveAs: () => {} });
   useEffect(() => {
-    const trigger = () => openSaveDialog();
-    window.addEventListener(FEWER_SAVE_GRAPH, trigger);
-    return () => window.removeEventListener(FEWER_SAVE_GRAPH, trigger);
-  }, [tier, nodes.length, onRequireAuth, toast]);
+    saveActions.current = {
+      save: () => void saveCurrent(),
+      // No open directory: a copy has no original, so it is a plain new save.
+      saveAs: () => openSaveDialog(currentDirectory ? "copy" : "new"),
+    };
+  });
+  useEffect(() => {
+    const onSave = () => saveActions.current.save();
+    const onSaveAs = () => saveActions.current.saveAs();
+    window.addEventListener(FEWER_SAVE_GRAPH, onSave);
+    window.addEventListener(FEWER_SAVE_GRAPH_AS, onSaveAs);
+    return () => {
+      window.removeEventListener(FEWER_SAVE_GRAPH, onSave);
+      window.removeEventListener(FEWER_SAVE_GRAPH_AS, onSaveAs);
+    };
+  }, []);
 
-  const handleLoad = (graph: SavedGraph) => {
+  // Signing out (or losing the account) breaks the link to the saved row.
+  useEffect(() => {
+    if (tier !== "guest") return;
+    setCurrentDirectory(null);
+    savedDataRef.current = null;
+    cleanRef.current = null;
+  }, [tier, setCurrentDirectory]);
+
+  const loadGraph = (graph: SavedGraph) => {
     if (graph.locked) {
       toast({
         title: "Graph is encrypted",
@@ -223,10 +365,34 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     }
     try {
       applySnapshot(graph.data);
+      const sharedRow = graph as SharedGraph;
+      setCurrentDirectory({
+        id: graph.id,
+        name: graph.name,
+        role: sharedRow.role ?? "owner",
+        ownerName: sharedRow.owner_name ?? null,
+      });
+      savedDataRef.current = graph.data;
+      markClean();
       toast({ title: "Loaded", description: `"${graph.name}" loaded.` });
     } catch {
       toast({ title: "Could not load", description: "This graph may be incompatible.", variant: "destructive" });
     }
+  };
+
+  /** Open a row, asking first when the canvas has unsaved changes. */
+  const requestLoad = (graph: SavedGraph) => {
+    if (currentDirectory?.id === graph.id) {
+      // Already open: re-reading would discard nothing, but a dirty canvas must
+      // not be replaced silently by its own saved copy.
+      if (!dirty) loadGraph(graph);
+      return;
+    }
+    if (dirty) {
+      setPendingLoad(graph);
+      return;
+    }
+    loadGraph(graph);
   };
 
   const handleDelete = async (id: string, name: string) => {
@@ -239,6 +405,13 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
       // Trash until the purge window lapses (T-283).
       if (moved) {
         setTrash((t) => [{ ...moved, deleted_at: new Date().toISOString() }, ...t]);
+      }
+      // The canvas is now a document with no saved row behind it: the next Save
+      // asks for a name instead of writing into Trash (which the API refuses).
+      if (currentDirectory?.id === id) {
+        setCurrentDirectory(null);
+        savedDataRef.current = null;
+        cleanRef.current = null;
       }
       toast(trashDeleteToast(name));
     } catch {
@@ -265,6 +438,10 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     try {
       await backend.leaveShared(graph.id);
       setShared((s) => s.filter((x) => x.id !== graph.id));
+      if (currentDirectory?.id === graph.id) {
+        setCurrentDirectory(null);
+        savedDataRef.current = null;
+      }
       toast({ title: "Left the graph", description: `You no longer have access to “${graph.name}”.` });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Leave failed";
@@ -287,6 +464,8 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
       const graph = graphs.find((g) => g.id === id);
       if (!graph) return;
       await backend.save({ id, name, data: graph.data });
+      // A rename of the open row renames what Save writes back.
+      if (currentDirectory?.id === id) setCurrentDirectory({ ...currentDirectory, name });
       setRenamingId(null);
       await loadGraphs();
     } catch {
@@ -333,16 +512,50 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     return new Date(iso).toLocaleDateString();
   };
 
+  const lockedSave = e2eeStatus === "locked";
+  const viewerCurrent = currentDirectory?.role === "viewer";
+
   return (
     <div className="space-y-2.5 w-full min-w-0">
-      {/* Save button */}
-      <Button
-        className="w-full gap-2 text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 h-10"
-        onClick={openSaveDialog}
-      >
-        <Save className="h-4 w-4 shrink-0" />
-        Save
-      </Button>
+      {/* Save: in place when a directory is open, name dialog otherwise */}
+      <div className="space-y-1">
+        <div className="flex items-center gap-1.5">
+          <Button
+            className="flex-1 gap-2 text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 h-10"
+            onClick={() => void saveCurrent()}
+            disabled={saving || lockedSave}
+          >
+            {saving ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <Save className="h-4 w-4 shrink-0" />}
+            {currentDirectory ? (viewerCurrent ? "Save a copy" : "Save changes") : "Save"}
+          </Button>
+          {currentDirectory && !viewerCurrent && (
+            <Button
+              variant="outline"
+              onClick={() => openSaveDialog("copy")}
+              disabled={saving || lockedSave}
+              className="h-10 w-10 shrink-0 p-0"
+              title="Save as copy (Alt+Shift+S)"
+              aria-label="Save as copy"
+            >
+              <Copy className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+        <p className="flex items-center gap-1.5 px-0.5 text-2xs text-muted-foreground/70">
+          {dirty && currentDirectory && !lockedSave && (
+            <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" aria-hidden />
+          )}
+          {lockedSave
+            ? "Unlock end-to-end encryption in Settings → Account to save."
+            : !currentDirectory
+              ? "Not saved to your account yet."
+              : viewerCurrent
+                ? `View only: saving makes your own copy of “${currentDirectory.name}”.`
+                : dirty
+                  ? `Unsaved changes to “${currentDirectory.name}”.`
+                  : `All changes saved to “${currentDirectory.name}”.`}
+        </p>
+      </div>
 
       {/* List */}
       {loading ? (
@@ -362,13 +575,16 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
             .map((g) => (
             <div
               key={g.id}
-              className="group flex items-center gap-1.5 rounded-lg border border-border/30 bg-muted/10 p-1.5 w-full min-w-0"
+              className={`group flex items-center gap-1.5 rounded-lg border p-1.5 w-full min-w-0 ${
+                currentDirectory?.id === g.id ? "border-primary/40 bg-primary/5" : "border-border/30 bg-muted/10"
+              }`}
             >
               <button
                 type="button"
-                onClick={() => handleLoad(g)}
+                onClick={() => requestLoad(g)}
+                aria-current={currentDirectory?.id === g.id ? "true" : undefined}
                 className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
-                title={`Load ${g.name}`}
+                title={currentDirectory?.id === g.id ? "This directory is open" : `Load ${g.name}`}
               >
                 <FolderOpen className="h-3.5 w-3.5 shrink-0 text-primary/80" />
                 {renamingId === g.id ? (
@@ -398,6 +614,11 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
                       </span>
                     )}
                     {g.name}
+                    {currentDirectory?.id === g.id && (
+                      <span className="ml-1 rounded bg-primary/15 px-1 py-0.5 text-2xs text-primary align-middle">
+                        current
+                      </span>
+                    )}
                     <span className="ml-1 text-2xs text-muted-foreground/60">
                       {g.locked ? "Encrypted · unlock to open" : `${nodeCount(g)} cards`} · {timeAgo(g.updated_at)}
                     </span>
@@ -494,13 +715,16 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
           {shared.map((g) => (
             <div
               key={g.id}
-              className="group flex items-center gap-1.5 rounded-lg border border-border/30 bg-muted/10 p-1.5 w-full min-w-0"
+              className={`group flex items-center gap-1.5 rounded-lg border p-1.5 w-full min-w-0 ${
+                currentDirectory?.id === g.id ? "border-primary/40 bg-primary/5" : "border-border/30 bg-muted/10"
+              }`}
             >
               <button
                 type="button"
-                onClick={() => handleLoad(g)}
+                onClick={() => requestLoad(g)}
+                aria-current={currentDirectory?.id === g.id ? "true" : undefined}
                 className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
-                title={`Load ${g.name}`}
+                title={currentDirectory?.id === g.id ? "This directory is open" : `Load ${g.name}`}
               >
                 <FolderOpen className="h-3.5 w-3.5 shrink-0 text-primary/80" />
                 <span className="truncate text-xs text-foreground/90 flex-1 min-w-0">
@@ -570,79 +794,90 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
         </div>
       )}
 
-      {/* Save dialog */}
-      <Dialog open={savingOpen} onOpenChange={setSavingOpen}>
-        <DialogContent dialogTitle="Save" dialogIcon={<Save className="h-3.5 w-3.5" />} className="sm:max-w-sm">
+      {/* Save name dialog: first save, or Save a copy of the open directory */}
+      <Dialog open={saveMode !== null} onOpenChange={(o) => { if (!o) closeSaveDialog(); }}>
+        <DialogContent
+          dialogTitle={saveMode === "copy" ? "Save a copy" : "Save directory"}
+          dialogIcon={<Save className="h-3.5 w-3.5" />}
+          className="sm:max-w-sm"
+        >
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-                <Save className="h-4 w-4 text-primary" />
-              Save
+              <Save className="h-4 w-4 text-primary" />
+              {saveMode === "copy" ? "Save a copy" : "Save directory"}
             </DialogTitle>
             <DialogDescription>
-              Save the current graph to your account.
+              {saveMode === "copy"
+                ? `Save the canvas as a new directory. “${currentDirectory?.name ?? "The original"}” stays unchanged.`
+                : "Name this directory to save it to your account."}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="save-name" className="text-xs font-medium">Name</Label>
-              <Input
-                id="save-name"
-                value={saveName}
-                onChange={(e) => setSaveName(e.target.value)}
-                placeholder="e.g. My Project"
-                autoFocus
-                onKeyDown={(e) => { if (e.key === "Enter") handleSave(); }}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-xs font-medium">Destination</Label>
-              <Select
-                value={saveTarget === "new" ? "__new__" : saveTarget.id}
-                onValueChange={(v) => {
-                  if (v === "__new__") { setSaveTarget("new"); return; }
-                  const g =
-                    graphs.find((x) => x.id === v) ??
-                    shared.find((x) => x.id === v && canSaveShared(x.role));
-                  if (g) { setSaveTarget(g); setSaveName(g.name); }
-                }}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Choose a destination" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__new__">Create a new graph</SelectItem>
-                  {graphs.map((g) => (
-                    <SelectItem key={g.id} value={g.id}>Update “{g.name}”</SelectItem>
-                  ))}
-                  {/* A shared graph is a save target only when the caller is an
-                      editor on it; a viewer's list stays read-only (T-370). */}
-                  {shared
-                    .filter((g) => canSaveShared(g.role))
-                    .map((g) => (
-                      <SelectItem key={g.id} value={g.id}>
-                        {sharedSaveOptionLabel(g.name, g.owner_name)}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground/70">
-                Updating an existing graph keeps its share link and records a new version.
-              </p>
-            </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="save-name" className="text-xs font-medium">Name</Label>
+            <Input
+              id="save-name"
+              value={saveName}
+              onChange={(e) => setSaveName(e.target.value)}
+              placeholder="e.g. My Project"
+              autoFocus
+              onKeyDown={(e) => { if (e.key === "Enter") void handleSave(); }}
+            />
           </div>
           <DialogFooter>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSavingOpen(false)}
-              className="cursor-pointer"
-            >
+            <Button variant="ghost" size="sm" onClick={closeSaveDialog} className="cursor-pointer">
               Cancel
             </Button>
-            <Button size="sm" onClick={handleSave} disabled={saving} className="gap-1.5 cursor-pointer">
+            <Button size="sm" onClick={() => void handleSave()} disabled={saving} className="gap-1.5 cursor-pointer">
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Save
+              {saveMode === "copy" ? "Save copy" : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Unsaved-changes guard before another directory replaces the canvas */}
+      <Dialog open={pendingLoad !== null} onOpenChange={(o) => { if (!o) setPendingLoad(null); }}>
+        <DialogContent dialogTitle="Unsaved changes" dialogIcon={<Save className="h-3.5 w-3.5" />} className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Save className="h-4 w-4 text-primary" />
+              Unsaved changes
+            </DialogTitle>
+            <DialogDescription>
+              {currentDirectory
+                ? `“${currentDirectory.name}” has changes that are not saved yet.`
+                : "The canvas has changes that are not saved yet."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex-wrap gap-1.5">
+            <Button variant="ghost" size="sm" onClick={() => setPendingLoad(null)} className="cursor-pointer">
+              Cancel
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const next = pendingLoad;
+                setPendingLoad(null);
+                if (next) loadGraph(next);
+              }}
+              className="cursor-pointer"
+            >
+              Discard and open
+            </Button>
+            <Button
+              size="sm"
+              disabled={saving}
+              onClick={async () => {
+                if (!(await saveCurrent())) return;
+                const next = pendingLoad;
+                setPendingLoad(null);
+                if (next) loadGraph(next);
+              }}
+              className="gap-1.5 cursor-pointer"
+            >
+              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Save and open
             </Button>
           </DialogFooter>
         </DialogContent>

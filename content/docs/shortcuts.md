@@ -39,7 +39,8 @@ Fewer is primarily a keyboard driven application. Most of the common operations 
 | **Ctrl+Shift+Z / Ctrl+Y** | Redo last action              |
 | **H**                  | Hide selected cards              |
 | **Shift+H**            | Show all cards (also expands collapsed groups)  |
-| **Alt+S**              | Save current graph (signed in)   |
+| **Alt+S**              | Save (updates the open directory; asks for a name on the first save) |
+| **Alt+Shift+S**        | Save a copy of the canvas        |
 | **Enter**              | Focus the folder's first child; opens the selected file when OS integration is enabled |
 
 ## Parent / Unparent

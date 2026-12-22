@@ -179,6 +179,7 @@ export const createStructureSlice: StructureSliceCreator = (set, get) => ({
       graphVersion: 0, revealedRootIds: [], autoHiddenIds: [],
       revealedFromHidden: [], independentlyHiddenIds: [], localRootPath: null,
       baseline: null,
+      currentDirectory: null,
       tags: [], tagFilter: [], tagFilterHiddenIds: [],
     });
   },

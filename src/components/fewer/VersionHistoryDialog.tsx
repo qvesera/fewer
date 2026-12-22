@@ -93,7 +93,7 @@ const BILLING_UI = process.env.NEXT_PUBLIC_BILLING_ENABLED === "true";
           "This version is encrypted. Unlock end-to-end encryption in Settings → Account to restore it.",
         );
       }
-      applySnapshot(opened as SavedGraphData);
+      applySnapshot(opened as SavedGraphData, { preserveCurrent: true });
       toast({
         title: "Version restored",
         description: "Loaded as unsaved changes. Hit Save to keep it.",

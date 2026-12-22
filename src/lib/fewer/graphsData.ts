@@ -15,6 +15,14 @@ export interface GraphSaveInput {
   data: SavedGraphData;
 }
 
+/** What POST /api/graphs answers with: the row as stored (an encrypted save
+ *  returns the envelope, so only the identity fields are safe to reuse). */
+export interface GraphSaveResult {
+  id: string;
+  name: string;
+  updated_at?: string;
+}
+
 /** What GET /api/graphs/[id]/members answers. `me` is the caller's own id, so
  *  the panel can leave a shared graph without knowing its own account id. */
 export interface MembersPayload {
@@ -30,7 +38,9 @@ export interface GraphsBackend {
   listTrash(): Promise<SavedGraph[]>;
   /** Graphs other accounts shared with the caller (T-282 / T-370). */
   listShared(): Promise<SharedGraph[]>;
-  save(input: GraphSaveInput): Promise<void>;
+  /** Create or update a saved graph. Resolves with the stored row's identity so
+   *  the caller can remember which directory the canvas now maps to. */
+  save(input: GraphSaveInput): Promise<GraphSaveResult>;
   /** Move to Trash (soft delete in the cloud backend). */
   remove(id: string): Promise<void>;
   /** Bring a trashed graph back into the live list. */
@@ -133,6 +143,9 @@ export function cloudGraphsBackend(): GraphsBackend {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || `Save failed (${res.status})`);
+      const graph = (json as { graph?: GraphSaveResult }).graph;
+      if (!graph?.id) throw new Error("Save failed (no graph id returned)");
+      return graph;
     },
     async remove(id) {
       const res = await fetch(`/api/graphs/${id}`, { method: "DELETE" });
