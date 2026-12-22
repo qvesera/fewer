@@ -260,6 +260,17 @@ describe("Saved graphs panel: save path", () => {
 });
 
 describe("Saved graphs panel: list actions", () => {
+  test("row name, card count and time are always visible, not hover-only", async () => {
+    useGraphStore.setState({ tier: "free" });
+    graphs = [savedRow()];
+    render(<SavedGraphsPanel onRequireAuth={onRequireAuth} />);
+    const name = await screen.findByText("G");
+    expect(name).toBeTruthy();
+    expect(screen.getByText(/1 cards ·/)).toBeTruthy();
+    // The details live in the row itself, outside the hover-only action overlay.
+    expect(name.closest(".opacity-0")).toBeNull();
+  });
+
   test("delete moves the row to Trash once the API confirms (T-283)", async () => {
     useGraphStore.setState({ tier: "free" });
     graphs = [savedRow()];
