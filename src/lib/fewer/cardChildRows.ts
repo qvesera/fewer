@@ -13,12 +13,13 @@ import { sortedChildRows } from "./nodeDisplay";
  * (same child ids, same node refs, same order), so a selector over them is
  * `Object.is`-stable and zustand skips the re-render entirely.
  *
- * A store write swaps BOTH arrays every time, so an identity-keyed WeakMap
- * (the `graphIndex` pattern) would miss every call, the previous result would
- * be unreachable and stability impossible. Instead: one flat slot map per
- * function, content-compared on every call. A slot only changes hands when the
- * card's actual children changed, so a write that touched other subtrees
- * returns the previous rows by reference.
+ * A store write replaces the array it changes (`nodes` for a rename, both for
+ * an edge edit), so an identity-keyed WeakMap (the `graphIndex` pattern) would
+ * miss every call, the previous result would be unreachable and stability
+ * impossible. Instead: one flat slot map per function, content-compared on
+ * every call, keyed on BOTH arrays (a nodes-only write keeps `edges`). A slot
+ * only changes hands when the card's actual children changed, so a write that
+ * touched other subtrees returns the previous rows by reference.
  *
  * Retention: slots pin node refs from the last graph their parent belonged to.
  * The store's whole-graph writers (`setGraph`, `reset`) call
@@ -27,6 +28,7 @@ import { sortedChildRows } from "./nodeDisplay";
  */
 
 interface RowsSlot {
+  nodes: FewerNode[];
   edges: FewerEdge[];
   rows: FewerNode[];
 }
@@ -54,14 +56,18 @@ export function childRowsOf(
   edges: FewerEdge[],
 ): FewerNode[] {
   const slot = rowsSlots.get(parentId);
-  if (slot && slot.edges === edges) return slot.rows;
+  // Keyed on BOTH arrays: nodes-only writers (rename, search highlight, tags)
+  // replace `nodes` and keep `edges`, so an edges-only key would serve the
+  // previous node refs (and zustand would skip the re-render).
+  if (slot && slot.nodes === nodes && slot.edges === edges) return slot.rows;
   const rows = sortedChildRows(parentId, nodes, edges);
   if (slot && sameRows(slot.rows, rows)) {
     // Content unchanged: keep the previous REFERENCE so selectors don't fire.
+    slot.nodes = nodes;
     slot.edges = edges;
     return slot.rows;
   }
-  rowsSlots.set(parentId, { edges, rows });
+  rowsSlots.set(parentId, { nodes, edges, rows });
   return rows;
 }
 

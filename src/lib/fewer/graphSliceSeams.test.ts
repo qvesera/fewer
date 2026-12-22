@@ -175,6 +175,17 @@ describe("renameNodes (batch transform)", () => {
     expect(state().past.length).toBe(pastBefore);
     expect(byId("a").data.label).toBe("a");
   });
+
+  test("replaces nodes only: edges array identity survives (cardChildRows keys on both)", () => {
+    seedTree();
+    const edgesBefore = state().edges;
+    expect(state().renameNodes(["a"], () => "a-r")).toBe(1);
+    expect(state().edges).toBe(edgesBefore);
+    // Single-node rename follows the same contract.
+    const edgesAfterBatch = state().edges;
+    expect(state().renameNode("b", "b-r")).toBe(true);
+    expect(state().edges).toBe(edgesAfterBatch);
+  });
 });
 
 describe("parentNodesTo", () => {

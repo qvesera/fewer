@@ -321,6 +321,10 @@ function FolderSource() {
         Your device's folder picker opens when you press{" "}
         <span className="font-medium text-foreground">Browse</span>. This
         browser uses the legacy picker; everything still stays local.
+        <span className="mt-1 block">
+          The legacy picker only reports files, so empty folders on disk cannot
+          be imported.
+        </span>
       </div>
     );
   }

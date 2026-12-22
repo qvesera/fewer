@@ -7,15 +7,17 @@
  *    explorer/open/xdg-open on the machine running the dev server)
  *  - OS drag-and-drop of folders onto the canvas
  *
- * The web build supports none of them today: the opener routes are dev-only,
- * `showDirectoryPicker` is Chromium-only, and reading `DataTransfer.files`
- * outside our own packaged Chromium is what the portalised-Chromium crash
- * hazard warns about (dropImport.ts). Flags stay so the web can flip them
- * without touching call sites.
+ * The web build enables the File System Access directory picker when the
+ * browser has `showDirectoryPicker` (Chromium) and falls back to
+ * `<input webkitdirectory>` elsewhere. The opener routes are dev-only and
+ * reading `DataTransfer.files` outside our own packaged Chromium is what the
+ * portalised-Chromium crash hazard warns about (dropImport.ts). Flags stay so
+ * the web can flip them without touching call sites.
  *
  * What intentionally still works: folder import via the legacy
- * `<input webkitdirectory>` picker, file / URL / cloud imports, and in-app node
- * drag & drop (custom DataTransfer payload, no item access).
+ * `<input webkitdirectory>` picker (browsers without FSA), file / URL / cloud
+ * imports, and in-app node drag & drop (custom DataTransfer payload, no item
+ * access).
  */
 
 export const LOCAL_FS_FEATURES = {
@@ -27,8 +29,11 @@ export const LOCAL_FS_FEATURES = {
   dragDropImport: false,
   /** Drop a disk-backed folder child onto the canvas to expand it from disk. */
   dropToExpand: false,
-  /** File System Access API directory picker (showDirectoryPicker). */
-  fsaDirectoryPicker: false,
+  /** File System Access API directory picker (showDirectoryPicker). On when the
+   *  browser exposes it: the picker lists directories, so options that need the
+   *  directory structure (Skip Empty Folders) work; browsers without it fall
+   *  back to `<input webkitdirectory>` (see pickDirectoryTree). */
+  fsaDirectoryPicker: true,
 } as const;
 
 // ── Server-dependent features ───────────────────────────────────────────────

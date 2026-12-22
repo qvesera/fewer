@@ -57,7 +57,7 @@ bun run dev
 ### Prerequisites
 
 - Bun 1.3+ (or Node.js 18+)
-- Any modern browser: folder import uses the `webkitdirectory` fallback everywhere. The local filesystem features (directory picker, writing back to disk) are switched off in the web build, see [Browser Support](#browser-support)
+- Any modern browser: folder import uses the File System Access directory picker on Chromium (it can see empty folders) and the `webkitdirectory` fallback elsewhere. The other local filesystem features (writing back to disk, OS openers) are switched off in the web build, see [Browser Support](#browser-support)
 
 ### Alternative installs
 
@@ -183,12 +183,12 @@ docker run -p 3000:3000 fewer
 <details>
 <summary><b>Import</b></summary>
 
-- **Import from disk**: directory read with depth, hidden-file, and extension filters (File System Access API where enabled, `webkitdirectory` fallback elsewhere)
+- **Import from disk**: directory read with depth, hidden-file, and extension filters (File System Access API when the browser exposes it, `webkitdirectory` fallback elsewhere)
 - **Symlink support**: on local-path imports, symbolic links import as link cards (link icon, `↷ target` badge, contrast connection with arrowhead) instead of vanishing: show-as-links by default, follow external targets, or skip; right-click → Details for Copy Target Path / Go to Target / Open Target in File Explorer; broken links stay visible with a warning
 - **Import from File**: Fewer graph documents (`.fwr`: restored whole, with positions, tags and groups), JSON export (structural: the graph is rebuilt, and it carries no tags or groups), ASCII tree text (understands `name -> target` symlink lines), shell/batch `mkdir` scripts, CSV (Fewer export or your own spreadsheet: non-export CSVs get a column-mapping panel), Graphviz DOT (Fewer export or third-party), and archives: **the format is detected from the content**, not chosen: a chip reports the mode and what was found (`Auto: CSV`), and **Change** reveals the tiles to override it (Auto returns to detection, and stays highlighted while auto is in force: never the detected format's). Your override is kept for that file even as you keep editing it. Uploads are detected the same way, so a `.txt` full of JSON imports as JSON. For archives: `.zip`, `.tar`, `.tar.gz`/`.tgz`, `.gz`, and, via an on-demand WebAssembly libarchive, `.7z`, `.rar` (v4/v5), `.xz`, `.bz2`, `.zst`. Reads the archive's file listing and draws it, without unpacking anything to disk. The archive never leaves your browser. zip/tar ship with no decompressor at all (the listing lives uncompressed inside them, and `.tar.gz` uses the browser's own gzip); the 7z/RAR/xz/bz2/zstd engine is fetched the first time you open one of those, and reads the whole archive into memory. Archives with more than 20,000 entries are truncated with a notice. There is no separate "Archive" origin: picking an archive switches the File panel to archive mode. The folder-import **Look Inside Archives** option is unchanged.
 - **Look Inside Archives** (advanced): folder imports can also expand the archives they find, showing each archive's contents as part of the tree: nothing is extracted, the listing is read in place. Off by default; one level deep; depth limits and per-import ceilings apply.
 - **Import from URL**: GitHub repo tree (public repos), any public Apache/nginx file index, or Internet Archive item (`archive.org/details/<id>`)
-- **webkitdirectory** fallback (Firefox/Safari)
+- **webkitdirectory** fallback (Firefox/Safari): reports files only, so empty folders on disk cannot be imported there
 - **Progress feedback**: a long folder or archive import reports its current phase and a percentage on a progress bar, with a **Cancel** button while it runs
 - **Brave browser** detection with flag workaround instructions
 
@@ -388,17 +388,20 @@ src/
 | Feature                            | Chrome/Edge | Firefox | Safari |
 | ---------------------------------- | :---------: | :-----: | :----: |
 | Graph visualization                |     ✅      |   ✅    |   ✅   |
-| Import directory (webkitdirectory) |     ✅      |   ✅    |   ✅   |
+| Import directory (File System Access picker) |     ✅      |   n/a   |   n/a   |
+| Import directory (webkitdirectory fallback)  |     ✅      |   ✅    |   ✅   |
 | Export (all formats)               |     ✅      |   ✅    |   ✅   |
 | Keyboard shortcuts                 |     ✅      |   ✅    |   ✅   |
 | Custom theme                       |     ✅      |   ✅    |   ✅   |
 
-> **OS integration is switched off in the web build.** The File System Access
-> directory picker, "Open File", and "Open in File Explorer" are gated behind
-> `LOCAL_FS_FEATURES` in `src/lib/fewer/features.ts` (all flags `false`), so they
-> are unavailable in every browser until a build flips them: see
+> **OS openers are switched off in the web build.** "Open File" and "Open in
+> File Explorer" are gated behind `LOCAL_FS_FEATURES` in
+> `src/lib/fewer/features.ts` (those flags `false`), so they are unavailable
+> until a native build flips them: see
 > [Deployment → Local Filesystem Features](https://fewer.directory/docs/deployment).
-> Folder import works everywhere through the `webkitdirectory` fallback.
+> The File System Access directory picker is on: folder import uses it where the
+> browser exposes `showDirectoryPicker` (so empty folders are seen and Skip Empty
+> Folders works) and falls back to `webkitdirectory` elsewhere.
 
 ## FAQ
 

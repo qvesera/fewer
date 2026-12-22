@@ -155,10 +155,11 @@ and the connection menu deliberately shows none: `Delete` only removes a
 > and "Open File" go through server-side OS openers (`/api/open-folder`,
 > `/api/open-file`) that only exist on a locally-running server, and those routes
 > are restricted to localhost requests. Both actions are gated by
-> `LOCAL_FS_FEATURES` in `src/lib/fewer/features.ts`, where every flag defaults to
-> `false`; a native build that replaces these paths with OS commands flips them.
-> Importing folders from disk is unaffected: it uses the `webkitdirectory`
-> fallback in every browser.
+> `LOCAL_FS_FEATURES` in `src/lib/fewer/features.ts`; a native build that
+> replaces these paths with OS commands flips them. Importing folders from disk
+> is unaffected: it uses the File System Access directory picker where the
+> browser exposes `showDirectoryPicker` and the `webkitdirectory` fallback
+> elsewhere.
 
 ## Groups
 

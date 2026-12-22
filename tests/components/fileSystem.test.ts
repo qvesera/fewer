@@ -115,6 +115,14 @@ describe("pickDirectoryTree", () => {
     });
   });
 
+  test("default flag + picker present → handle walk, legacy input never used", async () => {
+    const handle = fakeHandle();
+    setPicker(async () => handle);
+    const tree = await pickDirectoryTree();
+    expect(tree?.name).toBe("picked");
+    expect(document.querySelector("input[webkitdirectory]")).toBeNull();
+  });
+
   test("picker AbortError (user cancel) → null", async () => {
     await withFsa(true, async () => {
       setPicker(async () => {
