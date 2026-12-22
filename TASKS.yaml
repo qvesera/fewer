@@ -11059,3 +11059,32 @@ tasks:
     effort: {commits: 1, files: 8, insertions: 422, deletions: 64}
   spent_min: 9
   session_count: 1
+- id: "T-380"
+  title: "Saved directories: show row details without hover"
+  status: "review"
+  type: "fix"
+  area: "ux"
+  tier: 2
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 836
+  pr: 837
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T20:02:54Z"
+  notes: []
+  sessions:
+  - start: "2026-12-22T20:04:43Z"
+    end: "2026-12-22T20:06:00Z"
+    measured: true
+    note: "Saved-directories rows keep name, card count/encrypted state and updated time visible in narrow sidebars: two-line detail block plus role on shared rows; hover/focus actions overlay instead of reserving width. Test for always-visible details. Gates: tsc 0, lint 0 errors, full test 339 component + src pass, build OK, no-em-dash clean. PR #837 (stacked on #835)."
+    proof: ["14b04e07", "#837"]
+    effort: {commits: 1, files: 3, insertions: 72, deletions: 45}
+  spent_min: 1
+  session_count: 1
