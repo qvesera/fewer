@@ -10851,7 +10851,7 @@ tasks:
   session_count: 0
 - id: "T-374"
   title: "Move Clear Canvas to canvas toolbar; add clear-cannot-be-undone confirmation"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ui"
   tier: 1
@@ -10886,7 +10886,7 @@ tasks:
   session_count: 2
 - id: "T-375"
   title: "Rename does not refresh child names inside folder cards"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "ux"
   tier: null
@@ -10915,7 +10915,7 @@ tasks:
   session_count: 1
 - id: "T-376"
   title: "Skip Empty Folders ignored by web folder import and refresh"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "import"
   tier: null
