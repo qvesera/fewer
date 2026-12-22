@@ -612,7 +612,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
             .map((g) => (
             <div
               key={g.id}
-              className={`group flex items-center gap-1.5 rounded-lg border p-1.5 w-full min-w-0 ${
+              className={`group relative flex items-start gap-1.5 rounded-lg border p-1.5 w-full min-w-0 ${
                 currentDirectory?.id === g.id ? "border-primary/40 bg-primary/5" : "border-border/30 bg-muted/10"
               }`}
             >
@@ -620,10 +620,12 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
                 type="button"
                 onClick={() => requestLoad(g)}
                 aria-current={currentDirectory?.id === g.id ? "true" : undefined}
-                className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
+                className={`flex items-start gap-1.5 min-w-0 flex-1 text-left cursor-pointer ${
+                  renamingId === g.id ? "pr-12" : ""
+                }`}
                 title={currentDirectory?.id === g.id ? "This directory is open" : `Load ${g.name}`}
               >
-                <FolderOpen className="h-3.5 w-3.5 shrink-0 text-primary/80" />
+                <FolderOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary/80" />
                 {renamingId === g.id ? (
                   <Input
                     value={renameValue}
@@ -637,34 +639,44 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
                     onClick={(e) => e.stopPropagation()}
                   />
                 ) : (
-                  <span className="truncate text-xs text-foreground/90 flex-1 min-w-0">
-                    {g.share && (
-                      <span
-                        className="inline-flex mr-1 align-middle"
-                        title={g.share.access === "invite" ? "Invite-only share" : "Anyone with the link"}
-                      >
-                        {g.share.access === "invite" ? (
-                          <Mail className="h-3 w-3 text-purple-500" />
-                        ) : (
-                          <Globe className="h-3 w-3 text-sky-500" />
-                        )}
-                      </span>
-                    )}
-                    {g.name}
-                    {currentDirectory?.id === g.id && (
-                      <span className="ml-1 rounded bg-primary/15 px-1 py-0.5 text-2xs text-primary align-middle">
-                        current
-                      </span>
-                    )}
-                    <span className="ml-1 text-2xs text-muted-foreground/60">
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1 min-w-0">
+                      {g.is_favorite && (
+                        <Star className="h-3 w-3 shrink-0 text-amber-500" fill="currentColor" aria-hidden />
+                      )}
+                      {g.share && (
+                        <span
+                          className="inline-flex shrink-0 align-middle"
+                          title={g.share.access === "invite" ? "Invite-only share" : "Anyone with the link"}
+                        >
+                          {g.share.access === "invite" ? (
+                            <Mail className="h-3 w-3 text-purple-500" />
+                          ) : (
+                            <Globe className="h-3 w-3 text-sky-500" />
+                          )}
+                        </span>
+                      )}
+                      <span className="truncate text-xs text-foreground/90 min-w-0">{g.name}</span>
+                      {currentDirectory?.id === g.id && (
+                        <span className="shrink-0 rounded bg-primary/15 px-1 py-0.5 text-2xs text-primary">
+                          current
+                        </span>
+                      )}
+                    </span>
+                    <span className="block truncate text-2xs text-muted-foreground/60">
                       {g.locked ? "Encrypted · unlock to open" : `${nodeCount(g)} cards`} · {timeAgo(g.updated_at)}
                     </span>
                   </span>
                 )}
               </button>
 
-              {/* Row actions */}
-              {renamingId === g.id ? (
+              {/* Row actions: overlay on hover/focus so the name and details keep the width */}
+              <div
+                className={`absolute right-1.5 top-1.5 flex items-center gap-0.5 rounded-md bg-background/95 px-0.5 transition-opacity ${
+                  renamingId === g.id ? "" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+                }`}
+              >
+                {renamingId === g.id ? (
                 <>
                   <button
                     type="button"
@@ -739,6 +751,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
                   </button>
                 </>
               )}
+              </div>
             </div>
           ))}
         </div>
@@ -752,7 +765,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
           {shared.map((g) => (
             <div
               key={g.id}
-              className={`group flex items-center gap-1.5 rounded-lg border p-1.5 w-full min-w-0 ${
+              className={`group relative flex items-start gap-1.5 rounded-lg border p-1.5 w-full min-w-0 ${
                 currentDirectory?.id === g.id ? "border-primary/40 bg-primary/5" : "border-border/30 bg-muted/10"
               }`}
             >
@@ -760,31 +773,33 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
                 type="button"
                 onClick={() => requestLoad(g)}
                 aria-current={currentDirectory?.id === g.id ? "true" : undefined}
-                className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
+                className="flex items-start gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
                 title={currentDirectory?.id === g.id ? "This directory is open" : `Load ${g.name}`}
               >
-                <FolderOpen className="h-3.5 w-3.5 shrink-0 text-primary/80" />
-                <span className="truncate text-xs text-foreground/90 flex-1 min-w-0">
-                  {g.name}
-                  <span className="ml-1 text-2xs text-muted-foreground/60">
+                <FolderOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary/80" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs text-foreground/90">{g.name}</span>
+                  <span className="block truncate text-2xs text-muted-foreground/60">
                     {g.locked ? "Encrypted · unlock to open" : `${nodeCount(g)} cards`} · by {g.owner_name}
+                    <span
+                      className="ml-1 rounded bg-foreground/10 px-1 py-0.5 text-2xs text-muted-foreground"
+                      title={`You are ${roleLabel(g.role)} on this graph`}
+                    >
+                      {roleLabel(g.role)}
+                    </span>
                   </span>
                 </span>
               </button>
-              <span
-                className="shrink-0 rounded bg-foreground/10 px-1.5 py-0.5 text-2xs text-muted-foreground"
-                title={`You are ${roleLabel(g.role)} on this graph`}
-              >
-                {roleLabel(g.role)}
-              </span>
-              <button
-                type="button"
-                onClick={() => handleLeave(g)}
-                className="h-5 w-5 shrink-0 flex items-center justify-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
-                title={`Leave ${g.name}`}
-              >
-                <X className="h-3 w-3" />
-              </button>
+              <div className="absolute right-1.5 top-1.5 flex items-center gap-0.5 rounded-md bg-background/95 px-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                <button
+                  type="button"
+                  onClick={() => handleLeave(g)}
+                  className="h-5 w-5 shrink-0 flex items-center justify-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                  title={`Leave ${g.name}`}
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
             </div>
           ))}
         </div>

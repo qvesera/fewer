@@ -7898,7 +7898,7 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:41:59Z"
-  notes: ["2026-11-24T08:42:39Z · Gmail-filter/IFTTT shape: triggers -> conditions -> actions, so a rule set is {when[], if[], then[]}. Store it account-scoped in user_settings.settings (free-form jsonb, already synced by /api/settings, owner-only RLS) - not in graph snapshots, which is why rules must match tags by LABEL: snapshot.ts prunes tag ids per graph, so ids are not portable. Share/import of rule sets = one JSON document, same shape as .fwr. Distinct from T-012 (#192), which is connection validation. Decompose at pickup (>=2400 min): model+engine, UI, share/import."]
+  notes: ["2026-11-24T08:42:39Z · Gmail-filter/IFTTT shape: triggers -> conditions -> actions, so a rule set is {when[], if[], then[]}. Store it account-scoped in user_settings.settings (free-form jsonb, already synced by /api/settings, owner-only RLS) - not in graph snapshots, which is why rules must match tags by LABEL: snapshot.ts prunes tag ids per graph, so ids are not portable. Share/import of rule sets = one JSON document, same shape as .fwr. Distinct from T-012 (#192), which is connection validation. Decompose at pickup (>=2400 min): model+engine, UI, share/import.", "2026-12-22T21:02:37Z · User ask (tag rules, 2026-12-23): auto-tagging rules plus tag profiles, share and import them, account-scoped rather than per-project, with Gmail labels/filters as inspiration. Confirms the existing shape: rule sets {when[], if[], then[]} stored account-scoped in user_settings.settings, matched by tag LABEL because tag ids are pruned per graph (tags are per-graph today: store tags in snapshot.ts), share/import as one JSON document like .fwr. Tag profiles = named bundles of tag definitions (label + colour) plus their rules, applicable across graphs; profiles and rules together are the shareable unit. No new issue raised for this ask."]
   sessions: []
   spent_min: 0
   session_count: 0
@@ -7921,7 +7921,7 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:42:00Z"
-  notes: ["2026-11-24T08:42:39Z · Builds on moveNode(id, newParentId) in src/store/slices/graph/nodes/creation.ts:202, already undoable as the move-node history op. One-shot action: group selected (or all) leaves by tag label or by FileCategory, create folders, batch-move, and register the whole thing as one history entry. Standalone - does not need the T-272 rules engine; if the rules engine lands first this becomes a built-in preset over it."]
+  notes: ["2026-11-24T08:42:39Z · Builds on moveNode(id, newParentId) in src/store/slices/graph/nodes/creation.ts:202, already undoable as the move-node history op. One-shot action: group selected (or all) leaves by tag label or by FileCategory, create folders, batch-move, and register the whole thing as one history entry. Standalone - does not need the T-272 rules engine; if the rules engine lands first this becomes a built-in preset over it.", "2026-12-22T21:02:37Z · User ask (organize, 2026-12-23): organize into folders by tags and organize into folders by type. Already covered by this row (tag labels and FileCategory). No new issue raised."]
   sessions: []
   spent_min: 0
   session_count: 0
@@ -7973,7 +7973,7 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:42:24Z"
-  notes: []
+  notes: ["2026-12-22T21:02:38Z · User ask (site search, 2026-12-23): search docs, blogs and gallery, and replace the duplicated docs/blog title with search. This row stays the docs piece (wire DocsSearch into /docs, search page bodies). Blog and gallery search plus the duplicated heading across docs/blog listings and slug pages are filed as T-381 (#838); keep both on the same DocsLayout header slot so the search field lands where the duplicate title was."]
   sessions: []
   spent_min: 0
   session_count: 0
@@ -11059,3 +11059,147 @@ tasks:
     effort: {commits: 1, files: 8, insertions: 422, deletions: 64}
   spent_min: 9
   session_count: 1
+- id: "T-380"
+  title: "Saved directories: show row details without hover"
+  status: "review"
+  type: "fix"
+  area: "ux"
+  tier: 2
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 836
+  pr: 837
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T20:02:54Z"
+  notes: []
+  sessions:
+  - start: "2026-12-22T20:04:43Z"
+    end: "2026-12-22T20:06:00Z"
+    measured: true
+    note: "Saved-directories rows keep name, card count/encrypted state and updated time visible in narrow sidebars: two-line detail block plus role on shared rows; hover/focus actions overlay instead of reserving width. Test for always-visible details. Gates: tsc 0, lint 0 errors, full test 339 component + src pass, build OK, no-em-dash clean. PR #837 (stacked on #835)."
+    proof: ["14b04e07", "#837"]
+    effort: {commits: 1, files: 3, insertions: 72, deletions: 45}
+  spent_min: 1
+  session_count: 1
+- id: "T-381"
+  title: "Public site search for docs, blog and gallery; replace the duplicated page heading with the search field"
+  status: "backlog"
+  type: "feat"
+  area: "docs"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 838
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T20:45:49Z"
+  notes: ["2026-12-22T21:02:36Z · Extends the site search beyond #627/T-275 (docs: mount DocsSearch, search page bodies). Covers /blog (filter loaded posts by title, description, author, tags, date; the index rail stays) and /gallery (ThemeGallerySection already has a debounced search input; GraphGallerySection has category chips only and needs text search over name, description, kind). Fixes the duplicated heading: DocsLayout renders a context row with title while /docs, /docs/[slug], /blog and /blog/[slug] each render their own h1 with the same string, so the page name or title shows twice; fold the single h1 into the context row and put the search field in that row. Gallery already has one h1. DocsSearch is exported from src/components/fewer/DocsSearch.tsx but mounted nowhere. Distinct from #630 (in-app dock gallery browser). No server search API needed: listings load client-side; docs body search needs body text. See also #627."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-382"
+  title: "Landing page features section does not work on mobile: reflow the feature playground for narrow screens"
+  status: "backlog"
+  type: "fix"
+  area: "marketing"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 839
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T20:54:16Z"
+  notes: ["2026-12-22T21:02:36Z · #features (FeaturePlayground.tsx) is desktop-first. PreviewGraph draws in fixed design space (folders 240x200, files 220x44 in marketingPreview.ts) and useFitZoom clamps at PREVIEW_MIN_WIDTH 520 / designWidth, so below about 520px the canvas keeps a 520px box inside overflow-x-auto with hidden scrollbars: on a 390px phone the reader gets a cropped tree and one 240px folder card fills most of the screen. The inspector stacks copy over FeatureProof (fixed 150px band, sm:h-[112px]), the chip rail collapses to one column, and the chassis bar packs the View toggle and 5 accent swatches. Fix options: scale further or switch to a narrow-screen preview, let swatches wrap, keep 40px+ touch targets, adaptive proof height. Add an e2e guard (marketing.spec.ts has no narrow-viewport case for #features): set 390x844, assert no horizontal page scroll and inspector, proof and rail inside the viewport."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-383"
+  title: "Clear Canvas: keep a local Recently Deleted snapshot so the clear is undoable and never uploaded"
+  status: "backlog"
+  type: "feat"
+  area: "ui"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 840
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T20:54:16Z"
+  notes: ["2026-12-22T21:02:36Z · Scope is the canvas graph removed by Clear Canvas, not saved-graph Trash (#635/T-283 stays server-side and separate). ClearCanvasConfirmDialog calls reset() in src/store/slices/graph/structure.ts:173, which wipes nodes, edges, tags and baseline and clears past, future and leafHistories, so Ctrl+Z cannot undo it; the dialog copy says This action cannot be undone. The clear also kills the reload cache: the persistence effect in FewerApp.tsx feeds the empty graph to saveGraphLocal, and saveGraphLocal removes the sessionStorage key when nodes is empty; persisted history is cleared too. Nothing is uploaded on clear (canvas persistence is sessionStorage only) and this must stay true: keep the cleared snapshot on the device and never send it to the server without explicit consent. Fix: before reset, snapshot the full canvas locally (nodes, edges, tags, groups, dataSource, localRootPath, currentDirectory, baseline, plus a label and timestamp) into a local store, IndexedDB preferred because snapshots can be large, with a count/size cap and oldest-first eviction. Make clearing undoable two ways: push a history entry so Ctrl+Z restores in-session, and add a Recently deleted segment in the sidebar/dock following the section pattern in sectionRegistry.tsx (Hidden Cards is the closest model; the Trash section in SavedGraphsPanel is the other), listing cleared snapshots with Restore and Delete forever, persisted across reloads. Restore through applySnapshot like the session reload does: reset does not clear groups, viewSettings, dataSource or customTheme, so restoring nodes and edges alone is not enough, and graphVersion plus the session cache must stay coherent. Update the confirm copy since cannot be undone stops being true. Tests: store round-trip for snapshot/restore, plus e2e clear canvas then undo, and clear canvas then Recently deleted then restore."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-384"
+  title: "Research: direct Notion and Obsidian integrations (import/export scope, auth and effort)"
+  status: "backlog"
+  type: "research"
+  area: "import"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 841
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T20:54:17Z"
+  notes: ["2026-12-22T21:02:37Z · Nothing tracked today for either integration. Two different shapes. Obsidian: a vault is a local markdown folder (frontmatter tags, wikilinks, attachments, .obsidian/ config); folder import already reads it, so the gap is a vault-aware profile mapping frontmatter tags to tags, wikilinks to links/edges, skipping .obsidian/, and exporting back. Notion: remote, needs OAuth or a user integration token, pages/databases/blocks, rate limits, and a credential model question (client-side or account-scoped). Related: #185 studio-aware import profiles, #194 plugin system, #201 CSV/DOT import, #413 .fwr tags/groups. Deliverable: a short decision record, effort estimate and recommendation (likely Obsidian via folder import plus profile first, Notion as a separate integration), and the credential model if Notion proceeds. Check AGPL and no bundled proprietary SDKs."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-385"
+  title: "Per-tier card colors: user-chosen colors for main folders, subfolders, files and deeper hierarchy levels"
+  status: "backlog"
+  type: "feat"
+  area: "theme"
+  tier: 1
+  estimate_min: 960
+  estimate_basis: "cli"
+  issue: 842
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T20:54:17Z"
+  notes: ["2026-12-22T21:02:37Z · #207/T-032 (automatic depth gradient by hierarchy) was closed wontfix; this is the explicit ask: user-chosen colors per hierarchy tier (main folders, subfolders, files, deeper nested levels) instead of one folderBg/fileBg pair. Today CustomTheme in src/lib/fewer/types.ts carries single folder*/file* slots applied as --fewer-* CSS vars; CustomNode paints from them and graphRenderer.ts reads the same vars for SVG/PNG export (around line 940), so per-node colors must reach the export renderer. Two traps: (1) nodes carry data.depth from treeToGraph/addNode, but moveNode in src/store/slices/graph/nodes/creation.ts:438 does not recompute depth for a moved subtree, so colors go stale after a reparent: derive level from the edge tree at render or recompute on move; (2) reuse the themeEditor.ts slotContrast check against each tier color and keep light/dark/custom modes working. UI: a Card colors by level section in ThemeEditorDialog (folder/file per depth with a depth+ overflow slot), defaulting to the current flat colors so existing themes and snapshots are unchanged; the new optional field must round-trip through saved/shared themes and .fwr. Keep tag rings and group frames intact. Reuse the #373 group color picker pattern."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
