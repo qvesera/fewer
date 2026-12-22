@@ -10968,7 +10968,7 @@ tasks:
   session_count: 1
 - id: "T-377"
   title: "Members dialog shows Could not load members (Not found) for a saved graph that has no members"
-  status: "in-progress"
+  status: "done"
   type: "fix"
   area: "ux"
   tier: null
@@ -10981,17 +10981,17 @@ tasks:
   blocked_by: []
   parent: null
   source: "gh#829"
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-22T17:49:53Z"
   notes: ["2026-12-22T17:49:59Z · GET /api/graphs/[id]/members answers 404 when the caller has no visible membership rows, which is also true for the owner of a graph nobody was invited to: the dialog then toasts Could not load members / Not found. Fix: decide access first (graphAccess) and 404 only for a caller who cannot see the graph; an owner or member with no members gets an empty 200."]
   sessions:
   - start: "2026-12-22T17:53:53Z"
-    end: null
+    end: "2026-12-22T18:06:14Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "Root cause: GET /api/graphs/[id]/members answered 404 whenever it saw no member rows and no pending invites, which is also true for the owner of a graph nobody was invited to, so the People dialog toasted Could not load members / Not found. Fix: decide access first with graphAccess(); a caller who cannot see the graph still gets 404, an owner or member with an empty graph gets 200 with empty members and invites. Tests: owner with an empty graph returns 200, stranger hits the access lookup. Gates: lint 0, tsc 0, 2532+330 tests pass, build OK, no-em-dash clean. PR #830."
+    proof: ["c7608f83"]
+    effort: {commits: 1, files: 4, insertions: 52, deletions: 8}
+  spent_min: 12
   session_count: 1
