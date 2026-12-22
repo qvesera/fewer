@@ -77,7 +77,45 @@ export async function GET(request: Request) {
   }
 
   const graphs = (data ?? []).map((g) => ({ ...g, share: shareMap.get(g.id) ?? null }));
-  return NextResponse.json({ graphs });
+
+  // Graphs other accounts shared with this user (T-282 / T-369): RLS returns
+  // only the caller's own membership rows, and the embedded graph is readable
+  // through the member select policy on saved_graphs. A trashed graph drops out
+  // of the shared list, exactly as it drops out of the owner's live list.
+  const { data: memberRows } = await supabase
+    .from("graph_members")
+    .select(
+      "role, saved_graphs ( id, name, data, created_at, updated_at, is_favorite, deleted_at, user_id )",
+    )
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false });
+
+  const sharedRows: Record<string, unknown>[] = [];
+  for (const row of memberRows ?? []) {
+    const embedded = (row as { saved_graphs?: unknown }).saved_graphs;
+    const graph = (Array.isArray(embedded) ? embedded[0] : embedded) as
+      | Record<string, unknown>
+      | null
+      | undefined;
+    if (!graph || graph.deleted_at) continue;
+    sharedRows.push({ ...graph, role: (row as { role?: string }).role ?? null });
+  }
+
+  // Owner display names come from a SECURITY DEFINER helper (0091): profiles is
+  // owner-only under RLS, and this answers only for graphs the caller is in.
+  const ownerNames = new Map<string, string>();
+  if (sharedRows.length > 0) {
+    const { data: owners } = await supabase.rpc("shared_graph_owners");
+    for (const row of (owners ?? []) as { saved_graph_id?: string; owner_name?: string }[]) {
+      if (row.saved_graph_id && row.owner_name) ownerNames.set(row.saved_graph_id, row.owner_name);
+    }
+  }
+  const shared = sharedRows.map((g) => {
+    const { user_id, ...rest } = g;
+    return { ...rest, owner_name: ownerNames.get(String(g.id)) ?? "a fewer user" };
+  });
+
+  return NextResponse.json({ graphs, shared });
 }
 
 export async function POST(request: Request) {
