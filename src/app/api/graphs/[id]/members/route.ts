@@ -1,0 +1,187 @@
+import { NextResponse } from "next/server";
+import { randomBytes } from "crypto";
+import { Resend } from "resend";
+import { serverError } from "@/lib/fewer/apiHelpers";
+import { getAuthedSupabase } from "@/lib/fewer/supabaseServer";
+import { getUserPlan, limitsFor } from "@/lib/fewer/plans";
+import { isEnvelope } from "@/lib/fewer/e2ee";
+import {
+  memberInviteEmailHtml,
+  memberInviteEmailText,
+  memberInviteLink,
+  memberRole,
+  normalizeMemberEmail,
+  type MemberRole,
+} from "@/lib/fewer/memberModel";
+
+const FROM_EMAIL = process.env.RESEND_FROM_EMAIL ?? "fewer <onboarding@resend.dev>";
+const APP_ORIGIN = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+const INVITE_TTL_DAYS = 14;
+
+/** Best-effort invite email; a missing Resend key warns and the invite row
+ *  still exists for the owner to re-send later. */
+async function sendMemberInvite(
+  email: string,
+  graphName: string,
+  role: MemberRole,
+  inviterEmail: string,
+  token: string,
+): Promise<void> {
+  const resendKey = process.env.RESEND_API_KEY;
+  if (!resendKey) {
+    console.warn("RESEND_API_KEY not set: skipping membership invite email");
+    return;
+  }
+  const link = memberInviteLink(APP_ORIGIN, token);
+  try {
+    await new Resend(resendKey).emails.send({
+      from: FROM_EMAIL,
+      to: [email],
+      subject: `${inviterEmail} shared "${graphName}" with you on fewer`,
+      html: memberInviteEmailHtml(inviterEmail, graphName, role, link),
+      text: memberInviteEmailText(inviterEmail, graphName, role, link),
+    });
+  } catch (err) {
+    console.warn(`Failed to email membership invite to ${email}:`, err instanceof Error ? err.message : err);
+  }
+}
+
+/**
+ * GET /api/graphs/[id]/members
+ *
+ * RLS decides the shape: an owner sees every member row and pending invite of
+ * the graph, a member sees only their own row, a stranger sees nothing (404).
+ */
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const authed = await getAuthedSupabase();
+  if (!authed) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  const { supabase, user } = authed;
+  const { id } = await params;
+
+  const { data: members, error } = await supabase
+    .from("graph_members")
+    .select("user_id, role, created_at")
+    .eq("saved_graph_id", id)
+    .order("created_at", { ascending: true });
+  if (error) return serverError(error);
+
+  const { data: invites } = await supabase
+    .from("graph_invites")
+    .select("email, role, created_at, expires_at")
+    .eq("saved_graph_id", id)
+    .is("accepted_at", null)
+    .order("created_at", { ascending: false });
+
+  const rows = members ?? [];
+  const pending = invites ?? [];
+  if (rows.length === 0 && pending.length === 0) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+  const mine = rows.find((m) => m.user_id === user.id);
+  return NextResponse.json({ role: mine?.role ?? null, members: rows, invites: pending });
+}
+
+/**
+ * POST /api/graphs/[id]/members
+ *
+ * Owner-only invite by email. Re-inviting the same address refreshes the
+ * pending row (role and expiry) instead of minting a second token, so one
+ * address has one pending invite per graph.
+ *
+ * Encrypted graphs are refused until per-graph keys land (T-371): the invite
+ * email carries no key yet, so a member could never open the payload.
+ */
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const authed = await getAuthedSupabase();
+  if (!authed) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  const { supabase, user } = authed;
+  const { id } = await params;
+
+  let body: { email?: unknown; role?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid body" }, { status: 400 });
+  }
+
+  const email = normalizeMemberEmail(body.email);
+  if (!email) return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
+  const role = memberRole(body.role);
+  if (!role) return NextResponse.json({ error: "Role must be viewer or editor" }, { status: 400 });
+  if (user.email && email === user.email.toLowerCase()) {
+    return NextResponse.json({ error: "You already own this graph" }, { status: 400 });
+  }
+
+  const { data: graph, error: graphError } = await supabase
+    .from("saved_graphs")
+    .select("id, name, user_id, data, deleted_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (graphError) return serverError(graphError);
+  if (!graph) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (graph.user_id !== user.id) {
+    return NextResponse.json({ error: "Only the owner can invite members" }, { status: 403 });
+  }
+  if (graph.deleted_at) {
+    return NextResponse.json({ error: "Restore the graph before inviting members" }, { status: 409 });
+  }
+  if (isEnvelope(graph.data)) {
+    return NextResponse.json(
+      {
+        error: "Encrypted graphs cannot take members yet: per-graph keys land next.",
+        code: "encrypted_membership_pending",
+      },
+      { status: 409 },
+    );
+  }
+
+  const limits = limitsFor(await getUserPlan(supabase, user.id));
+  if (!limits.inviteSharing) {
+    return NextResponse.json(
+      {
+        error: "Sharing a graph with another account is a Pro feature. Share links stay free.",
+        code: "plan_limit",
+      },
+      { status: 403 },
+    );
+  }
+
+  const { data: existing } = await supabase
+    .from("graph_invites")
+    .select("token")
+    .eq("saved_graph_id", id)
+    .is("accepted_at", null)
+    .ilike("email", email)
+    .maybeSingle();
+
+  const expiresAt = new Date(Date.now() + INVITE_TTL_DAYS * 86_400_000).toISOString();
+  let token: string;
+  if (existing?.token) {
+    token = existing.token;
+    const { error } = await supabase
+      .from("graph_invites")
+      .update({ role, expires_at: expiresAt })
+      .eq("token", token);
+    if (error) return serverError(error);
+  } else {
+    token = randomBytes(24).toString("base64url");
+    const { error } = await supabase.from("graph_invites").insert({
+      token,
+      saved_graph_id: id,
+      email,
+      role,
+      created_by: user.id,
+      expires_at: expiresAt,
+    });
+    if (error) return serverError(error);
+  }
+
+  await sendMemberInvite(email, graph.name, role, user.email ?? "a fewer user", token);
+  return NextResponse.json({ invite: { email, role } });
+}
