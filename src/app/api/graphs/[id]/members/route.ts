@@ -70,7 +70,7 @@ export async function GET(
 
   const { data: invites } = await supabase
     .from("graph_invites")
-    .select("email, role, created_at, expires_at")
+    .select("token, email, role, created_at, expires_at")
     .eq("saved_graph_id", id)
     .is("accepted_at", null)
     .order("created_at", { ascending: false });
@@ -81,7 +81,7 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
   const mine = rows.find((m) => m.user_id === user.id);
-  return NextResponse.json({ role: mine?.role ?? null, members: rows, invites: pending });
+  return NextResponse.json({ role: mine?.role ?? null, me: user.id, members: rows, invites: pending });
 }
 
 /**

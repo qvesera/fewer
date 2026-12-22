@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
   MEMBER_ROLES,
+  canSaveShared,
   isMemberInviteHash,
+  memberDisplayName,
   memberInviteEmailHtml,
   memberInviteEmailText,
   memberInviteLink,
@@ -9,6 +11,7 @@ import {
   normalizeMemberEmail,
   parseMemberInviteHash,
   roleLabel,
+  sharedSaveOptionLabel,
 } from "./memberModel";
 
 // Pure decisions of the graph-membership API and UI (T-369).
@@ -33,6 +36,23 @@ describe("member email and role", () => {
   test("role labels are the words the UI shows", () => {
     expect(roleLabel("viewer")).toBe("Viewer");
     expect(roleLabel("editor")).toBe("Editor");
+  });
+});
+
+describe("shared graph helpers (T-370)", () => {
+  test("only an editor may save back over a shared graph", () => {
+    expect(canSaveShared("editor")).toBe(true);
+    expect(canSaveShared("viewer")).toBe(false);
+    expect(canSaveShared(null)).toBe(false);
+    expect(canSaveShared(undefined)).toBe(false);
+  });
+
+  test("the save destination names the graph and its owner", () => {
+    expect(sharedSaveOptionLabel("Roadmap", "Ada")).toBe("Update “Roadmap” (shared by Ada)");
+  });
+
+  test("a member row falls back to a short id label", () => {
+    expect(memberDisplayName("12345678-90ab-cdef-1234-567890abcdef")).toBe("Member 12345678");
   });
 });
 
