@@ -10997,14 +10997,14 @@ tasks:
   session_count: 1
 - id: "T-378"
   title: "Saved directories: save in place, Save as copy, current-directory tracking"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 2
   estimate_min: 300
   estimate_basis: "cli"
   issue: 832
-  pr: null
+  pr: 833
   internal: false
   milestone: null
   blocked_by: []
