@@ -13,18 +13,25 @@ import { yieldToUI } from "./asyncYield";
 /** Files filtered per main-thread slice while reading a picked folder. */
 const READ_CHUNK = 2000;
 
+/** Segment guard shared by the file filter and the folder skeleton: hidden,
+ *  vendored and depth apply to every directory on the path. */
+function pathAllowed(parts: string[], options: ImportOptions): boolean {
+  // Check hidden (applies to any path segment)
+  if (!options.includeHidden && parts.some((p) => p.startsWith("."))) return false;
+  // Check vendored (applies to any path segment)
+  if (!options.includeVendored && parts.some((p) => VENDORED_DIRS.has(p))) return false;
+  // Check depth (parts.length - 1 = depth from root)
+  if (options.maxDepth > 0 && parts.length - 1 > options.maxDepth) return false;
+  return true;
+}
+
 function filterInputFiles(
   allFiles: File[],
   options: ImportOptions
 ): File[] {
   return allFiles.filter((file) => {
     const parts = file.webkitRelativePath.split("/");
-    // Check hidden (applies to any path segment)
-    if (!options.includeHidden && parts.some((p) => p.startsWith("."))) return false;
-    // Check vendored (applies to any path segment)
-    if (!options.includeVendored && parts.some((p) => VENDORED_DIRS.has(p))) return false;
-    // Check depth (parts.length - 1 = depth from root)
-    if (options.maxDepth > 0 && parts.length - 1 > options.maxDepth) return false;
+    if (!pathAllowed(parts, options)) return false;
     // Check extension (only when includeFiles is true). An archive passes even
     // when its extension is not whitelisted, because expanding it is the whole
     // point of the option: the filter then applies to the files INSIDE it.
@@ -37,6 +44,25 @@ function filterInputFiles(
     }
     return true;
   });
+}
+
+/** Insert every directory along a picked file's path as a folder node. The
+ *  picker only reports files, so this is how folders exist independently of
+ *  whether any of their files survive the import filters. */
+function insertFolderPath(tree: TreeEntry, parts: string[]) {
+  let current = tree;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const part = parts[i];
+    current.children = current.children ?? [];
+    let next = current.children.find(
+      (c) => c.type === "folder" && c.name === part
+    );
+    if (!next) {
+      next = { name: part, type: "folder", children: [] };
+      current.children.push(next);
+    }
+    current = next;
+  }
 }
 
 function insertInputPath(tree: TreeEntry, parts: string[], file: File) {
@@ -71,15 +97,26 @@ function insertInputPath(tree: TreeEntry, parts: string[], file: File) {
 function buildTreeFromFileList(
   allFiles: File[],
   filteredFiles: File[],
+  options: ImportOptions,
 ): TreeEntry {
   const rootName = allFiles[0].webkitRelativePath.split("/")[0] || "root";
   const tree: TreeEntry = { name: rootName, type: "folder", children: [] };
 
-  // Sort by path to ensure parents are processed first
-  filteredFiles.sort((a, b) =>
-    a.webkitRelativePath.localeCompare(b.webkitRelativePath)
-  );
+  // Both passes sort by path so parents are processed first.
+  const byPath = (a: File, b: File) =>
+    a.webkitRelativePath.localeCompare(b.webkitRelativePath);
 
+  // Pass 1: the folder skeleton from ALL picked paths (guarded by hidden /
+  // vendored / depth only). A directory whose files are all filtered out by
+  // extensions still exists on disk, so it must reach the skip-empty decision.
+  for (const file of [...allFiles].sort(byPath)) {
+    const parts = file.webkitRelativePath.split("/");
+    if (!pathAllowed(parts, options)) continue;
+    insertFolderPath(tree, parts.slice(1)); // drop root
+  }
+
+  // Pass 2: attach the files that survived the filters.
+  filteredFiles.sort(byPath);
   for (const file of filteredFiles) {
     const parts = file.webkitRelativePath.split("/").slice(1); // drop root
     insertInputPath(tree, parts, file);
@@ -154,7 +191,7 @@ export async function pickDirectoryViaInput(
     await yieldToUI();
   }
 
-  const tree = buildTreeFromFileList(allFiles, filteredFiles);
+  const tree = buildTreeFromFileList(allFiles, filteredFiles, options);
 
   // Expand archives BEFORE pruning empty folders: an expanded archive holds
   // real children, and pruning first would treat it as an empty directory and

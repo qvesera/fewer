@@ -417,7 +417,7 @@ function makeCtx(overrides?: Partial<ShortcutCtx>): { ctx: ShortcutCtx; a: Recor
     toast: (o) => { a.toast = o; },
     // Mocked pane: the Alt+F tests (T-143) center bounds in this.
     canvasSize: () => ({ width: 1000, height: 800 }),
-    localFs: { openInOs: false, openFileInOs: false, dragDropImport: false, dropToExpand: false, fsaDirectoryPicker: false },
+    localFs: { openInOs: false, openFileInOs: false, dragDropImport: false, dropToExpand: false, fsaDirectoryPicker: true },
     openNodeFile: async () => true, openFolderInExplorer: async () => true,
     ...overrides,
   };
@@ -726,8 +726,8 @@ for (const id of Object.keys(HINT_KEYS) as (keyof typeof HINT_KEYS)[]) {
       dragDropImport: false,
       dropToExpand: false,
       fsaDirectoryPicker: false,
-      // LOCAL_FS_FEATURES is `as const` false in the WEB build; Alt+O / Enter
-      // only fire where a native build flips these, so the harness plays one.
+      // The web build keeps the OS openers off; Alt+O / Enter only fire where a
+      // native build flips them, so the harness plays one.
     } as unknown as ShortcutCtx["localFs"];
 
     const e = new MockKeyboardEvent("keydown", HINT_KEYS[id]) as any;

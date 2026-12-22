@@ -56,9 +56,12 @@ disk** instead, and the options are identical.
 
 ### Browser Support
 
-- **Chrome/Edge:** File System Access directory picker where enabled; the
-  shipped build falls back to `webkitdirectory` (read-only import)
-- **Firefox/Safari:** `webkitdirectory` fallback: read-only import
+- **Chrome/Edge:** File System Access directory picker (used when the browser
+  exposes `showDirectoryPicker`). It lists directories, so empty folders are
+  seen and the Skip Empty Folders option works.
+- **Firefox/Safari:** `webkitdirectory` fallback: read-only import. That picker
+  only reports files, so empty folders on disk cannot be imported (folders are
+  still kept or pruned by Skip Empty Folders according to the files inside).
 - **Brave:** May require flag `brave://flags/#enable-experimental-web-platform-features`
 
 ## Import Options
@@ -73,7 +76,7 @@ disk** instead, and the options are identical.
 | Max Display Depth | all | 6 | How deep to display after import. Deeper cards go to the Hidden Cards panel |
 | Include Hidden Files | folder, archive, URL, cloud | Off | Include dotfiles (`.gitignore`, `.env`, etc.) |
 | Include dependency &amp; build folders | all | Off | Scan `node_modules`, `dist`, `build`, `.git`, etc. |
-| Skip Empty Folders | folder, archive, URL, cloud | On | Hide folders with no files inside |
+| Skip Empty Folders | folder, archive, URL, cloud | On | Hide folders with no files inside. Empty folders on disk need a picker that lists directories (Chrome/Edge); the legacy fallback keeps or drops folders emptied by the file filters |
 | Show Files on Canvas | all | On | Show file cards. Off = directories only |
 | Look Inside Archives | folder only | Off | Show what's inside archives found in the folder |
 | File Extensions | folder, archive, URL, cloud | None | Comma-separated whitelist (e.g. `ts, tsx, js`) |

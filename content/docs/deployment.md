@@ -85,12 +85,14 @@ It also supports a `?XTransformPort=` query parameter for port forwarding during
 ## Local Filesystem Features (build-time flags)
 
 A few features reach outside the browser tab: **Open in File Explorer**
-(**Alt+O**), **Open File** (**Enter**), dragging a folder from your OS onto the
-canvas (import on an empty canvas, expand-from-disk otherwise), and the File
-System Access directory picker. They depend on server-side OS openers
-(`/api/open-folder`, `/api/open-file`, `/api/list-directory`: all restricted to
-localhost requests) or on browser APIs that do not exist in every webview, so
-they are **switched off by default** in `src/lib/fewer/features.ts`:
+(**Alt+O**), **Open File** (**Enter**), and dragging a folder from your OS onto
+the canvas (import on an empty canvas, expand-from-disk otherwise). They depend
+on server-side OS openers (`/api/open-folder`, `/api/open-file`,
+`/api/list-directory`: all restricted to localhost requests), so they are
+**switched off by default** in `src/lib/fewer/features.ts`. The File System
+Access directory picker is **on**: `pickDirectoryTree` uses it only when the
+browser exposes `showDirectoryPicker` and falls back to `webkitdirectory`
+otherwise:
 
 ```ts
 export const LOCAL_FS_FEATURES = {
@@ -98,7 +100,7 @@ export const LOCAL_FS_FEATURES = {
   openFileInOs: false, // "Open File" (file menu + Enter)
   dragDropImport: false, // OS folder drop on an empty canvas → import
   dropToExpand: false, // OS folder drop on a canvas → expand from disk
-  fsaDirectoryPicker: false, // showDirectoryPicker()
+  fsaDirectoryPicker: true, // showDirectoryPicker() when the browser has it
 } as const;
 ```
 
@@ -107,9 +109,10 @@ self-hosted instance you access over localhost, or a native/Tauri build that
 replaces the OS openers with native commands). These are **build-time constants,
 not environment variables**: nothing to add to `.env`.
 
-Folder import itself is never gated: it uses the legacy `webkitdirectory` picker,
-which works in every browser and webview. The same applies to file/URL/cloud
-imports and in-app card dragging.
+Folder import itself is never gated: the File System Access picker is used on
+Chromium (it can see empty directories) and the legacy `webkitdirectory` picker
+covers browsers without it. The same applies to file/URL/cloud imports and
+in-app card dragging.
 
 ## PWA & Static Assets
 

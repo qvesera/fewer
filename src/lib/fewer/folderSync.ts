@@ -12,7 +12,6 @@
 import { fsHandleStore } from "./types";
 import type { FewerNode, FewerEdge, TreeEntry } from "./types";
 import type { ImportOptions } from "./importOptions";
-import { DEFAULT_IMPORT_OPTIONS } from "./importOptions";
 import { useGraphStore } from "@/store/graphStore";
 import type { GraphState } from "@/store/slices/types";
 import { isLocalClient } from "./isLocalClient";
@@ -45,7 +44,13 @@ export async function expandFolderNode(
   // that view and has to reach store space before anything is placed (T-346).
   position = getStore().getState()._resolveViewPoint(position) ?? position;
 
-  const importOpts: ImportOptions = { ...DEFAULT_IMPORT_OPTIONS, maxDepth: 3 };
+  // Follow the user's saved import options (skip empty folders, hidden,
+  // vendored, files) instead of the raw defaults; keep the depth cap so an
+  // expand/refresh stays bounded.
+  const importOpts: ImportOptions = {
+    ...getStore().getState().importOptions,
+    maxDepth: 3,
+  };
   const tree = await buildTreeFromHandle(handle, 0, importOpts);
   tree.name = label;
   (tree as TreeEntry & { fsHandle?: FileSystemDirectoryHandle }).fsHandle = handle;
@@ -156,7 +161,12 @@ export async function refreshFolderFromDisk(
     }
 
     const { treeToGraph, rekeyTreeChildren } = await import("./treeToGraph");
-    const importOpts: ImportOptions = { ...DEFAULT_IMPORT_OPTIONS, maxDepth: 3 };
+    // Same contract as expandFolderNode: honor the saved import options under
+    // the existing depth cap.
+    const importOpts: ImportOptions = {
+      ...store.importOptions,
+      maxDepth: 3,
+    };
 
     const handle = fsHandleStore.get(nodeId);
     let rawNodes: FewerNode[];
