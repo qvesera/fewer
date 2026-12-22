@@ -185,6 +185,7 @@ async function idbRun<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) =
 
 /** Persist the ADK for this browser profile (still non-extractable). */
 export async function rememberAdk(userId: string, adk: CryptoKey): Promise<boolean> {
+  if (typeof indexedDB === "undefined") return false; // no browser storage: session only
   try {
     await idbRun("readwrite", (s) => s.put(adk, userId));
     return true;
@@ -262,6 +263,16 @@ async function refreshE2eeOnce(): Promise<void> {
   }
 }
 
+/** Unlock the session and keep the key on this device so a page refresh (or
+ *  reopening fewer) stays unlocked. Unlocking is what a user expects to
+ *  survive a refresh; locking it out of the session is Forget this device or
+ *  the Remember switch, not a reload. A browser that refuses storage (private
+ *  mode) still unlocks for the session and reports remembered: false. */
+async function setUnlocked(userId: string, adk: CryptoKey): Promise<void> {
+  const remembered = await rememberAdk(userId, adk);
+  setState({ status: "unlocked", userId, adk, remembered });
+}
+
 /** Turn E2EE on. Returns the one-time recovery code (the ADK, base32). */
 export async function enableE2ee(passphrase: string): Promise<string> {
   const { userId, wrapped_adk } = await jsonFetch<KeysResponse>("/api/e2ee/keys");
@@ -275,7 +286,7 @@ export async function enableE2ee(passphrase: string): Promise<string> {
     body: JSON.stringify({ wrapped_adk: wrapped, adk_check: check }),
   });
   const raw = new Uint8Array(await crypto.subtle.exportKey("raw", adk));
-  setState({ status: "unlocked", userId, adk, remembered: false });
+  await setUnlocked(userId, adk);
   return encodeRecoveryCode(raw);
 }
 
@@ -289,7 +300,7 @@ export async function unlockE2ee(passphrase: string): Promise<boolean> {
   const { kek } = await deriveKek(passphrase, b64uToBytes(wrapped_adk.salt));
   const adk = await unwrapAdk(kek, wrapped_adk, userId);
   if (!adk) return false;
-  setState({ status: "unlocked", userId, adk, remembered: false });
+  await setUnlocked(userId, adk);
   return true;
 }
 
@@ -307,7 +318,7 @@ export async function unlockWithRecoveryCode(code: string): Promise<boolean> {
     const ok = await decryptEnvelope(adk, adk_check as Envelope, "saved_graphs", userId);
     if (!ok) return false;
   }
-  setState({ status: "unlocked", userId, adk, remembered: false });
+  await setUnlocked(userId, adk);
   return true;
 }
 
@@ -435,7 +446,7 @@ export async function adoptAdk(adk: CryptoKey, userId: string): Promise<boolean>
     );
     if (!ok) return false;
   }
-  setState({ status: "unlocked", userId, adk, remembered: false });
+  await setUnlocked(userId, adk);
   return true;
 }
 

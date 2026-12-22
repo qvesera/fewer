@@ -43,13 +43,17 @@ stay plaintext until step 4 runs.
 
 ## Unlock, lock, remember
 
-The key is unlocked for the session; the app keeps it in memory only.
+Unlocking remembers the key in this browser profile as a non-extractable key,
+so a **page refresh or reopening fewer stays unlocked**. **Your Directories**
+shows one **Unlock saved graphs** button while the account is locked: it takes
+your passphrase, a passkey, or the recovery code right there, without opening
+Settings.
 
-- **Remember on this device** stores the unlocked key in this browser profile as
-  a non-extractable key, so reopening fewer does not ask again
 - **Lock now** ends the session. If the key is remembered here it unlocks again
-  on your next visit; **Forget this device** removes the remembered copy, so the
-  next visit asks for the passphrase
+  on your next visit
+- **Forget this device** (or turning off **Remember on this device** in
+  Settings → Account) removes the remembered copy, so the next visit asks for
+  the passphrase
 - A different browser or device asks for an unlock the first time
 
 While an account is locked, **Your Directories** still lists graphs by name and
