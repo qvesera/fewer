@@ -9,6 +9,7 @@ import {
   openVersionData,
   passphraseProblem,
   recoveryCodeFile,
+  rememberAdk,
   resetE2ee,
   sealGraphData,
   VERSION_SURFACES,
@@ -114,4 +115,8 @@ test("reset clears every cached fact (an account switch must not leak state)", (
     adk: null,
     remembered: false,
   });
+});
+
+test("rememberAdk reports false when the runtime has no IndexedDB", async () => {
+  expect(await rememberAdk("u1", {} as CryptoKey)).toBe(false);
 });

@@ -39,6 +39,9 @@ mock.module("@/lib/supabase", () => ({
 }));
 
 const { E2eePanel } = await import("@/components/fewer/E2eePanel");
+const { E2eeUnlockDialog } = await import("@/components/fewer/E2eeUnlockDialog");
+const { SavedGraphsPanel } = await import("@/components/fewer/SavedGraphsPanel");
+const { useGraphStore } = await import("@/store/graphStore");
 
 const originalFetch = globalThis.fetch;
 
@@ -54,6 +57,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  e2eeStatus = "unlocked";
   globalThis.fetch = originalFetch;
 });
 
@@ -180,5 +184,54 @@ describe("Turning encryption off", () => {
 
     await waitFor(() => expect(disableE2ee).toHaveBeenCalled());
     expect(rewrapAllGraphs).toHaveBeenCalledWith("open");
+  });
+});
+
+describe("Unlocking from Your Directories", () => {
+  test("a correct passphrase unlocks, toasts and closes the dialog", async () => {
+    unlockE2ee.mockImplementation(async (pass: string) => pass === "Str0ng!Pass");
+    const onOpenChange = mock((_open: boolean) => {});
+    render(<E2eeUnlockDialog open onOpenChange={onOpenChange} />);
+    fireEvent.change(screen.getByLabelText("Passphrase"), { target: { value: "Str0ng!Pass" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Unlock$/ }));
+
+    await waitFor(() => expect(unlockE2ee).toHaveBeenCalledWith("Str0ng!Pass"));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Unlocked" }));
+  });
+
+  test("a wrong passphrase reports it and leaves the dialog open", async () => {
+    unlockE2ee.mockImplementation(async () => false);
+    const onOpenChange = mock((_open: boolean) => {});
+    render(<E2eeUnlockDialog open onOpenChange={onOpenChange} />);
+    fireEvent.change(screen.getByLabelText("Passphrase"), { target: { value: "wrong-passphrase" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Unlock$/ }));
+
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Wrong passphrase" })),
+    );
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+  });
+
+  test("the recovery code path uses the recovery unlock", async () => {
+    unlockWithRecoveryCode.mockImplementation(async (code: string) => code === "AAAA-BBBB");
+    const onOpenChange = mock((_open: boolean) => {});
+    render(<E2eeUnlockDialog open onOpenChange={onOpenChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Use a recovery code" }));
+    fireEvent.change(screen.getByLabelText("Recovery code"), { target: { value: "AAAA-BBBB" } });
+    fireEvent.click(screen.getByRole("button", { name: /Unlock with code/ }));
+
+    await waitFor(() => expect(unlockWithRecoveryCode).toHaveBeenCalledWith("AAAA-BBBB"));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+  });
+
+  test("Your Directories shows one Unlock button while locked and opens the dialog", async () => {
+    e2eeStatus = "locked";
+    useGraphStore.setState({ tier: "free" });
+    render(<SavedGraphsPanel onRequireAuth={() => {}} />);
+    const unlock = await screen.findByRole("button", { name: /Unlock saved graphs/ });
+    expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
+    fireEvent.click(unlock);
+    await waitFor(() => expect(screen.getByLabelText("Passphrase")).toBeTruthy());
   });
 });

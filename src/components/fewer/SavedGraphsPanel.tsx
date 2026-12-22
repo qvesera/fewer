@@ -37,6 +37,7 @@ import {
 
 import { VersionHistoryDialog } from "./VersionHistoryDialog";
 import { GraphMembersDialog } from "./GraphMembersDialog";
+import { E2eeUnlockDialog } from "./E2eeUnlockDialog";
 import { GRAPHS_CHANGED_EVENT, roleLabel } from "@/lib/fewer/memberModel";
 import {
   FolderOpen,
@@ -57,6 +58,7 @@ import {
   RotateCcw,
   ChevronDown,
   Users,
+  Unlock,
 } from "lucide-react";
 import {
   Dialog,
@@ -90,6 +92,8 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
   const [dirty, setDirty] = useState(false);
   /** A row the user asked to open while the canvas had unsaved changes. */
   const [pendingLoad, setPendingLoad] = useState<SavedGraph | null>(null);
+  /** Inline decryption dialog for a locked encrypted account. */
+  const [unlockOpen, setUnlockOpen] = useState(false);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [sharing, setSharing] = useState<SavedGraph | null>(null);
@@ -228,11 +232,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
       return;
     }
     if (intent === "locked") {
-      toast({
-        title: "Unlock to save",
-        description: "Saved graphs are encrypted. Unlock end-to-end encryption in Settings → Account first.",
-        variant: "destructive",
-      });
+      setUnlockOpen(true);
       return;
     }
     setSaveName(mode === "copy" && currentDirectory ? copyName(currentDirectory.name) : defaultSaveName(localRootPath));
@@ -297,11 +297,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
       return false;
     }
     if (intent === "locked") {
-      toast({
-        title: "Unlock to save",
-        description: "Saved graphs are encrypted. Unlock end-to-end encryption in Settings → Account first.",
-        variant: "destructive",
-      });
+      setUnlockOpen(true);
       return false;
     }
     if (intent === "copy") {
@@ -379,11 +375,9 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
 
   const loadGraph = (graph: SavedGraph) => {
     if (graph.locked) {
-      toast({
-        title: "Graph is encrypted",
-        description: "Unlock end-to-end encryption in Settings → Account to open it.",
-        variant: "destructive",
-      });
+      // Still locked: open the inline unlock dialog instead of pointing the
+      // user at Settings.
+      setUnlockOpen(true);
       return;
     }
     try {
@@ -506,11 +500,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
 
   const openShare = (graph: SavedGraph) => {
     if (graph.locked) {
-      toast({
-        title: "Unlock first",
-        description: "Encrypted graphs cannot be shared until you unlock them in Settings → Account.",
-        variant: "destructive",
-      });
+      setUnlockOpen(true);
       return;
     }
     setSharing(graph);
@@ -548,44 +538,60 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
 
   return (
     <div className="space-y-2.5 w-full min-w-0">
-      {/* Save: in place when a directory is open, name dialog otherwise */}
+      {/* Save: in place when a directory is open, name dialog otherwise.
+          While the account is locked, one Unlock button is the only action. */}
       <div className="space-y-1">
-        <div className="flex items-center gap-1.5">
-          <Button
-            className="flex-1 gap-2 text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 h-10"
-            onClick={() => void saveCurrent()}
-            disabled={saving || lockedSave}
-          >
-            {saving ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <Save className="h-4 w-4 shrink-0" />}
-            {currentDirectory ? (viewerCurrent ? "Save a copy" : "Save changes") : "Save"}
-          </Button>
-          {currentDirectory && !viewerCurrent && (
+        {lockedSave ? (
+          <>
             <Button
-              variant="outline"
-              onClick={() => openSaveDialog("copy")}
-              disabled={saving || lockedSave}
-              className="h-10 w-10 shrink-0 p-0"
-              title="Save as copy (Alt+Shift+S)"
-              aria-label="Save as copy"
+              className="w-full gap-2 text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 h-10"
+              onClick={() => setUnlockOpen(true)}
             >
-              <Copy className="h-4 w-4" />
+              <Unlock className="h-4 w-4 shrink-0" />
+              Unlock saved graphs
             </Button>
-          )}
-        </div>
-        <p className="flex items-center gap-1.5 px-0.5 text-2xs text-muted-foreground/70">
-          {dirty && currentDirectory && !lockedSave && (
-            <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" aria-hidden />
-          )}
-          {lockedSave
-            ? "Unlock end-to-end encryption in Settings → Account to save."
-            : !currentDirectory
-              ? "Not saved to your account yet."
-              : viewerCurrent
-                ? `View only: saving makes your own copy of “${currentDirectory.name}”.`
-                : dirty
-                  ? `Unsaved changes to “${currentDirectory.name}”.`
-                  : `All changes saved to “${currentDirectory.name}”.`}
-        </p>
+            <p className="px-0.5 text-2xs text-muted-foreground/70">
+              Saved graphs are encrypted. Unlock to open or save them.
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-1.5">
+              <Button
+                className="flex-1 gap-2 text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 h-10"
+                onClick={() => void saveCurrent()}
+                disabled={saving}
+              >
+                {saving ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <Save className="h-4 w-4 shrink-0" />}
+                {currentDirectory ? (viewerCurrent ? "Save a copy" : "Save changes") : "Save"}
+              </Button>
+              {currentDirectory && !viewerCurrent && (
+                <Button
+                  variant="outline"
+                  onClick={() => openSaveDialog("copy")}
+                  disabled={saving}
+                  className="h-10 w-10 shrink-0 p-0"
+                  title="Save as copy (Alt+Shift+S)"
+                  aria-label="Save as copy"
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+            <p className="flex items-center gap-1.5 px-0.5 text-2xs text-muted-foreground/70">
+              {dirty && currentDirectory && (
+                <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" aria-hidden />
+              )}
+              {!currentDirectory
+                ? "Not saved to your account yet."
+                : viewerCurrent
+                  ? `View only: saving makes your own copy of “${currentDirectory.name}”.`
+                  : dirty
+                    ? `Unsaved changes to “${currentDirectory.name}”.`
+                    : `All changes saved to “${currentDirectory.name}”.`}
+            </p>
+          </>
+        )}
       </div>
 
       {/* List */}
@@ -913,6 +919,9 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Unlock dialog: decrypt saved graphs without leaving Your Directories */}
+      <E2eeUnlockDialog open={unlockOpen} onOpenChange={setUnlockOpen} />
 
       {/* History dialog */}
       {historyFor && (
