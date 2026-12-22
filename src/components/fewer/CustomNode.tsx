@@ -300,12 +300,14 @@ function FolderContextMenu({
   nodeLabel,
   nodePath,
   nodeWebUrl,
+  renameSource: menuRenameSource = "canvas",
   children,
 }: {
   nodeId: string;
   nodeLabel: string;
   nodePath: string;
   nodeWebUrl?: string;
+  renameSource?: "canvas" | "folder";
   children: React.ReactNode;
 }) {
   return (
@@ -317,6 +319,7 @@ function FolderContextMenu({
           nodeLabel={nodeLabel}
           nodePath={nodePath}
           nodeWebUrl={nodeWebUrl}
+          renameSource={menuRenameSource}
         />
       </ContextMenuContent>
     </ContextMenu>
@@ -336,11 +339,13 @@ function FolderMenuContent({
   nodeLabel,
   nodePath,
   nodeWebUrl,
+  renameSource = "canvas",
 }: {
   nodeId: string;
   nodeLabel: string;
   nodePath: string;
   nodeWebUrl?: string;
+  renameSource?: "canvas" | "folder";
 }) {
   const scope = useGraphViewScope();
   const { nodes, edges } = useGraphData();
@@ -414,7 +419,7 @@ function FolderMenuContent({
         <>
         <ContextMenuSeparator />
         <ContextMenuItem
-          onSelect={() => setRenamingId(nodeId)}
+          onSelect={() => setRenamingId(nodeId, renameSource)}
           className="cursor-pointer"
         >
           Rename
@@ -866,6 +871,7 @@ function FileMenuContent({
   showOpenFile,
   nodeWebUrl,
   nodePath,
+  renameSource = "canvas",
 }: {
   nodeId: string;
   nodeLabel: string;
@@ -919,7 +925,7 @@ function FileMenuContent({
         <>
         <ContextMenuSeparator />
         <ContextMenuItem
-          onSelect={() => setRenamingId(nodeId)}
+          onSelect={() => setRenamingId(nodeId, renameSource)}
           className="cursor-pointer"
         >
           Rename
@@ -1251,6 +1257,7 @@ function ChildEntry({ child }: { child: FewerNode }) {
         nodeLabel={child.data.label}
         nodePath={child.data.path}
         nodeWebUrl={child.data.webUrl}
+        renameSource="folder"
       >
         {childContent}
       </FolderContextMenu>
@@ -1267,6 +1274,7 @@ function ChildEntry({ child }: { child: FewerNode }) {
       }
       nodePath={child.data.path}
       nodeWebUrl={child.data.webUrl}
+      renameSource="folder"
     >
       {childContent}
     </FileEntryContextMenu>

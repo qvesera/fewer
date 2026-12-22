@@ -44,6 +44,31 @@ describe("childRowsOf", () => {
     expect(other).not.toBe(childRowsOf("other", nodes, edges));
   });
 
+  test("a nodes-only write (rename) mints fresh rows carrying the new name", () => {
+    // renameNode replaces `nodes` and leaves `edges` untouched: the slot must
+    // not answer from the edge identity alone or the card serves stale rows.
+    const edges = [edge("root", "a")];
+    const nodes = [folder("root", "root"), file("a", "a.md")];
+    const before = childRowsOf("root", nodes, edges);
+    const renamed = nodes.map((n) =>
+      n.id === "a" ? { ...n, data: { ...n.data, label: "renamed.md" } } : n,
+    );
+    const after = childRowsOf("root", renamed, edges);
+    expect(after).not.toBe(before);
+    expect(after.find((n) => n.id === "a")?.data.label).toBe("renamed.md");
+  });
+
+  test("a nodes-only write to another subtree keeps this card's rows reference", () => {
+    const edges = [edge("root", "a"), edge("other", "b")];
+    const nodes = [folder("root", "root"), folder("other", "other"), file("a", "a.md"), file("b", "b.md")];
+    const first = childRowsOf("root", nodes, edges);
+    const nodes2 = nodes.map((n) =>
+      n.id === "b" ? { ...n, data: { ...n.data, label: "renamed.md" } } : n,
+    );
+    expect(childRowsOf("root", nodes2, edges)).toBe(first);
+    expect(childRowsOf("other", nodes2, edges).find((n) => n.id === "b")?.data.label).toBe("renamed.md");
+  });
+
   test("own child change mints a new rows array", () => {
     const before = childRowsOf("root", [folder("root", "root")], []);
     const after = childRowsOf("root", [folder("root", "root"), file("a", "a.md")], [edge("root", "a")]);
