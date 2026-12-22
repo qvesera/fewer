@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Saved graphs: deleting a graph now moves it to Trash, restorable for 30 days before a nightly purge removes it
 - Disk usage overlay: folder sizes roll up from the files underneath them and show in a rank-ordered Disk Usage pane (dockable, with Folders/Files scopes); one switch (pane or Settings -> Advanced -> Card Metrics) sizes folder cards by their subtree bytes (0.75x-1.75x, area-proportional) and prints the total in the card footer, the exported footer and the folder context menu
 - Shared graphs: graphs another account invites you to now show in a Shared with you list with a role badge, owners manage members and invites from a People dialog, and an invite link signs you in and accepts in one step
+- Encrypted graphs can be shared with members too: a shared encrypted graph gets its own per-graph key, wrapped separately for each reader, so members open it after unlocking and the server still holds only ciphertext
 
 ## [0.10.1] - 2026-12-15
 

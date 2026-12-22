@@ -10776,7 +10776,7 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-21T20:42:43Z"
-  notes: ["2026-12-21T20:42:50Z · Shared-with-you section with a role badge; viewer affordances absent, not cosmetic (no rename, pin, delete, share or version restore); editor saves normally. graphsData gains listShared, inviteMember, listMembers, setMemberRole, removeMember, leave. Manager dialog for the owner: invite, pending invites with revoke, role change, remove."]
+  notes: ["2026-12-21T20:42:50Z · Shared-with-you section with a role badge; viewer affordances absent, not cosmetic (no rename, pin, delete, share or version restore); editor saves normally. graphsData gains listShared, inviteMember, listMembers, setMemberRole, removeMember, leave. Manager dialog for the owner: invite, pending invites with revoke, role change, remove.", "2026-12-22T15:43:59Z · PR #823 also carried small API follow-ons the UI needed: members GET returns me; invite listing carries token; DELETE /api/graphs/[id]/invites/[token]. Documented for T-372."]
   sessions:
   - start: "2026-12-22T15:08:41Z"
     end: "2026-12-22T15:23:32Z"
@@ -10788,7 +10788,7 @@ tasks:
   session_count: 1
 - id: "T-371"
   title: "E2EE per-graph keys: v2 envelope, GCK wrapping, encrypted graphs join membership"
-  status: "triaged"
+  status: "in-progress"
   type: "feat"
   area: "security"
   tier: 1
@@ -10806,9 +10806,15 @@ tasks:
   assignee: "qvesera"
   created_at: "2026-12-21T20:42:43Z"
   notes: ["2026-12-21T20:42:50Z · Requirements: envelope v2 with graph AAD (v2|surface|gid), graph_keys per reader wrapped under their own ADK (opaque blobs, shape-gated), lazy re-seal on the owner's first membership share (no bulk migration), legacy v1 ADK envelopes keep opening, version rows under the GCK, sealSharePayload and rewrapAllGraphs compatible, non-E2EE member keeps the GCK as a non-extractable CryptoKey in the existing IndexedDB store. Two-account round trip test. Deletes T-369's encrypted refusal."]
-  sessions: []
+  sessions:
+  - start: "2026-12-22T15:44:42Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-372"
   title: "Hardening, docs and cross-surface sweep for graph membership"
   status: "triaged"
@@ -10828,7 +10834,7 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-21T20:42:43Z"
-  notes: ["2026-12-21T20:42:50Z · Authorization sweep (delete, restore, versions insert and delete, PATCH explicit owner-or-editor checks; versions route comment corrected), account-deletion cascade and countOwned verified, docs for the key-in-invite trust model, device-only keys for non-E2EE members, forward-looking revocation and legacy versions owner-only, README + changelog + reseed migration."]
+  notes: ["2026-12-21T20:42:50Z · Authorization sweep (delete, restore, versions insert and delete, PATCH explicit owner-or-editor checks; versions route comment corrected), account-deletion cascade and countOwned verified, docs for the key-in-invite trust model, device-only keys for non-E2EE members, forward-looking revocation and legacy versions owner-only, README + changelog + reseed migration.", "2026-12-22T15:43:59Z · Docs pass must cover the membership UI landed in T-370 plus the small API follow-ons that rode in PR #823: members GET returns me (caller id) and the owner pending-invite listing includes the invite token; DELETE /api/graphs/[id]/invites/[token] revokes a pending invite (owner-only, 404 when RLS hides the row); gm:<token> invite links hold for signed-out visitors and accept after sign-in; the Changelog Added entry under Unreleased is already in, so T-372 writes the content/docs pages (accounts, sharing, encryption, plans), README and the content_pages reseed."]
   sessions: []
   spent_min: 0
   session_count: 0

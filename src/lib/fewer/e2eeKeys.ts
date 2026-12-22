@@ -11,10 +11,13 @@
  */
 import {
   decryptEnvelope,
+  decryptWithGraphKey,
   deriveKek,
   encryptEnvelope,
+  encryptWithGraphKey,
   generateAdk,
   isEnvelope,
+  isGraphEnvelope,
   openAdkWithSecret,
   openEnvelopeWithSurfaces,
   unwrapAdk,
@@ -24,6 +27,7 @@ import {
   type Envelope,
   type WrappedAdk,
 } from "./e2ee";
+import { graphKeyCrypto, openGraphEnvelope } from "./e2eeGraphKeys";
 
 export const MIN_PASSPHRASE = 12;
 
@@ -363,14 +367,22 @@ export async function disableE2ee(): Promise<void> {
 
 /** Encrypt a snapshot when unlocked; passthrough when E2EE is off, and when the
  *  payload is already an envelope (double-wrapping would make it unreadable to
- *  every future reader, including us). */
+ *  every future reader, including us).
+ *
+ *  A graph that has a per-graph key (shared with members, T-371) seals under
+ *  that key instead of the account key, so every reader opens the same blob. */
 export async function sealGraphData(
   data: unknown,
   surface: E2eeSurface = "saved_graphs",
+  graphId?: string | null,
 ): Promise<unknown> {
   if (isEnvelope(data)) return data;
   const { adk, userId } = state;
   if (!adk || !userId) return data;
+  if (graphId) {
+    const graphKey = await graphKeyCrypto(graphId, { adk, userId });
+    if (graphKey) return encryptWithGraphKey(graphKey, data, graphId, surface);
+  }
   return encryptEnvelope(adk, data, surface, userId);
 }
 
@@ -381,6 +393,10 @@ export async function openGraphData(
   surface: E2eeSurface = "saved_graphs",
 ): Promise<unknown | null> {
   if (!isEnvelope(data)) return data;
+  if (isGraphEnvelope(data)) {
+    const key = await graphKeyCrypto(data.gid, { adk: state.adk, userId: state.userId });
+    return key ? decryptWithGraphKey(key, data, surface) : null;
+  }
   const { adk, userId } = state;
   if (!adk || !userId) return null;
   return decryptEnvelope(adk, data, surface, userId);
@@ -397,6 +413,9 @@ export const VERSION_SURFACES: readonly E2eeSurface[] = ["graph_versions", "save
 export async function openVersionData(data: unknown): Promise<unknown | null> {
   if (!isEnvelope(data)) return data;
   if (state.status === "unknown") await refreshE2ee();
+  if (isGraphEnvelope(data)) {
+    return openGraphEnvelope(data, { adk: state.adk, userId: state.userId }, VERSION_SURFACES);
+  }
   const { adk, userId } = state;
   if (!adk || !userId) return null;
   return openEnvelopeWithSurfaces(adk, data, VERSION_SURFACES, userId);
@@ -453,7 +472,8 @@ export async function rewrapAllGraphs(mode: "seal" | "open"): Promise<{ ok: numb
   let failed = 0;
   for (const graph of graphs) {
     try {
-      const next = mode === "seal" ? await sealGraphData(graph.data) : await openGraphData(graph.data);
+      const next =
+        mode === "seal" ? await sealGraphData(graph.data, "saved_graphs", graph.id) : await openGraphData(graph.data);
       if (next == null) {
         failed++;
         continue;

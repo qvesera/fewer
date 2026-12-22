@@ -68,26 +68,44 @@ export function roleLabel(role: MemberRole): string {
 /**
  * Email link for a membership invite. The `gm:` hash is how the app tells a
  * membership invite from a share invite (`#i:`) and from a share link (`#s:`).
+ * An encrypted graph appends its encoded graph key after a second colon, the
+ * same out-of-band trick share invites use (T-371).
  */
-export function memberInviteLink(origin: string, token: string): string {
-  return `${origin.replace(/\/+$/, "")}/#gm:${encodeURIComponent(token)}`;
+export function memberInviteLink(
+  origin: string,
+  token: string,
+  graphKey?: string | null,
+): string {
+  const base = `${origin.replace(/\/+$/, "")}/#gm:${encodeURIComponent(token)}`;
+  return graphKey ? `${base}:${encodeURIComponent(graphKey)}` : base;
 }
 
-/** True when a hash fragment is a membership invite (`gm:<token>`). */
+/** True when a hash fragment is a membership invite (`gm:<token>[:<key>]`). */
 export function isMemberInviteHash(hash: string): boolean {
   return hash.startsWith("gm:");
 }
 
-/** Token from a `gm:<token>` hash, or null when it is not one. */
-export function parseMemberInviteHash(hash: string): string | null {
+/** Token (and optional graph key) from a `gm:` hash, or null when malformed. */
+export function parseMemberInvite(hash: string): { token: string; key: string | null } | null {
   if (!isMemberInviteHash(hash)) return null;
-  const token = hash.slice(3).trim();
-  if (!token) return null;
+  const rest = hash.slice(3);
+  const sep = rest.indexOf(":");
+  const rawToken = (sep >= 0 ? rest.slice(0, sep) : rest).trim();
+  const rawKey = sep >= 0 ? rest.slice(sep + 1) : "";
+  if (!rawToken) return null;
   try {
-    return decodeURIComponent(token);
+    return {
+      token: decodeURIComponent(rawToken),
+      key: rawKey ? decodeURIComponent(rawKey) : null,
+    };
   } catch {
     return null;
   }
+}
+
+/** Token from a `gm:` hash, or null. Kept for callers that only need the token. */
+export function parseMemberInviteHash(hash: string): string | null {
+  return parseMemberInvite(hash)?.token ?? null;
 }
 
 /** HTML body of the membership invite email. */

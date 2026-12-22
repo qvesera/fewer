@@ -352,13 +352,13 @@ export function FewerApp() {
         }
 
         if (kind === "member") {
-          const { parseMemberInviteHash, GRAPHS_CHANGED_EVENT } = await import("@/lib/fewer/memberModel");
-          const token = parseMemberInviteHash(hash);
-          if (!token) { toast({ title: "Invalid invite link", description: "Could not read the invite.", variant: "destructive" }); return; }
+          const { parseMemberInvite, GRAPHS_CHANGED_EVENT } = await import("@/lib/fewer/memberModel");
+          const invite = parseMemberInvite(hash);
+          if (!invite) { toast({ title: "Invalid invite link", description: "Could not read the invite.", variant: "destructive" }); return; }
           try {
-            const previewRes = await fetch(`/api/graphs/invite/${encodeURIComponent(token)}`);
+            const previewRes = await fetch(`/api/graphs/invite/${encodeURIComponent(invite.token)}`);
             const preview = await previewRes.json().catch(() => ({}));
-            const acceptRes = await fetch(`/api/graphs/invite/${encodeURIComponent(token)}`, { method: "POST" });
+            const acceptRes = await fetch(`/api/graphs/invite/${encodeURIComponent(invite.token)}`, { method: "POST" });
             const accepted = await acceptRes.json().catch(() => ({}));
             if (!acceptRes.ok) {
               toast({
@@ -367,6 +367,24 @@ export function FewerApp() {
                 variant: "destructive",
               });
               return;
+            }
+            // An encrypted graph's invite carries the graph key (T-371): keep it,
+            // wrapped under this account's key when there is one.
+            if (invite.key && accepted.graph_id) {
+              try {
+                const [{ storeAcceptedGraphKey }, { e2eeState }] = await Promise.all([
+                  import("@/lib/fewer/e2eeGraphKeys"),
+                  import("@/lib/fewer/e2eeKeys"),
+                ]);
+                const s = e2eeState();
+                await storeAcceptedGraphKey(accepted.graph_id, invite.key, { adk: s.adk, userId: s.userId });
+              } catch {
+                toast({
+                  title: "Graph key not saved",
+                  description: "The invite was accepted, but its key could not be stored on this device.",
+                  variant: "destructive",
+                });
+              }
             }
             window.history.replaceState(null, "", window.location.pathname);
             window.dispatchEvent(new Event(GRAPHS_CHANGED_EVENT));
