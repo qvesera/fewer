@@ -10817,7 +10817,7 @@ tasks:
   session_count: 1
 - id: "T-372"
   title: "Hardening, docs and cross-surface sweep for graph membership"
-  status: "triaged"
+  status: "in-progress"
   type: "feat"
   area: "docs"
   tier: 0
@@ -10835,9 +10835,15 @@ tasks:
   assignee: "qvesera"
   created_at: "2026-12-21T20:42:43Z"
   notes: ["2026-12-21T20:42:50Z · Authorization sweep (delete, restore, versions insert and delete, PATCH explicit owner-or-editor checks; versions route comment corrected), account-deletion cascade and countOwned verified, docs for the key-in-invite trust model, device-only keys for non-E2EE members, forward-looking revocation and legacy versions owner-only, README + changelog + reseed migration.", "2026-12-22T15:43:59Z · Docs pass must cover the membership UI landed in T-370 plus the small API follow-ons that rode in PR #823: members GET returns me (caller id) and the owner pending-invite listing includes the invite token; DELETE /api/graphs/[id]/invites/[token] revokes a pending invite (owner-only, 404 when RLS hides the row); gm:<token> invite links hold for signed-out visitors and accept after sign-in; the Changelog Added entry under Unreleased is already in, so T-372 writes the content/docs pages (accounts, sharing, encryption, plans), README and the content_pages reseed."]
-  sessions: []
+  sessions:
+  - start: "2026-12-22T16:51:31Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-373"
   title: "Rekey the per-graph content key when a member is removed (identity-key wrapping)"
   status: "blocked"
