@@ -36,6 +36,7 @@ const initial = useGraphStore.getInitialState();
 const requests: { url: string; init?: RequestInit }[] = [];
 let graphs: unknown[] = [];
 let trashRows: unknown[] = [];
+let sharedRows: unknown[] = [];
 let saveStatus = 200;
 let saveBody: Record<string, unknown> = { id: "g-new" };
 let shareStatus = 200;
@@ -55,6 +56,7 @@ const oneNode = [{ id: "n1", position: { x: 0, y: 0 }, data: { label: "root", ty
 beforeEach(() => {
   graphs = [];
   trashRows = [];
+  sharedRows = [];
   saveStatus = 200;
   saveBody = { id: "g-new" };
   shareStatus = 200;
@@ -70,7 +72,10 @@ beforeEach(() => {
     if (url === "/api/share" && init?.method === "POST") return Response.json(shareBody, { status: shareStatus });
     if (url === "/api/graphs" && init?.method === "POST") return Response.json(saveBody, { status: saveStatus });
     if (url === "/api/graphs?trash=1") return Response.json({ graphs: trashRows });
-    if (url === "/api/graphs") return Response.json({ graphs });
+    if (url === "/api/graphs") return Response.json({ graphs, shared: sharedRows });
+    if (url === "/api/graphs/g9/members") return Response.json({ role: "viewer", me: "u1", members: [{ user_id: "u1", role: "viewer" }], invites: [] });
+    if (url === "/api/graphs/g1/members" && init?.method === "POST") return Response.json({ invite: { email: "new@x.com", role: "viewer" } });
+    if (url === "/api/graphs/g1/members") return Response.json({ role: null, me: "u1", members: [], invites: [] });
     if (url.endsWith("/restore") && init?.method === "POST") return Response.json({ graph: { id: "g1" } });
     if (url.startsWith("/api/graphs/") && init?.method === "DELETE") return Response.json({ ok: true });
     throw new Error(`Unexpected fetch: ${url}`);
@@ -182,6 +187,45 @@ describe("Saved graphs panel: list actions", () => {
     );
     const restore = requests.find((r) => r.url === "/api/graphs/g1/restore");
     expect(restore?.init?.method).toBe("POST");
+  });
+
+  test("a shared graph shows its owner and role, and leaving drops the membership", async () => {
+    useGraphStore.setState({ tier: "free" });
+    sharedRows = [
+      savedRow({ id: "g9", name: "Team roadmap", role: "viewer", owner_name: "Ada" }),
+    ];
+    render(<SavedGraphsPanel onRequireAuth={onRequireAuth} />);
+    await waitFor(() => expect(screen.getByText("Shared with you")).toBeTruthy());
+    expect(screen.getByText(/by Ada/)).toBeTruthy();
+    expect(screen.getByTitle("You are Viewer on this graph")).toBeTruthy();
+    fireEvent.click(screen.getByTitle("Leave Team roadmap"));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({
+        title: "Left the graph",
+        description: "You no longer have access to “Team roadmap”.",
+      }),
+    );
+    const leave = requests.find((r) => r.url === "/api/graphs/g9/members/u1" && r.init?.method === "DELETE");
+    expect(leave).toBeTruthy();
+  });
+
+  test("the people dialog lists members and sends an invite", async () => {
+    useGraphStore.setState({ tier: "free" });
+    graphs = [savedRow()];
+    render(<SavedGraphsPanel onRequireAuth={onRequireAuth} />);
+    await waitFor(() => expect(screen.getByTitle("People with access")).toBeTruthy());
+    fireEvent.click(screen.getByTitle("People with access"));
+    await waitFor(() => expect(screen.getByLabelText("Invite by email")).toBeTruthy());
+    fireEvent.change(screen.getByLabelText("Invite by email"), { target: { value: " New@X.com " } });
+    fireEvent.click(screen.getByRole("button", { name: /^Invite$/ }));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({
+        title: "Invite sent",
+        description: "new@x.com was invited as Viewer.",
+      }),
+    );
+    const post = requests.find((r) => r.url.endsWith("/members") && r.init?.method === "POST");
+    expect(JSON.parse(String(post?.init?.body))).toEqual({ email: "new@x.com", role: "viewer" });
   });
 });
 

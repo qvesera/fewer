@@ -67,6 +67,7 @@ const graphRestore = await import("../graphs/[id]/restore/route");
 const graphMembers = await import("../graphs/[id]/members/route");
 const graphMember = await import("../graphs/[id]/members/[userId]/route");
 const graphInvite = await import("../graphs/invite/[token]/route");
+const graphInviteAdmin = await import("../graphs/[id]/invites/[token]/route");
 const share = await import("../share/route");
 const themes = await import("../themes/route");
 const themesShare = await import("../themes/share/route");
@@ -586,5 +587,28 @@ describe("graph membership (T-369)", () => {
     );
     const body = await (await graphs.GET(new Request(LIST_URL))).json();
     expect(body.shared).toEqual([]);
+  });
+
+  test("invite DELETE revokes a pending invite and 404s on a row RLS hides", async () => {
+    owner();
+    const params = { params: Promise.resolve({ id: "g1", token: "tok" }) };
+    queue({ data: { token: "tok" }, error: null });
+    const ok = await graphInviteAdmin.DELETE(
+      new Request("http://localhost/api/graphs/g1/invites/tok", { method: "DELETE" }),
+      params,
+    );
+    expect(ok.status).toBe(200);
+    queue({ data: null, error: null });
+    const gone = await graphInviteAdmin.DELETE(
+      new Request("http://localhost/api/graphs/g1/invites/tok", { method: "DELETE" }),
+      params,
+    );
+    expect(gone.status).toBe(404);
+    stranger();
+    const denied = await graphInviteAdmin.DELETE(
+      new Request("http://localhost/api/graphs/g1/invites/tok", { method: "DELETE" }),
+      params,
+    );
+    expect(denied.status).toBe(401);
   });
 });

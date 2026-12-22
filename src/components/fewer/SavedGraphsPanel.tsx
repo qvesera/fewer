@@ -20,7 +20,7 @@ import { useGraphStore } from "@/store/graphStore";
 import { buildSnapshot, applySnapshot } from "@/lib/fewer/snapshot";
 import { FEWER_SAVE_GRAPH } from "@/lib/fewer/keyboardShortcuts";
 import { resolveRootLocalPath } from "@/lib/fewer/fileOps";
-import type { SavedGraph } from "@/lib/fewer/savedGraphs";
+import type { SavedGraph, SharedGraph } from "@/lib/fewer/savedGraphs";
 import { buildDbShareUrl } from "@/lib/fewer/savedGraphs";
 import { getGraphsBackend, type GraphsBackend } from "@/lib/fewer/graphsData";
 import { cloudFeature } from "@/lib/fewer/features";
@@ -38,6 +38,13 @@ import {
 } from "@/lib/fewer/savedGraphsModel";
 
 import { VersionHistoryDialog } from "./VersionHistoryDialog";
+import { GraphMembersDialog } from "./GraphMembersDialog";
+import {
+  GRAPHS_CHANGED_EVENT,
+  canSaveShared,
+  roleLabel,
+  sharedSaveOptionLabel,
+} from "@/lib/fewer/memberModel";
 import {
   FolderOpen,
   Save,
@@ -56,6 +63,7 @@ import {
   Globe2,
   RotateCcw,
   ChevronDown,
+  Users,
 } from "lucide-react";
 import {
   Dialog,
@@ -77,6 +85,8 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
   const [graphs, setGraphs] = useState<SavedGraph[]>([]);
   const [trash, setTrash] = useState<SavedGraph[]>([]);
   const [trashOpen, setTrashOpen] = useState(false);
+  // Graphs other accounts shared with this user (T-282 / T-370).
+  const [shared, setShared] = useState<SharedGraph[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveName, setSaveName] = useState("");
@@ -86,6 +96,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
   const [renameValue, setRenameValue] = useState("");
   const [sharing, setSharing] = useState<SavedGraph | null>(null);
   const [historyFor, setHistoryFor] = useState<SavedGraph | null>(null);
+  const [membersFor, setMembersFor] = useState<SavedGraph | null>(null);
   // Data backend: the cloud account (T-089).
   const [backend] = useState<GraphsBackend>(() => getGraphsBackend());
 
@@ -93,12 +104,14 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     if (tier === "guest") {
       setGraphs([]);
       setTrash([]);
+      setShared([]);
       return;
     }
     setLoading(true);
     try {
       setGraphs(await backend.list());
       setTrash(await backend.listTrash());
+      setShared(await backend.listShared());
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not load saved graphs";
       toast({ title: "Could not load saved graphs", description: msg, variant: "destructive" });
@@ -109,6 +122,14 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
 
   useEffect(() => {
     loadGraphs();
+  }, [loadGraphs]);
+
+  // Membership changed elsewhere (an invite was accepted from a link, the owner
+  // removed someone): reload both lists. (T-370)
+  useEffect(() => {
+    const onChanged = () => void loadGraphs();
+    window.addEventListener(GRAPHS_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(GRAPHS_CHANGED_EVENT, onChanged);
   }, [loadGraphs]);
 
   // A lock, an unlock, or an account switch invalidates the rows this panel is
@@ -235,6 +256,19 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Restore failed";
       toast({ title: "Could not restore", description: msg, variant: "destructive" });
+    }
+  };
+
+  /** Drop your own membership of a shared graph (T-370). */
+  const handleLeave = async (graph: SharedGraph) => {
+    if (tier === "guest") return;
+    try {
+      await backend.leaveShared(graph.id);
+      setShared((s) => s.filter((x) => x.id !== graph.id));
+      toast({ title: "Left the graph", description: `You no longer have access to “${graph.name}”.` });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Leave failed";
+      toast({ title: "Could not leave", description: msg, variant: "destructive" });
     }
   };
 
@@ -422,6 +456,14 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
                       <History className="h-3 w-3" />
                     </button>
                   <button
+                    type="button"
+                    onClick={() => setMembersFor(g)}
+                    className="h-5 w-5 shrink-0 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-foreground/10 cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
+                    title="People with access"
+                  >
+                    <Users className="h-3 w-3" />
+                  </button>
+                  <button
                       type="button"
                       onClick={() => openShare(g)}
                       className="h-5 w-5 shrink-0 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-foreground/10 cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
@@ -439,6 +481,49 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
                   </button>
                 </>
               )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Shared with you (T-282 / T-370): graphs another account invited you to.
+          A viewer reads and loads; only an editor's row is a save destination. */}
+      {tier !== "guest" && shared.length > 0 && (
+        <div className="space-y-1.5 w-full min-w-0">
+          <p className="text-2xs uppercase tracking-wide text-muted-foreground/70">Shared with you</p>
+          {shared.map((g) => (
+            <div
+              key={g.id}
+              className="group flex items-center gap-1.5 rounded-lg border border-border/30 bg-muted/10 p-1.5 w-full min-w-0"
+            >
+              <button
+                type="button"
+                onClick={() => handleLoad(g)}
+                className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
+                title={`Load ${g.name}`}
+              >
+                <FolderOpen className="h-3.5 w-3.5 shrink-0 text-primary/80" />
+                <span className="truncate text-xs text-foreground/90 flex-1 min-w-0">
+                  {g.name}
+                  <span className="ml-1 text-2xs text-muted-foreground/60">
+                    {g.locked ? "Encrypted · unlock to open" : `${nodeCount(g)} cards`} · by {g.owner_name}
+                  </span>
+                </span>
+              </button>
+              <span
+                className="shrink-0 rounded bg-foreground/10 px-1.5 py-0.5 text-2xs text-muted-foreground"
+                title={`You are ${roleLabel(g.role)} on this graph`}
+              >
+                {roleLabel(g.role)}
+              </span>
+              <button
+                type="button"
+                onClick={() => handleLeave(g)}
+                className="h-5 w-5 shrink-0 flex items-center justify-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
+                title={`Leave ${g.name}`}
+              >
+                <X className="h-3 w-3" />
+              </button>
             </div>
           ))}
         </div>
@@ -516,7 +601,9 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
                 value={saveTarget === "new" ? "__new__" : saveTarget.id}
                 onValueChange={(v) => {
                   if (v === "__new__") { setSaveTarget("new"); return; }
-                  const g = graphs.find((x) => x.id === v);
+                  const g =
+                    graphs.find((x) => x.id === v) ??
+                    shared.find((x) => x.id === v && canSaveShared(x.role));
                   if (g) { setSaveTarget(g); setSaveName(g.name); }
                 }}
               >
@@ -528,6 +615,15 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
                   {graphs.map((g) => (
                     <SelectItem key={g.id} value={g.id}>Update “{g.name}”</SelectItem>
                   ))}
+                  {/* A shared graph is a save target only when the caller is an
+                      editor on it; a viewer's list stays read-only (T-370). */}
+                  {shared
+                    .filter((g) => canSaveShared(g.role))
+                    .map((g) => (
+                      <SelectItem key={g.id} value={g.id}>
+                        {sharedSaveOptionLabel(g.name, g.owner_name)}
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground/70">
@@ -558,6 +654,11 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
           graph={historyFor}
           onClose={() => setHistoryFor(null)}
         />
+      )}
+
+      {/* People dialog (T-370): owner invites, roles, removal, invite revoke */}
+      {membersFor && (
+        <GraphMembersDialog graph={membersFor} onClose={() => setMembersFor(null)} />
       )}
 
       {/* Share dialog */}

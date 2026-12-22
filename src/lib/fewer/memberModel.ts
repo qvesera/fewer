@@ -24,6 +24,42 @@ export function memberRole(raw: unknown): MemberRole | null {
   return raw === "viewer" || raw === "editor" ? raw : null;
 }
 
+/** Window event fired when graph membership changed (an invite was accepted,
+ *  a member was added or removed), so the panel reloads its lists. */
+export const GRAPHS_CHANGED_EVENT = "fewer-graphs-changed";
+
+/** A membership row as the members API returns it. */
+export interface GraphMember {
+  user_id: string;
+  role: MemberRole;
+  created_at?: string;
+}
+
+/** A pending invite as the members API returns it. `token` is present for the
+ *  owner's listing only, so they can revoke it. */
+export interface GraphInvite {
+  email: string;
+  role: MemberRole;
+  created_at?: string;
+  expires_at?: string;
+  token?: string;
+}
+
+/** True when this role may save back over a graph shared with the caller. */
+export function canSaveShared(role: MemberRole | null | undefined): boolean {
+  return role === "editor";
+}
+
+/** Destination label for a shared graph in the save dialog's picker. */
+export function sharedSaveOptionLabel(name: string, ownerName: string): string {
+  return `Update “${name}” (shared by ${ownerName})`;
+}
+
+/** Label for a member row when only the account id is known (members API). */
+export function memberDisplayName(userId: string): string {
+  return `Member ${userId.slice(0, 8)}`;
+}
+
 /** Human label for a role (badges, email copy). */
 export function roleLabel(role: MemberRole): string {
   return role === "editor" ? "Editor" : "Viewer";

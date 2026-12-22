@@ -351,6 +351,38 @@ export function FewerApp() {
           return;
         }
 
+        if (kind === "member") {
+          const { parseMemberInviteHash, GRAPHS_CHANGED_EVENT } = await import("@/lib/fewer/memberModel");
+          const token = parseMemberInviteHash(hash);
+          if (!token) { toast({ title: "Invalid invite link", description: "Could not read the invite.", variant: "destructive" }); return; }
+          try {
+            const previewRes = await fetch(`/api/graphs/invite/${encodeURIComponent(token)}`);
+            const preview = await previewRes.json().catch(() => ({}));
+            const acceptRes = await fetch(`/api/graphs/invite/${encodeURIComponent(token)}`, { method: "POST" });
+            const accepted = await acceptRes.json().catch(() => ({}));
+            if (!acceptRes.ok) {
+              toast({
+                title: "Could not accept the invite",
+                description: accepted.error || preview.error || "The invite may have expired.",
+                variant: "destructive",
+              });
+              return;
+            }
+            window.history.replaceState(null, "", window.location.pathname);
+            window.dispatchEvent(new Event(GRAPHS_CHANGED_EVENT));
+            const graphName = preview?.invite?.graph_name;
+            toast({
+              title: "Invite accepted",
+              description: graphName
+                ? `“${graphName}” is now in your Shared with you list.`
+                : "The graph is now in your Shared with you list.",
+            });
+          } catch {
+            toast({ title: "Invite error", description: "Could not reach the server.", variant: "destructive" });
+          }
+          return;
+        }
+
         if (kind === "theme") {
           const themeId = hash.slice(2);
           if (!themeId) { toast({ title: "Invalid theme link", description: "Could not load the theme from the URL.", variant: "destructive" }); return; }

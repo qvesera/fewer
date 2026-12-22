@@ -6,6 +6,11 @@ describe("decideHashForAuth", () => {
     ["?auth=open", "t:abc", false, false, "hold", "gallery link, signed out → hold"],
     ["?auth=open", "s:abc", false, false, "hold", "graph links hold too"],
     ["?auth=open", "i:tok", false, false, "hold", "invite links hold too"],
+    // T-370: a membership invite is claimed by the signed-in address, so a
+    // signed-out visitor signs in first and the hash replays afterwards.
+    ["", "gm:tok", false, false, "hold", "membership invite, signed out → hold"],
+    ["", "gm:tok", true, false, "apply", "membership invite, signed in → apply"],
+    ["", "gm:tok", false, true, "wait", "membership invite waits for the session"],
     ["?auth=open", "t:abc", true, false, "apply", "already signed in → apply at once"],
     ["", "t:abc", false, false, "apply", "no gate param → normal deep link"],
     ["", "t:abc", true, false, "apply", "no gate param + signed in → apply"],

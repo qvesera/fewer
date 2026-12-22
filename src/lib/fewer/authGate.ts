@@ -41,6 +41,10 @@ export function decideHashForAuth(
   if (!hash) return "apply";
   if (hasUser) return "apply";
   if (authLoading) return "wait";
+  // A membership invite (`gm:<token>`) is claimed by the signed-in address it
+  // was sent to, so a signed-out visitor gets the auth dialog first and the
+  // hash is replayed once sign-in succeeds, like a gallery deep link.
+  if (hash.startsWith("gm:")) return "hold";
   return new URLSearchParams(search).get("auth") === "open" ? "hold" : "apply";
 }
 

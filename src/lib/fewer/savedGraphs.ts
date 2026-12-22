@@ -64,6 +64,15 @@ export interface ShareInfo {
   invited_emails: string[];
 }
 
+/**
+ * A saved graph another account shared with the caller (T-282 / T-370): the
+ * same row plus the caller's role and the owner's display name.
+ */
+export interface SharedGraph extends SavedGraph {
+  role: "viewer" | "editor";
+  owner_name: string;
+}
+
 /** Build the share URL for a DB-backed share id (`#s:<id>[:<key>]`).
  *  Re-exported from share.ts so the id+key format has a single owner. */
 export { buildDbShareUrl } from "./share";

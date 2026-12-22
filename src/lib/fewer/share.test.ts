@@ -17,6 +17,8 @@ describe("classifyShareHash", () => {
   const cases: [string, ShareHashKind][] = [
     ["i:tok123", "invite"],
     ["i:", "invite"],
+    ["gm:tok123", "member"],
+    ["gm:", "member"],
     ["t:98d6f32f-6d66-4739-bb97-c10f83b0aa85", "theme"],
     ["t:", "theme"],
     ["s:abc123", "db"],
