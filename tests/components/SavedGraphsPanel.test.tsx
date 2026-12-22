@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 // Mock boundaries, not the panel's steps or the Zustand store.
 const toast = mock(() => {});
@@ -22,9 +22,15 @@ mock.module("@/lib/fewer/fileOps", () => ({
   resolveRootLocalPath: async () => {},
 }));
 const actualSnapshot = await import("@/lib/fewer/snapshot");
+// Capture the real builder before mocking: the mock factory below reads this
+// namespace, which mock.module rewrites, so reading it lazily would recurse.
+const realBuildSnapshot = actualSnapshot.buildSnapshot;
+// Dirty-tracking tests need the real snapshot builder; save-path tests keep the
+// fixed SNAPSHOT so their payload assertions stay simple.
+let realSnapshotBuild = false;
 mock.module("@/lib/fewer/snapshot", () => ({
   ...actualSnapshot,
-  buildSnapshot: () => SNAPSHOT,
+  buildSnapshot: () => (realSnapshotBuild ? realBuildSnapshot() : SNAPSHOT),
   applySnapshot: () => {},
 }));
 mock.module("@/components/fewer/VersionHistoryDialog", () => ({ VersionHistoryDialog: () => null }));
@@ -63,6 +69,7 @@ beforeEach(() => {
   shareBody = { id: "s1" };
   toast.mockClear();
   onRequireAuth.mockClear();
+  realSnapshotBuild = false;
   requests.length = 0;
   useGraphStore.setState({ ...initial, nodes: [], edges: [] }, true);
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -88,6 +95,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  realSnapshotBuild = false;
   globalThis.fetch = originalFetch;
   useGraphStore.setState(initial, true);
 });
@@ -193,6 +201,61 @@ describe("Saved graphs panel: save path", () => {
     );
     const post = requests.find((r) => r.url === "/api/graphs" && r.init?.method === "POST");
     expect(JSON.parse(String(post?.init?.body))).toEqual({ name: "G (copy)", data: SNAPSHOT });
+  });
+
+  test("a React Flow re-measure after loading does not count as unsaved changes", async () => {
+    realSnapshotBuild = true;
+    const styledNode = { ...oneNode[0], style: { width: 220, height: 80 } };
+    useGraphStore.setState({ ...initial, nodes: [styledNode], edges: [], tier: "free" }, true);
+    const rowData = realBuildSnapshot();
+    graphs = [savedRow({ data: rowData }), savedRow({ id: "g2", name: "H", data: rowData })];
+    render(<SavedGraphsPanel onRequireAuth={onRequireAuth} />);
+    fireEvent.click(await screen.findByTitle("Load G"));
+    await waitFor(() => expect(screen.getByText(/All changes saved to/)).toBeTruthy());
+
+    // React Flow measures the cards after load and stamps `measured` into a
+    // fresh nodes array; nothing save-relevant changed.
+    act(() => {
+      const measured = useGraphStore.getState().nodes.map((n: Record<string, unknown>) => ({
+        ...n,
+        measured: { width: 220, height: 80 },
+        style: { ...(n.style as Record<string, unknown>) },
+      }));
+      useGraphStore.setState({ nodes: measured });
+    });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(screen.queryByText(/Unsaved changes to/)).toBeNull();
+    expect(screen.getByText(/All changes saved to/)).toBeTruthy();
+
+    // Switching rows must open the next directory without the guard dialog.
+    fireEvent.click(screen.getByTitle("Load H"));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({ title: "Loaded", description: '"H" loaded.' }),
+    );
+    expect(screen.queryByText(/has changes that are not saved yet/)).toBeNull();
+  });
+
+  test("a real edit still asks before another row replaces the canvas", async () => {
+    realSnapshotBuild = true;
+    useGraphStore.setState({ ...initial, nodes: oneNode, edges: [], tier: "free" }, true);
+    const rowData = realBuildSnapshot();
+    graphs = [savedRow({ data: rowData }), savedRow({ id: "g2", name: "H", data: rowData })];
+    render(<SavedGraphsPanel onRequireAuth={onRequireAuth} />);
+    fireEvent.click(await screen.findByTitle("Load G"));
+    await waitFor(() => expect(screen.getByText(/All changes saved to/)).toBeTruthy());
+
+    act(() => {
+      useGraphStore.setState({
+        nodes: [
+          ...useGraphStore.getState().nodes,
+          { id: "n2", position: { x: 0, y: 0 }, data: { label: "new", type: "folder" } },
+        ],
+      });
+    });
+    await waitFor(() => expect(screen.getByText(/Unsaved changes to/)).toBeTruthy());
+
+    fireEvent.click(screen.getByTitle("Load H"));
+    await waitFor(() => expect(screen.getByText(/has changes that are not saved yet/)).toBeTruthy());
   });
 });
 

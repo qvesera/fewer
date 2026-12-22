@@ -24,6 +24,11 @@ test("graphDataEqual catches missing/extra keys", () => {
   expect(graphDataEqual({ a: 1, b: 2 }, { a: 1 })).toBe(false);
   expect(graphDataEqual({ a: 1 }, { a: 1, b: 2 })).toBe(false);
 });
+
+test("graphDataEqual ignores undefined-valued keys (JSON drops them on save)", () => {
+  expect(graphDataEqual({ nodes: [], baseline: undefined }, { nodes: [] })).toBe(true);
+  expect(graphDataEqual({ nodes: [], baseline: undefined }, { nodes: [], baseline: null })).toBe(false);
+});
 test("retentionCutoffIso lands exactly `days` in the past", () => {
   const cutoff = new Date(retentionCutoffIso(30)).getTime();
   const now = Date.now();

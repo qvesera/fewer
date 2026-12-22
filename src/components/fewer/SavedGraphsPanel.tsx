@@ -105,6 +105,8 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
   const savedDataRef = useRef<SavedGraphData | null>(null);
   /** Graph references seen at the last load/save, the basis of `dirty`. */
   const cleanRef = useRef<{ nodes: unknown; edges: unknown; groups: unknown; tags: unknown } | null>(null);
+  /** Pending dirty verification: the store fires on every drag frame. */
+  const dirtyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Data backend: the cloud account (T-089).
   const [backend] = useState<GraphsBackend>(() => getGraphsBackend());
 
@@ -154,23 +156,44 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
 
   /** Record the current graph as the clean baseline (after a load or a save). */
   const markClean = useCallback(() => {
+    if (dirtyTimerRef.current) {
+      clearTimeout(dirtyTimerRef.current);
+      dirtyTimerRef.current = null;
+    }
     const s = useGraphStore.getState();
     cleanRef.current = { nodes: s.nodes, edges: s.edges, groups: s.groups, tags: s.tags };
     setDirty(false);
   }, []);
 
-  // Any structural change after the last load/save marks the canvas dirty. A
-  // reference check is enough: every graph mutation replaces the array, and the
-  // exact "is it really different" test stays in graphSaveUnchanged on save.
+  // Dirty means "Save would write a new version", so it compares save-relevant
+  // content, not object identity. React Flow re-measures every card after a
+  // load and stamps `measured` (plus style) into a fresh nodes array; that write
+  // is transient (buildSnapshot strips it) and must not raise the flag. The
+  // compare is debounced because the store fires on every drag frame.
   useEffect(() => {
     const unsub = useGraphStore.subscribe((s) => {
       const c = cleanRef.current;
       if (!c) return;
-      setDirty(
-        s.nodes !== c.nodes || s.edges !== c.edges || s.groups !== c.groups || s.tags !== c.tags,
-      );
+      if (s.nodes === c.nodes && s.edges === c.edges && s.groups === c.groups && s.tags === c.tags) {
+        return;
+      }
+      if (dirtyTimerRef.current) clearTimeout(dirtyTimerRef.current);
+      dirtyTimerRef.current = setTimeout(() => {
+        dirtyTimerRef.current = null;
+        const saved = savedDataRef.current;
+        if (saved && graphSaveUnchanged(true, buildSnapshot(), saved)) {
+          const cur = useGraphStore.getState();
+          cleanRef.current = { nodes: cur.nodes, edges: cur.edges, groups: cur.groups, tags: cur.tags };
+          setDirty(false);
+          return;
+        }
+        setDirty(true);
+      }, 200);
     });
-    return unsub;
+    return () => {
+      unsub();
+      if (dirtyTimerRef.current) clearTimeout(dirtyTimerRef.current);
+    };
   }, []);
 
   // Reattach a restored current directory (session reload) to its row: this
@@ -380,15 +403,23 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     }
   };
 
+  /** Exact check at click time: a pending debounce or a transient React Flow
+   *  write (measured sizes) must never count as unsaved work. */
+  const hasUnsavedChanges = (): boolean => {
+    const saved = savedDataRef.current;
+    if (saved) return !graphSaveUnchanged(true, buildSnapshot(), saved);
+    return dirty;
+  };
+
   /** Open a row, asking first when the canvas has unsaved changes. */
   const requestLoad = (graph: SavedGraph) => {
     if (currentDirectory?.id === graph.id) {
       // Already open: re-reading would discard nothing, but a dirty canvas must
       // not be replaced silently by its own saved copy.
-      if (!dirty) loadGraph(graph);
+      if (!hasUnsavedChanges()) loadGraph(graph);
       return;
     }
-    if (dirty) {
+    if (hasUnsavedChanges()) {
       setPendingLoad(graph);
       return;
     }
@@ -837,7 +868,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
 
       {/* Unsaved-changes guard before another directory replaces the canvas */}
       <Dialog open={pendingLoad !== null} onOpenChange={(o) => { if (!o) setPendingLoad(null); }}>
-        <DialogContent dialogTitle="Unsaved changes" dialogIcon={<Save className="h-3.5 w-3.5" />} className="sm:max-w-sm">
+        <DialogContent dialogTitle="Unsaved changes" dialogIcon={<Save className="h-3.5 w-3.5" />} className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Save className="h-4 w-4 text-primary" />
@@ -849,7 +880,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
                 : "The canvas has changes that are not saved yet."}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="flex-wrap gap-1.5">
+          <DialogFooter>
             <Button variant="ghost" size="sm" onClick={() => setPendingLoad(null)} className="cursor-pointer">
               Cancel
             </Button>
