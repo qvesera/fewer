@@ -10759,7 +10759,7 @@ tasks:
   session_count: 1
 - id: "T-370"
   title: "Client: shared-with-you list, role-aware read-only UI, invite and manage dialog"
-  status: "in-progress"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: 0
@@ -10772,19 +10772,19 @@ tasks:
   blocked_by: []
   parent: "T-282"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-21T20:42:43Z"
   notes: ["2026-12-21T20:42:50Z · Shared-with-you section with a role badge; viewer affordances absent, not cosmetic (no rename, pin, delete, share or version restore); editor saves normally. graphsData gains listShared, inviteMember, listMembers, setMemberRole, removeMember, leave. Manager dialog for the owner: invite, pending invites with revoke, role change, remove."]
   sessions:
   - start: "2026-12-22T15:08:41Z"
-    end: null
+    end: "2026-12-22T15:23:32Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "Member UI landed: Shared with you list in SavedGraphsPanel (owner name, role badge, leave), People with access dialog (invite by email and role, role change, remove, revoke pending invite), save destination picker lists only shared graphs the caller edits (canSaveShared), panel reloads on fewer-graphs-changed, gm: invite links hold for signed-out visitors and accept after sign-in via /api/graphs/invite/[token]. API follow-ons: members GET returns me and invite tokens, new DELETE /api/graphs/[id]/invites/[token]. Changelog Added entry. Gates: lint 0, tsc 0, 2519+330 tests pass, build OK, no-em-dash clean. PR #823."
+    proof: ["8a6d88b7"]
+    effort: {commits: 1, files: 17, insertions: 650, deletions: 15}
+  spent_min: 15
   session_count: 1
 - id: "T-371"
   title: "E2EE per-graph keys: v2 envelope, GCK wrapping, encrypted graphs join membership"
