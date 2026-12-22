@@ -90,6 +90,11 @@ The **Your Directories** section lists your saved graphs. Each row lets you:
 - **Share**: click the link icon (see [Sharing](/docs/sharing))
 - **Delete**: click the trash icon; the graph moves to **Trash** and can be restored for 30 days
 
+When end-to-end encryption is on and the account is locked, one **Unlock saved
+graphs** button appears in **Your Directories**: enter the passphrase (or use a
+passkey or recovery code) to decrypt the list in place. Unlocking also remembers
+the key on this device, so a page refresh stays unlocked.
+
 ## Trash
 
 Deleting a saved graph does not remove it straight away. The row moves to

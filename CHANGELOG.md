@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Renaming a child inside a folder card now refreshes the row name immediately: the per-card child rows cache is keyed on both nodes and edges, and Rename from a row opens the inline editor in that row.
 - Folder import now uses the File System Access directory picker where the browser exposes it, so empty folders on disk are seen and the Skip Empty Folders switch takes effect (the legacy webkitdirectory fallback also keeps or drops folders emptied by the file filters, and Refresh from Disk and drag-expand follow the saved import options instead of forcing the defaults).
 - People with access shows an empty list for a saved graph nobody was invited to, instead of a Not found error
+- Encryption: unlocking now remembers the key on this device so a page refresh stays unlocked, and Your Directories shows a single Unlock saved graphs button to decrypt in place
 
 ### Added
 
