@@ -42,7 +42,7 @@ A signed-in account with no recurring price. Around 3 saved graphs and up to 3 s
 
 ### Pro
 
-For power users: the panel workspace (multi-view dock with split views), tags, unlimited saved graphs, a full year of version history, unlimited cloud-saved custom themes, exports without the fewer watermark, up to 10 watched indexes with the nightly change digest, a crawl quota for large imports, and DB-backed short links for large payloads. Private cloud connectors (GitHub, Drive, OneDrive, SharePoint, Azure) and invite-only sharing are also Pro. **The current prices, in four currencies and with the yearly discount, are on the [pricing page](/pricing)**; there is no checkout yet, so a plan is set up by hand.
+For power users: the panel workspace (multi-view dock with split views), tags, unlimited saved graphs, a full year of version history, unlimited cloud-saved custom themes, exports without the fewer watermark, up to 10 watched indexes with the nightly change digest, a crawl quota for large imports, and DB-backed short links for large payloads. Private cloud connectors (GitHub, Drive, OneDrive, SharePoint, Azure), invite-only sharing and sharing a graph with people (members) are also Pro. **The current prices, in four currencies and with the yearly discount, are on the [pricing page](/pricing)**; there is no checkout yet, so a plan is set up by hand.
 
 ### Team
 

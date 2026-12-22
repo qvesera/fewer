@@ -3,10 +3,12 @@ title: Sharing Graphs
 description: Generate shareable links for your graph. Small graphs embed in the URL; large graphs use a short server-backed link. Saved graphs can be shared publicly or invite-only.
 ---
 
-Fewer lets you share graphs with anyone via a link. Two ways to share:
+Fewer lets you share graphs with anyone via a link, or with another account
+directly (membership). Three ways to share:
 
 1. **Share the current canvas** from the export toolbar (works without an account)
-2. **Share a saved graph** from the "Your Directories" sidebar section (requires an account)
+2. **Share a saved graph as a link** from the "Your Directories" sidebar section (requires an account)
+3. **Share a saved graph with people** as members from the same section (Pro, requires an account)
 
 ## Share the Current Graph
 
@@ -41,6 +43,19 @@ If you've signed in and saved a graph (see [Settings](/docs/settings)), you can 
 4. Click **Generate link** and copy the URL
 
 Invite-only links require the recipient to sign in with an invited email address.
+
+## Share a Saved Graph with People
+
+Instead of a link, you can add another account to a saved graph:
+
+1. Open **Your Directories** and click the **people** icon on a saved graph
+2. Enter an email address and pick a role: **Viewer** (read) or **Editor** (can save)
+3. Click **Invite**; the recipient gets an email whose link signs them in and adds the graph to their **Shared with you** list
+
+People with access shows every member with their role, plus pending invites you
+can revoke. Change a role or remove a member from the same dialog; a member can
+leave from their own list. Membership invites need a Pro plan, the same gate as
+invite-only links.
 
 ## Encrypted Shares
 

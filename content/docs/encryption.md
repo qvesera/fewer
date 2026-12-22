@@ -117,6 +117,28 @@ the key stays between you and whoever you send the full link to.
 - Encrypted graphs **cannot be listed in the community gallery**, a public
   listing would have to publish the key
 
+### Sharing an encrypted graph with people (members)
+
+An account that shares an encrypted graph with members (a **Viewer** or
+**Editor**, see [Sharing Graphs](/docs/sharing)) moves that graph onto its own
+**per-graph key**: the payload is sealed under a key that belongs to the graph,
+not to your account, and each reader keeps a copy of that key wrapped under
+their own account key. The server stores only ciphertext and wrapped blobs.
+
+- The first membership invite **re-seals** the graph under that key; existing
+  encrypted graphs keep working unchanged until then
+- The invite email carries the graph key in its link (`#gm:<token>:<key>`), the
+  same way invite-only share links carry theirs. The key passes through the
+  server when the email is sent and is never stored
+- A member with encryption on unwraps the key with their own passphrase; a
+  member with encryption off keeps it on that browser only (it does not follow
+  their account to another device)
+- **Removing a member** drops their wrapped copy and their access, but a key
+  they already held cannot be recalled: v1 revocation is forward-looking
+- Version snapshots of such a graph are sealed under the same graph key, so the
+  owner and members can read new history; versions written before the first
+  membership invite stay owner-only
+
 ## Turn it off
 
 **Turn off encryption** in the same panel decrypts every saved graph back to

@@ -105,8 +105,29 @@ Saved graphs can be shared as:
 
 - **Anyone with the link**: anyone can open the graph
 - **Invite only**: only the email addresses you list can open it (recipients must sign in with an invited email)
+- **With people (members)**: add another account as a **Viewer** or an **Editor** and the graph shows up in their own **Shared with you** list (Pro)
 
 See [Sharing Graphs](/docs/sharing) for details.
+
+## Share with People
+
+Membership keeps the graph live instead of sending a snapshot: the row stays
+yours, and the people you add open the same graph from their sidebar.
+
+- Click the **people** icon on a saved graph to open **People with access**
+- **Invite by email** with a role: a **Viewer** can open and read the graph, an
+  **Editor** can save changes back to it
+- Pending invites are listed until they are accepted; you can revoke one, change
+  a member's role, or remove a member at any time
+- The invite link signs the recipient in first if needed, then adds the graph to
+  their **Shared with you** list
+- A member can **leave** a shared graph from their own **Shared with you** list
+- Trashing a graph hides it from members too; restoring it brings it back
+- Shared graphs never count toward the member's own saved graph limit, and the
+  owner's pin, trash and restore stay owner-only
+- Sharing with people needs a Pro plan (the same gate as invite-only links);
+  removing a member drops their access for future saves. What they already
+  opened stays on their device
 
 ## End-to-End Encryption
 

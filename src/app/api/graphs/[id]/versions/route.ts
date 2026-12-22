@@ -3,11 +3,13 @@ import {serverError, apiErrorMessage } from "@/lib/fewer/apiHelpers";
 import { getAuthedSupabase } from "@/lib/fewer/supabaseServer";
 import { recordVersion, retentionCutoffIso } from "@/lib/fewer/versions";
 import { getUserPlan, limitsFor } from "@/lib/fewer/plans";
+import { graphAccess } from "@/lib/fewer/graphAccess";
 
 /**
  * GET /api/graphs/[id]/versions
- * List version metadata for a saved graph (owner only). Full `data` payloads
- * are excluded here: they can be large, and the list is just a picker.
+ * List version metadata for a saved graph. Readable by the owner and by members
+ * (0090 admits both on graph_versions). Full `data` payloads are excluded here:
+ * they can be large, and the list is just a picker.
  */
 export async function GET(
   _request: Request,
@@ -59,6 +61,14 @@ export async function POST(
   }
   if (!body.data || typeof body.data !== "object") {
     return NextResponse.json({ error: "Missing graph data" }, { status: 400 });
+  }
+
+  // Recording a version writes to the graph, so the owner and editors only: a
+  // viewer's insert is refused by 0090's policy too, but as a 403 here (T-372).
+  const access = await graphAccess(supabase, id, user.id);
+  if (access === "none") return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (access !== "owner" && access !== "editor") {
+    return NextResponse.json({ error: "You need edit access to record a version" }, { status: 403 });
   }
 
   const limits = limitsFor(await getUserPlan(supabase, user.id));
