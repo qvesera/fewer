@@ -11022,5 +11022,11 @@ tasks:
     note: "Reworked the save flow: current-directory tracking in the store and session cache, no-dialog in-place Save (Alt+S), Save as copy (Alt+Shift+S), dirty indicator and load guard, viewer/locked handling, GraphsBackend.save returns the stored row. Model + snapshot + component tests, docs, changelog. Gates: lint 0 errors, tsc 0, 332 component + src suites pass, build OK, no-em-dash clean."
     proof: ["acbd7ff3"]
     effort: {commits: 1, files: 23, insertions: 685, deletions: 148}
-  spent_min: 10
-  session_count: 1
+  - start: "2026-12-22T19:23:32Z"
+    end: "2026-12-22T19:46:20Z"
+    measured: true
+    note: "Follow-up on PR #833: dirty flag now compares save-relevant content via graphSaveUnchanged (debounced) instead of node-array identity, so React Flow re-measure after a load no longer shows 'Unsaved changes'; load guard uses the exact check at click time; graphDataEqual ignores undefined-valued keys so fresh snapshots equal JSON-stored rows; pending-load dialog footer no longer wraps. Tests: component dirty/guard cases, versions undefined-key case. Gates: tsc 0, lint 0 errors, component suite pass, build verified earlier."
+    proof: ["10570dd9", "#833"]
+    effort: {commits: 1, files: 4, insertions: 119, deletions: 16}
+  spent_min: 33
+  session_count: 2
