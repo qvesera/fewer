@@ -5,6 +5,7 @@ import { serverError } from "@/lib/fewer/apiHelpers";
 import { getAuthedSupabase } from "@/lib/fewer/supabaseServer";
 import { getUserPlan, limitsFor } from "@/lib/fewer/plans";
 import { isEnvelope } from "@/lib/fewer/e2ee";
+import { graphAccess } from "@/lib/fewer/graphAccess";
 import {
   memberInviteEmailHtml,
   memberInviteEmailText,
@@ -50,8 +51,10 @@ async function sendMemberInvite(
 /**
  * GET /api/graphs/[id]/members
  *
- * RLS decides the shape: an owner sees every member row and pending invite of
- * the graph, a member sees only their own row, a stranger sees nothing (404).
+ * Who is asking decides the answer (T-377): a caller who cannot see the graph
+ * gets 404, while an owner or member whose graph simply has nobody else in it
+ * gets an empty list. RLS still shapes the rows: an owner sees every member and
+ * pending invite, a member sees only their own row.
  */
 export async function GET(
   _request: Request,
@@ -61,6 +64,9 @@ export async function GET(
   if (!authed) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const { supabase, user } = authed;
   const { id } = await params;
+
+  const access = await graphAccess(supabase, id, user.id);
+  if (access === "none") return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const { data: members, error } = await supabase
     .from("graph_members")
@@ -77,12 +83,8 @@ export async function GET(
     .order("created_at", { ascending: false });
 
   const rows = members ?? [];
-  const pending = invites ?? [];
-  if (rows.length === 0 && pending.length === 0) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
   const mine = rows.find((m) => m.user_id === user.id);
-  return NextResponse.json({ role: mine?.role ?? null, me: user.id, members: rows, invites: pending });
+  return NextResponse.json({ role: mine?.role ?? null, me: user.id, members: rows, invites: invites ?? [] });
 }
 
 /**
