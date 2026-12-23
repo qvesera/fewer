@@ -11113,7 +11113,7 @@ tasks:
   session_count: 0
 - id: "T-382"
   title: "Landing page features section does not work on mobile: reflow the feature playground for narrow screens"
-  status: "review"
+  status: "in-progress"
   type: "fix"
   area: "marketing"
   tier: 1
@@ -11138,8 +11138,14 @@ tasks:
     note: "The feature playground now fits a phone: the demo canvas scales to fit its container width via fitPreviewZoom instead of stopping at the 520px floor (the accent glow is clipped so nothing scrolls sideways), the View toggle, accent swatches and feature chips are 40px touch targets below sm, the proof band is min-height on narrow screens and pinned at 112px on sm+, the canvas sits centred in its pane and the compare sentence sits inside the pane top. Unit test for fitPreviewZoom plus an e2e guard at 390x844. Gates: lint 0 errors, tsc 0, bun run test 339 component + src suites pass, build OK, marketing e2e 29 pass, no_em_dash clean."
     proof: ["2cc927d6", "8e51f849", "68db9c37", "4b6939dd", "#845"]
     effort: {commits: 4, files: 8, insertions: 152, deletions: 26}
+  - start: "2026-12-23T10:42:17Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 768
-  session_count: 1
+  session_count: 2
 - id: "T-383"
   title: "Clear Canvas: keep a local Recently Deleted snapshot so the clear is undoable and never uploaded"
   status: "backlog"
