@@ -70,14 +70,6 @@ export function planAutoOrganize(
   const { by } = opts;
   const selected = new Set(opts.selectedIds ?? []);
   const inScope = (n: FewerNode) => selected.size === 0 || selected.has(n.id);
-  const parentIndex = parentIndexOf(edges);
-  const parentIdOf = (id: string): string | null => {
-    const p = parentIndex.get(id);
-    return !p || p === ROOT_SOURCE ? null : p;
-  };
-  const nodesById = new Map(nodes.map((n) => [n.id, n] as const));
-  const labelOfFolder = (id: string | null) =>
-    id ? nodesById.get(id)?.data.label ?? null : null;
 
   const tagById = new Map(tags.map((t) => [t.id, t] as const));
   const leafCards = nodes.filter((n) => n.data.type === "file" && inScope(n));
@@ -125,6 +117,54 @@ export function planAutoOrganize(
     return (labelByKey.get(a) ?? "").localeCompare(labelByKey.get(b) ?? "");
   });
 
+  const { folders, moves } = planFolderMoves(
+    nodes,
+    edges,
+    keys.map((key) => ({ key, label: labelByKey.get(key) ?? key, cards: groups.get(key)! })),
+  );
+
+  return { by, folders, moves, unscoped, foldersSkipped };
+}
+
+/** One group of cards that should end up in a folder named `label`. */
+export interface FolderGroup {
+  /** Stable key the plan's `moves` refer to (tag id, category, rule id). */
+  key: string;
+  /** Folder name to create or reuse. */
+  label: string;
+  /** Cards that belong in it. Only leaf file cards ever move; folders are skipped. */
+  cards: FewerNode[];
+}
+
+/** Where each group's folder goes and which cards move into it. */
+export interface FolderMovePlan {
+  folders: AutoOrganizeFolder[];
+  moves: { nodeId: string; key: string }[];
+}
+
+/**
+ * Turn card groups into a folder plan: one folder per group, inside the parent
+ * its cards share (top level when they do not), reusing a folder of that name
+ * that already sits there, and naming a clash `Name (2)`. A card already in a
+ * folder named after its group stays where it is, so a re-run changes nothing.
+ *
+ * Shared by Organize into folders (T-273) and the rules engine's
+ * move-to-folder action (T-272), so both place folders the same way.
+ */
+export function planFolderMoves(
+  nodes: FewerNode[],
+  edges: FewerEdge[],
+  groups: FolderGroup[],
+): FolderMovePlan {
+  const parentIndex = parentIndexOf(edges);
+  const parentIdOf = (id: string): string | null => {
+    const p = parentIndex.get(id);
+    return !p || p === ROOT_SOURCE ? null : p;
+  };
+  const nodesById = new Map(nodes.map((n) => [n.id, n] as const));
+  const labelOfFolder = (id: string | null) =>
+    id ? nodesById.get(id)?.data.label ?? null : null;
+
   // Sibling names per parent, so a new folder never collides with a sibling.
   const siblings = new Map<string | null, { names: Set<string>; folders: Map<string, string> }>();
   const bucketFor = (parentId: string | null) => {
@@ -144,12 +184,12 @@ export function planAutoOrganize(
   const folders: AutoOrganizeFolder[] = [];
   const moves: { nodeId: string; key: string }[] = [];
 
-  for (const key of keys) {
-    const cards = groups.get(key)!;
-    const label = labelByKey.get(key) ?? key;
+  for (const { key, label, cards } of groups) {
+    const leafCards = cards.filter((c) => c.data.type === "file");
+    if (leafCards.length === 0) continue;
     // The parent the whole group shares; mixed parents fall back to the top
     // level so no card is pulled out of a folder some of its group lives in.
-    const sharedParents = new Set(cards.map((c) => parentIdOf(c.id)));
+    const sharedParents = new Set(leafCards.map((c) => parentIdOf(c.id)));
     const parentId = sharedParents.size === 1 ? [...sharedParents][0] : null;
 
     // Already organized: the group's cards all sit in a folder named after it.
@@ -166,7 +206,7 @@ export function planAutoOrganize(
     }
     folders.push(existing ? { key, label, parentId, existingId: existing } : { key, label: folderLabel, parentId });
 
-    for (const card of cards) {
+    for (const card of leafCards) {
       // Already in a folder named after its group (a re-run, or one the user
       // made by hand): leave it where it is.
       if (labelOfFolder(parentIdOf(card.id)) === label) continue;
@@ -174,7 +214,7 @@ export function planAutoOrganize(
     }
   }
 
-  return { by, folders, moves, unscoped, foldersSkipped };
+  return { folders, moves };
 }
 
 /** Toast copy for a finished run, shared by the menu and the palette command. */
