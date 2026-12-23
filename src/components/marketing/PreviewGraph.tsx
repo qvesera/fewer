@@ -5,7 +5,7 @@ import { ChevronRight, FileText, Folder } from "lucide-react";
 import {
   PREVIEW_FILE,
   PREVIEW_FOLDER,
-  PREVIEW_MIN_WIDTH,
+  fitPreviewZoom,
   previewLayout,
   nodeBox,
   previewChildren,
@@ -28,10 +28,11 @@ import {
  * card per feature, card id = feature id (see marketingPreview.ts for why).
  *
  * The whole box is laid out in the product's pixel space and then `zoom`ed to
- * fit its container, so every proportion (and the text) scales together the
- * way the canvas does when you zoom out. Below PREVIEW_MIN_WIDTH the box stops
- * shrinking and the wrapper scrolls, because shrinking further would only
- * produce unreadable card names.
+ * fit its container width, so every proportion (and the text) scales together
+ * the way the canvas does when you zoom out. It never scales up past 1:1, and
+ * it never stops shrinking at a floor: on a phone the tree arrives whole at a
+ * small scale rather than cropped behind a hidden scrollbar (T-382). The
+ * overflow wrapper stays as the no-JS fallback, where the box is still 1:1.
  *
  * The positions come from previewLayout(shyness), so the Crown Shyness dial in
  * the callout is a real control: moving it re-flows the demo tree on the
@@ -77,7 +78,7 @@ function useFitZoom(designWidth: number) {
     if (!el || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver((entries) => {
       const width = entries[0]?.contentRect.width ?? designWidth;
-      setZoom(Math.min(1, Math.max(PREVIEW_MIN_WIDTH / designWidth, width / designWidth)));
+      setZoom(fitPreviewZoom(width, designWidth));
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -349,9 +350,13 @@ export function PreviewGraph({
       role="region"
       aria-label="Feature index"
     >
+      {/* The canvas box clips the decorative accent glow (340px, deliberately
+          wider than its card): unclipped it made every zoom below 1:1 scroll a
+          few pixels sideways inside a wrapper that hides its scrollbar
+          (T-382). */}
       <div
         data-mk-canvas
-        className="relative mx-auto"
+        className="relative mx-auto overflow-hidden"
         style={{
           ...style,
           width: canvas.w * zoom,

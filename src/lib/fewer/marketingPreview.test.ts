@@ -5,6 +5,7 @@ import {
   PREVIEW_FOLDER,
   PREVIEW_NODES,
   SIBLING_GAP,
+  fitPreviewZoom,
   graphToTextLines,
   nodeBox,
   previewChildren,
@@ -180,5 +181,24 @@ describe("marketingPreview", () => {
     const lit = previewPathIds("organize");
     const litEdges = previewEdgePaths().filter((e) => lit.has(e.from) && lit.has(e.to));
     expect(litEdges.map((e) => `${e.from}->${e.to}`)).toEqual(["root->shape", "shape->organize"]);
+  });
+
+  test("fitPreviewZoom fits a narrow container and never scales past 1:1 (T-382)", () => {
+    // A phone's content box (~324px at 390 wide) shows the whole demo tree at a
+    // reduced zoom, instead of the old 520px floor that left 214px of the tree
+    // cropped behind a hidden scrollbar.
+    const zoom = fitPreviewZoom(324, PREVIEW_CANVAS.w);
+    expect(zoom).toBeCloseTo(324 / PREVIEW_CANVAS.w, 6);
+    expect(zoom * PREVIEW_CANVAS.w).toBeCloseTo(324, 6);
+
+    // At or above the design width it is 1:1: the cards are never blown up.
+    expect(fitPreviewZoom(PREVIEW_CANVAS.w, PREVIEW_CANVAS.w)).toBe(1);
+    expect(fitPreviewZoom(1600, PREVIEW_CANVAS.w)).toBe(1);
+
+    // A pane that has not been laid out yet collapses instead of producing a
+    // negative box; a zero design width cannot be fitted, so it stays 1:1.
+    expect(fitPreviewZoom(0, PREVIEW_CANVAS.w)).toBe(0);
+    expect(fitPreviewZoom(-5, PREVIEW_CANVAS.w)).toBe(0);
+    expect(fitPreviewZoom(300, 0)).toBe(1);
   });
 });

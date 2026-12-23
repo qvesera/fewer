@@ -549,6 +549,70 @@ test("the Crown Shyness dial re-flows the demo canvas", async ({ page }) => {
   );
 });
 
+test("the feature playground reflows for a phone (T-382)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator("#features").scrollIntoViewIfNeeded();
+  await parkTheTour(page);
+
+  // The page never scrolls sideways: the chassis, the inspector and the rail
+  // all fit 390px.
+  const sideways = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(sideways.scrollWidth).toBeLessThanOrEqual(sideways.innerWidth);
+
+  // The demo canvas scales to fit its box instead of cropping the tree behind
+  // a hidden scrollbar (it used to stop at 520px and scroll): the design box is
+  // no wider than the scroller's content box, and the scroller has nothing to
+  // scroll to.
+  const index = page.locator('[role="region"][aria-label="Feature index"]');
+  const scroller = await index.evaluate((el) => {
+    const style = getComputedStyle(el);
+    const pad = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
+    return { client: el.clientWidth, content: el.clientWidth - pad };
+  });
+  // The fit zoom lands once the observer has measured the pane.
+  await expect
+    .poll(() => page.locator("[data-mk-canvas]").evaluate((el) => el.getBoundingClientRect().width))
+    .toBeLessThanOrEqual(scroller.content + 1);
+  expect(await index.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(scroller.client + 1);
+
+  // The whole tree is in the window chassis: the ringed card is not sliced off
+  // by an edge.
+  const chassis = (await page.locator(".mk-chassis").first().boundingBox())!;
+  const ring = (await page.locator("[data-mk-node].mk-node-active").boundingBox())!;
+  expect(ring.x).toBeGreaterThanOrEqual(chassis.x - 1);
+  expect(ring.x + ring.width).toBeLessThanOrEqual(chassis.x + chassis.width + 1);
+
+  // The proof band grows with its content on a phone instead of clipping: the
+  // nine import chips wrap to more rows at this width.
+  const proof = page.locator("[data-mk-proof]");
+  await expect(proof).toBeVisible();
+  const proofBox = await proof.evaluate((el) => ({
+    client: el.clientHeight,
+    scroll: el.scrollHeight,
+    right: el.getBoundingClientRect().right,
+  }));
+  expect(proofBox.scroll).toBeLessThanOrEqual(proofBox.client + 1);
+  expect(proofBox.right).toBeLessThanOrEqual(sideways.innerWidth);
+
+  // Every card-index control is a thumb target: the View toggle, the accent
+  // swatches and the feature chips are at least 40px tall at this width.
+  for (const selector of [
+    '[aria-label="Choose a view"] button',
+    '[aria-label$="accent"]',
+    "[data-mk-chip]",
+  ]) {
+    const heights = await page
+      .locator(selector)
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+    expect(heights.length).toBeGreaterThan(0);
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(40);
+  }
+});
+
 test("no feature is badged or sold", async ({ page }) => {
   await page.goto("/");
   await page.locator("#features").scrollIntoViewIfNeeded();

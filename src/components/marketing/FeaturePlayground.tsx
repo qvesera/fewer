@@ -76,7 +76,8 @@ type Via = "hover" | "click" | "focus";
 
 function tabClass(active: boolean) {
   return [
-    "cursor-pointer rounded-md px-4 py-1.5 font-mono text-sm transition-colors duration-200",
+    // 40px tall below sm: the View toggle is a thumb target on a phone (T-382).
+    "min-h-10 cursor-pointer rounded-md px-4 py-1.5 font-mono text-sm transition-colors duration-200 sm:min-h-0",
     active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
   ].join(" ");
 }
@@ -145,7 +146,10 @@ export function CompareAnnotation({
     <div
       ref={hintRef}
       data-mk-compare-hint
-      className="pointer-events-none absolute -top-6 left-4 z-10 select-none sm:left-48"
+      // On a phone the sentence sits inside the top of the pane, above the
+      // tree's caption: above the pane it lands on the accent swatches, which
+      // are a whole thumb row wide there (T-382).
+      className="pointer-events-none absolute left-4 top-2 z-10 select-none sm:-top-6 sm:left-48"
       style={{ color: "var(--fewer-folder-icon)" }}
     >
       <div className="flex items-center gap-2">
@@ -443,6 +447,8 @@ export function FeaturePlayground() {
               className="ml-auto flex shrink-0 items-center gap-1.5"
             >
               {SWATCHES.map((swatch) => (
+                // The dot stays 14px; the target around it is a thumb's size
+                // below sm instead of a 14px circle nobody can hit (T-382).
                 <button
                   key={swatch.value}
                   type="button"
@@ -451,9 +457,14 @@ export function FeaturePlayground() {
                   onMouseEnter={() => setAccent(swatch.value)}
                   onFocus={() => setAccent(swatch.value)}
                   onClick={() => setAccent(swatch.value)}
-                  className="h-3.5 w-3.5 cursor-pointer rounded-full border border-border/70 transition-transform duration-150 hover:scale-110"
-                  style={{ background: swatch.value }}
-                />
+                  className="flex h-10 w-10 cursor-pointer items-center justify-center transition-transform duration-150 hover:scale-110 sm:h-5 sm:w-5"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 rounded-full border border-border/70"
+                    style={{ background: swatch.value }}
+                  />
+                </button>
               ))}
             </span>
           </div>
@@ -503,11 +514,15 @@ export function FeaturePlayground() {
               style={{ gridArea: "1 / 1", transition: PANE_TRANSITION }}
               className={
                 view === "graph"
-                  ? "opacity-100 translate-y-0"
+                  ? "flex items-center opacity-100 translate-y-0"
                   : "invisible pointer-events-none -translate-y-2 opacity-0"
               }
               aria-hidden={view !== "graph"}
             >
+              {/* `items-center`: the cell is as tall as the taller pane, and on
+                  a phone the ASCII tree is the taller one, so the fitted canvas
+                  sits in the middle of the window instead of at its top
+                  (T-382). */}
               <PreviewGraph
                 className="w-full p-2"
                 accent={accent}
@@ -650,7 +665,7 @@ export function FeaturePlayground() {
                           onMouseEnter={() => activate(item.id, "hover")}
                           onFocus={() => activate(item.id, "focus")}
                           className={[
-                            "shrink-0 cursor-pointer rounded-full border px-2.5 py-1 font-mono text-xs transition-colors duration-200",
+                            "min-h-10 shrink-0 cursor-pointer rounded-full border px-2.5 py-1 font-mono text-xs transition-colors duration-200 sm:min-h-0",
                             pressed
                               ? "border-transparent bg-primary text-primary-foreground"
                               : "border-border/60 text-muted-foreground hover:text-foreground",

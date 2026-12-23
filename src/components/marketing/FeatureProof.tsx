@@ -290,8 +290,13 @@ export function FeatureProof({
     // tallest proof at that width (the group demo, ~106px) - measured per
     // feature, not by eye, so the band never clips and the panel never jumps
     // between features. Below sm the cell is full width, where the nine import
-    // chips wrap to four rows and need the old 150.
-    <div className="flex h-[150px] w-full min-w-0 max-w-[320px] items-center justify-center overflow-hidden sm:h-[112px]">
+    // chips wrap to four rows: there the band is a MINIMUM rather than a fixed
+    // height, so a narrow phone grows the row instead of clipping the proof
+    // (T-382). From sm up the 112px stays pinned.
+    <div
+      data-mk-proof
+      className="flex min-h-[150px] w-full min-w-0 max-w-[320px] items-center justify-center overflow-hidden py-2 sm:h-[112px] sm:min-h-0 sm:py-0"
+    >
       {PROOFS[kind]({ shyness, onShyness })}
     </div>
   );
