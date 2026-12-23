@@ -598,19 +598,19 @@ test("the feature playground reflows for a phone (T-382)", async ({ page }) => {
   expect(proofBox.scroll).toBeLessThanOrEqual(proofBox.client + 1);
   expect(proofBox.right).toBeLessThanOrEqual(sideways.innerWidth);
 
-  // Every card-index control is a thumb target: the View toggle, the accent
-  // swatches and the feature chips are at least 40px tall at this width.
-  for (const selector of [
-    '[aria-label="Choose a view"] button',
-    '[aria-label$="accent"]',
-    "[data-mk-chip]",
-  ]) {
+  // Every card-index control is a thumb target: the View toggle and the
+  // feature chips are at least 40px tall at this width.
+  for (const selector of ['[aria-label="Choose a view"] button', "[data-mk-chip]"]) {
     const heights = await page
       .locator(selector)
       .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
     expect(heights.length).toBeGreaterThan(0);
     expect(Math.min(...heights)).toBeGreaterThanOrEqual(40);
   }
+
+  // The accent swatches are desktop furniture: the phone title bar carries the
+  // View toggle only.
+  await expect(page.getByRole("group", { name: "Accent colour" })).toBeHidden();
 });
 
 test("no feature is badged or sold", async ({ page }) => {

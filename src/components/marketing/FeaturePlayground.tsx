@@ -147,8 +147,8 @@ export function CompareAnnotation({
       ref={hintRef}
       data-mk-compare-hint
       // On a phone the sentence sits inside the top of the pane, above the
-      // tree's caption: above the pane it lands on the accent swatches, which
-      // are a whole thumb row wide there (T-382).
+      // tree's caption: above the pane it lands on the View toggle's row
+      // (T-382).
       className="pointer-events-none absolute left-4 top-2 z-10 select-none sm:-top-6 sm:left-48"
       style={{ color: "var(--fewer-folder-icon)" }}
     >
@@ -441,14 +441,15 @@ export function FeaturePlayground() {
               </button>
             </div>
 
+            {/* Desktop only: on a phone the title bar is one row of View
+                controls and there is no room for five swatches beside it, nor
+                is a tint the thing to try on a small screen (T-382). */}
             <span
               role="group"
               aria-label="Accent colour"
-              className="ml-auto flex shrink-0 items-center gap-1.5"
+              className="ml-auto hidden shrink-0 items-center gap-1.5 sm:flex"
             >
               {SWATCHES.map((swatch) => (
-                // The dot stays 14px; the target around it is a thumb's size
-                // below sm instead of a 14px circle nobody can hit (T-382).
                 <button
                   key={swatch.value}
                   type="button"
@@ -457,14 +458,9 @@ export function FeaturePlayground() {
                   onMouseEnter={() => setAccent(swatch.value)}
                   onFocus={() => setAccent(swatch.value)}
                   onClick={() => setAccent(swatch.value)}
-                  className="flex h-10 w-10 cursor-pointer items-center justify-center transition-transform duration-150 hover:scale-110 sm:h-5 sm:w-5"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="h-3.5 w-3.5 rounded-full border border-border/70"
-                    style={{ background: swatch.value }}
-                  />
-                </button>
+                  className="h-3.5 w-3.5 cursor-pointer rounded-full border border-border/70 transition-transform duration-150 hover:scale-110"
+                  style={{ background: swatch.value }}
+                />
               ))}
             </span>
           </div>
