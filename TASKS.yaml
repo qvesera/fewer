@@ -11160,7 +11160,7 @@ tasks:
   session_count: 4
 - id: "T-383"
   title: "Clear Canvas: keep a local Recently Deleted snapshot so the clear is undoable and never uploaded"
-  status: "in-progress"
+  status: "done"
   type: "feat"
   area: "ui"
   tier: 1
@@ -11173,19 +11173,19 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-22T20:54:16Z"
   notes: ["2026-12-22T21:02:36Z · Scope is the canvas graph removed by Clear Canvas, not saved-graph Trash (#635/T-283 stays server-side and separate). ClearCanvasConfirmDialog calls reset() in src/store/slices/graph/structure.ts:173, which wipes nodes, edges, tags and baseline and clears past, future and leafHistories, so Ctrl+Z cannot undo it; the dialog copy says This action cannot be undone. The clear also kills the reload cache: the persistence effect in FewerApp.tsx feeds the empty graph to saveGraphLocal, and saveGraphLocal removes the sessionStorage key when nodes is empty; persisted history is cleared too. Nothing is uploaded on clear (canvas persistence is sessionStorage only) and this must stay true: keep the cleared snapshot on the device and never send it to the server without explicit consent. Fix: before reset, snapshot the full canvas locally (nodes, edges, tags, groups, dataSource, localRootPath, currentDirectory, baseline, plus a label and timestamp) into a local store, IndexedDB preferred because snapshots can be large, with a count/size cap and oldest-first eviction. Make clearing undoable two ways: push a history entry so Ctrl+Z restores in-session, and add a Recently deleted segment in the sidebar/dock following the section pattern in sectionRegistry.tsx (Hidden Cards is the closest model; the Trash section in SavedGraphsPanel is the other), listing cleared snapshots with Restore and Delete forever, persisted across reloads. Restore through applySnapshot like the session reload does: reset does not clear groups, viewSettings, dataSource or customTheme, so restoring nodes and edges alone is not enough, and graphVersion plus the session cache must stay coherent. Update the confirm copy since cannot be undone stops being true. Tests: store round-trip for snapshot/restore, plus e2e clear canvas then undo, and clear canvas then Recently deleted then restore."]
   sessions:
   - start: "2026-12-23T12:33:11Z"
-    end: null
+    end: "2026-12-23T13:16:45Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "Clear Canvas is recoverable: clearedCanvas.ts captures the canvas (pruned cards, connections, tags, groups, baseline, source labels, view state), saves it to device-local IndexedDB (5 entries / 25 MB, oldest evicted first, never uploaded) plus an in-process registry, and the wipe became one undo step (clear-canvas op + reset() keeps the history stacks, clears groups/dataSource, prunes viewSettings, bumps graphVersion). New Recently Deleted section (AreaEditor deleted, registered in panelTree/panelLayout/sidebarOrder/sectionRegistry/Sidebar/DockAreaContent, hydrated in FewerApp) with Restore (asks and stashes the live canvas first), Delete forever and the device-only note. Dialog copy rewritten; historyStorage drops clear-canvas steps on load. Docs (editing, graph-features) + reseeded content_pages migration 0094; changelog Added + Changed. Tests: clearedCanvas unit (snapshot/label/eviction/restore patch/registry or null-IDB fallback), clearCanvasUndo store round trip, historyStorage filter, dialog + panel component suites (no module mock, per the isolation rule), e2e recentlyDeleted (clear -> Ctrl+Z, reload persistence, restore/delete forever). Gates: tsc 0, lint 0 errors, bun run test 2562 + 345 suites pass, build OK, marketing/app/groups/panes + new e2e green, migrations verify, changelog validate, no_em_dash clean. PR #847."
+    proof: ["ea2cc948"]
+    effort: {commits: 1, files: 34, insertions: 5228, deletions: 93}
+  spent_min: 44
   session_count: 1
 - id: "T-384"
   title: "Research: direct Notion and Obsidian integrations (import/export scope, auth and effort)"
