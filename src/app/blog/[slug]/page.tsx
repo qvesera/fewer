@@ -77,9 +77,6 @@ export default async function BlogPostPage({
   return (
     <DocsLayout type="blog" title={post.meta.title} backHref="/blog" backLabel="Blog">
       <article>
-        <h1 className="text-4xl font-bold tracking-tight text-foreground">
-          {post.meta.title}
-        </h1>
         <div className="mt-4 flex items-center gap-3 text-sm text-muted-foreground">
           {post.meta.date && (
             <time dateTime={post.meta.date}>{formatDate(post.meta.date)}</time>

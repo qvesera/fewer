@@ -298,6 +298,8 @@ Image exports (**SVG**, **PNG**) mirror the active graph view: its hidden cards,
 - [Docs](/docs): feature guides, tutorials, and technical references
 - [Blog](/blog): release notes, feature deep-dives, and behind-the-scenes stories
 
+Both indexes carry a search field in their heading row. `/docs` matches a doc's title, description and page body (a body hit shows the matching snippet); `/blog` matches title, description, author, tags and date. The gallery's graphs tab filters on the same kind of field, over graph name, description and category. All of it runs client-side on the rows the page already loaded, so there is no search API and no request per keystroke.
+
 **Docs & Blog are headless.** Blog posts and doc pages live in a Supabase `content_pages` table and are rendered at request time with a 60-second revalidate, so publishing a post or fixing a doc typo goes live in under a minute: no code release needed.
 
 To publish or edit:

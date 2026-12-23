@@ -7956,7 +7956,7 @@ tasks:
   session_count: 1
 - id: "T-275"
   title: "Docs search: wire DocsSearch into /docs and search page bodies"
-  status: "backlog"
+  status: "wontfix"
   type: "feat"
   area: "docs"
   tier: 0
@@ -7973,7 +7973,7 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:42:24Z"
-  notes: ["2026-12-22T21:02:38Z · User ask (site search, 2026-12-23): search docs, blogs and gallery, and replace the duplicated docs/blog title with search. This row stays the docs piece (wire DocsSearch into /docs, search page bodies). Blog and gallery search plus the duplicated heading across docs/blog listings and slug pages are filed as T-381 (#838); keep both on the same DocsLayout header slot so the search field lands where the duplicate title was."]
+  notes: ["2026-12-22T21:02:38Z · User ask (site search, 2026-12-23): search docs, blogs and gallery, and replace the duplicated docs/blog title with search. This row stays the docs piece (wire DocsSearch into /docs, search page bodies). Blog and gallery search plus the duplicated heading across docs/blog listings and slug pages are filed as T-381 (#838); keep both on the same DocsLayout header slot so the search field lands where the duplicate title was.", "2026-12-23T14:17:39Z · Folded into T-381 (#838): the public site search covers the docs section (mounting DocsSearch into /docs, body search) along with /blog and /gallery and the duplicated page heading fix. Superseded, not lost."]
   sessions: []
   spent_min: 0
   session_count: 0
@@ -11090,14 +11090,14 @@ tasks:
   session_count: 1
 - id: "T-381"
   title: "Public site search for docs, blog and gallery; replace the duplicated page heading with the search field"
-  status: "backlog"
+  status: "in-progress"
   type: "feat"
   area: "docs"
   tier: 1
   estimate_min: 480
   estimate_basis: "cli"
   issue: 838
-  pr: null
+  pr: 855
   internal: false
   milestone: null
   blocked_by: []
@@ -11108,9 +11108,15 @@ tasks:
   assignee: "qvesera"
   created_at: "2026-12-22T20:45:49Z"
   notes: ["2026-12-22T21:02:36Z · Extends the site search beyond #627/T-275 (docs: mount DocsSearch, search page bodies). Covers /blog (filter loaded posts by title, description, author, tags, date; the index rail stays) and /gallery (ThemeGallerySection already has a debounced search input; GraphGallerySection has category chips only and needs text search over name, description, kind). Fixes the duplicated heading: DocsLayout renders a context row with title while /docs, /docs/[slug], /blog and /blog/[slug] each render their own h1 with the same string, so the page name or title shows twice; fold the single h1 into the context row and put the search field in that row. Gallery already has one h1. DocsSearch is exported from src/components/fewer/DocsSearch.tsx but mounted nowhere. Distinct from #630 (in-app dock gallery browser). No server search API needed: listings load client-side; docs body search needs body text. See also #627."]
-  sessions: []
+  sessions:
+  - start: "2026-12-23T14:17:33Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-382"
   title: "Landing page features section does not work on mobile: reflow the feature playground for narrow screens"
   status: "done"
