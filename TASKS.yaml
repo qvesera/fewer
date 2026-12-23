@@ -11113,7 +11113,7 @@ tasks:
   session_count: 0
 - id: "T-382"
   title: "Landing page features section does not work on mobile: reflow the feature playground for narrow screens"
-  status: "in-progress"
+  status: "review"
   type: "fix"
   area: "marketing"
   tier: 1
@@ -11139,12 +11139,12 @@ tasks:
     proof: ["2cc927d6", "8e51f849", "68db9c37", "4b6939dd", "#845"]
     effort: {commits: 4, files: 8, insertions: 152, deletions: 26}
   - start: "2026-12-23T10:42:17Z"
-    end: null
+    end: "2026-12-23T10:48:28Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 768
+    note: "Follow-up from review: accent swatches are hidden below sm so the phone title bar is the View toggle alone; e2e phone case asserts the swatch group is hidden and keeps the 40px check on the toggle and chips; CHANGELOG entry updated. Gates: tsc 0, lint 0 errors, bun run test 339 component + src suites pass, marketing e2e 29 pass, changelog validate OK, no_em_dash clean."
+    proof: ["844b42c5", "1851e5ee", "#845"]
+    effort: {commits: 2, files: 4, insertions: 25, deletions: 23}
+  spent_min: 774
   session_count: 2
 - id: "T-383"
   title: "Clear Canvas: keep a local Recently Deleted snapshot so the clear is undoable and never uploaded"
