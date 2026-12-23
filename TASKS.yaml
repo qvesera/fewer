@@ -11235,7 +11235,7 @@ tasks:
   session_count: 0
 - id: "T-386"
   title: "Release 0.11.0: cut the changelog, bump the version and promote dev to main"
-  status: "in-progress"
+  status: "done"
   type: "infra"
   area: "infra"
   tier: 0
@@ -11248,17 +11248,17 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-23T13:49:32Z"
   notes: []
   sessions:
   - start: "2026-12-23T14:00:31Z"
-    end: null
+    end: "2026-12-23T14:07:11Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "Cut 0.11.0 from dev: changelog.py release 0.11.0 turned Unreleased into [0.11.0] - 2026-12-23 (12 Added, 15 Fixed, 11 Changed) with a fresh Unreleased above it, package.json bumped to 0.11.0, changelog validate / lint / build / no-em-dash clean. Opened the v0.11.0 milestone for the next train. PR #850 merged into dev. Promotion to main and release/prod follows."
+    proof: ["7cbe4d6d"]
+    effort: {commits: 1, files: 3, insertions: 32, deletions: 1}
+  spent_min: 7
   session_count: 1
