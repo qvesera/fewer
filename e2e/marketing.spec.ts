@@ -613,6 +613,45 @@ test("the feature playground reflows for a phone (T-382)", async ({ page }) => {
   await expect(page.getByRole("group", { name: "Accent colour" })).toBeHidden();
 });
 
+test("the feature demo is scaled for an HD screen (1280x720, T-382)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await page.locator("#features").scrollIntoViewIfNeeded();
+  await parkTheTour(page);
+
+  // The box is scaled to a share of the viewport height instead of sitting at
+  // 1:1: the 1:1 canvas was 711px tall and ran past the fold, sending the rest
+  // of the tree and the inspector off screen.
+  const canvas = page.locator("[data-mk-canvas]");
+  await expect
+    .poll(async () => (await canvas.boundingBox())?.height ?? 0)
+    .toBeLessThanOrEqual(720 * 0.58 + 1);
+
+  // Fitted, not cropped: the index wrapper has nothing hidden to scroll to.
+  const scroller = await page
+    .locator('[role="region"][aria-label="Feature index"]')
+    .evaluate((el) => ({ client: el.clientWidth, scroll: el.scrollWidth }));
+  expect(scroller.scroll).toBeLessThanOrEqual(scroller.client + 1);
+
+  // Anchored under the sticky header, the section heading and the whole canvas
+  // end above the fold: no scrolling to see the tree.
+  const fold = await page.evaluate(() => {
+    const demo = document.getElementById("features")!;
+    const box = document.querySelector("[data-mk-canvas]")!.getBoundingClientRect();
+    const header = Number.parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue("--mk-header-h"),
+    );
+    return {
+      depth: box.bottom - demo.getBoundingClientRect().top,
+      available: window.innerHeight - header,
+    };
+  });
+  expect(fold.depth).toBeLessThanOrEqual(fold.available);
+
+  // The accent swatches are desktop furniture and still there at this width.
+  await expect(page.getByRole("group", { name: "Accent colour" })).toBeVisible();
+});
+
 test("no feature is badged or sold", async ({ page }) => {
   await page.goto("/");
   await page.locator("#features").scrollIntoViewIfNeeded();

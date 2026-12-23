@@ -195,6 +195,21 @@ describe("marketingPreview", () => {
     expect(fitPreviewZoom(PREVIEW_CANVAS.w, PREVIEW_CANVAS.w)).toBe(1);
     expect(fitPreviewZoom(1600, PREVIEW_CANVAS.w)).toBe(1);
 
+    // A height budget scales it down too. On a 1280x720 window the 892px box
+    // fits its column at 1:1, but the default 711px-tall tree would run past
+    // the fold, so the viewport share wins and the box lands inside it.
+    const budget = 720 * 0.58;
+    const hd = fitPreviewZoom(1104, PREVIEW_CANVAS.w, budget, PREVIEW_CANVAS.h);
+    expect(hd).toBeCloseTo(budget / PREVIEW_CANVAS.h, 6);
+    expect(hd * PREVIEW_CANVAS.h).toBeLessThanOrEqual(budget + 1e-6);
+
+    // Unbounded height (or a zero design height) leaves the width fit alone.
+    expect(fitPreviewZoom(324, PREVIEW_CANVAS.w, Number.POSITIVE_INFINITY, PREVIEW_CANVAS.h)).toBeCloseTo(
+      324 / PREVIEW_CANVAS.w,
+      6,
+    );
+    expect(fitPreviewZoom(324, PREVIEW_CANVAS.w, 400, 0)).toBeCloseTo(324 / PREVIEW_CANVAS.w, 6);
+
     // A pane that has not been laid out yet collapses instead of producing a
     // negative box; a zero design width cannot be fitted, so it stays 1:1.
     expect(fitPreviewZoom(0, PREVIEW_CANVAS.w)).toBe(0);
