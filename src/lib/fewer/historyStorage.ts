@@ -25,6 +25,16 @@ function isValidEntries(v: unknown): v is HistoryEntry[] {
   );
 }
 
+/**
+ * A Clear Canvas step (T-383) names a snapshot that the cleared-canvas store
+ * keeps in this process' memory, so it cannot be replayed after a reload. The
+ * cleared canvas is still in Recently Deleted then, so the op is dropped on
+ * load instead of offering an undo that would silently do nothing.
+ */
+function isReplayableEntry(entry: HistoryEntry): boolean {
+  return !entry.ops.some((op) => (op as { type?: string } | null)?.type === "clear-canvas");
+}
+
 /** Cache the undo/redo stacks so a reload restores history. Both empty → key removed. */
 export function saveHistoryLocal(past: HistoryEntry[], future: HistoryEntry[]): void {
   if (typeof window === "undefined") return;
@@ -50,7 +60,7 @@ export function loadHistoryLocal(): { past: HistoryEntry[]; future: HistoryEntry
     if (parsed.version !== HISTORY_VERSION || !isValidEntries(parsed.past) || !isValidEntries(parsed.future)) {
       return null;
     }
-    return { past: parsed.past, future: parsed.future };
+    return { past: parsed.past.filter(isReplayableEntry), future: parsed.future.filter(isReplayableEntry) };
   } catch {
     return null;
   }

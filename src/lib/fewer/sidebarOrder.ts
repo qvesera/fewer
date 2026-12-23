@@ -16,6 +16,7 @@ export const DEFAULT_SIDEBAR_ORDER: AreaEditor[] = [
   "analytics",
   "usage",
   "hidden",
+  "deleted",
 ];
 
 export const VALID_SECTION_IDS = new Set<string>(DEFAULT_SIDEBAR_ORDER);

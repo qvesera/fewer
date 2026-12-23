@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Ctrl+F filter is non-modal, so the canvas it dims stays readable and clickable, and its row carries the Text/Glob/Regex badge, the Filter chip that hides instead of dims, and the file-type and tag chips
 - Clear Canvas moved out of the sidebar File & Actions section into a clearly marked text button on the canvas toolbar (compact ghost style matching the toolbar), with the sidebar and docked pane carrying a full-width Clear Canvas text button on its own line and Delete selection as a trash-icon button beside File and Folder. Every Clear Canvas path (toolbar, sidebar, docked pane, Alt+Shift+N, right-click canvas, command palette) opens a confirmation dialog listing the card and connection count and warning it cannot be undone.
 - Saved directories: Save now updates the open directory in place, with Save as copy (Alt+Shift+S), unsaved-change indicator, and a guard before opening another directory
+- Clear Canvas is undoable: Ctrl+Z restores a cleared canvas in the same session, and the confirmation dialog says so instead of warning that it cannot be undone; the wipe also drops the old group frames, source label and per-view card positions
 
 ### Fixed
 
@@ -51,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Disk usage overlay: folder sizes roll up from the files underneath them and show in a rank-ordered Disk Usage pane (dockable, with Folders/Files scopes); one switch (pane or Settings -> Advanced -> Card Metrics) sizes folder cards by their subtree bytes (0.75x-1.75x, area-proportional) and prints the total in the card footer, the exported footer and the folder context menu
 - Shared graphs: graphs another account invites you to now show in a Shared with you list with a role badge, owners manage members and invites from a People dialog, and an invite link signs you in and accepts in one step
 - Encrypted graphs can be shared with members too: a shared encrypted graph gets its own per-graph key, wrapped separately for each reader, so members open it after unlocking and the server still holds only ciphertext
+- Clear Canvas keeps a local copy: a cleared canvas lands in a new Recently Deleted sidebar section (stored on this device only, never uploaded) with Restore and Delete forever; restoring over a live canvas asks first and moves the current cards there too
 
 ## [0.10.1] - 2026-12-15
 

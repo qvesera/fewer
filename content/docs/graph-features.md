@@ -28,7 +28,7 @@ many are hidden):
 - **Paste**: paste clipboard contents at the mouse position (Power User mode)
 - **Show All**: reveal hidden cards (Power User mode)
 - **Hide Files / Show Files** and **Hide Minimap / Show Minimap**: per-view toggles for the panel this canvas shows
-- **Clear Canvas**: empties the whole graph
+- **Clear Canvas**: empties the whole graph after a confirmation dialog; the cleared canvas is kept on this device in **Recently Deleted** and **Ctrl+Z** restores it in the same session
 
 ### Connection Context Menu
 

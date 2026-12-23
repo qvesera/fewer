@@ -1,10 +1,11 @@
 "use client";
 import { StateCreator } from "zustand";
 import type { GraphState, HistoryEntry, LeafStacks } from "./types";
-import type { HistoryOp, ViewState, FileCategory } from "@/lib/fewer/types";
-import { applyOps, undoOps, getUndoViewState, getRedoViewState, leafPositionsFor, leafMoveOrigin } from "@/lib/fewer/history";
+import type { HistoryOp, ViewState, FileCategory, ClearCanvasOp } from "@/lib/fewer/types";
+import { applyOps, undoOps, getUndoViewState, getRedoViewState, leafPositionsFor, leafMoveOrigin, viewStatePatch } from "@/lib/fewer/history";
 import { applySearchHighlight } from "./searchHighlight";
-import { can } from "@/lib/fewer/tiers";
+import { clearedRestorePatch, peekClearedSnapshot } from "@/lib/fewer/clearedCanvas";
+import { resetCardChildSlots } from "@/lib/fewer/cardChildRows";
 
 const MAX_HISTORY = 50;
 const EMPTY_STACK: LeafStacks = { past: [], future: [] };
@@ -38,35 +39,14 @@ export function viewStateOp(before: ViewState, after: ViewState): { type: "view-
   return { type: "view-state", before, after };
 }
 
-/** View-state keys copied verbatim whenever the snapshot carries them. */
-const COPIED_VIEW_KEYS = [
-  "hiddenIds", "showFiles", "maxDisplayDepth", "autoHideThreshold", "autoHiddenIds",
-  "categoryFilter", "categoryHiddenIds", "independentlyHiddenIds", "tags",
-] as const satisfies readonly (keyof ViewState)[];
-
-/** Tag filters are Pro-gated: see the `can("tags")` branch below. */
-const PRO_VIEW_KEYS = ["tagFilter", "tagFilterHiddenIds"] as const satisfies readonly (keyof ViewState)[];
-
 /**
- * Merge a partial view-state diff into the store. Only provided keys are applied.
+ * Merge a partial view-state diff into the store. Only provided keys are applied;
+ * the key list, the Pro gate for tag filters and the groups rule live in
+ * `viewStatePatch` (lib/fewer/history.ts) so a canvas restore (T-383) applies
+ * exactly the same rules as undo/redo.
  */
 function applyViewState(state: GraphState, view: Partial<ViewState> | null): Partial<GraphState> {
-  if (!view) return {};
-  const patch: Partial<GraphState> = {};
-  for (const key of COPIED_VIEW_KEYS) {
-    if (view[key] !== undefined) Object.assign(patch, { [key]: view[key] });
-  }
-  // Tags are a Pro workspace feature: skip filter restoration for non-Pro tiers
-  // so undo/redo cannot resurrect a filter with no UI to clear it.
-  if (can("tags", state.tier ?? "guest")) {
-    for (const key of PRO_VIEW_KEYS) {
-      if (view[key] !== undefined) Object.assign(patch, { [key]: view[key] });
-    }
-  }
-  // Canvas groups (T-124): same rule as tags: only the ops that change the
-  // list carry the key, so restoring an unrelated op never touches it.
-  if (view.groups !== undefined) patch.groups = view.groups;
-  return patch;
+  return viewStatePatch(state, view);
 }
 
 export type HistorySliceCreator = StateCreator<
@@ -223,6 +203,27 @@ export const createHistorySlice: HistorySliceCreator = (set, get) => ({
     const { past, future, nodes, edges, searchQuery, categoryFilter, graphVersion, activeLeafId, viewSettings, selectedNodeIds } = get();
     if (past.length === 0) return;
     const entry = past[past.length - 1];
+    // Clear Canvas is ONE whole-state step (T-383): the op only names the local
+    // snapshot the clear kept, so the restore is applied here instead of through
+    // the node/edge tables.
+    const clearOp = entry.ops.find((op): op is ClearCanvasOp => op.type === "clear-canvas");
+    if (clearOp) {
+      const snapshot = peekClearedSnapshot(clearOp.snapshotId);
+      if (!snapshot) {
+        // The snapshot lives in this process' registry only, so a history entry
+        // restored after a reload can no longer replay it: drop the step (the
+        // canvas itself is still listed in Recently Deleted).
+        set({ past: past.slice(0, -1) });
+        return;
+      }
+      resetCardChildSlots();
+      set({
+        past: past.slice(0, -1),
+        future: [entry, ...future].slice(0, MAX_HISTORY),
+        ...clearedRestorePatch(snapshot, get()),
+      });
+      return;
+    }
     const { nodes: prevNodes, edges: prevEdges } = undoOps(nodes, edges, entry.ops);
     // Restore view-state that the last op changed (e.g. hiddenIds after a delete/cut).
     let viewPatch: Partial<GraphState> = {};
@@ -249,6 +250,13 @@ export const createHistorySlice: HistorySliceCreator = (set, get) => ({
     const { past, future, nodes, edges, searchQuery, categoryFilter, graphVersion, activeLeafId, viewSettings } = get();
     if (future.length === 0) return;
     const entry = future[0];
+    // Redoing a Clear Canvas wipes the canvas again; `reset()` bumps graphVersion.
+    const clearOp = entry.ops.find((op): op is ClearCanvasOp => op.type === "clear-canvas");
+    if (clearOp) {
+      set({ future: future.slice(1), past: cap([...past, entry]) });
+      get().reset();
+      return;
+    }
     const { nodes: nextNodes, edges: nextEdges } = applyOps(nodes, edges, entry.ops);
     let viewPatch: Partial<GraphState> = {};
     const lastOp = entry.ops[entry.ops.length - 1];

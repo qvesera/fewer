@@ -17,6 +17,7 @@ import type { SavedGraph, SavedGraphData, SharedGraph } from "@/lib/fewer/savedG
 import { buildDbShareUrl } from "@/lib/fewer/savedGraphs";
 import { getGraphsBackend, type GraphsBackend } from "@/lib/fewer/graphsData";
 import { cloudFeature } from "@/lib/fewer/features";
+import { timeAgo as timeAgoLib } from "@/lib/fewer/timeAgo";
 import {
   buildShareRequestBody,
   copyName,
@@ -521,17 +522,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     }
   };
 
-  const timeAgo = (iso: string) => {
-    const diff = Date.now() - new Date(iso).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 1) return "just now";
-    if (mins < 60) return `${mins}m ago`;
-    const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours}h ago`;
-    const days = Math.floor(hours / 24);
-    if (days < 30) return `${days}d ago`;
-    return new Date(iso).toLocaleDateString();
-  };
+  const timeAgo = (iso: string) => timeAgoLib(iso);
 
   const lockedSave = e2eeStatus === "locked";
   const viewerCurrent = currentDirectory?.role === "viewer";

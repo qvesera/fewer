@@ -32,6 +32,7 @@ import { installE2EStoreHook } from "@/lib/fewer/e2eStoreHook";
 import { SEARCH_HISTORY_KEY } from "@/lib/fewer/searchHistory";
 import { TUTORIAL_STORAGE_KEY, TUTORIAL_BEGINNER_DONE_KEY } from "@/lib/fewer/tutorial";
 import { applySnapshot, loadGraphLocal, saveGraphLocal, pruneNodeForSave } from "@/lib/fewer/snapshot";
+import { listClearedSnapshots } from "@/lib/fewer/clearedCanvas";
 import { saveHistoryLocal, loadHistoryLocal, clearHistoryLocal } from "@/lib/fewer/historyStorage";
 import { onStorageKey } from "@/lib/fewer/storageSync";
 import { cn } from "@/lib/utils";
@@ -493,6 +494,19 @@ export function FewerApp() {
       clearHistoryLocal();
     }
   }, [hashLoaded]);
+
+  // Recently Deleted (T-383) lives in IndexedDB on this device: seed the store
+  // with its metadata once on mount so the sidebar section can advertise
+  // itself (the section registry reads store state only).
+  useEffect(() => {
+    let cancelled = false;
+    void listClearedSnapshots().then((list) => {
+      if (!cancelled) useGraphStore.getState().setClearedSnapshots(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Persist the current graph (nodes/edges/dataSource/localRootPath) to
   // sessionStorage so a reload restores the canvas. Per-tab isolation, 

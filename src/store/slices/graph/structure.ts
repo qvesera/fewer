@@ -12,6 +12,7 @@ import { rewriteConnectionPaths } from "@/lib/fewer/pathRewrite";
 import { applySearchHighlight } from "../searchHighlight";
 import { unparentSubtree } from "./detach";
 import { resetCardChildSlots } from "@/lib/fewer/cardChildRows";
+import { pruneViewSettingsForGraph } from "@/lib/fewer/viewState";
 
 export type StructureSliceCreator = StateCreator<GraphState, [], [], {
   connectNodes: GraphState["connectNodes"];
@@ -174,13 +175,23 @@ export const createStructureSlice: StructureSliceCreator = (set, get) => ({
     fsHandleStore.clear();
     resetCardChildSlots();
     set({
-      nodes: [], edges: [], past: [], future: [], leafHistories: {}, selectedNodeIds: [],
+      nodes: [], edges: [], selectedNodeIds: [],
       searchQuery: "", categoryFilter: [], categoryHiddenIds: [], hiddenIds: [], renamingId: null, clipboard: null,
-      graphVersion: 0, revealedRootIds: [], autoHiddenIds: [],
+      // A clear is one undo step now (T-383): the history stacks and the
+      // per-leaf stacks stay put, and `graphVersion` moves forward rather than
+      // back to 0 so caches keyed on it see a new graph.
+      graphVersion: get().graphVersion + 1,
+      revealedRootIds: [], autoHiddenIds: [],
       revealedFromHidden: [], independentlyHiddenIds: [], localRootPath: null,
       baseline: null,
       currentDirectory: null,
+      dataSource: null,
       tags: [], tagFilter: [], tagFilterHiddenIds: [],
+      // The previous graph's group frames describe ids that no longer exist
+      // (setGraph drops them for the same reason), and the per-view maps are
+      // pruned to the empty graph instead of pointing at dead cards.
+      groups: [],
+      viewSettings: pruneViewSettingsForGraph(get().viewSettings, new Set()),
     });
   },
 });

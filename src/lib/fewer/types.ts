@@ -467,6 +467,19 @@ export interface ViewStateOp {
   leafId?: string;
 }
 
+/**
+ * Clear Canvas (T-383). Wiping the whole canvas is ONE undo step, but the graph
+ * it removed is far too big to ride inside a history entry (the stacks are
+ * persisted to sessionStorage and capped at 50 steps). The op therefore carries
+ * only the id of the local snapshot the clear saved; the store's history slice
+ * resolves it from the in-process snapshot registry and applies the whole-state
+ * restore itself. The node/edge tables treat it as a passthrough.
+ */
+export interface ClearCanvasOp {
+  type: "clear-canvas";
+  snapshotId: string;
+}
+
 /** Replace a folder's on-disk subtree after a re-scan.
  *  Undo restores the pre-refresh children; redo re-applies the new ones.
  *  The folder node itself (nodeId) is never part of oldNodes/newNodes. */
@@ -515,7 +528,8 @@ export type HistoryOp =
   | RefreshSubtreeOp
   | ArchiveToggleOp
   | GroupsOp
-  | ViewStateOp;
+  | ViewStateOp
+  | ClearCanvasOp;
 
 /**
  * Separate store for FileSystem handles: these are live browser API objects
