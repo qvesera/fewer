@@ -2,7 +2,7 @@
  * Regression coverage for the `<input webkitdirectory>` fallback:
  *
  *  - dismissing the OS picker must SETTLE the promise. It used to hang forever,
- *    which left the import dialog in its "importing" state forever — and the
+ *    which left the import dialog in its "importing" state forever, and the
  *    dialog refused to close mid-import, so the whole app was wedged.
  *  - a successful pick must report determinate progress up to the total.
  */
@@ -64,8 +64,53 @@ describe("pickDirectoryViaInput", () => {
       processed: files.length,
       total: files.length,
     });
-    // Monotonic — a bar must never run backwards.
+    // Monotonic: a bar must never run backwards.
     const processed = seen.map((p) => p.processed ?? 0);
     expect([...processed].sort((a, b) => a - b)).toEqual(processed);
+  });
+
+  /** Pick a folder through the legacy input and return the built tree. */
+  async function pickTree(
+    files: File[],
+    options: Partial<typeof DEFAULT_IMPORT_OPTIONS>,
+  ) {
+    const promise = pickDirectoryViaInput({ ...DEFAULT_IMPORT_OPTIONS, ...options });
+    await Promise.resolve();
+    const input = document.querySelector<HTMLInputElement>("input[webkitdirectory]")!;
+    Object.defineProperty(input, "files", { value: files, configurable: true });
+    input.dispatchEvent(new Event("change"));
+    return promise;
+  }
+
+  test("skipEmptyFolders off keeps folders emptied by the extension filter", async () => {
+    const files = [
+      pickedFile("root/only-js/b.js"),
+      pickedFile("root/src/a.ts"),
+    ];
+    const kept = await pickTree(files, {
+      extensions: ["ts"],
+      skipEmptyFolders: false,
+    });
+    const names = kept?.children?.map((c) => c.name) ?? [];
+    expect(names).toContain("only-js");
+    expect(names).toContain("src");
+    const onlyJs = kept?.children?.find((c) => c.name === "only-js");
+    expect(onlyJs?.children ?? []).toEqual([]);
+
+    const pruned = await pickTree(files, {
+      extensions: ["ts"],
+      skipEmptyFolders: true,
+    });
+    expect(pruned?.children?.map((c) => c.name)).toEqual(["src"]);
+  });
+
+  test("folder skeleton still honors hidden, vendored and depth", async () => {
+    const files = [
+      pickedFile("root/.hidden/x.txt"),
+      pickedFile("root/node_modules/y.txt"),
+      pickedFile("root/visible/z.txt"),
+    ];
+    const tree = await pickTree(files, { skipEmptyFolders: false });
+    expect(tree?.children?.map((c) => c.name)).toEqual(["visible"]);
   });
 });

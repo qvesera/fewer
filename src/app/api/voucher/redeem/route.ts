@@ -9,7 +9,7 @@ import { isValidVoucherCode, normalizeVoucherCode } from "@/lib/fewer/voucher";
 /**
  * POST /api/voucher/redeem  { code }
  *
- * Runs redeem_voucher (0075) with the service role — the only caller allowed to
+ * Runs redeem_voucher (0075) with the service role: the only caller allowed to
  * write `profiles.plan`. The redeemer is always the session user; the body
  * carries nothing but the code, so this route can only ever grant Pro to the
  * caller. Every anti-abuse rule (one redemption per code per account, expiry,
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   }
 
   // ponytail: no rate limit. Codes are at least 8 characters and the default is
-  // 12 random ones, and voucher_redemptions is unique per (code, user) — a guess
+  // 12 random ones, and voucher_redemptions is unique per (code, user), a guess
   // succeeds at most once per account, and max_uses/expires_at cap the blast
   // radius of a leaky promotion. Add an IP throttle if a farm ever shows up.
   const { data, error } = await service.rpc("redeem_voucher", {
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
   }
 
   // Send the receipt the redemption just queued (T-316). Delivery must not
-  // depend on a Database Webhook or cron being configured for this project —
+  // depend on a Database Webhook or cron being configured for this project, 
   // that is exactly how a real redemption ended up with an unsent row. The
   // claim inside the notifier makes racing those paths safe: one wins, the
   // other finds nothing to do. A mail failure never fails the redemption; the

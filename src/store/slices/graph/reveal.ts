@@ -8,7 +8,7 @@ import { computeLargeFolderHiddenIds, type AutoHideOptions } from "@/lib/fewer/i
 /**
  * The single reveal walk behind both show-subtree actions: seed `roots` into
  * the reveal set, then breadth-first over the children index revealing hidden
- * descendants — never walking past a visible card, and stopping at cards the
+ * descendants: never walking past a visible card, and stopping at cards the
  * user hid directly (independentlyHiddenIds) together with their whole subtree.
  *
  * `stopIds` (optional) pins cards the auto-hide cap keeps hidden: they are
@@ -72,7 +72,7 @@ export function collectShowSubtrees(
 
 /**
  * Ids ONE reveal gesture must un-hide: the card itself, the hidden ancestors
- * that would otherwise orphan it, and — for a folder — its hidden descendants
+ * that would otherwise orphan it, and (for a folder) its hidden descendants
  * up to the Auto-hide Limit: revealing a folder shows its first `threshold`
  * children (cascading down), the rest stay hidden for the user to reveal
  * one-by-one. Manually-hidden descendants are still skipped.
@@ -112,7 +112,7 @@ export function planReveal(args: {
   if (subtree || isAutoHiddenFolder) {
     // The cap's stop set: what auto-hide would re-hide right after this gesture.
     // Exempting the target keeps the folder itself visible while its children
-    // still get capped — that is the "first N of the revealed folder".
+    // still get capped: that is the "first N of the revealed folder".
     const exemptions = new Set([...(revealedRootIds ?? []), id]);
     const stop = new Set(
       computeLargeFolderHiddenIds(nodes, edges, threshold ?? 10, exemptions, order),
@@ -137,7 +137,7 @@ export function planReveal(args: {
 
 /**
  * Live-reconcile the large-folder auto-hide filter against the current threshold.
- * Only `autoHiddenIds` are ever revealed; manual/depth/file hides are kept —
+ * Only `autoHiddenIds` are ever revealed; manual/depth/file hides are kept, 
  * those are handed to the cap as `hiddenSeed`, so they are never re-derived as
  * auto-hides, while the auto ones are recomputed from scratch (order included).
  */
@@ -151,7 +151,7 @@ export function reconcileAutoHide(
   order?: AutoHideOptions,
 ): { hiddenIds: string[]; autoHiddenIds: string[] } {
   // One set for the whole pass: building it per node made this O(nodes ×
-  // hiddenIds) — a 30k/15k graph spent seconds here, and every sidebar reveal
+  // hiddenIds): a 30k/15k graph spent seconds here, and every sidebar reveal
   // ran it.
   const autoSet = new Set(autoHiddenIds);
   const seed = new Set(hiddenIds.filter((id) => !autoSet.has(id)));

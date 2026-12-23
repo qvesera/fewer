@@ -24,7 +24,7 @@ export function isExtAllowed(filename: string, options: ImportOptions): boolean 
 
 // Shared empty-folder decision across handle and entry walkers.
 // hasDiskEntries is the real on-disk check; childCount is the import result.
-// ponytail: if includeFiles is false we MUST probe disk — no shortcut.
+// ponytail: if includeFiles is false we MUST probe disk, no shortcut.
 export function shouldKeepEmpty(
   childCount: number,
   hasDiskEntries: boolean,

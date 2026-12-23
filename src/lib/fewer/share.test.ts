@@ -17,6 +17,8 @@ describe("classifyShareHash", () => {
   const cases: [string, ShareHashKind][] = [
     ["i:tok123", "invite"],
     ["i:", "invite"],
+    ["gm:tok123", "member"],
+    ["gm:", "member"],
     ["t:98d6f32f-6d66-4739-bb97-c10f83b0aa85", "theme"],
     ["t:", "theme"],
     ["s:abc123", "db"],
@@ -66,7 +68,7 @@ describe("parseDbShare", () => {
   });
 
   it("keeps the id when the id itself is empty but a key follows", () => {
-    // `s::key` has no id — unopenable, so it parses to null rather than a
+    // `s::key` has no id: unopenable, so it parses to null rather than a
     // row lookup with an empty id.
     expect(parseDbShare("s::KEY")).toBeNull();
   });
@@ -108,7 +110,7 @@ describe("encode/decode share data", () => {
     // Valid LZ-string but wrong shape
     const weird = encodeShareData({ nodes: [], edges: [] } as never);
     const decoded = decodeShareData(weird);
-    expect(decoded).not.toBeNull(); // shape is { nodes: [], edges: [] } — valid
+    expect(decoded).not.toBeNull(); // shape is { nodes: [], edges: [] }, valid
   });
 });
 

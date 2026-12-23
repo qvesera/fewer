@@ -8,13 +8,16 @@
  * .github/workflows/purge-deleted-accounts.yml) then, for every user carrying
  * a marker:
  *
- *  - "recover": clears the marker when the user signed in after scheduling —
+ *  - "recover": clears the marker when the user signed in after scheduling, 
  *    this is the recovery path and works for every sign-in method, because it
  *    only looks at `last_sign_in_at`;
  *  - "purge": once the grace window has passed, deletes the user's owned
  *    `shared_graphs` rows (share_invites cascade; owner_id has no FK so they
- *    would otherwise orphan) and then the auth user itself — `saved_graphs`,
+ *    would otherwise orphan) and then the auth user itself, `saved_graphs`,
  *    `watched_indexes`, `cloud_connections`, and `graph_versions` all cascade.
+ *    Graph membership follows the same cascade: rows the user owned go with the
+ *    graph, their own memberships, wrapped graph keys and open invites go with
+ *    the auth user (T-372).
  *  - "wait": grace window still running, user has not signed in again.
  */
 
@@ -23,7 +26,7 @@ import { createClient } from "@supabase/supabase-js";
 /** Grace window between the deletion request and the permanent purge. */
 export const DELETION_GRACE_DAYS = 7;
 
-/** ISO timestamp `days` from now — the value stamped into `app_metadata`. */
+/** ISO timestamp `days` from now: the value stamped into `app_metadata`. */
 export function scheduledDeletionIso(days: number = DELETION_GRACE_DAYS): string {
   return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
 }
@@ -68,7 +71,7 @@ function getServiceClient() {
 /** Collects every auth user carrying a `scheduled_deletion` marker (all pages). */
 async function usersScheduledForDeletion(service: ReturnType<typeof getServiceClient>) {
   const marked: { id: string; scheduledIso: string; lastSignInIso: string | null }[] = [];
-  // ponytail: page size 200 — GoTrue's max; fine until the marked-set is huge,
+  // ponytail: page size 200. GoTrue's max; fine until the marked-set is huge,
   // upgrade path is a SQL view on auth.users instead of the admin API.
   for (let page = 1; ; page++) {
     const { data, error } = await service.auth.admin.listUsers({ page, perPage: 200 });
@@ -106,7 +109,7 @@ export async function purgeDueAccounts(nowIso: string = new Date().toISOString()
           .delete()
           .eq("owner_id", entry.id);
         if (shareError) throw new Error(shareError.message);
-        // 2. The auth user — everything else cascades.
+        // 2. The auth user: everything else cascades.
         const { error: deleteError } = await service.auth.admin.deleteUser(entry.id);
         if (deleteError) throw new Error(deleteError.message);
         result.purged++;

@@ -1,5 +1,5 @@
 /**
- * Sidebar section ordering — pure helpers, bun-testable, no DOM.
+ * Sidebar section ordering: pure helpers, bun-testable, no DOM.
  *
  * DEFAULT_SIDEBAR_ORDER matches the original hardcoded JSX order in Sidebar.tsx,
  * so existing users see zero visual change on upgrade.
@@ -14,7 +14,9 @@ export const DEFAULT_SIDEBAR_ORDER: AreaEditor[] = [
   "edges",
   "tags",
   "analytics",
+  "usage",
   "hidden",
+  "deleted",
 ];
 
 export const VALID_SECTION_IDS = new Set<string>(DEFAULT_SIDEBAR_ORDER);
@@ -33,7 +35,7 @@ export function normalizeSidebarOrder(saved: unknown): AreaEditor[] {
     seen.add(id);
     ordered.push(id as AreaEditor);
   }
-  // ponytail: append missing ids at their default position — O(n*m) but n=7.
+  // ponytail: append missing ids at their default position. O(n*m) but n=7.
   for (const id of DEFAULT_SIDEBAR_ORDER) {
     if (!seen.has(id)) ordered.push(id);
   }

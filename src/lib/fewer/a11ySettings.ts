@@ -1,15 +1,15 @@
 /**
- * Accessibility preferences (T-215 / #514) — one persisted object, one class
+ * Accessibility preferences (T-215 / #514): one persisted object, one class
  * flag per preference on `<html>`.
  *
  * The split is deliberate: `A11Y_CLASS_MAP` / `a11yHtmlClasses` are pure (they
  * decide, and are unit-tested without a DOM), while `applyA11yToDom` is the
- * only writer of those classes — called from the store setter, the settings
+ * only writer of those classes: called from the store setter, the settings
  * sync path and the pre-paint init script, so a value loaded from another tab,
  * the cloud or a reload lands before the first paint.
  *
  * What each class does lives in globals.css; `colorBlindSafe` and `tagInitials`
- * are not classes — they change how tags are painted (tags.ts / TagRing.tsx /
+ * are not classes: they change how tags are painted (tags.ts / TagRing.tsx /
  * graphRenderer.ts), so they ride the state only.
  */
 
@@ -53,7 +53,7 @@ export const A11Y_CLASS_MAP = {
 
 export type A11yClassKey = keyof typeof A11Y_CLASS_MAP;
 
-/** Every class name this module ever writes — handy for assertions. */
+/** Every class name this module ever writes, handy for assertions. */
 export function a11yClassList(a: A11ySettings): string[] {
   return (Object.keys(A11Y_CLASS_MAP) as A11yClassKey[])
     .filter((key) => a[key])

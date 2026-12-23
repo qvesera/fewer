@@ -175,6 +175,17 @@ describe("renameNodes (batch transform)", () => {
     expect(state().past.length).toBe(pastBefore);
     expect(byId("a").data.label).toBe("a");
   });
+
+  test("replaces nodes only: edges array identity survives (cardChildRows keys on both)", () => {
+    seedTree();
+    const edgesBefore = state().edges;
+    expect(state().renameNodes(["a"], () => "a-r")).toBe(1);
+    expect(state().edges).toBe(edgesBefore);
+    // Single-node rename follows the same contract.
+    const edgesAfterBatch = state().edges;
+    expect(state().renameNode("b", "b-r")).toBe(true);
+    expect(state().edges).toBe(edgesAfterBatch);
+  });
 });
 
 describe("parentNodesTo", () => {
@@ -212,22 +223,35 @@ describe("setGraph", () => {
 });
 
 describe("reset", () => {
-  test("clears nodes, edges, history, selection, and UI-adjacent graph fields", () => {
+  test("clears the canvas, groups, source and per-view positions, and keeps the history stacks (T-383)", () => {
     seedTree();
+    const past = [{ ops: [{ type: "rename", nodeId: "a", oldLabel: "x", newLabel: "y" }], timestamp: 1 }];
     useGraphStore.setState({
       selectedNodeIds: ["a"], searchQuery: "q", hiddenIds: ["b"],
       tags: [{ id: "t1", label: "T" } as never],
+      groups: [{ id: "g1", title: "G", note: "", memberIds: ["a"] } as never],
+      dataSource: "sample",
+      viewSettings: { leafA: { positions: { a: { x: 1, y: 2 } }, direction: "LR" } } as never,
+      past: past as never,
+      future: [],
     });
+    const vBefore = state().graphVersion;
     state().reset();
     const after = state();
     expect(after.nodes).toEqual([]);
     expect(after.edges).toEqual([]);
-    expect(after.past).toEqual([]);
-    expect(after.future).toEqual([]);
     expect(after.selectedNodeIds).toEqual([]);
     expect(after.searchQuery).toBe("");
-    expect(after.graphVersion).toBe(0);
     expect(after.clipboard).toBeNull();
     expect(after.tags).toEqual([]);
+    // Clearing is one undo step now: the stacks survive and the version moves
+    // forward, while the previous graph's group frames, source label and
+    // per-view card positions go (they described cards that no longer exist).
+    expect(after.past).toEqual(past);
+    expect(after.graphVersion).toBe(vBefore + 1);
+    expect(after.groups).toEqual([]);
+    expect(after.dataSource).toBeNull();
+    expect(after.viewSettings.leafA?.positions).toBeUndefined();
+    expect(after.viewSettings.leafA?.direction).toBe("LR");
   });
 });

@@ -1,5 +1,5 @@
 "use client";
-// Nodes slice — thin composer over focused sub-modules.
+// Nodes slice: thin composer over focused sub-modules.
 // ADR a1214228: each file owns one concern; the composer keeps the public shape.
 // Split from the former 464-line monolith (header: "Nodes bodies part 1: clipboard + delete + rename").
 import type { StateCreator } from "zustand";

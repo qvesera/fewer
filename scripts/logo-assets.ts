@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Regenerate the raster brand assets from `public/logo.svg` — the source of
+ * Regenerate the raster brand assets from `public/logo.svg`, the source of
  * record (T-206):
  *
  *   public/logo.png       natural size at 96 dpi (494 × 445)
@@ -8,7 +8,7 @@
  *   public/logo-512.png   the same framing at 512
  *
  * Transparent background, like the icons the manifest and the apple-touch
- * entry claim. Run after any change to the drawing — together with
+ * entry claim. Run after any change to the drawing, together with
  * `bun scripts/og-card.ts` (share card) and the brandAssets guard, which
  * fails `bun run test` if a copy goes stale:
  *
@@ -23,7 +23,7 @@ const svg = readFileSync(resolve("public/logo.svg"), "utf8")
   .replace(/<!--[\s\S]*?-->/g, "")
   .trim();
 
-/** viewBox height / width — the art's aspect. */
+/** viewBox height / width: the art's aspect. */
 const RATIO = 117.71568 / 130.69282;
 
 /** One composition: the art fills the canvas width, centred vertically. */

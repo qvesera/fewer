@@ -1,4 +1,4 @@
-# Passkey login + single-gesture decrypt — spike findings
+# Passkey login + single-gesture decrypt: spike findings
 
 **Row:** T-300 · **Issue:** #658 · **Status:** ruled, not implemented · **Date:** 2026-12-04
 
@@ -6,7 +6,7 @@
 
 Today passkeys only *unlock* E2EE: you sign in with email/password, then tap a passkey to unwrap the account key. Can one passkey gesture both sign the user in **and** decrypt, using a standard Supabase session (so RLS, billing and invites keep working)?
 
-## Finding: yes — Supabase's passkey API hands us the ceremony
+## Finding: yes: Supabase's passkey API hands us the ceremony
 
 `@supabase/supabase-js` (we run 2.118.0; passkeys need ≥ 2.105.0) exposes a **two-step** API alongside the one-shot helper:
 
@@ -26,7 +26,7 @@ serializeCredentialRequestResponse(credential) // → AuthenticationResponseJSON
 // registration pair: deserializeCredentialCreationOptions / serializeCredentialCreationResponse
 ```
 
-Because **we** call `navigator.credentials.get()`, we control the options object — and that is where `extensions.prf` goes.
+Because **we** call `navigator.credentials.get()`, we control the options object, and that is where `extensions.prf` goes.
 
 ## The single-gesture flow
 
@@ -45,7 +45,7 @@ Same shape for enrollment: `startRegistration()` → `withPrfExtension(createOpt
 
 ### Why adding extensions cannot break verification
 
-`verifyAuthentication` consumes only the **serialized response** (`AuthenticationResponseJSON`: clientDataJSON, authenticatorData, signature, userHandle). Extension *inputs* change what the authenticator returns **to us**, not what it signs. So attaching `prf` is additive by construction — the server never sees the request options again. The only failure mode is an authenticator that ignores `prf`, which leaves step 5 empty (login still succeeds).
+`verifyAuthentication` consumes only the **serialized response** (`AuthenticationResponseJSON`: clientDataJSON, authenticatorData, signature, userHandle). Extension *inputs* change what the authenticator returns **to us**, not what it signs. So attaching `prf` is additive by construction: the server never sees the request options again. The only failure mode is an authenticator that ignores `prf`, which leaves step 5 empty (login still succeeds).
 
 ## The irreversible decision: RP ID
 
@@ -68,7 +68,7 @@ Passkeys are bound to the relying-party id at registration. Two systems must the
 | Passkey **login** | no | any passkey works: platform, security key, third-party manager |
 | Passkey **decrypt** | yes | Apple Passwords, Google Password Manager, Windows Hello, YubiKey 5.2+; Bitwarden-style managers vary per platform |
 
-So after this lands, a provider without PRF still signs you in — the passphrase unlock stays the fallback for decryption. That asymmetry is the honest product statement, and it is the same constraint already documented for unlock.
+So after this lands, a provider without PRF still signs you in: the passphrase unlock stays the fallback for decryption. That asymmetry is the honest product statement, and it is the same constraint already documented for unlock.
 
 ## Migrating `e2ee_passkey_keys`
 
@@ -113,7 +113,7 @@ Still manual (~15 minutes on one project):
 ## Rollout after the spike
 
 1. **feat**: enable passkeys on the project, real adapter calls, "Use this passkey for sign-in" in Settings, login-screen button; password login stays.
-2. **feat**: single-gesture — unlock from the login ceremony; drop the second prompt where PRF exists.
+2. **feat**: single-gesture: unlock from the login ceremony; drop the second prompt where PRF exists.
 3. **docs**: `/docs/encryption` + `/docs/accounts` wording, provider matrix.
 
 ## Open questions for the ruling

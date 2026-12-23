@@ -477,7 +477,7 @@ export function BugReportDialog() {
               Submit to GitHub
             </Button>
             {/* Email is the web's fallback (Web3Forms key + network). The desktop
-                shell files GitHub issues only — cloudFeature("bugEmail") is OFF
+                shell files GitHub issues only: cloudFeature("bugEmail") is OFF
                 standalone (T-105). */}
             {githubClicked && cloudFeature("bugEmail") && (
               <Button

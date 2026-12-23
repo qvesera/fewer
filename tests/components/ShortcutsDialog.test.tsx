@@ -63,7 +63,7 @@ describe("ShortcutsDialog rendering", () => {
 
   test("renders expected shortcuts in General group", () => {
     render(<ShortcutsDialog />);
-    expect(bodyText()).toContain("Open search panel");
+    expect(bodyText()).toContain("Filter cards on the canvas");
     expect(bodyText()).toContain("Fit graph to viewport");
     expect(bodyText()).toContain("Zoom in");
   });
@@ -82,14 +82,14 @@ describe("ShortcutsDialog signed-in gating", () => {
     useGraphStore.setState({ tier: "free" });
     render(<ShortcutsDialog />);
     await waitFor(() => {
-      expect(bodyText()).toContain("Save current graph");
+      expect(bodyText()).toContain("Save (updates the current directory)");
     });
   });
 
   test("minTier shortcut hidden when signed out", () => {
     useGraphStore.setState({ tier: "guest" });
     render(<ShortcutsDialog />);
-    expect(bodyText()).not.toContain("Save current graph");
+    expect(bodyText()).not.toContain("Save (updates the current directory)");
   });
 });
 
@@ -105,7 +105,7 @@ describe("ShortcutsDialog modifier labels", () => {
   test("non-Mac shows Ctrl label", () => {
     isMacVal = false;
     render(<ShortcutsDialog />);
-    // Ctrl+I opens shortcuts — "Ctrl" label should appear
+    // Ctrl+I opens shortcuts. "Ctrl" label should appear
     expect(bodyText()).toContain("Ctrl");
   });
 

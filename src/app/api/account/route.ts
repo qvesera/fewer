@@ -12,14 +12,14 @@ import { scheduledDeletionIso } from "@/lib/fewer/accountDeletion";
  *  1. Resolve the user from the session cookie (403 if signed out).
  *  2. Using the service-role client (bypasses RLS), stamp a
  *     `scheduled_deletion` timestamp (now + 7 days) into the user's
- *     `app_metadata`. Nothing is deleted yet — see
+ *     `app_metadata`. Nothing is deleted yet, see
  *     src/lib/fewer/accountDeletion.ts for the purge semantics.
  *  3. The nightly purge job deletes the user's data when the window lapses;
  *     signing in again before that clears the marker (recovery path).
  *
  * Returns 204 on success. The client signs the user out afterwards.
  */
-/** Service-role client — bypasses RLS so we can clean shared data and delete the user. */
+/** Service-role client: bypasses RLS so we can clean shared data and delete the user. */
 function getServiceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

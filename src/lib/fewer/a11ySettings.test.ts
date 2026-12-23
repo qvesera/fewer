@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { A11Y_CLASS_MAP, A11Y_DEFAULTS, a11yClassList, normalizeA11y } from "./a11ySettings";
 
 // The DOM half of a11ySettings (applyA11yToDom) is exercised end-to-end in
-// e2e/typefloor.spec.ts — `bun test src` has no DOM registered.
+// e2e/typefloor.spec.ts: `bun test src` has no DOM registered.
 
 describe("a11y settings", () => {
   it("maps exactly the five html-class flags, in declaration order", () => {
@@ -41,7 +41,7 @@ describe("a11y settings", () => {
 
   it("the pre-paint init script in layout.tsx writes the same class names", () => {
     // The inline script cannot import this module, so the names are duplicated
-    // there on purpose — this pins them together.
+    // there on purpose: this pins them together.
     const src = readFileSync(new URL("../../app/layout.tsx", import.meta.url), "utf8");
     for (const cls of Object.values(A11Y_CLASS_MAP)) {
       expect(src).toContain(`'${cls}'`);

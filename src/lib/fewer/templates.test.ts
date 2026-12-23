@@ -56,7 +56,7 @@ describe("TEMPLATE_GRAPHS", () => {
         const match = t.description.match(/~(\d+)/);
         expect(match).not.toBeNull();
         const declared = Number(match![1]);
-        // Allow 10% tolerance — declarations are rounded
+        // Allow 10% tolerance: declarations are rounded
         expect(Math.abs(actual - declared)).toBeLessThanOrEqual(Math.ceil(declared * 0.12));
       });
 

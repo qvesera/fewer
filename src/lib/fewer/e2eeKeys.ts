@@ -7,15 +7,19 @@
  * The ADK never leaves this module unwrapped: it is a non-extractable
  * CryptoKey held in memory, optionally structured-cloned into IndexedDB so a
  * returning device skips the passphrase (a CryptoKey in IDB stays
- * non-extractable — there is no plaintext key at rest).
+ * non-extractable: there is no plaintext key at rest).
  */
 import {
   decryptEnvelope,
+  decryptWithGraphKey,
   deriveKek,
   encryptEnvelope,
+  encryptWithGraphKey,
   generateAdk,
   isEnvelope,
+  isGraphEnvelope,
   openAdkWithSecret,
+  openEnvelopeWithSurfaces,
   unwrapAdk,
   wrapAdk,
   b64uToBytes,
@@ -23,6 +27,7 @@ import {
   type Envelope,
   type WrappedAdk,
 } from "./e2ee";
+import { graphKeyCrypto, openGraphEnvelope } from "./e2eeGraphKeys";
 
 export const MIN_PASSPHRASE = 12;
 
@@ -72,7 +77,7 @@ export function decodeRecoveryCode(code: string): Uint8Array<ArrayBuffer> | null
 /** Why a passphrase choice is unusable, or null when it is fine. */
 export function passphraseProblem(passphrase: string, confirm: string): string | null {
   if (passphrase.length < MIN_PASSPHRASE) {
-    return `Use at least ${MIN_PASSPHRASE} characters — this passphrase cannot be reset.`;
+    return `Use at least ${MIN_PASSPHRASE} characters: this passphrase cannot be reset.`;
   }
   if (passphrase !== confirm) return "The two passphrases do not match.";
   if (new Set(passphrase).size < 4) return "Use a less repetitive passphrase.";
@@ -85,7 +90,7 @@ export function recoveryCodeFile(code: string): { filename: string; text: string
   return {
     filename: "fewer-recovery-code.txt",
     text: [
-      "fewer — end-to-end encryption recovery code",
+      "fewer: end-to-end encryption recovery code",
       "",
       code,
       "",
@@ -147,7 +152,7 @@ export function currentAdk(): CryptoKey | null {
 }
 
 // ── Remember on this device (IndexedDB, non-extractable CryptoKey) ──────────
-// ponytail: one object store, no cache layer — a CryptoKey is structured-cloneable
+// ponytail: one object store, no cache layer, a CryptoKey is structured-cloneable
 // and stays non-extractable in IDB, so this stores no plaintext key material.
 const DB_NAME = "fewer-e2ee";
 const STORE = "device-keys";
@@ -180,11 +185,12 @@ async function idbRun<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) =
 
 /** Persist the ADK for this browser profile (still non-extractable). */
 export async function rememberAdk(userId: string, adk: CryptoKey): Promise<boolean> {
+  if (typeof indexedDB === "undefined") return false; // no browser storage: session only
   try {
     await idbRun("readwrite", (s) => s.put(adk, userId));
     return true;
   } catch {
-    return false; // private mode / quota — the passphrase still works
+    return false; // private mode / quota, the passphrase still works
   }
 }
 
@@ -214,7 +220,7 @@ export async function forgetAdk(userId: string): Promise<void> {
 export interface KeysResponse {
   userId: string;
   wrapped_adk: WrappedAdk | null;
-  /** Envelope of a known constant, sealed under the ADK — verifies a recovery
+  /** Envelope of a known constant, sealed under the ADK, verifies a recovery
    *  code without any passphrase. Null for rows created before T-295. */
   adk_check: unknown;
 }
@@ -257,6 +263,16 @@ async function refreshE2eeOnce(): Promise<void> {
   }
 }
 
+/** Unlock the session and keep the key on this device so a page refresh (or
+ *  reopening fewer) stays unlocked. Unlocking is what a user expects to
+ *  survive a refresh; locking it out of the session is Forget this device or
+ *  the Remember switch, not a reload. A browser that refuses storage (private
+ *  mode) still unlocks for the session and reports remembered: false. */
+async function setUnlocked(userId: string, adk: CryptoKey): Promise<void> {
+  const remembered = await rememberAdk(userId, adk);
+  setState({ status: "unlocked", userId, adk, remembered });
+}
+
 /** Turn E2EE on. Returns the one-time recovery code (the ADK, base32). */
 export async function enableE2ee(passphrase: string): Promise<string> {
   const { userId, wrapped_adk } = await jsonFetch<KeysResponse>("/api/e2ee/keys");
@@ -270,7 +286,7 @@ export async function enableE2ee(passphrase: string): Promise<string> {
     body: JSON.stringify({ wrapped_adk: wrapped, adk_check: check }),
   });
   const raw = new Uint8Array(await crypto.subtle.exportKey("raw", adk));
-  setState({ status: "unlocked", userId, adk, remembered: false });
+  await setUnlocked(userId, adk);
   return encodeRecoveryCode(raw);
 }
 
@@ -284,7 +300,7 @@ export async function unlockE2ee(passphrase: string): Promise<boolean> {
   const { kek } = await deriveKek(passphrase, b64uToBytes(wrapped_adk.salt));
   const adk = await unwrapAdk(kek, wrapped_adk, userId);
   if (!adk) return false;
-  setState({ status: "unlocked", userId, adk, remembered: false });
+  await setUnlocked(userId, adk);
   return true;
 }
 
@@ -302,13 +318,13 @@ export async function unlockWithRecoveryCode(code: string): Promise<boolean> {
     const ok = await decryptEnvelope(adk, adk_check as Envelope, "saved_graphs", userId);
     if (!ok) return false;
   }
-  setState({ status: "unlocked", userId, adk, remembered: false });
+  await setUnlocked(userId, adk);
   return true;
 }
 
 /** What "lock" means: the session drops the key. Whether *this browser profile*
  *  remembers it is a property of the profile, not of the session, so the flag
- *  stays truthful — a lock is undone by the next visit, "forget" is not. */
+ *  stays truthful: a lock is undone by the next visit, "forget" is not. */
 export function lockedState(current: E2eeState): E2eeState {
   return { ...current, status: current.userId ? "locked" : "unknown", adk: null };
 }
@@ -327,7 +343,7 @@ export function lockE2ee(): void {
 /**
  * Drop every piece of session state. Called when the signed-in account changes:
  * a key (or a stale "locked" flag) must never outlive the session that loaded
- * it — and a signed-out app must not claim an account is encrypted. A stale
+ * it, and a signed-out app must not claim an account is encrypted. A stale
  * `disabled` would let the next save write plaintext over ciphertext, and a
  * stale `unlocked` would hand one account's key to another.
  */
@@ -350,7 +366,7 @@ export async function forgetDevice(): Promise<void> {
   setState(forgottenState(state));
 }
 
-/** Turn E2EE off. Callers must decrypt every graph first — this only drops the
+/** Turn E2EE off. Callers must decrypt every graph first, this only drops the
  *  key row, so skipping that step leaves unreadable rows behind. */
 export async function disableE2ee(): Promise<void> {
   await jsonFetch("/api/e2ee/keys", { method: "DELETE" });
@@ -362,28 +378,60 @@ export async function disableE2ee(): Promise<void> {
 
 /** Encrypt a snapshot when unlocked; passthrough when E2EE is off, and when the
  *  payload is already an envelope (double-wrapping would make it unreadable to
- *  every future reader, including us). */
+ *  every future reader, including us).
+ *
+ *  A graph that has a per-graph key (shared with members, T-371) seals under
+ *  that key instead of the account key, so every reader opens the same blob. */
 export async function sealGraphData(
   data: unknown,
   surface: E2eeSurface = "saved_graphs",
+  graphId?: string | null,
 ): Promise<unknown> {
   if (isEnvelope(data)) return data;
   const { adk, userId } = state;
   if (!adk || !userId) return data;
+  if (graphId) {
+    const graphKey = await graphKeyCrypto(graphId, { adk, userId });
+    if (graphKey) return encryptWithGraphKey(graphKey, data, graphId, surface);
+  }
   return encryptEnvelope(adk, data, surface, userId);
 }
 
 /** Decrypt an envelope; passthrough legacy plaintext. Null means "locked, ask
- *  the user to unlock" — the payload exists but this session cannot read it. */
+ *  the user to unlock": the payload exists but this session cannot read it. */
 export async function openGraphData(
   data: unknown,
   surface: E2eeSurface = "saved_graphs",
 ): Promise<unknown | null> {
   if (!isEnvelope(data)) return data;
+  if (isGraphEnvelope(data)) {
+    const key = await graphKeyCrypto(data.gid, { adk: state.adk, userId: state.userId });
+    return key ? decryptWithGraphKey(key, data, surface) : null;
+  }
   const { adk, userId } = state;
   if (!adk || !userId) return null;
   return decryptEnvelope(adk, data, surface, userId);
 }
+
+/** Surfaces a version row can carry. The save flow seals the snapshot for
+ *  `saved_graphs` and the version row stores that same envelope verbatim, so
+ *  restore has to try its own surface first and fall back (T-326). */
+export const VERSION_SURFACES: readonly E2eeSurface[] = ["graph_versions", "saved_graphs"];
+
+/** Open a version-history snapshot. Refreshes the key state first when it is
+ *  still unknown, so a remembered device does not report a readable version as
+ *  encrypted just because the dialog mounted before the key fetch. */
+export async function openVersionData(data: unknown): Promise<unknown | null> {
+  if (!isEnvelope(data)) return data;
+  if (state.status === "unknown") await refreshE2ee();
+  if (isGraphEnvelope(data)) {
+    return openGraphEnvelope(data, { adk: state.adk, userId: state.userId }, VERSION_SURFACES);
+  }
+  const { adk, userId } = state;
+  if (!adk || !userId) return null;
+  return openEnvelopeWithSurfaces(adk, data, VERSION_SURFACES, userId);
+}
+
 
 /** Adopt an ADK obtained out-of-band (passkey unlock) after checking it against
  *  the stored check envelope, so a mismatched key never silently takes over. */
@@ -398,14 +446,14 @@ export async function adoptAdk(adk: CryptoKey, userId: string): Promise<boolean>
     );
     if (!ok) return false;
   }
-  setState({ status: "unlocked", userId, adk, remembered: false });
+  await setUnlocked(userId, adk);
   return true;
 }
 
 /**
  * Adopt the account key from a passkey assertion obtained during **sign-in**
  * (T-303): find that credential's sealed blob, open it with the PRF secret from
- * the same gesture, and check it against `adk_check` before taking over — a
+ * the same gesture, and check it against `adk_check` before taking over, a
  * wrong key can never silently replace a working one.
  */
 export async function adoptPasskeyAdk(
@@ -425,7 +473,7 @@ export async function adoptPasskeyAdk(
 
 /**
  * Re-encrypt every saved graph (`seal`) or turn them back into plaintext
- * (`open`). Runs client-side because only the browser holds the key — the
+ * (`open`). Runs client-side because only the browser holds the key, the
  * server cannot do this pass. Per-graph failures are counted, not fatal.
  */
 export async function rewrapAllGraphs(mode: "seal" | "open"): Promise<{ ok: number; failed: number }> {
@@ -435,7 +483,8 @@ export async function rewrapAllGraphs(mode: "seal" | "open"): Promise<{ ok: numb
   let failed = 0;
   for (const graph of graphs) {
     try {
-      const next = mode === "seal" ? await sealGraphData(graph.data) : await openGraphData(graph.data);
+      const next =
+        mode === "seal" ? await sealGraphData(graph.data, "saved_graphs", graph.id) : await openGraphData(graph.data);
       if (next == null) {
         failed++;
         continue;

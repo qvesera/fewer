@@ -78,8 +78,8 @@ export const VENDORED_DIRS = new Set([
 
 /**
  * The scoping key: an origin, plus which payload the file origin carries.
- * The file origin has two payloads with genuinely different needs — a pasted
- * file is exact content, an archive is a real filesystem listing — so origin
+ * The file origin has two payloads with genuinely different needs, a pasted
+ * file is exact content, an archive is a real filesystem listing, so origin
  * alone is not enough to decide what may filter.
  */
 export type OptionScope = "folder" | "file:text" | "file:archive" | "url" | "cloud";
@@ -107,7 +107,7 @@ export function optionScopeFor(source: ScopeSource): OptionScope {
 
 /**
  * Which options actually DO something for each scope. Everything not listed is
- * irrelevant there, and `scopeOptionsToOrigin` forces it to its no-op value — so
+ * irrelevant there, and `scopeOptionsToOrigin` forces it to its no-op value, so
  * a scan concept can never silently filter a file the user pasted, and a
  * preference saved for one scope cannot leak into another.
  *
@@ -115,7 +115,7 @@ export function optionScopeFor(source: ScopeSource): OptionScope {
  *
  *  - **scan** (hidden / vendored / depth / extensions / empty + the symlink and
  *    nested-archive switches): what Fewer looks AT. Only meaningful where Fewer
- *    enumerates a filesystem — the folder walk, and the archive/url/cloud
+ *    enumerates a filesystem: the folder walk, and the archive/url/cloud
  *    listings, which genuinely contain `node_modules` and dotfiles.
  *  - **display** (includeFiles, displayMaxDepth): after import; every scope.
  *
@@ -139,8 +139,8 @@ export const RELEVANT_OPTIONS: Record<OptionScope, readonly OptionKey[]> = {
   // A pasted or uploaded file is imported exactly as given: only the
   // dependency-folders filter and the display settings apply to it.
   "file:text": ["includeVendored", "includeFiles", "displayMaxDepth"],
-  // An archive listing IS a filesystem — the scan filters earn their keep
-  // here — but symlinks and nested-archive expansion are not consulted by
+  // An archive listing IS a filesystem: the scan filters earn their keep
+  // here, but symlinks and nested-archive expansion are not consulted by
   // the archive readers (they sniff magic bytes and list the tar/zip table).
   "file:archive": [
     "maxDepth",
@@ -176,7 +176,7 @@ export const RELEVANT_OPTIONS: Record<OptionScope, readonly OptionKey[]> = {
 
 /**
  * The value a key reads when it must have NO effect for a scope. Not "the
- * default" — the neutral: never filter, never walk, never expand. For an
+ * default": the neutral: never filter, never walk, never expand. For an
  * irrelevant key the neutral is the opposite of the default where they differ:
  * includeHidden neutralises to true (never drop a dotfile the user gave us)
  * and maxDepth to 0 (never truncate).
@@ -199,7 +199,7 @@ const NO_OP_OPTIONS: Record<OptionKey, ImportOptions[OptionKey]> = {
  *
  * This is what makes "irrelevant" mean *no effect* rather than merely "not
  * rendered": the panel reads `RELEVANT_OPTIONS` to decide what to show, and the
- * dispatcher reads this to decide what to apply — one constant, two consumers,
+ * dispatcher reads this to decide what to apply, one constant, two consumers,
  * so the UI and the behavior cannot drift.
  *
  * Placed once in `runImport`, so every origin inherits it without per-action

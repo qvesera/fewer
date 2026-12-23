@@ -6,7 +6,7 @@ import { shouldKeepEmpty, isExtAllowed, isSkipped } from "./fsFilters";
 import { isArchiveName } from "./archiveExpand";
 import { sortFoldersFirst } from "./treeSort";
 
-// Cast shim — .values() exists at runtime but isn't in older TS lib defs
+// Cast shim: .values() exists at runtime but isn't in older TS lib defs
 type HandleIterable = {
   values: () => AsyncIterableIterator<
     { name: string; kind: "file" | "directory" } & (
@@ -76,7 +76,7 @@ export async function buildTreeFromHandle(
         );
         childTree.fsHandle = entry as FileSystemDirectoryHandle;
         const childCount = childTree.children?.length ?? 0;
-        // ponytail: at the depth limit we did NOT recurse — probing disk would
+        // ponytail: at the depth limit we did NOT recurse, probing disk would
         // violate maxDepth, so treat the folder as "has entries" and keep it.
         const atDepthLimit = options.maxDepth > 0 && depth + 1 >= options.maxDepth;
         const needsProbe =

@@ -1,4 +1,4 @@
-# Illustration brief — "The pile and the map"
+# Illustration brief: "The pile and the map"
 
 > **Status: not used.** `TransformationBand.tsx` (the only consumer of this
 > asset) was deleted when the home page's canvas became the hero: the graph now
@@ -7,7 +7,7 @@
 
 > Art direction only. The illustration is hand-drawn (no AI generation, no
 > stock) and ships as `public/reorg-graph.svg`. Until that file exists,
-> `TransformationBand.tsx` renders nothing — the band appears by itself the
+> `TransformationBand.tsx` renders nothing: the band appears by itself the
 > moment the asset lands.
 
 **Placement:** one full-width band on the marketing home page, after the
@@ -16,7 +16,7 @@ comparison: the toggle proves the mechanic, this sells the feeling.
 Implemented by `src/components/marketing/TransformationBand.tsx`.
 
 **Master:** 1600×700 (16:7), transparent background. Design so the left 60%
-carries all meaning — on mobile it just scales inside a fixed aspect box, no
+carries all meaning: on mobile it just scales inside a fixed aspect box, no
 crop.
 
 ## Composition
@@ -26,13 +26,13 @@ Three zones, left to right:
 1. **The pile (left ~⅓).** An open folder tipped on its side on the floor.
    8–12 loose file cards at random angles (±15–35°), a few overlapping, one
    face-down. 2–3 tangled bezier connectors loop between them, crossing,
-   going nowhere — the "you cannot see the shape of it" feeling.
+   going nowhere: the "you cannot see the shape of it" feeling.
 2. **The transformation (middle, narrow).** 3 cards caught mid-flight on a
    shallow arc, one with its connector half-drawn behind it. The only motion
    in a static frame, and what says *this thing animates*.
 3. **The map (right ~⅔).** The same cards, tidied into a 2-level tree on the
    grid, joined by clean S-bezier edges. Optionally wrap 3 of them in a group
-   frame (rounded rect + title pill) with one card collapsing toward a pill —
+   frame (rounded rect + title pill) with one card collapsing toward a pill, 
    ties straight to the headline feature.
 
 **The floor is the whole point:** draw the product's own dot grid in
@@ -42,14 +42,14 @@ perspective under everything, fading at the edges. Same surface as the app.
 
 | Rule | Value | Source |
 | --- | --- | --- |
-| Projection | true isometric, 30°, 120° between axes | — |
+| Projection | true isometric, 30°, 120° between axes | none |
 | Folder card | 240×200 (6:5) | `src/lib/fewer/layout.ts` |
 | File card | 220×58 (3.8:1) | `src/lib/fewer/layout.ts` |
 | Corner radius | 5% of short side (~12px at 240 wide) | `rounded-xl` on the real card |
 | Stroke | 1.5px-equivalent (1.6–2px at 1600 wide), round cap and join | lucide 24/1.5 |
 | Edge curve | S-bezier, controls at ~40% of the gap, card-right to card-left, no elbows | React Flow `getBezierPath` |
-| Spacing unit | 24px — the canvas dot gap. Tidy gaps = 2 units; edges clear cards by ≥1 unit | `GraphCanvas.tsx` |
-| Depth | max 2 z-levels. Cards on a grid, not a building — no extrusion, no towers | — |
+| Spacing unit | 24px: the canvas dot gap. Tidy gaps = 2 units; edges clear cards by ≥1 unit | `GraphCanvas.tsx` |
+| Depth | max 2 z-levels. Cards on a grid, not a building: no extrusion, no towers | none |
 
 ## Palette
 

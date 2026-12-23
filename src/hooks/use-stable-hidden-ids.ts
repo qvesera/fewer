@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-/** Exact content compare — a joined key can alias two different lists. */
+/** Exact content compare: a joined key can alias two different lists. */
 function sameIds(a: string[], b: string[]): boolean {
   if (a === b) return true;
   if (a.length !== b.length) return false;
@@ -18,7 +18,7 @@ function sameIds(a: string[], b: string[]): boolean {
  * FRESH hiddenIds array even when the ids are unchanged. That array is a dep of
  * the visible-graph lens, the edge highlight rebuild and every mounted card's
  * child-list memo, so a positions-only write (a drag) re-filtered the whole
- * node set, re-mapped every node object and re-ran all of those — measured at
+ * node set, re-mapped every node object and re-ran all of those, measured at
  * ~50ms per frame for 30 cards on a 30k-node graph. Holding the previous array
  * while the content is unchanged keeps those memos intact.
  *

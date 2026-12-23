@@ -96,7 +96,7 @@ test("shynessGap: scale multiplies the extra shyness only", () => {
 test("effectiveShynessScale: cubic response, calm default, top of the dial capped", () => {
   // The slider value is mapped onto the coefficients here (layoutGraphContour
   // applies it once, so shynessGap itself stays linear). The dial tops out at
-  // SHYNESS_TOP — the strength 2x produced before the cap — so 3x is the
+  // SHYNESS_TOP (the strength 2x produced before the cap) so 3x is the
   // strongest setting without being the full coefficient set.
   expect(SHYNESS_TOP).toBeCloseTo(8 / 9);
   expect(effectiveShynessScale(0)).toBe(0);
@@ -167,7 +167,7 @@ test("layout: shyness pushes sibling crowns further apart than flat gaps", () =>
   expect(centerDistance(off, "a", "b")).toBe(centerDistance(off, "a1", "b1"));
 });
 
-test("layout: bigger crowns are shier — deep subtree pairs space out more", () => {
+test("layout: bigger crowns are shier: deep subtree pairs space out more", () => {
   // t1: two leaf siblings. t2: two siblings that each head a 6-node chain.
   const chain = (prefix: string, depth: number) => {
     const nodes: FewerNode[] = [makeNode("root", "root", 100, 100)];

@@ -1,5 +1,5 @@
 /**
- * Gallery card metadata — category derivation + preview generation.
+ * Gallery card metadata: category derivation + preview generation.
  * Pure functions, no IO. Server-side only (called from /api/share POST).
  */
 import type { FileCategory, FewerNode } from "./types";
@@ -33,7 +33,7 @@ export interface GalleryCardMeta {
 /**
  * Derive gallery card metadata from the graph payload and publisher profile.
  * Called server-side at publish time. All values are validated and capped
- * before storage — RLS only gates rows, not column values.
+ * before storage: RLS only gates rows, not column values.
  */
 export function deriveCardMeta(
   nodes: FewerNode[],

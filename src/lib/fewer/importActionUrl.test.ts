@@ -7,8 +7,8 @@ import type { OriginSource } from "./importFlow";
 /**
  * Seed the real store instead of mocking the modules.
  *
- * runUrlImport reads only two things from the store — the node count and
- * collectAutoHideNotes' autoHideCount/autoHideThreshold — and every other
+ * runUrlImport reads only two things from the store, the node count and
+ * collectAutoHideNotes' autoHideCount/autoHideThreshold, and every other
  * collaborator is injected via ctx. A `mock.module("@/store/graphStore")`
  * here would leak into every later test file in bun's shared process and
  * replace their store binding with a stub that lacks setState/createTag

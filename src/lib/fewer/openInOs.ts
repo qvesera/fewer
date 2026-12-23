@@ -7,7 +7,7 @@ import fs from "fs";
 import os from "os";
 
 /**
- * Directories never descended into by the fallback filesystem search — they're
+ * Directories never descended into by the fallback filesystem search, they're
  * huge, vendored, or OS-internal, and never contain a user-imported project.
  */
 const SKIP_DIRS = new Set([
@@ -148,7 +148,7 @@ async function searchBelowRoots(
  *   4. budgeted breadth-first search below the roots, skipping vendored /
  *      OS-internal dirs, with exact + case-insensitive matching at every level
  *
- * Returns null when nothing matches — callers translate that to a 404.
+ * Returns null when nothing matches: callers translate that to a 404.
  */
 export async function resolveLocalPath(
   rawPath: string,
@@ -220,7 +220,7 @@ export function openInOs(resolved: string): Promise<void> {
       args = [target]; // opens both files (default app) and folders
     } else if (platform === "win32") {
       // `explorer <path>` doesn't strip quotes from its own argument, so route
-      // through cmd's `start` built-in: `start "" "<path>"` — the empty quoted
+      // through cmd's `start` built-in: `start "" "<path>"`, the empty quoted
       // arg is the window title, the second is the item to open. ComSpec is
       // the guaranteed-absolute location of cmd.exe.
       cmd = process.env.ComSpec ?? "cmd.exe";

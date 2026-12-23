@@ -4,7 +4,7 @@
  *
  * The browser build of libarchive.js defaults its worker to
  * `new URL("./worker-bundle.js", import.meta.url)`, which does not survive
- * bundling — the worker and its wasm must be served as static files instead.
+ * bundling: the worker and its wasm must be served as static files instead.
  * Running this before dev/build (and before standalone copies public/) keeps
  * the served path stable at /libarchive/.
  *

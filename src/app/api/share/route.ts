@@ -31,7 +31,7 @@ type Authed = { supabase: NonNullable<Awaited<ReturnType<typeof getSupabaseCooki
 type User = { id: string; email?: string };
 /**
  * Build an authed Supabase client from the session cookie and return it with
- * the current user (null for guests — guests can still share small graphs).
+ * the current user (null for guests: guests can still share small graphs).
  */
 async function getAuthed(): Promise<Authed | null> {
   const supabase = await getSupabaseCookieClient();
@@ -69,7 +69,7 @@ async function sharePlanError(
 }
 
 /** Send one invitee their per-email token link. A failed token insert or a
- *  failed email warns and moves on — one bad invitee must not block others. */
+ *  failed email warns and moves on: one bad invitee must not block others. */
 async function sendInvite(
   supabase: Authed["supabase"],
   resend: Resend,
@@ -82,7 +82,7 @@ async function sendInvite(
     return;
   }
   // Encrypted shares: the per-share key rides the fragment so the recipient can
-  // decrypt. It is never stored — the server only passes it through this email.
+  // decrypt. It is never stored: the server only passes it through this email.
   const link = `${APP_ORIGIN}/#i:${token}${invite.shareKey ? `:${invite.shareKey}` : ""}`;
   try {
     await resend.emails.send({
@@ -98,7 +98,7 @@ async function sendInvite(
 }
 
 /** Invite-only: create a per-email token for each invitee and email them a
- *  link. Token is the credential — the link works without login. */
+ *  link. Token is the credential: the link works without login. */
 async function sendInvites(
   supabase: Authed["supabase"],
   shareId: string,
@@ -109,7 +109,7 @@ async function sendInvites(
 ) {
   const resendKey = process.env.RESEND_API_KEY;
   if (!resendKey) {
-    console.warn("RESEND_API_KEY not set — skipping invite emails");
+    console.warn("RESEND_API_KEY not set: skipping invite emails");
     return;
   }
   const resend = new Resend(resendKey);
@@ -174,7 +174,7 @@ export async function POST(request: Request) {
     if (gallery.in_gallery && encrypted) {
       return NextResponse.json(
         {
-          error: "Encrypted graphs cannot be listed in the community gallery — a listing needs a public key.",
+          error: "Encrypted graphs cannot be listed in the community gallery: a listing needs a public key.",
           code: "e2ee_gallery",
         },
         { status: 400 },

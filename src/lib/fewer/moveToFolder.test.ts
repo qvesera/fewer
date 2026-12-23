@@ -41,7 +41,7 @@ function setup() {
   useGraphStore.setState({ nodes, edges, searchQuery: "", categoryFilter: [] });
 }
 
-describe("parentNodesTo — move to ancestor folders", () => {
+describe("parentNodesTo: move to ancestor folders", () => {
   test("moves files up into their grandparent folder", () => {
     setup();
     const result = useGraphStore.getState().parentNodesTo(["f1", "f2", "f3"], "gp");

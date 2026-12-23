@@ -1,6 +1,6 @@
 // Client-side URL + GitHub import (T-102): the same builders the server
 // routes use (`/api/crawl`, `/api/github-tree`), run in the renderer with
-// netFetch — CORS-free in the desktop shell via the host_fetch bridge, and a
+// netFetch: CORS-free in the desktop shell via the host_fetch bridge, and a
 // plain fetch on the web (where the endpoints exist but this path is unused).
 import { crawlTree, MAX_DEPTH, MAX_PAGES } from "./crawl";
 import { buildTree, parseGitHubUrl, subtreeItems, type GitHubTreeItem, type TreeEntry } from "./githubTree";
@@ -16,7 +16,7 @@ export interface LocalImportResult {
 // uses this module (the /api routes exist there instead).
 
 /**
- * Resolve the actual branch — mirrors `/api/github-tree`'s resolveBranch.
+ * Resolve the actual branch: mirrors `/api/github-tree`'s resolveBranch.
  * "HEAD" means none specified; branch names may contain "/", so shorter
  * splits are probed until one resolves as a valid ref.
  */

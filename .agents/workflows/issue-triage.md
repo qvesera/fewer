@@ -13,12 +13,12 @@ One issue = one branch = one PR. Never bundle unrelated fixes.
 Mutating steps (labels, milestone creation, branch creation, push, PR) need the
 `gh` repo-admin token. If a step is blocked, say which command failed and stop;
 do not fake the result. If you are running under plan-mode constraints, present
-the plan and ask the user to toggle to Act mode — never claim a branch or label
+the plan and ask the user to toggle to Act mode: never claim a branch or label
 exists before the command has actually run.
 
 ---
 
-# Step 0 — Only when no issue exists
+# Step 0: Only when no issue exists
 
 If the user describes a defect/request with no issue number, create the issue
 first, following `.github/ISSUE_TEMPLATE/bug_report.md` (or
@@ -34,7 +34,7 @@ expected vs actual → environment (browser/OS/app version), not as a fix plan.
 
 ---
 
-# Step 1 — Survey open issues
+# Step 1: Survey open issues
 
 ```bash
 gh issue list --state open --limit 100 \
@@ -50,7 +50,7 @@ gh issue view <N> --json number,title,body,labels,milestone,assignees,state,auth
 
 In-app bug reports (like #180) embed a JSON payload with
 `bug.severity` and `bug.category` under **Raw JSON Payload**, plus the app
-version. That payload is the source of truth for Step 3's labels — read it, do
+version. That payload is the source of truth for Step 3's labels, read it, do
 not guess severity from the prose.
 
 Rank with evidence, not vibes:
@@ -65,14 +65,14 @@ Rank with evidence, not vibes:
 
 ---
 
-# Step 2 — Ask the user which issue to take first
+# Step 2: Ask the user which issue to take first
 
 **Always ask before mutating anything.** One question, 2–5 options, each option
 carrying the number, title, severity and a one-line "why this one" (e.g. "cheap
 fix, already reproducible"). Never auto-pick a prioritisation on the user's
 behalf, and never start a branch until an option is chosen.
 
-Claim the choice on the clock at the same time — this dedupes against work
+Claim the choice on the clock at the same time, this dedupes against work
 already logged and opens the timed session (Step 4 needs it open):
 
 ```bash
@@ -82,7 +82,7 @@ python3 scripts/tasks.py track bug "<title>" --dry-run       # unsure it exists 
 
 ---
 
-# Step 3 — Classify: labels + milestone
+# Step 3: Classify: labels + milestone
 
 ## Labels
 
@@ -104,8 +104,8 @@ Rules:
    docs-only → `documentation`.
 2. Exactly **one** `severity:*` and one `category:*`, copied from the payload's
    `bug.severity` / `bug.category` (`src/lib/fewer/bugReport.ts` is the
-   vocabulary — `low|medium|high|critical` and the category list above).
-3. `good first issue` / `help wanted` only when the user agrees — they are an
+   vocabulary: `low|medium|high|critical` and the category list above).
+3. `good first issue` / `help wanted` only when the user agrees: they are an
    invitation to outside contributors, not a severity marker.
 4. Never invent a new label family. Only the `severity:` / `category:` names
    above may be created, and only when missing:
@@ -142,7 +142,7 @@ gh api repos/qvesera/fewer/milestones -f title="v0.7.2" \
 gh issue edit <N> --milestone "v0.7.2"
 ```
 
-If the user says to skip the milestone, leave it unset — do not invent a new
+If the user says to skip the milestone, leave it unset: do not invent a new
 release train just to fill the field. Confirm the target version with the user
 before creating a milestone the first time in a session.
 
@@ -156,12 +156,12 @@ python3 scripts/tasks.py triage <T-###> --estimate-min <n> --area <category> [--
 If the chosen issue is one slice of a larger body, record the hierarchy now
 (`--parent <T-id>` on `triage`, or `reparent`); if picking up a Tier 1+ task
 (estimate ≥ 2400 min), decompose it into 2–6 linked subtasks **before** Step 4
-— ask first beyond three — and show `python3 scripts/tasks.py tree` so the
+ask first beyond three, and show `python3 scripts/tasks.py tree` so the
 split is visible.
 
 ---
 
-# Step 4 — Branch
+# Step 4: Branch
 
 Cut from **`origin/dev`**, always. PR gates target `dev`, and branching from a
 stale local feature branch silently drags unrelated commits (and their
@@ -184,7 +184,7 @@ Naming:
 
 - `<type>` from Conventional Commits: `fix/`, `feat/`, `refactor/`, `perf/`,
   `chore/`, `docs/`, `test/`.
-- `<slug>`: kebab-case, ≤5 words, names the **symptom**, not the file —
+- `<slug>`: kebab-case, ≤5 words, names the **symptom**, not the file, 
   `fix/ctrl-deselect-after-shift-select`, not `fix/merge-selection`.
 - No issue numbers in the slug; the link back is `gh issue develop` + `Fixes #N`.
 
@@ -196,7 +196,7 @@ git log --oneline origin/dev..HEAD     # expect: empty
 gh issue develop --list <N>
 ```
 
-Open the timed session before touching a file — the commit hook needs it open
+Open the timed session before touching a file: the commit hook needs it open
 to stamp the `Task:` trailer, and `validate-commits` rejects work on a task
 that is not `review`/`done`:
 
@@ -206,7 +206,7 @@ python3 scripts/tasks.py start <T-###>
 
 ---
 
-# Step 5 — Work the issue
+# Step 5: Work the issue
 
 1. **Reproduce from the issue, not from memory.** Walk the reported steps; the
    in-app report's Graph State / viewport are hints, not guarantees.
@@ -226,7 +226,7 @@ python3 scripts/tasks.py start <T-###>
    (group from the commit type: `fix`→`fixed`, `feat`→`added`, `perf`→`performance`).
 7. **Docs**: `content/docs/*.md` for behavior changes; keyboard shortcuts also
    need `src/components/fewer/ShortcutsDialog.tsx` and `README.md`.
-8. **Gates** — all must pass before committing:
+8. **Gates**: all must pass before committing:
 
 ```bash
 bun run lint
@@ -239,13 +239,13 @@ python3 scripts/migrations.py verify --base origin/dev   # only if supabase/migr
 
 ---
 
-# Step 6 — Ship
+# Step 6: Ship
 
 1. Conventional commit, scoped to the issue: `fix: ctrl-click deselects after a
    shift-drag box select`.
 2. Push the branch, then open the PR against `dev` with
    `.github/PULL_REQUEST_TEMPLATE.md`. The body must include:
-   - `Fixes #<N>` (closes the issue on merge — never close it by hand),
+   - `Fixes #<N>` (closes the issue on merge: never close it by hand),
    - root cause with `path:line`,
    - the label/severity reasoning if the issue was triaged in the same commit,
    - the exact commands run and their result (including the manual repro).
@@ -266,7 +266,7 @@ gh issue view <N> --json labels,milestone   # labels + milestone actually applie
    `python3 scripts/tasks.py validate` and
    `python3 scripts/tasks.py validate-commits --base origin/dev` must pass.
    Commit that ledger close-out (a `TASKS.yaml`-only commit needs no session).
-6. **Raise the PR with its metadata** — template, `Fixes #N`, `Task: T-###`,
+6. **Raise the PR with its metadata**, template, `Fixes #N`, `Task: T-###`,
    report totals, then (per `.agents/skills/pr/SKILL.md`):
 
 ```bash

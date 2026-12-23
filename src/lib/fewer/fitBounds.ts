@@ -5,7 +5,7 @@ import { groupBounds, groupPill, nodeRenderedSize, type GroupBounds } from "./gr
 /**
  * Zoom-to-selection geometry (T-143): both entry points (the crosshair button
  * and Alt+F) used to read `selectedNodeIds` alone, and group selection is
- * mutually exclusive with card selection — so selecting a group and asking to
+ * mutually exclusive with card selection, so selecting a group and asking to
  * zoom fit the WHOLE graph instead. These two pure functions make the target
  * "everything selected, cards and groups alike".
  *
@@ -15,7 +15,7 @@ import { groupBounds, groupPill, nodeRenderedSize, type GroupBounds } from "./gr
  */
 export const SELECTION_FIT = { padding: 0.3, minZoom: 0.15, maxZoom: 3 } as const;
 
-/** The slice of store state zoom-to-selection reads — the raw store and the
+/** The slice of store state zoom-to-selection reads: the raw store and the
  *  keyboard test's StoreReader both satisfy it structurally. */
 export interface SelectionState {
   nodes: readonly FewerNode[];
@@ -33,32 +33,32 @@ export interface SelectionState {
      *  view's direction, not the global one (T-179). */
     direction?: LayoutDirection;
   }>>;
-  /** Layout direction — only the COLLAPSED pill box consults it (the pill
+  /** Layout direction: only the COLLAPSED pill box consults it (the pill
    *  anchors at the flow-start corner, T-163), and the ACTIVE VIEW's override
    *  of it wins (direction is per-leaf, T-179). Absent = TB, the historical
    *  top-left placement. */
   direction?: LayoutDirection;
   /** The ACTIVE view's collapsed-group pill rects from its own layout (T-179):
    *  `viewSettings`-adjacent derived state the canvas publishes. A collapsed
-   *  group's fit target prefers these — they are in the coordinates the canvas
-   *  paints — and falls back to the store-coords corner anchor when absent. */
+   *  group's fit target prefers these: they are in the coordinates the canvas
+   *  paints, and falls back to the store-coords corner anchor when absent. */
   pillRects?: ReadonlyMap<string, GroupBounds>;
 }
 
 /**
- * Union bounding box of everything selected — selected cards (their rendered
+ * Union bounding box of everything selected, selected cards (their rendered
  * boxes) and selected groups (the frame box for an expanded group, the pill
- * box for a collapsed one) — or `null` when nothing usable is selected.
+ * box for a collapsed one), or `null` when nothing usable is selected.
  *
  * Store coordinates, not painted ones: the helper is caller-independent, so
  * the active leaf's per-view position map (`viewSettings[leafId].positions`)
- * is honored through the same override `groupBounds` already supports — a
+ * is honored through the same override `groupBounds` already supports, a
  * view that pins cards away from the shared coords must zoom to where they
  * actually paint (the T-137 lesson).
  *
  * Collapsed members are hidden and culled nodes may never have been measured,
  * so callers must NOT hand this to React Flow's `fitView({ nodes })` (it fits
- * measured nodes only) — pair it with `viewportForBounds` + `setViewport`.
+ * measured nodes only): pair it with `viewportForBounds` + `setViewport`.
  *
  * A collapsed group's PILL rect is a layout slot (T-179), so `state.pillRects`
  * (the rects the canvas published for the active leaf) wins; the store-coords
@@ -118,7 +118,7 @@ export function selectionBounds(state: SelectionState): GroupBounds | null {
 }
 
 /**
- * Viewport that centers `bounds` in `size` with `padding` breathing room —
+ * Viewport that centers `bounds` in `size` with `padding` breathing room, 
  * the same math React Flow's `getViewportForBounds` runs for `fitView`
  * (scalar padding resolves to `1 - 2·padding` of the pane per axis), minus
  * its asymmetric-padding offset, which only bites when minZoom forces the
@@ -147,4 +147,28 @@ export function viewportForBounds(
     y: size.height / 2 - (bounds.y + bounds.height / 2) * zoom,
     zoom,
   };
+}
+
+/**
+ * The viewport that centers everything selected in a pane of `size`, or `null`
+ * when nothing usable is selected (or the pane is not laid out yet).
+ *
+ * One implementation for the callers that fit a selection: the canvas hook
+ * (crosshair button) and the command palette (T-292). The active leaf's
+ * `pillRectsByLeaf` map is folded in here, so a caller never has to know that a
+ * collapsed group's fit box is published per leaf (T-179).
+ */
+export function selectionViewport(
+  state: SelectionState & {
+    pillRectsByLeaf?: Readonly<Record<string, ReadonlyMap<string, GroupBounds>>>;
+  },
+  size: { width: number; height: number } | null,
+): { x: number; y: number; zoom: number } | null {
+  if (!size || size.width <= 0 || size.height <= 0) return null;
+  const bounds = selectionBounds({
+    ...state,
+    pillRects: state.pillRects ?? state.pillRectsByLeaf?.[state.activeLeafId ?? ""],
+  });
+  if (!bounds) return null;
+  return viewportForBounds(bounds, size);
 }

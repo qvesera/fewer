@@ -44,16 +44,24 @@ function parseNodeCount(value: unknown): number | undefined {
   return Math.min(Math.floor(value), 1_000_000);
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const authed = await getAuthed();
   if (!authed) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const { supabase, user } = authed;
 
-  const { data, error } = await supabase
+  // `?trash=1` lists the Trash (rows deleted in the last 30 days) instead of
+  // the live list. Trashed rows never appear in the live list (T-283).
+  const trash = new URL(request.url).searchParams.get("trash") === "1";
+
+  const table = supabase
     .from("saved_graphs")
-    .select("id, name, data, created_at, updated_at, is_favorite")
-    .order("is_favorite", { ascending: false })
-    .order("updated_at", { ascending: false });
+    .select("id, name, data, created_at, updated_at, is_favorite, deleted_at");
+  const { data, error } = trash
+    ? await table.not("deleted_at", "is", null).order("deleted_at", { ascending: false })
+    : await table
+        .is("deleted_at", null)
+        .order("is_favorite", { ascending: false })
+        .order("updated_at", { ascending: false });
 
   if (error) return serverError(error);
 
@@ -69,7 +77,45 @@ export async function GET() {
   }
 
   const graphs = (data ?? []).map((g) => ({ ...g, share: shareMap.get(g.id) ?? null }));
-  return NextResponse.json({ graphs });
+
+  // Graphs other accounts shared with this user (T-282 / T-369): RLS returns
+  // only the caller's own membership rows, and the embedded graph is readable
+  // through the member select policy on saved_graphs. A trashed graph drops out
+  // of the shared list, exactly as it drops out of the owner's live list.
+  const { data: memberRows } = await supabase
+    .from("graph_members")
+    .select(
+      "role, saved_graphs ( id, name, data, created_at, updated_at, is_favorite, deleted_at, user_id )",
+    )
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false });
+
+  const sharedRows: Record<string, unknown>[] = [];
+  for (const row of memberRows ?? []) {
+    const embedded = (row as { saved_graphs?: unknown }).saved_graphs;
+    const graph = (Array.isArray(embedded) ? embedded[0] : embedded) as
+      | Record<string, unknown>
+      | null
+      | undefined;
+    if (!graph || graph.deleted_at) continue;
+    sharedRows.push({ ...graph, role: (row as { role?: string }).role ?? null });
+  }
+
+  // Owner display names come from a SECURITY DEFINER helper (0091): profiles is
+  // owner-only under RLS, and this answers only for graphs the caller is in.
+  const ownerNames = new Map<string, string>();
+  if (sharedRows.length > 0) {
+    const { data: owners } = await supabase.rpc("shared_graph_owners");
+    for (const row of (owners ?? []) as { saved_graph_id?: string; owner_name?: string }[]) {
+      if (row.saved_graph_id && row.owner_name) ownerNames.set(row.saved_graph_id, row.owner_name);
+    }
+  }
+  const shared = sharedRows.map((g) => {
+    const { user_id, ...rest } = g;
+    return { ...rest, owner_name: ownerNames.get(String(g.id)) ?? "a fewer user" };
+  });
+
+  return NextResponse.json({ graphs, shared });
 }
 
 export async function POST(request: Request) {
@@ -103,11 +149,14 @@ export async function POST(request: Request) {
   }
 
   if (body.id) {
-    // Upsert: update existing saved graph (owner-only via RLS).
+    // Upsert: update existing saved graph (owner-only via RLS). A trashed row
+    // is not updatable: it must be restored first, so a save never silently
+    // writes into a graph the user has deleted (T-283).
     const { data, error } = await supabase
       .from("saved_graphs")
       .update({ name, data: body.data })
       .eq("id", body.id)
+      .is("deleted_at", null)
       .select("id, name, data, created_at, updated_at")
       .maybeSingle();
     if (error) return serverError(error);

@@ -8,6 +8,7 @@ import { useE2ee } from "@/hooks/use-e2ee";
 import { getBrowserSupabase } from "@/lib/supabase";
 import { currentAdk } from "@/lib/fewer/e2eeKeys";
 import { prfEvalSalt } from "@/lib/fewer/e2eePasskey";
+import { passkeyStatusLine } from "@/lib/fewer/passkeyStatus";
 import { passkeyEvalSalt, sealAdkWithSecret } from "@/lib/fewer/e2ee";
 import {
   listPasskeys,
@@ -27,7 +28,7 @@ const ICON_TILE =
  * A passkey is an account credential first: it signs you in whether or not
  * encryption is on. Only when an account key happens to be unlocked does the
  * same ceremony *also* seal a copy of that key, which is what lets the passkey
- * skip the passphrase. Adding one therefore needs no encryption at all — the
+ * skip the passphrase. Adding one therefore needs no encryption at all, the
  * earlier UI hid this behind the encryption card because sealing was mandatory.
  */
 export function PasskeyPanel() {
@@ -79,7 +80,7 @@ export function PasskeyPanel() {
       }
 
       // Sealing is opportunistic, never a precondition: this is the whole point
-      // of the panel — you can hold a passkey on an account with no encryption.
+      // of the panel: you can hold a passkey on an account with no encryption.
       const adk = currentAdk();
       if (outcome.prfSecret && adk && userId) {
         const wrapped = await sealAdkWithSecret(
@@ -95,7 +96,7 @@ export function PasskeyPanel() {
         });
         toast({
           title: "Passkey added",
-          description: "It signs you in and unlocks your graphs — one tap, both jobs.",
+          description: "It signs you in and unlocks your graphs, one tap, both jobs.",
         });
       } else if (outcome.prfSecret) {
         toast({
@@ -207,13 +208,7 @@ export function PasskeyPanel() {
       )}
 
       <p className="text-xs text-muted-foreground/70">
-        {status === "unlocked" && unlockable > 0
-          ? `${unlockable === 1 ? "1 passkey" : `${unlockable} passkeys`} can also unlock your encrypted graphs.`
-          : status === "unlocked"
-            ? "Add a passkey while encryption is unlocked to let it skip the passphrase."
-            : unlockable > 0
-              ? "These passkeys sign you in. Unlock your encryption to add one that also unlocks."
-              : "Passkeys sign you in. If you turn encryption on later, they can unlock it too."}
+        {passkeyStatusLine({ status, unlockable })}
       </p>
     </div>
   );

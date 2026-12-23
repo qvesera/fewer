@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Task tracking for fewer — the ledger, the clock, and the gates.
+"""Task tracking for fewer: the ledger, the clock, and the gates.
 
 Source of truth: TASKS.yaml. It is owned by this script: never edit it by
 hand, run a verb instead (`python3 scripts/tasks.py -h`), then `validate`.
@@ -7,7 +7,7 @@ Every unit of work is a row; every working session is a timestamped entry on
 that row; commits carry a `Task: T-###` trailer stamped by the installed
 prepare-commit-msg hook; CI re-validates on every PR.
 
-Stdlib only (no PyYAML — mirrors scripts/decisions.py) over a deliberately
+Stdlib only (no PyYAML: mirrors scripts/decisions.py) over a deliberately
 restricted YAML subset that this script both emits and parses.
 
 Usage: python3 scripts/tasks.py <verb> [args]
@@ -25,6 +25,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from functools import lru_cache
 from typing import Any, Iterable
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -36,10 +37,10 @@ PROJECT_OWNER = "qvesera"
 # Set once `gh project list` works (needs the read:project scope); `pr-metadata
 # --project <n>` overrides it per call.
 # PROJECT_NUMBER: set once the board is known (board `#1 · fewer - file viz`,
-# owner qvesera) — `pr-metadata --project <n>` still overrides per call.
+# owner qvesera): `pr-metadata --project <n>` still overrides per call.
 PROJECT_NUMBER_DEFAULT = 1
 PROJECT_NUMBER: int | None = 1
-# item-list cap shared by sync-details and doctor --board — they MUST match:
+# item-list cap shared by sync-details and doctor --board, they MUST match:
 # doctor used 100 while sync used 200, so once the board passed 100 items
 # doctor called ~98 correctly-projected rows "missing" and failed the nightly
 # job on a phantom drift (T-253). gh auto-pages up to --limit, so one cap
@@ -204,12 +205,39 @@ def gh_json(*args: str) -> Any:
     return json.loads(gh(*args))
 
 
-def have_gh() -> bool:
+def _gh_has_credential() -> bool:
+    """Is there a token for gh to use? Answered LOCALLY, without touching the API.
+
+    `gh auth token` reads the config (and GH_TOKEN/GITHUB_TOKEN) and prints the
+    token, or exits 0 with empty output when there is none: measured, not
+    assumed. `gh auth status` would look equivalent and is not: it validates
+    scopes over the network, so one throttled call makes it exit non-zero.
+    """
     try:
-        r = subprocess.run(["gh", "auth", "status"], capture_output=True, text=True)
-        return r.returncode == 0
+        r = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True,
+                           stdin=subprocess.DEVNULL)
+        return r.returncode == 0 and bool(r.stdout.strip())
     except FileNotFoundError:
         return False
+
+
+@lru_cache(maxsize=1)
+def have_gh() -> bool:
+    """Can we call GitHub as somebody? That is all any caller means by this.
+
+    It used to shell out to `gh auth status` and require exit 0. That command
+    is a network scope validation, so a rate limit (or a token whose scopes it
+    cannot verify) answered "not authenticated" while `gh api` worked fine, and
+    every verb claimed "needs an authenticated gh" (T-325: PR #709 failed three
+    runs in a row, #728 twice, both on the board step of pr-metadata). Presence
+    of a credential is a local question; a dead token then fails at the call
+    that needs it, with gh's own error, instead of a lie about authentication.
+
+    Cached: one CLI invocation asks this several times (`validate`, `status`).
+    """
+    if os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN"):
+        return True
+    return _gh_has_credential()
 
 
 # ── ledger IO ───────────────────────────────────────────────────────────
@@ -217,7 +245,7 @@ def parse_ledger(text: str) -> dict[str, Any]:
     """Line parser for the exact shape emit_ledger writes.
 
     Top-level scalars, then `tasks:` (list of maps) and, inside a task, an
-    optional `sessions:` list of maps. Anything else is a hard error — a
+    optional `sessions:` list of maps. Anything else is a hard error, a
     hand-edit outside the subset must fail loudly, not parse partially.
     """
     ledger: dict[str, Any] = {"version": None, "tasks": []}
@@ -301,7 +329,7 @@ def parse_ledger(text: str) -> dict[str, Any]:
 
 def emit_ledger(ledger: dict[str, Any]) -> str:
     out = [
-        "# fewer task ledger — owned by scripts/tasks.py. Never edit by hand:",
+        "# fewer task ledger: owned by scripts/tasks.py. Never edit by hand:",
         "# run a verb (python3 scripts/tasks.py -h) and `validate` to check.",
         "version: 1",
         "tasks:",
@@ -387,7 +415,7 @@ def save(ledger: dict[str, Any]) -> None:
 
 
 def backfill(row: dict[str, Any]) -> None:
-    """Identity fields every row must carry when the schema grows — applied on
+    """Identity fields every row must carry when the schema grows, applied on
     every save, so an older ledger self-migrates instead of failing validate."""
     if not row.get("assignee"):
         row["assignee"] = DEFAULT_ASSIGNEE
@@ -400,7 +428,7 @@ def backfill(row: dict[str, Any]) -> None:
 
 # ── row / session helpers ───────────────────────────────────────────────
 def refresh(row: dict[str, Any]) -> None:
-    """Derive spend from the sessions — never store these by hand."""
+    """Derive spend from the sessions: never store these by hand."""
     total = 0
     for sess in row.get("sessions") or []:
         total += session_minutes(sess)
@@ -488,7 +516,7 @@ def rollup_estimate(ledger: dict[str, Any], rid: str) -> int:
 
 # The branch whose ledger also holds ids we must not reuse. A branch cut before
 # dev moved on has a ledger that cannot see the rows dev added, so it happily
-# mints an id that already means something else there — and the merge lands two
+# mints an id that already means something else there, and the merge lands two
 # different rows on one id. Override with TASKS_BASE_REF; "" disables the lookup.
 BASE_REF = os.environ.get("TASKS_BASE_REF", "origin/dev")
 
@@ -505,12 +533,12 @@ def base_ids(ref: str = BASE_REF) -> set[str]:
     text = git("show", f"{ref}:TASKS.yaml", check=False)
     if "tasks:" not in text:
         print(f"NOTE  could not read {ref}:TASKS.yaml (no remote, shallow clone, or the ref "
-              f"moved) — allocating from the local ledger only")
+              f"moved): allocating from the local ledger only")
         return set()
     try:
         rows = parse_ledger(text)["tasks"]
     except (SystemExit, FileNotFoundError, ValueError, TypeError, KeyError):
-        print(f"NOTE  {ref}:TASKS.yaml did not parse — allocating from the local ledger only")
+        print(f"NOTE  {ref}:TASKS.yaml did not parse: allocating from the local ledger only")
         return set()
     return {r["id"] for r in rows if isinstance(r.get("id"), str)}
 
@@ -575,7 +603,7 @@ def collect_evidence(start_iso: str) -> tuple[dict[str, int], list[str]]:
 def cmd_record_session(args: argparse.Namespace) -> int:
     """Append a closed session with explicit timestamps (back-fill / reconstruction).
 
-    Never used for live work — `start`/`stop` own that path — so a reconstructed
+    Never used for live work (`start`/`stop` own that path) so a reconstructed
     row always carries `measured: false` and an explaining note.
     """
     ledger = load()
@@ -673,14 +701,14 @@ def _probe_issue_milestone(number: int) -> tuple[bool, str | None]:
     """`(ok, title)` for an issue's milestone.
 
     REST first, GraphQL second. `gh issue view --json` answers over GraphQL,
-    whose per-user quota a busy session exhausts — and with `check=False` a
+    whose per-user quota a busy session exhausts, and with `check=False` a
     throttled call returns empty stdout, which the old implementation reported
     as "has no milestone". On 2026-11-26 that turned one rate limit into five
     hard `validate` failures (#601 #611 #633 #635 #637) while `gh api` showed
     all five milestones set, and the failing set rotated between runs.
 
     `ok=False` means neither transport could answer: UNKNOWN, not missing. That
-    distinction is the whole point — callers must treat it as a warning (see
+    distinction is the whole point: callers must treat it as a warning (see
     `hard_reasons`), never as a readiness failure.
     """
     for args in (
@@ -698,7 +726,7 @@ def _probe_issue_milestone(number: int) -> tuple[bool, str | None]:
 
 
 def _issue_milestone(number: int) -> str | None:
-    """Title of the issue's milestone, or None — display paths only.
+    """Title of the issue's milestone, or None, display paths only.
 
     `details_block` wants a best-effort title; readiness must go through
     `_probe_issue_milestone`, because here a throttled call is indistinguishable
@@ -717,17 +745,17 @@ def readiness_issues(row: dict[str, Any], ledger: dict[str, Any],
     """
     out: list[str] = []
     # `review` is startable too: the row was demonstrably groomed (it got a PR),
-    # and a follow-up session on in-review work is routine — CI catches
+    # and a follow-up session on in-review work is routine. CI catches
     # something, you push the fix. The ungroomed states (backlog/blocked/parked)
     # and the terminal ones (done/wontfix) are not startable.
     if row.get("status") not in ("triaged", "review"):
         out.append(f"status is {row.get('status')!r}, not triaged")
     if not row.get("estimate_min"):
-        out.append("no estimate — triage it")
+        out.append("no estimate: triage it")
     if not row.get("area"):
-        out.append("no area — triage it")
+        out.append("no area: triage it")
     if row.get("issue") is None and not row.get("internal"):
-        out.append("no issue and not internal — link it or mark internal")
+        out.append("no issue and not internal: link it or mark internal")
     rows = {r["id"]: r for r in ledger["tasks"]}
     for dep in row.get("blocked_by") or []:
         target = rows.get(dep)
@@ -738,17 +766,17 @@ def readiness_issues(row: dict[str, Any], ledger: dict[str, Any],
         ok, milestone = _probe_issue_milestone(int(number))
         if not ok:
             # UNKNOWN, not missing: gh could not answer (throttled, offline).
-            # Never a readiness failure — `hard_reasons` drops this prefix, so
+            # Never a readiness failure: `hard_reasons` drops this prefix, so
             # validate warns, `start` proceeds and `ready --demote` leaves the
             # row alone. An exhausted API quota must not look like ungroomed work.
-            out.append(f"{MILESTONE_UNVERIFIED} issue #{number} — could not read its "
+            out.append(f"{MILESTONE_UNVERIFIED} issue #{number}: could not read its "
                        f"milestone (gh throttled or offline); set one when you can: "
                        f"gh issue edit {number} --milestone <title>")
         elif milestone is None:
             # The MILESTONE_REASON prefix is machine-readable: `ready --demote`
             # moves a row whose *only* problem is this one back to backlog,
             # because a release train is part of what triage decides.
-            out.append(f"{MILESTONE_REASON} issue #{number} has no milestone — assign one "
+            out.append(f"{MILESTONE_REASON} issue #{number} has no milestone, assign one "
                        f"(gh issue edit {number} --milestone <title>) or move the row "
                        f"to backlog (ready --demote)")
     return out
@@ -772,7 +800,7 @@ def is_demotable(status: str, reasons: list[str]) -> bool:
     Only when a missing milestone is the *sole* problem: picking a release train
     is part of triage, so an ungroomed row does not belong in the triaged queue.
     Anything mixed in (no estimate, blocked, unlinked) needs a human, so the row
-    is reported and left alone. Reversible — `triaged -> backlog` is legal.
+    is reported and left alone. Reversible: `triaged -> backlog` is legal.
     `review` is excluded: it is startable (a follow-up session), and demoting
     work that already has a PR open would be nonsense.
     """
@@ -801,12 +829,12 @@ def cmd_ready(args: argparse.Namespace) -> int:
     """Report rows that are not startable, with the reason for each.
 
     `--all` widens the scan to `backlog` rows too. By default it answers one
-    question — "which triaged rows can I not start?" — because a `backlog` row
+    question ("which triaged rows can I not start?") because a `backlog` row
     is *expected* to be ungroomed; listing it as unready is noise, not signal.
 
     `--demote` writes: a triaged row whose ONLY problem is a missing milestone
     goes back to backlog, because picking a release train is part of what triage
-    decides — an untriaged row should not sit in the triaged queue. Rows with
+    decides: an untriaged row should not sit in the triaged queue. Rows with
     other problems (no estimate, blocked, unlinked) are reported, never moved:
     those need a human. `triaged -> backlog` is legal, so this is reversible.
     """
@@ -827,7 +855,7 @@ def cmd_ready(args: argparse.Namespace) -> int:
     if moved:
         save(ledger)
     if skipped:
-        print(f"note: {len(skipped)} row(s) not judged — gh could not confirm their "
+        print(f"note: {len(skipped)} row(s) not judged: gh could not confirm their "
               f"milestone (throttled/offline); treat them as startable")
     if not unready:
         print(f"ready: every {'/'.join(states)} row is startable")
@@ -903,12 +931,12 @@ def cmd_status(args: argparse.Namespace) -> int:
         age = int(round((dt.datetime.now(dt.timezone.utc) - parse_iso(sess["start"])).total_seconds() / 60))
         lines.append(f"OPEN SESSION  {row['id']} · {row['title']} · running {age}m (started {sess['start']})")
         if age > MAX_SESSION_MIN:
-            lines.append(f"  ! over {MAX_SESSION_MIN}m — stop it: python3 scripts/tasks.py stop {row['id']}")
+            lines.append(f"  ! over {MAX_SESSION_MIN}m: stop it: python3 scripts/tasks.py stop {row['id']}")
     else:
         lines.append("OPEN SESSION  none")
 
     # Definition of ready: the count the start gate enforces, on the default
-    # view. Backlog rows are excluded — they are ungroomed by design.
+    # view. Backlog rows are excluded: they are ungroomed by design.
     triaged = [r for r in ledger["tasks"] if r.get("status") == "triaged"]
     unready = [r for r in triaged if hard_reasons(readiness_issues(r, ledger))]
     if unready:
@@ -938,7 +966,7 @@ def auto_sync(row_id: str) -> None:
     `gh-sync` creates/relabels the issue; `sync-details` writes the details
     block and the project item (it adds the item when missing). A machine
     without gh, a token without `read:project`, or a rate limit must never
-    block a ledger write that already happened — it says so and returns.
+    block a ledger write that already happened: it says so and returns.
     `TASKS_NO_SYNC=1` turns it off (CI, tests, offline work).
     """
     if os.environ.get("TASKS_NO_SYNC"):
@@ -954,7 +982,7 @@ def auto_sync(row_id: str) -> None:
         if first.returncode != 0:
             line = next((ln.strip() for ln in (first.stdout + first.stderr).splitlines()
                          if ln.strip()), f"exit {first.returncode}")
-            print(f"sync: gh-sync failed ({line}) — run it by hand")
+            print(f"sync: gh-sync failed ({line}): run it by hand")
             return
         row = find_row(load(), row_id)
         if row and row.get("issue"):
@@ -1005,7 +1033,7 @@ def cmd_triage(args: argparse.Namespace) -> int:
     # followed, and the task looked un-started. `set-status` stays the way to
     # move a row (review → triaged is a legal transition).
     if row["status"] in ("in-progress", "review", "done", "wontfix"):
-        _die(f"{row['id']} is {row['status']} — set-status first if you really mean to triage it again")
+        _die(f"{row['id']} is {row['status']}: set-status first if you really mean to triage it again")
     if args.estimate_min is not None:
         row["estimate_min"] = int(args.estimate_min)
         row["estimate_basis"] = "cli"
@@ -1042,7 +1070,7 @@ def pr_for_session(sess: dict[str, Any], row: dict[str, Any]) -> str | None:
 
     Resolved from the session's own commit SHAs (`/commits/<sha>/pulls`), not
     from the checked-out branch: after a merge you are back on dev, where
-    `gh pr view` resolves to whichever release PR points at dev — which is how
+    `gh pr view` resolves to whichever release PR points at dev, which is how
     two rows once got an unrelated `dev -> main` release PR attached to them.
     An OPEN PR wins over a MERGED one (a rebase PR would list both).
     """
@@ -1107,7 +1135,7 @@ def cmd_attach_pr(args: argparse.Namespace) -> int:
         row["status"] = "review"
         print(f"  status → review (PR #{number} is open)")
     elif state and state.upper() == "MERGED":
-        print("  PR is already merged — run: python3 scripts/tasks.py reconcile --apply")
+        print("  PR is already merged: run: python3 scripts/tasks.py reconcile --apply")
     # Unconditional: the pr/status writes above must land even on the MERGED
     # branch, or the attach is silently lost.
     save(ledger)
@@ -1118,10 +1146,10 @@ def cmd_start(args: argparse.Namespace) -> int:
     ledger = load()
     row = find_row(ledger, args.ref)
     if row is None:
-        _die(f"no task {args.ref} — create it first (find / add / track)")
+        _die(f"no task {args.ref}: create it first (find / add / track)")
     kids = children_map(ledger).get(row["id"], [])
     if kids:
-        _die(f"{row['id']} is a decomposed umbrella — start a child instead "
+        _die(f"{row['id']} is a decomposed umbrella: start a child instead "
              f"(children: {', '.join(kids)}; python3 scripts/tasks.py tree)")
     running = open_session(ledger)
     if running:
@@ -1129,13 +1157,13 @@ def cmd_start(args: argparse.Namespace) -> int:
         if other["id"] == row["id"]:
             print(f"{row['id']} is already running since {sess['start']}")
             return 0
-        _die(f"{other['id']} has an open session since {sess['start']} — "
+        _die(f"{other['id']} has an open session since {sess['start']}, "
              f"stop it first: python3 scripts/tasks.py stop {other['id']}")
     if row["status"] == "done":
-        _die(f"{row['id']} is done — `set-status {row['id']} triaged` to reopen it")
+        _die(f"{row['id']} is done: `set-status {row['id']} triaged` to reopen it")
     inprog = [r for r in ledger["tasks"] if r["status"] == "in-progress"]
     if inprog:
-        _die(f"WIP limit {WIP_LIMIT}: {inprog[0]['id']} is already in-progress — "
+        _die(f"WIP limit {WIP_LIMIT}: {inprog[0]['id']} is already in-progress, "
              f"stop it (or set-status parked/triaged) first")
     # Definition of ready. A row is triaged, estimated, classified, linked and
     # unblocked before a session opens, so the session cannot be spent on work
@@ -1184,7 +1212,7 @@ def cmd_stop(args: argparse.Namespace) -> int:
     effort, proof = collect_evidence(sess["start"])
     sess["effort"] = effort
     sess["proof"] = proof
-    # The PR this session's commits belong to — resolved from those commits, and
+    # The PR this session's commits belong to: resolved from those commits, and
     # attached to the row so `review` means "a real PR is open for this work".
     pr = pr_for_session(sess, row)
     if pr:
@@ -1210,7 +1238,7 @@ def cmd_stop(args: argparse.Namespace) -> int:
           f"+{effort['insertions']}/-{effort['deletions']} · proof={proof or '-'}")
     if not pr and not args.to:
         print(f"  no PR found for this session's commits (not guessing from the current "
-              f"branch) — open the PR, then: python3 scripts/tasks.py attach-pr {row['id']} <PR#>")
+              f"branch): open the PR, then: python3 scripts/tasks.py attach-pr {row['id']} <PR#>")
 
     comment = args.comment
     if comment == "auto":
@@ -1246,7 +1274,7 @@ def has_proof(row: dict[str, Any]) -> bool:
     Three copies of this rule is how they drifted: `set-status` accepted a
     row-level `proof` while `validate` only looked at session proof, so a row
     the verb was happy with failed the gate. `done` means shipped, and shipped
-    needs evidence — a commit or PR ref somewhere, or a row whose time was
+    needs evidence: a commit or PR ref somewhere, or a row whose time was
     never measured (and says so).
     """
     if row.get("proof"):
@@ -1258,7 +1286,7 @@ def has_proof(row: dict[str, Any]) -> bool:
 
 def cmd_set_status(args: argparse.Namespace) -> int:
     if args.status not in STATUSES:
-        _die(f"unknown status {args.status!r} — one of {', '.join(STATUSES)}")
+        _die(f"unknown status {args.status!r}: one of {', '.join(STATUSES)}")
     ledger = load()
     row = find_row(ledger, args.ref)
     if row is None:
@@ -1271,7 +1299,7 @@ def cmd_set_status(args: argparse.Namespace) -> int:
              f"(allowed: {sorted(ALLOWED[row['status']])})")
     has_open = any(not s.get("end") for s in row["sessions"])
     if args.status == "in-progress" and not has_open:
-        _die(f"{row['id']}: in-progress requires an open session — run `start {row['id']}`")
+        _die(f"{row['id']}: in-progress requires an open session, run `start {row['id']}`")
     if args.status != "in-progress" and has_open:
         _die(f"{row['id']}: stop the open session first (`stop {row['id']}`)")
     if args.status == "done" and not has_proof(row):
@@ -1395,7 +1423,7 @@ def cmd_reparent(args: argparse.Namespace) -> int:
         row["parent"] = None
         save(ledger)
         print(f"{row['id']} detached" + (f" (was under {args.parent})" if args.parent else "")
-              + " — GitHub: gh issue edit <issue> --remove-parent")
+              + ": GitHub: gh issue edit <issue> --remove-parent")
         return 0
     if not args.parent:
         _die("pass --parent <T-id> to attach, or --detach")
@@ -1405,7 +1433,7 @@ def cmd_reparent(args: argparse.Namespace) -> int:
     if target == row["id"]:
         _die(f"{row['id']} cannot parent itself")
     if target in subtree_ids(ledger, row["id"]):
-        _die(f"{target} is a descendant of {row['id']} — reparenting would make a cycle")
+        _die(f"{target} is a descendant of {row['id']}: reparenting would make a cycle")
     row["parent"] = target
     save(ledger)
     print(f"{row['id']} → parent {target} · "
@@ -1448,7 +1476,7 @@ def pr_task_rows(ledger: dict[str, Any], pr_info: dict[str, Any], pr: int) -> li
 
 # GitHub builds the Development-sidebar link from a closing keyword that is
 # ALONE on its line. `Closes #186 (parent umbrella)` parses as a plain mention
-# and never links; a bare `Closes #186` does — verified across this repo's own
+# and never links; a bare `Closes #186` does: verified across this repo's own
 # PRs (#248 linked 244/245/246, skipped 186 for exactly that reason). The
 # default-branch rule in the docs governs auto-*closing*, not the link: every
 # link here sits on a `dev`-based PR. There is no public API for the manual
@@ -1510,7 +1538,7 @@ def link_gate(issues: list[int], linked: set[int], referenced: set[int],
     """Split the task issues into (must fail, worth warning about).
 
     GitHub only builds the Development link itself when the PR targets the
-    repository's default branch — on `dev` a bare `Fixes #N` yields a
+    repository's default branch: on `dev` a bare `Fixes #N` yields a
     cross-reference and one human click in the sidebar is still needed (there is
     no API for it; cli/cli#11405 is blocked upstream). Verified live on PR #258,
     whose body carried a bare `Fixes #257` and still produced
@@ -1555,7 +1583,7 @@ def _gh_project(args: list[str]) -> tuple[int, str]:
 def _apply_project(number: int, info: dict[str, Any], status: str, estimate: int) -> None:
     """Best effort: add the PR to the board and mirror its Status/Size.
 
-    Every failure prints gh's own error and returns — never raises. If the
+    Every failure prints gh's own error and returns, never raises. If the
     literal owner login cannot be resolved (`unknown owner type`, common with
     a PAT whose owner-type lookup is restricted), retry with `--owner @me`,
     which resolves from the token itself instead of from the login.
@@ -1563,7 +1591,7 @@ def _apply_project(number: int, info: dict[str, Any], status: str, estimate: int
     code, out = _gh_project(["project", "item-add", str(number), "--owner", PROJECT_OWNER,
                              "--url", info["url"], "--format", "json"])
     if code != 0 and "unknown owner type" in str(out).lower():
-        print(f"project: {PROJECT_OWNER} could not be resolved ({out}) — retrying --owner @me")
+        print(f"project: {PROJECT_OWNER} could not be resolved ({out}), retrying --owner @me")
         code, out = _gh_project(["project", "item-add", str(number), "--owner", "@me",
                                  "--url", info["url"], "--format", "json"])
     added: dict[str, Any] = {}
@@ -1573,10 +1601,10 @@ def _apply_project(number: int, info: dict[str, Any], status: str, estimate: int
         except json.JSONDecodeError:
             added = {}
     if not added.get("id"):
-        print(f"project: item not added — {out}")
+        print(f"project: item not added: {out}")
         if "scope" in str(out) or "auth" in str(out).lower():
             print("  hint: PAT needs the classic `project` scope; GH_TOKEN in that job is set "
-                  "from secrets.PROJECTS_TOKEN — see .agents/skills/pr/SKILL.md")
+                  "from secrets.PROJECTS_TOKEN: see .agents/skills/pr/SKILL.md")
         return
     print(f"project: added to {PROJECT_OWNER}/{number}")
     try:
@@ -1585,13 +1613,13 @@ def _apply_project(number: int, info: dict[str, Any], status: str, estimate: int
         fields = json.loads(gh("project", "field-list", str(number), "--owner", PROJECT_OWNER,
                                "--format", "json", check=False))
     except (SystemExit, FileNotFoundError, json.JSONDecodeError):
-        print("project: could not read the board's fields — Status not synced")
+        print("project: could not read the board's fields. Status not synced")
         return
     status_field = next((f for f in fields.get("fields", [])
                          if (f.get("name") or "").lower() == "status"), None)
     project_id = proj.get("id")
     if not status_field or not project_id:
-        print("project: no Status field (or no project id) — left as-is")
+        print("project: no Status field (or no project id), left as-is")
         return
     want = STATUS_TO_PROJECT.get(status, "In progress")
     option = next((o for o in status_field.get("options", [])
@@ -1608,7 +1636,7 @@ def _apply_project(number: int, info: dict[str, Any], status: str, estimate: int
         except (SystemExit, FileNotFoundError):
             print("project: Status sync failed")
 
-    # The board has a Size single-select (XS/S/M/L/XL) — same band as size:*.
+    # The board has a Size single-select (XS/S/M/L/XL), same band as size:*.
     size_field = next((f for f in fields.get("fields", [])
                        if (f.get("name") or "").lower() == "size"), None)
     if size_field:
@@ -1640,7 +1668,7 @@ def details_block(row: dict[str, Any], milestone: str | None = None) -> str:
     """The row's task details as a markdown block for its issue body.
 
     The issue is the shared surface: a bare label set (`category:*`, `size:*`,
-    `status:*`) says what kind of row it is but not what the row *is* — the
+    `status:*`) says what kind of row it is but not what the row *is*, the
     estimate, the tier, the blockers, and the triage notes that explain why the
     work exists. Those live only in the ledger, so they are mirrored here.
     """
@@ -1656,7 +1684,7 @@ def details_block(row: dict[str, Any], milestone: str | None = None) -> str:
     if milestone:
         lines.append(f"- **Milestone**: {milestone}")
     blocked = row.get("blocked_by") or []
-    lines.append(f"- **Blocked by**: {', '.join(f'`{b}`' for b in blocked) if blocked else '—'}")
+    lines.append(f"- **Blocked by**: {', '.join(f'`{b}`' for b in blocked) if blocked else ', '}")
     if row.get("parent"):
         lines.append(f"- **Parent**: `{row['parent']}`")
     if row.get("pr"):
@@ -1779,14 +1807,14 @@ def cmd_sync_details(args: argparse.Namespace) -> int:
                                          f"https://github.com/{REPO_SLUG}/issues/{number}",
                                          "--format", "json"])
             try:
-                # NB: a name other than `item_id` — rebinding the helper above
+                # NB: a name other than `item_id`, rebinding the helper above
                 # would make the NEXT row's `item_id(number)` call raise
                 # TypeError: 'str' object is not callable (T-119).
                 new_item_id = json.loads(out).get("id")
             except json.JSONDecodeError:
                 new_item_id = None
             if not new_item_id:
-                print(f"  {rid} #{number}: project item-add failed — {out}")
+                print(f"  {rid} #{number}: project item-add failed, {out}")
                 continue
             items[number] = {"id": new_item_id}
             rid_item = new_item_id
@@ -1828,19 +1856,30 @@ def cmd_sync_details(args: argparse.Namespace) -> int:
     return 0
 
 
-def next_milestone() -> str | None:
-    """The open release train we are shipping toward: earliest due date first.
-    Used when neither the task row nor its linked issue carries a milestone."""
-    try:
-        trains = gh_json("api", f"repos/{REPO_SLUG}/milestones?state=open")
-    except (SystemExit, FileNotFoundError, json.JSONDecodeError, TypeError):
-        return None
+def pick_train_milestone(trains: list[dict]) -> str | None:
+    """Which open release train a row with no milestone of its own belongs to.
+
+    A dated train wins, earliest due date first. With no due dates at all, take
+    the newest created train, which is the one just cut. `trains[0]` is the
+    OLDEST train (the API sorts by due date, undated last), so an undated board
+    used to file every internal row on a train that shipped months ago (T-338).
+    """
     if not trains:
         return None
     dated = [t for t in trains if t.get("due_on")]
     if dated:
         return sorted(dated, key=lambda t: t["due_on"])[0]["title"]
-    return trains[0]["title"]
+    return max(trains, key=lambda t: t.get("created_at") or "")["title"]
+
+
+def next_milestone() -> str | None:
+    """The open release train we are shipping toward.
+    Used when neither the task row nor its linked issue carries a milestone."""
+    try:
+        trains = gh_json("api", f"repos/{REPO_SLUG}/milestones?state=open")
+    except (SystemExit, FileNotFoundError, json.JSONDecodeError, TypeError):
+        return None
+    return pick_train_milestone(trains)
 
 
 def cmd_pr_metadata(args: argparse.Namespace) -> int:
@@ -1853,7 +1892,7 @@ def cmd_pr_metadata(args: argparse.Namespace) -> int:
     rows = pr_task_rows(ledger, info, pr)
     if not rows:
         print(f"pr-metadata: PR #{pr} carries no tracked task (no `Task: T-###` trailer "
-              f"and no row with pr: {pr}) — nothing derived, nothing guessed "
+              f"and no row with pr: {pr}): nothing derived, nothing guessed "
               f"(see .agents/skills/pr/SKILL.md)")
         return 0
 
@@ -1914,7 +1953,7 @@ def cmd_pr_metadata(args: argparse.Namespace) -> int:
 
     cmd = ["pr", "edit", str(pr)]
     for label in add:
-        ensure_label(label)          # size:* may not exist yet — create lazily
+        ensure_label(label)          # size:* may not exist yet, create lazily
         cmd += ["--add-label", label]
     for label in drop:
         cmd += ["--remove-label", label]
@@ -1936,10 +1975,10 @@ def cmd_pr_metadata(args: argparse.Namespace) -> int:
                 gh("pr", "edit", str(pr), "--body-file", path)
             except SystemExit:
                 print(f"  link      ! could not write {' '.join(f'Fixes #{n}' for n in added)} "
-                      f"to PR #{pr} — the body edit failed, the issues stay unreferenced")
+                      f"to PR #{pr}: the body edit failed, the issues stay unreferenced")
             else:
                 # The keyword cross-references on write; the Development link,
-                # when the base allows one at all, lands a beat later — poll
+                # when the base allows one at all, lands a beat later, poll
                 # before judging.
                 for _ in range(3):
                     linked = linked_issue_numbers(pr)
@@ -1962,41 +2001,41 @@ def cmd_pr_metadata(args: argparse.Namespace) -> int:
     if stamped and not args.no_write:
         save(ledger)
     elif stamped:
-        print("  (--no-write: ledger pr: stamp skipped — CI checkout)")
+        print("  (--no-write: ledger pr: stamp skipped. CI checkout)")
 
     if args.no_project:
         print("project: skipped (--no-project: labels/milestone/assignee only)")
     elif project is None:
-        print("project: skipped — no board configured")
+        print("project: skipped: no board configured")
     else:
         # One item per work unit: the ISSUE carries the board Status, written by
         # sync-details. This verb used to add a separate PR item and give it a
         # Status of its own, which CI re-stamped on every push and nothing ever
-        # closed — so a merged PR sat at "In review" next to a "Done" issue, and
+        # closed, so a merged PR sat at "In review" next to a "Done" issue, and
         # the two statuses flipped on different triggers.
         ns = argparse.Namespace(issue=None, pr=pr, project=project, no_body=True,
                                 dry_run=getattr(args, "dry_run", False))
         try:
             cmd_sync_details(ns)
         except SystemExit:
-            print("project: sync-details exited non-zero — see above")
+            print("project: sync-details exited non-zero: see above")
     print(f"applied: +{add or '-'} -{drop or '-'} milestone={milestone or '-'} "
           f"assignee={assignee} · ledger pr:{pr} written to {len(rows)} row(s)")
     if args.require_link and issues:
         must_fail, worth_warning = link_gate(issues, linked, referenced, base_is_default)
         for n in worth_warning:
             print(f"link: NOTE {f'#{n}'} is cross-referenced but not in the PR's Development "
-                  f"sidebar — GitHub auto-links a closing keyword only on PRs targeting the "
+                  f"sidebar: GitHub auto-links a closing keyword only on PRs targeting the "
                   f"default branch ({default_branch()}); this one targets {base}, so the link "
                   f"is one manual click away (PR → right sidebar → Development)")
         if must_fail:
             unreferenced = [n for n in must_fail if n not in referenced]
             if unreferenced:
                 _die(f"pr-metadata: PR #{pr} does not reference {', '.join(f'#{n}' for n in unreferenced)} "
-                     f"— the body must carry a bare `Fixes #{unreferenced[0]}` line (a closing "
+                     f": the body must carry a bare `Fixes #{unreferenced[0]}` line (a closing "
                      f"keyword with prose on the same line is only a mention)")
             _die(f"pr-metadata: PR #{pr} targets the default branch but "
-                 f"{', '.join(f'#{n}' for n in must_fail)} never linked — GitHub links the "
+                 f"{', '.join(f'#{n}' for n in must_fail)} never linked. GitHub links the "
                  f"keyword automatically there, so re-run pr-metadata or check the PR body")
     return 0
 
@@ -2051,7 +2090,7 @@ SIZE_LABELS = ("size:xs", "size:s", "size:m", "size:l", "size:xl")
 
 def size_label(estimate_min: int) -> str:
     """Effort band from the task's estimate (xs ≤60m · s ≤240m · m ≤960m ·
-    l ≤2400m · xl >2400m) — a single family, shared by issues and PRs."""
+    l ≤2400m · xl >2400m): a single family, shared by issues and PRs."""
     n = int(estimate_min or 0)
     if n <= 60:
         return "size:xs"
@@ -2066,15 +2105,25 @@ def size_label(estimate_min: int) -> str:
 
 def derived_labels(rows: list[dict[str, Any]]) -> list[str]:
     """Label set for a PR (or issue) derived from its task rows: status label +
-    type + category + one size band, unioned and deduped."""
+    type + category + ONE size band.
+
+    The band comes from the rows' TOTAL estimate (T-351): a PR is one unit of
+    work, so four rows of 120m read `size:m` (480m) rather than the union of
+    every row's own band, which could put two `size:*` labels on one PR and
+    understated the effort. A single-row PR is unchanged: its total is its own
+    estimate. The board's per-issue Size option stays per row (`size_option_name`).
+    """
     out: set[str] = set()
+    total = 0
     for row in rows:
         out.update(type_labels(row["type"]))
         out.add(f"category:{row['area']}")
-        out.add(size_label(row["estimate_min"]))
+        total += int(row.get("estimate_min") or 0)
         status_label = STATUS_LABEL.get(row.get("status") or "")
         if status_label:
             out.add(status_label)
+    if rows:
+        out.add(size_label(total))
     return sorted(l for l in out if l)
 
 
@@ -2152,7 +2201,7 @@ def cmd_track(args: argparse.Namespace) -> int:
     def _apply_parent(row: dict[str, Any]) -> None:
         if parent_id and row.get("parent") != parent_id:
             if parent_id in subtree_ids(ledger, row["id"]):
-                _die(f"{parent_id} is a descendant of {row['id']} — would make a cycle")
+                _die(f"{parent_id} is a descendant of {row['id']}, would make a cycle")
             row["parent"] = parent_id
 
     # Explicit refs short-circuit the search.
@@ -2162,7 +2211,7 @@ def cmd_track(args: argparse.Namespace) -> int:
         return _attach_and_maybe_start(ledger, args.id, args)
 
     rows = [(similarity(title, r["title"]), r) for r in ledger["tasks"]]
-    # A row also "owns" its notes/source — dedupe should find work already logged.
+    # A row also "owns" its notes/source: dedupe should find work already logged.
     rows = [(max(score, similarity(title, " ".join(r.get("notes") or [])),
                  similarity(title, r.get("source") or "")), r) for score, r in rows]
     rows.sort(key=lambda x: -x[0])
@@ -2206,7 +2255,7 @@ def cmd_track(args: argparse.Namespace) -> int:
             print(f"CANDID  issue #{issue['number']} {score:.2f} {issue['state']} {issue['title'][:70]}")
 
     if decision == "ask":
-        print(f"DECISION ask — best candidate {best_score:.2f} is in the ambiguous band "
+        print(f"DECISION ask: best candidate {best_score:.2f} is in the ambiguous band "
               f"(0.45–0.75). Pick a candidate or rerun with --new.")
         return 3
 
@@ -2338,7 +2387,7 @@ def cmd_intake(args: argparse.Namespace) -> int:
             if applied:
                 print(f"  would apply labels: {applied} (from in-app payload {payload or '-'} + status)")
             elif target_status != "done" and not any(l.startswith("severity:") for l in labels):
-                print(f"  PROPOSE labels from prose — ask the user (no bug payload in body)")
+                print(f"  PROPOSE labels from prose: ask the user (no bug payload in body)")
             continue
         row = adopt_issue(ledger, issue, status=target_status)
         if payload.get("category"):
@@ -2354,7 +2403,7 @@ def cmd_intake(args: argparse.Namespace) -> int:
             except (SystemExit, FileNotFoundError):
                 print(f"  ! could not label #{issue['number']}")
         elif target_status != "done" and not any(l.startswith("severity:") for l in labels):
-            proposals.append(f"#{issue['number']} has no bug payload — propose labels from prose "
+            proposals.append(f"#{issue['number']} has no bug payload: propose labels from prose "
                              f"(title: {strip_issue_prefix(issue['title'])[:60]})")
         adopted.append(f"{row['id']}←#{issue['number']}({target_status})")
         newly.append(row)
@@ -2376,7 +2425,7 @@ def cmd_intake(args: argparse.Namespace) -> int:
             parent_row = find_row(ledger, gh_parent)
             if parent_row is None:
                 proposals.append(f"#{number} is a sub-issue of #{gh_parent}, which is not "
-                                 f"tracked yet — run intake again to adopt the parent")
+                                 f"tracked yet: run intake again to adopt the parent")
             else:
                 row["parent"] = parent_row["id"]
                 hierarchy.append(f"{row['id']}←{parent_row['id']}")
@@ -2483,7 +2532,7 @@ def todo_items(path: str = TODO_MD) -> list[dict[str, Any]]:
 
 def _area_for(text: str) -> str:
     text = text.lower()
-    # Most specific first — "Headless CLI" also mentions diff/import below.
+    # Most specific first. "Headless CLI" also mentions diff/import below.
     for needle, area in (("licens", "other"), ("plugin", "other"), ("preflight", "other"),
                          ("rule", "other"), ("multi-root", "layout"),
                          ("frame", "other"), ("taxonomy", "other"), ("post", "blog"),
@@ -2517,7 +2566,7 @@ def cmd_import_todo(args: argparse.Namespace) -> int:
     known = {r.get("source") for r in ledger["tasks"]}
     items = [i for i in todo_items(args.path) if i["source"] not in known]
     if not items:
-        print("nothing to import — every TO-DO.md item is already tracked")
+        print("nothing to import: every TO-DO.md item is already tracked")
         return 0
     staged: list[dict[str, Any]] = []
     for item in items:
@@ -2576,7 +2625,7 @@ def cmd_gh_sync(args: argparse.Namespace) -> int:
             section = todo_section(row["title"]) if str(row.get("source", "")).startswith("TO-DO.md#") else ""
             body = (section + "\n\n" if section else "") + (
                 f"<!-- task:{row['id']} -->\n\n"
-                f"Adopted from `{row.get('source') or 'TO-DO.md'}` — tracked in "
+                f"Adopted from `{row.get('source') or 'TO-DO.md'}`: tracked in "
                 f"`TASKS.yaml` as `{row['id']}`. Work is logged against that row "
                 f"(`python3 scripts/tasks.py start {row['id']}`).")
             if args.dry_run:
@@ -2599,7 +2648,7 @@ def cmd_gh_sync(args: argparse.Namespace) -> int:
         try:
             current = _issue_labels(int(number))
         except (SystemExit, FileNotFoundError):
-            print("  ! gh unavailable — label mirror skipped")
+            print("  ! gh unavailable: label mirror skipped")
             break
 
         # Sub-issue link parity: ledger parent ↔ GitHub parent.
@@ -2699,7 +2748,7 @@ def reconcile_plan(ledger: dict[str, Any]) -> tuple[list[tuple[dict[str, Any], s
 
     Returns (plan, notes). A `done` the row cannot PROVE is a note, never a plan
     entry: `done` is gated on proof (`has_proof`), so applying such an entry wrote
-    a ledger that failed `validate` — the tool producing a file its own gate
+    a ledger that failed `validate`: the tool producing a file its own gate
     rejects. The note carries the command that makes it appliable, so the
     reconciliation is one step away from being applied rather than a dead end.
     """
@@ -2711,14 +2760,14 @@ def reconcile_plan(ledger: dict[str, Any]) -> tuple[list[tuple[dict[str, Any], s
             plan.append((row, "done", why))
             return True
         notes.append(
-            f"{row['id']}: {why} — would be `done`, but the row has no proof, so it is left "
+            f"{row['id']}: {why}: would be `done`, but the row has no proof, so it is left "
             f"where it is. Record it, then re-run: "
             f"python3 scripts/tasks.py record-session {row['id']} --start <iso> --end <iso> "
             f"--proof <commit-or-pr> --reconstructed")
         return False
 
     for row in ledger["tasks"]:
-        # An open session means the work is live — never auto-close it, even if
+        # An open session means the work is live: never auto-close it, even if
         # the PR it references has merged (it may be carried into a follow-up).
         if any(not s.get("end") for s in row.get("sessions") or []):
             continue
@@ -2768,7 +2817,7 @@ def cmd_reconcile(args: argparse.Namespace) -> int:
     if args.apply and not args.dry_run:
         save(ledger)
     elif not args.apply:
-        print("(dry-run of the plan — pass --apply to write)")
+        print("(dry-run of the plan: pass --apply to write)")
     return 0
 
 
@@ -2789,7 +2838,7 @@ def board_problems(ledger: dict[str, Any]) -> tuple[list[str], list[str]]:
                                "--limit", str(PROJECT_ITEM_LIMIT), "--format", "json", check=False))
     except (SystemExit, FileNotFoundError, json.JSONDecodeError):
         # A note, NOT drift: a token without the project scope, or a flaky read,
-        # must not report the board as wrong — and must not fail the nightly job
+        # must not report the board as wrong, and must not fail the nightly job
         # for a check it could not run.
         return [], ["board check skipped: could not read the project (needs read:project)"]
     shown: dict[int, dict[str, Any]] = {}
@@ -2848,16 +2897,16 @@ def merge_findings(local: dict[str, Any], base: dict[str, Any], ref: str) -> tup
         here, there = mine[rid], theirs[rid]
         if here.get("created_at") != there.get("created_at"):
             hard.append(
-                f"{rid}: two DIFFERENT rows share this id — on {ref} it is "
+                f"{rid}: two DIFFERENT rows share this id: on {ref} it is "
                 f"{str(there.get('title'))[:46]!r}, here {str(here.get('title'))[:46]!r}. "
                 f"Renumber this branch's: python3 scripts/tasks.py renumber {rid} --next")
             continue
         why = stale_reasons(here, there)
         if why:
-            soft.append(f"{rid}: this branch looks older than {ref} — "
+            soft.append(f"{rid}: this branch looks older than {ref}, "
                         + "; ".join(why) + " (re-derive the row with the tooling)")
     for rid in sorted(set(theirs) - set(mine), key=lambda x: int(x[2:])):
-        soft.append(f"{rid}: on {ref} but not here — merging as-is drops the row")
+        soft.append(f"{rid}: on {ref} but not here: merging as-is drops the row")
     return hard, soft
 
 
@@ -2865,13 +2914,13 @@ def cmd_validate_merge(args: argparse.Namespace) -> int:
     ref = args.base or BASE_REF
     text = git("show", f"{ref}:TASKS.yaml", check=False)
     if "tasks:" not in text:
-        print(f"NOTE  could not read {ref}:TASKS.yaml (fetch it, or pass --base) — "
+        print(f"NOTE  could not read {ref}:TASKS.yaml (fetch it, or pass --base), "
               f"merge check skipped")
         return 0
     try:
         base = parse_ledger(text)
     except (SystemExit, FileNotFoundError, ValueError, TypeError, KeyError) as exc:
-        print(f"NOTE  {ref}:TASKS.yaml did not parse ({exc.__class__.__name__}) — merge check skipped")
+        print(f"NOTE  {ref}:TASKS.yaml did not parse ({exc.__class__.__name__}), merge check skipped")
         return 0
     hard, soft = merge_findings(load(), base, ref)
     for w in soft:
@@ -2936,7 +2985,7 @@ def cmd_renumber(args: argparse.Namespace) -> int:
         _die(f"{target} is not a T-### id")
     clash = next((r for r in ledger["tasks"] if r["id"] == target), None)
     if clash is not None:
-        _die(f"{target} is taken by {str(clash.get('title'))[:48]!r} — pick another (--next takes "
+        _die(f"{target} is taken by {str(clash.get('title'))[:48]!r}: pick another (--next takes "
              f"the next free one)")
     try:
         refs = renumber_rows(ledger, old, target)
@@ -2959,7 +3008,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     problems: list[str] = []
     # Declared before the issue loop: the loop appends NOTEs (unreadable parent
     # reads), and an annotated assignment anywhere makes the name local for the
-    # whole function — the old position (after the loop) crashed with
+    # whole function: the old position (after the loop) crashed with
     # UnboundLocalError the first time the parent-parity note actually fired.
     notes: list[str] = []
     rows = {r.get("issue"): r for r in ledger["tasks"] if r.get("issue")}
@@ -2968,7 +3017,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     # GitHub-surface check degrades to a NOTE (the same philosophy as
     # board_problems' unreadable-project note below). sync-details/gh-sync
     # still hard-fail on auth, so a genuinely dead token fails the nightly job
-    # one step earlier — while a mid-run rate limit (seen on PR #591, run
+    # one step earlier, while a mid-run rate limit (seen on PR #591, run
     # 42792451337) becomes "checks skipped" instead of a phantom DRIFT.
     gh_ok = have_gh()
     if not gh_ok:
@@ -2987,7 +3036,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         except (SystemExit, FileNotFoundError, json.JSONDecodeError):
             issues = []
             gh_ok = False
-            notes.append("Issue list unreadable (rate limit?) — the GitHub checks "
+            notes.append("Issue list unreadable (rate limit?): the GitHub checks "
                          "are skipped")
     for issue in issues:
         row = rows.get(issue["number"])
@@ -3004,7 +3053,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         if issue["state"] == "CLOSED" and row["status"] not in ("done", "wontfix"):
             remedy = ("run: python3 scripts/tasks.py reconcile --apply"
                       if row["status"] in ("in-progress", "review")
-                      else "reconcile will not decide this one — a closed issue on a "
+                      else "reconcile will not decide this one: a closed issue on a "
                            f"`{row['status']}` row needs a human: set-status {row['id']} "
                            "done (shipped) or wontfix (dropped)")
             problems.append(f"{row['id']} #{issue['number']} closed on GitHub but status="
@@ -3025,7 +3074,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             gh_parent = None
             if parent_id and parent_id in by_id and by_id[parent_id].get("issue"):
                 notes.append(f"{row['id']} #{issue['number']}: parent unreadable "
-                             f"— link parity unverified")
+                             f": link parity unverified")
         if gh_parent is None:
             pass
         elif parent_id and parent_id in by_id and by_id[parent_id].get("issue"):
@@ -3075,7 +3124,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     if getattr(args, "board", False):
         # Board drift is the same class of drift, one surface over: the item is a
         # projection of the row, and `sync-details` is its only writer. Extend,
-        # don't reassign — the loop above collected NOTEs too.
+        # don't reassign: the loop above collected NOTEs too.
         board_drift, board_notes = board_problems(ledger)
         problems.extend(board_drift)
         notes.extend(board_notes)
@@ -3177,7 +3226,7 @@ def run_validate(path: str = LEDGER) -> tuple[int, int]:
     if emit_ledger(ledger) == text:
         ok("canonical form (round-trips through the emitter)")
     else:
-        fail(f"{os.path.basename(path)} is not canonical — run `python3 scripts/tasks.py fmt`")
+        fail(f"{os.path.basename(path)} is not canonical: run `python3 scripts/tasks.py fmt`")
 
     rows = ledger["tasks"]
     if not rows:
@@ -3212,7 +3261,7 @@ def run_validate(path: str = LEDGER) -> tuple[int, int]:
         if not _valid_iso(row.get("created_at")):
             fail(f"{rid}: created_at is not an ISO timestamp: {row.get('created_at')!r}")
         if row.get("issue") is None and not row.get("internal"):
-            fail(f"{rid}: no issue and not internal — link it or mark internal: true")
+            fail(f"{rid}: no issue and not internal: link it or mark internal: true")
         # Definition of ready: a triaged row must be startable. Milestones are
         # read from GitHub, so skip that leg when gh is unavailable (an offline
         # validate still catches the ledger-only reasons).
@@ -3226,13 +3275,13 @@ def run_validate(path: str = LEDGER) -> tuple[int, int]:
                     warn(f"{rid}: {unverified}")
             blocking = hard_reasons(reasons)
             if blocking:
-                fail(f"{rid}: triaged but not ready to start — " + "; ".join(blocking))
+                fail(f"{rid}: triaged but not ready to start, " + "; ".join(blocking))
         if status == "blocked":
             rows_by_id = {r["id"]: r for r in rows}
             stale = [d for d in (row.get("blocked_by") or [])
                      if d in rows_by_id and rows_by_id[d].get("status") in ("done", "wontfix")]
             if stale and len(stale) == len(row.get("blocked_by") or []):
-                warn(f"{rid}: blocked but every blocker is closed ({', '.join(stale)}) — "
+                warn(f"{rid}: blocked but every blocker is closed ({', '.join(stale)}), "
                      f"re-triage it")
         if row.get("issue") is not None:
             number = row["issue"]
@@ -3246,7 +3295,7 @@ def run_validate(path: str = LEDGER) -> tuple[int, int]:
             fail(f"{rid}: title missing")
         assignee = row.get("assignee")
         if not isinstance(assignee, str) or not assignee.strip():
-            fail(f"{rid}: assignee missing (default {DEFAULT_ASSIGNEE} — "
+            fail(f"{rid}: assignee missing (default {DEFAULT_ASSIGNEE}: "
                  f"run `python3 scripts/tasks.py fmt` to backfill)")
         pr_no = row.get("pr")
         if pr_no is not None and not isinstance(pr_no, int):
@@ -3307,7 +3356,7 @@ def run_validate(path: str = LEDGER) -> tuple[int, int]:
         rid = row["id"]
         depth = depth_of(ledger, rid)
         if depth > 3:
-            warn(f"{rid}: hierarchy depth {depth} (>3) — consider flattening")
+            warn(f"{rid}: hierarchy depth {depth} (>3): consider flattening")
         kids = children.get(rid, [])
         if row["status"] == "done" and kids:
             open_kids = [k for k in kids if by_id[k]["status"] not in ("done", "wontfix")]
@@ -3349,7 +3398,7 @@ def run_validate(path: str = LEDGER) -> tuple[int, int]:
                 open_count += 1
                 age = int(round((dt.datetime.now(dt.timezone.utc) - start).total_seconds() / 60))
                 if age > MAX_SESSION_MIN:
-                    fail(f"{rid} session {i}: still open after {age}m — forgotten stop "
+                    fail(f"{rid} session {i}: still open after {age}m, forgotten stop "
                          f"(python3 scripts/tasks.py stop {rid})")
             else:
                 if not _valid_iso(sess.get("end")):
@@ -3362,7 +3411,7 @@ def run_validate(path: str = LEDGER) -> tuple[int, int]:
                 minutes = int(round((end - start).total_seconds() / 60))
                 total += minutes
                 if minutes > MAX_SESSION_MIN:
-                    warn(f"{rid} session {i}: {minutes}m (>{MAX_SESSION_MIN}m) — long but recorded")
+                    warn(f"{rid} session {i}: {minutes}m (>{MAX_SESSION_MIN}m): long but recorded")
                 spans.append((start, end))
             if not isinstance(sess.get("measured"), bool):
                 fail(f"{rid} session {i}: measured must be true/false")
@@ -3372,7 +3421,7 @@ def run_validate(path: str = LEDGER) -> tuple[int, int]:
                 fail(f"{rid}: overlapping sessions ({a[0]}…{a[1]} and {b[0]}…{b[1]})")
                 break
         if open_count > 1:
-            fail(f"{rid}: {open_count} open sessions — a row has at most one")
+            fail(f"{rid}: {open_count} open sessions: a row has at most one")
         spent = row.get("spent_min")
         if not isinstance(spent, int) or spent != total:
             fail(f"{rid}: spent_min {spent!r} != {total} from sessions "
@@ -3412,12 +3461,12 @@ def run_validate(path: str = LEDGER) -> tuple[int, int]:
 
     # Uncommitted ledger close-out: CI's gate can only judge what is committed,
     # so `stop`'s write must land before the push (ledger-only commit, no
-    # session required — see the hook). Only meaningful for the real ledger.
+    # session required: see the hook). Only meaningful for the real ledger.
     if path == LEDGER and os.path.isdir(os.path.join(ROOT, ".git")):
         dirty = git("status", "--porcelain", "--", os.path.relpath(LEDGER, ROOT),
                     check=False).strip()
         if dirty:
-            warn(f"TASKS.yaml has uncommitted changes — commit the ledger close-out "
+            warn(f"TASKS.yaml has uncommitted changes: commit the ledger close-out "
                  f"before pushing ({dirty.split()[0]} {os.path.relpath(LEDGER, ROOT)})")
 
     if hard == 0:
@@ -3451,7 +3500,7 @@ def cmd_fmt(args: argparse.Namespace) -> int:
 # Grandfathered commits: everything here predates trailer enforcement (the
 # pre-hook release/sync era, #100–#176) except 0683a79 (#445), whose
 # `Task: T-208..T-223` trailers were stamped by the fewer-desktop fork's
-# ledger — ids that never existed in this repo's row set. Enumerated once so a
+# ledger: ids that never existed in this repo's row set. Enumerated once so a
 # release PR (validating the whole dev..main line) can pass; NEVER extended:
 # a new commit must carry a real trailer instead.
 LEGACY_UNTRACKED = frozenset({
@@ -3472,7 +3521,7 @@ def commit_trailers(body: str, subject: str = "") -> list[str]:
 
 def is_bookkeeping(paths: list[str]) -> bool:
     """Ledger-only commits (`stop`, `intake`, `gh-sync`, `import-todo` writes)
-    carry no trailer and may be made with no session open — the hook exempts
+    carry no trailer and may be made with no session open, the hook exempts
     exactly this shape, and CI must read it the same way."""
     return bool(paths) and all(p == "TASKS.yaml" for p in paths)
 
@@ -3516,7 +3565,7 @@ def cmd_validate_commits(args: argparse.Namespace) -> int:
             continue
         short, subject, body = parts[0].strip(), parts[1].strip(), parts[2] if len(parts) > 2 else ""
         if short[:7] in LEGACY_UNTRACKED:
-            # Grandfathered — see the constant above cmd_validate_commits.
+            # Grandfathered: see the constant above cmd_validate_commits.
             continue
         if re.match(r"^(Merge |Revert |fixup! |squash! )", subject):
             continue
@@ -3554,7 +3603,7 @@ def cmd_hook_precommit(_args: argparse.Namespace) -> int:
     ledger = load()
     running = open_session(ledger)
     if not running:
-        print("no open task session — run: bun run task:status, then bun run task:start T-###",
+        print("no open task session: run: bun run task:status, then bun run task:start T-###",
               file=sys.stderr)
         return 1
     print(running[0]["id"])
@@ -3562,7 +3611,7 @@ def cmd_hook_precommit(_args: argparse.Namespace) -> int:
 
 
 HOOK = r'''#!/bin/sh
-# fewer task-tracking gate — generated by `python3 scripts/tasks.py install-hooks`.
+# fewer task-tracking gate: generated by `python3 scripts/tasks.py install-hooks`.
 # Refuses a commit while no task session is open, and stamps `Task: T-###` from it.
 # Exception: a commit staging ONLY TASKS.yaml (the close-out after `stop`, or
 # intake/gh-sync bookkeeping) needs no session and gets no trailer.
@@ -3578,7 +3627,7 @@ if [ -n "$STAGED" ] && [ -z "$(printf '%s\n' "$STAGED" | grep -v '^TASKS\.yaml$'
   exit 0
 fi
 ID=$(python3 "$ROOT/scripts/tasks.py" hook-precommit 2>&1) || {
-  printf '%s\n' "task-tracking: commit refused — no open task session." >&2
+  printf '%s\n' "task-tracking: commit refused: no open task session." >&2
   printf '%s\n' "$ID" >&2
   printf '%s\n' "start one: bun run task:start T-###   (see AGENTS.md → Task Tracking)" >&2
   printf '%s\n' "ledger-only commits (staged: TASKS.yaml) need no session" >&2
@@ -3597,7 +3646,7 @@ exit 0
 # and no ollama dependency (~15s here); `--no-agents` keeps it from touching
 # the tracked AGENTS.md. Detached, so a push never waits on it.
 PRE_PUSH_HOOK = r'''#!/bin/sh
-# fewer repowise refresh — generated by `python3 scripts/tasks.py install-hooks`.
+# fewer repowise refresh: generated by `python3 scripts/tasks.py install-hooks`.
 # Refreshes the repowise index at the last client-side event of "raise a PR"
 # (the push), detached, so a push never waits on it. Log: .repowise/refresh.log
 # Escape hatches: SKIP_REPOWISE_HOOK=1   |   git push --no-verify
@@ -3642,7 +3691,7 @@ def cmd_selftest(_args: argparse.Namespace) -> int:
     failures: list[str] = []
 
     def check(name: str, cond: bool, detail: str = "") -> None:
-        print(f"{'PASS' if cond else 'FAIL'}  {name}" + (f" — {detail}" if detail and not cond else ""))
+        print(f"{'PASS' if cond else 'FAIL'}  {name}" + (f": {detail}" if detail and not cond else ""))
         if not cond:
             failures.append(name)
 
@@ -3656,7 +3705,7 @@ def cmd_selftest(_args: argparse.Namespace) -> int:
             return False
         return False
 
-    row_a = new_row(title='quote "and" unicode — café', rtype="fix", area="file-ops",
+    row_a = new_row(title='quote "and" unicode: café', rtype="fix", area="file-ops",
                     issue=180, source="gh#180", estimate_min=120, time_source="measured")
     row_a["id"] = "T-001"
     row_a["notes"] = ["2026-09-26T00:00:00Z · note"]
@@ -3729,11 +3778,17 @@ def cmd_selftest(_args: argparse.Namespace) -> int:
           derived_labels([{"type": "task", "area": "other", "estimate_min": 300,
                            "status": "parked"}])
           == ["category:other", "size:m"])
-    check("derived labels: unions across the PR's tasks",
+    check("derived labels: one size band from the PR's total estimate",
           derived_labels([{"type": "fix", "area": "import", "estimate_min": 120, "status": "review"},
                           {"type": "docs", "area": "blog", "estimate_min": 5000, "status": "review"}])
-          == ["bug", "category:blog", "category:import", "documentation", "size:s",
-              "size:xl", "status:review"])
+          == ["bug", "category:blog", "category:import", "documentation", "size:xl",
+              "status:review"])
+    check("derived labels: rows that are each small add up to a bigger band",
+          derived_labels([{"type": "fix", "area": "layout", "estimate_min": 120, "status": "review"},
+                          {"type": "fix", "area": "layout", "estimate_min": 90, "status": "review"},
+                          {"type": "fix", "area": "layout", "estimate_min": 150, "status": "review"},
+                          {"type": "fix", "area": "layout", "estimate_min": 150, "status": "review"}])
+          == ["bug", "category:layout", "size:m", "status:review"])
     pr_info = {"commits": [{"messageHeadline": "feat: hierarchy",
                             "messageBody": "Adds the parent field.\n\nTask: T-001"}],
                "body": "## Task & metadata\n- Task: T-002 · labels\n"}
@@ -3748,14 +3803,31 @@ def cmd_selftest(_args: argparse.Namespace) -> int:
           [r["id"] for r in pr_task_rows({"tasks": [stamped]},
                                          {"commits": [], "body": ""}, 9)] == ["T-001"])
 
+    # release train: a row with no milestone inherits the live train, not the oldest
+    check("train pick: a dated train wins, earliest due date first",
+          pick_train_milestone([
+              {"title": "v0.11.0", "due_on": "2027-02-01T00:00:00Z",
+               "created_at": "2026-12-01T00:00:00Z"},
+              {"title": "v0.10.2", "due_on": "2027-01-01T00:00:00Z",
+               "created_at": "2026-12-10T00:00:00Z"},
+          ]) == "v0.10.2")
+    check("train pick: undated trains take the newest, never trains[0] (T-338)",
+          pick_train_milestone([
+              {"title": "v0.7.2", "due_on": None, "created_at": "2026-08-01T00:00:00Z"},
+              {"title": "v1.0.0", "due_on": None, "created_at": "2026-09-25T00:00:00Z"},
+              {"title": "v0.10.1", "due_on": None, "created_at": "2026-12-09T00:00:00Z"},
+          ]) == "v0.10.1")
+    check("train pick: no open train → None (nothing guessed)",
+          pick_train_milestone([]) is None)
+
     # PR ↔ issue link. The whole point is that GitHub only links a keyword that
     # is alone on its line, so pin the exact shapes seen in this repo's PRs.
-    prose = "## Related Issues\n\nCloses #186 (parent umbrella — all phases landed)\n"
+    prose = "## Related Issues\n\nCloses #186 (parent umbrella, all phases landed)\n"
     body, added = link_lines(prose, [186])
     check("link: trailing prose is not a keyword, so the line is added",
           added == [186] and "## Related Issues\n\nFixes #186\n" in body, body)
     body2, added2 = link_lines(body, [186])
-    check("link: idempotent — a second run rewrites nothing",
+    check("link: idempotent: a second run rewrites nothing",
           added2 == [] and body2 == body)
     body3, added3 = link_lines("## Related Issues\n\nFixes #255\n", [255])
     check("link: an already bare `Fixes #N` line is left alone", added3 == [] and body3.endswith("Fixes #255\n"))
@@ -3942,7 +4014,7 @@ def cmd_selftest(_args: argparse.Namespace) -> int:
     ms_only = [f"{MILESTONE_REASON} issue #501 has no milestone"]
     check("demote: milestone-only row is demotable", is_demotable("triaged", ms_only))
     check("demote: mixed reasons are not demotable",
-          not is_demotable("triaged", ms_only + ["no estimate — triage it"]))
+          not is_demotable("triaged", ms_only + ["no estimate, triage it"]))
     check("demote: a blocker is not demotable",
           not is_demotable("triaged", ["blocked by T-101 (triaged)"]))
     check("demote: an already-backlog row is not moved",
@@ -3951,7 +4023,7 @@ def cmd_selftest(_args: argparse.Namespace) -> int:
 
     # An unverifiable milestone (gh throttled/offline) is UNKNOWN, not missing:
     # it must not demote, must not block start, and must not fail validate.
-    unverified_only = [f"{MILESTONE_UNVERIFIED} issue #501 — could not read its milestone"]
+    unverified_only = [f"{MILESTONE_UNVERIFIED} issue #501: could not read its milestone"]
     check("unverified: an unreadable milestone is not a hard reason",
           hard_reasons(unverified_only) == [], str(hard_reasons(unverified_only)))
     check("unverified: a real missing milestone stays hard",
@@ -3961,10 +4033,67 @@ def cmd_selftest(_args: argparse.Namespace) -> int:
           str(hard_reasons(unverified_only + ms_only)))
     check("unverified: it does not demote a row", not is_demotable("triaged", unverified_only))
     check("unverified: it does not outrank a real reason",
-          not is_demotable("triaged", unverified_only + ["no estimate — triage it"]))
+          not is_demotable("triaged", unverified_only + ["no estimate, triage it"]))
     check("unverified: the two milestone prefixes cannot collide",
           not MILESTONE_UNVERIFIED.startswith(MILESTONE_REASON)
           and not MILESTONE_REASON.startswith(MILESTONE_UNVERIFIED))
+
+    # `have_gh` answers "is a credential available", never "did a network probe
+    # succeed". T-325: it required `gh auth status` exit 0, and that command
+    # validates scopes over the network, so a throttled call told the board step
+    # of pr-metadata "not authenticated" while `gh api` worked (PR #709 three
+    # runs, #728 twice).
+    class _Proc:
+        def __init__(self, code: int, out: str = "") -> None:
+            self.returncode, self.stdout = code, out
+
+    @contextlib.contextmanager
+    def gh_env(has_token: bool, run):
+        saved = {k: os.environ.get(k) for k in ("GH_TOKEN", "GITHUB_TOKEN")}
+        for k in saved:
+            os.environ.pop(k, None)
+        if has_token:
+            os.environ["GH_TOKEN"] = "ghp_test"
+        real = globals()["subprocess"]
+        globals()["subprocess"] = type("ghstub", (), {
+            "run": staticmethod(run), "DEVNULL": real.DEVNULL})()
+        have_gh.cache_clear()
+        try:
+            yield
+        finally:
+            globals()["subprocess"] = real
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+            have_gh.cache_clear()
+
+    seen: list[list[str]] = []
+
+    def run_token(cmd, **kw):
+        seen.append(cmd)
+        return _Proc(0, "ghp_from_config\n")
+
+    with gh_env(False, run_token):
+        check("have_gh: a configured token counts", have_gh())
+        check("have_gh: asks gh for its token, never `auth status` (no API call)",
+              bool(seen) and seen[0][:3] == ["gh", "auth", "token"], str(seen[:1]))
+    seen.clear()
+    with gh_env(True, lambda cmd, **kw: _Proc(1)):
+        check("have_gh: an exported token is enough, no subprocess needed",
+              have_gh() and seen == [], str(seen[:1]))
+    with gh_env(False, lambda cmd, **kw: _Proc(0, "")):
+        check("have_gh: `gh auth token` exits 0 with no creds, the empty output is the NO",
+              not have_gh())
+    with gh_env(False, lambda cmd, **kw: _Proc(1)):
+        check("have_gh: a failing gh is a NO", not have_gh())
+
+    def run_missing(cmd, **kw):
+        raise FileNotFoundError("gh")
+
+    with gh_env(False, run_missing):
+        check("have_gh: gh not installed is a NO", not have_gh())
 
     # `ready` scans the triaged queue by default: a backlog row is ungroomed by
     # design, so reporting it would bury the real signal. `--all` widens it.
@@ -3980,7 +4109,7 @@ def cmd_selftest(_args: argparse.Namespace) -> int:
           unready_rows(led_scan, ("triaged", "backlog"), False)[0][1][0].startswith("status is"))
 
     # The sync-details mirrors: the issue body must carry the row's facts and its
-    # triage notes, and the splice must be idempotent and prose-preserving —
+    # triage notes, and the splice must be idempotent and prose-preserving, 
     # otherwise a re-run would eat whatever a human wrote on the issue.
     detail_row = new_row(title="sort inert", rtype="fix", area="layout", issue=501,
                          status="triaged", estimate_min=120, source="cli")
@@ -4155,7 +4284,7 @@ def cmd_selftest(_args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="tasks.py",
-        description="Task tracking for fewer — ledger: TASKS.yaml. Run `selftest` after changing this file.")
+        description="Task tracking for fewer: ledger: TASKS.yaml. Run `selftest` after changing this file.")
     sub = p.add_subparsers(dest="verb", required=True)
 
     def add(name: str, fn, help_: str) -> argparse.ArgumentParser:
@@ -4275,7 +4404,7 @@ def build_parser() -> argparse.ArgumentParser:
                     help="do not stamp `pr:` back into the ledger (CI checkout)")
     sp.add_argument("--project", type=int, help="board number (default: PROJECT_NUMBER)")
     sp.add_argument("--no-project", action="store_true",
-                    help="labels/milestone/assignee only — leave the board to a later step")
+                    help="labels/milestone/assignee only: leave the board to a later step")
     sp.add_argument("--milestone",
                     help="override the default (earliest open milestone when the task has none)")
     sp.add_argument("--require-link", action="store_true",

@@ -3,7 +3,7 @@ import type { FewerNode, FewerEdge } from "@/lib/fewer/types";
 import { useShallow } from "zustand/react/shallow";
 
 /**
- * Selector hooks for graph data — memoized with shallow comparison
+ * Selector hooks for graph data, memoized with shallow comparison
  * to prevent cascade re-renders on unrelated store changes.
  */
 
@@ -87,7 +87,7 @@ export function usePastePosition() {
 }
 
 // ---------------------------------------------------------------------------
-//  Per-file selector hooks — replaces hand-rolled `useGraphStore((s) => s.X)`
+//  Per-file selector hooks: replaces hand-rolled `useGraphStore((s) => s.X)`
 //  blocks that duplicated across ExportPanel, FewerApp, Sidebar, etc.
 //
 //  Rules for new hooks:
@@ -98,7 +98,7 @@ export function usePastePosition() {
 //  - useShallow on every object return.
 // ---------------------------------------------------------------------------
 
-/** All store action functions — identity-stable, zero re-render cost. */
+/** All store action functions: identity-stable, zero re-render cost. */
 export function useStoreActions() {
   return useGraphStore(
     useShallow((s) => ({
@@ -136,7 +136,7 @@ export function useStoreActions() {
   );
 }
 
-/** Per-view panel state — activeLeafId, viewSettings, panelTree. */
+/** Per-view panel state: activeLeafId, viewSettings, panelTree. */
 export function useViewState() {
   return useGraphStore(
     useShallow((s) => ({
@@ -158,6 +158,7 @@ export function useDialogState() {
       addStandaloneOpen: s.addStandaloneOpen,
       addParentOpen: s.addParentOpen,
       notificationOpen: s.notificationOpen,
+      clearCanvasConfirmOpen: s.clearCanvasConfirmOpen,
       authOpen: s.authOpen,
       passkeyOnboardingOpen: s.passkeyOnboardingOpen,
       sidebarSide: s.sidebarSide,
@@ -166,6 +167,7 @@ export function useDialogState() {
       setAddStandaloneOpen: s.setAddStandaloneOpen,
       setAddParentOpen: s.setAddParentOpen,
       setNotificationOpen: s.setNotificationOpen,
+      setClearCanvasConfirmOpen: s.setClearCanvasConfirmOpen,
       setAuthOpen: s.setAuthOpen,
       setPasskeyOnboardingOpen: s.setPasskeyOnboardingOpen,
       setSidebarSide: s.setSidebarSide,

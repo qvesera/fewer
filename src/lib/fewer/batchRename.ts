@@ -20,7 +20,7 @@ export interface BatchRenameOptions {
   numberStart?: number;
 }
 
-/** Split a trailing ".ext" off a name. Dotfiles (".gitignore") count as extensionless — matches getFileExtension. */
+/** Split a trailing ".ext" off a name. Dotfiles (".gitignore") count as extensionless, matches getFileExtension. */
 function splitExtension(name: string): { base: string; ext: string } {
   const i = name.lastIndexOf(".");
   return i > 0 && i < name.length - 1 ? { base: name.slice(0, i), ext: name.slice(i) } : { base: name, ext: "" };

@@ -6,7 +6,7 @@ const mockGetAuthed = mock((): any => ({ supabase: {}, user: mockUser }));
 
 // Spread the real module so getSupabaseCookieClient stays available for
 // other test files in the same bun process (route.test.ts needs it).
-// ponytail: never stub ./tokenExpiry here — bun's mock.module registry is
+// ponytail: never stub ./tokenExpiry here, bun's mock.module registry is
 // process-wide, so a whole-module replacement made every later file see
 // `() => false` and flipped the two `toBe(true)` assertions in
 // tokenExpiry.test.ts depending on file order. The real one-liner is
@@ -18,10 +18,10 @@ mock.module("./crypto", () => ({
   encryptToken: (s: string) => `encrypted:${s}`,
 }));
 const mockRefreshToken = mock(async () => ({ accessToken: "new-token", expiresIn: 3600 }));
-// Spread the real registry — the same rule as ../supabaseServer above, and
+// Spread the real registry: the same rule as ../supabaseServer above, and
 // the same class of bug: a whole-module replacement here leaks into
 // cloud/registry.test.ts whenever bun's file order runs this file first (the
-// order is not stable — CI flips it between runs), and that suite then sees a
+// order is not stable. CI flips it between runs), and that suite then sees a
 // module with only `getAdapter`: `isProviderImplemented` is undefined and
 // getAdapter hands back this stub, so 10 assertions fail. Only refreshToken is
 // overridden, and only for providers that really have an adapter, so the

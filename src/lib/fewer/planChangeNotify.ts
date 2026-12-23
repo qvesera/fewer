@@ -1,5 +1,5 @@
 /**
- * Plan-change email job — emails the account owner whenever profiles.plan
+ * Plan-change email job: emails the account owner whenever profiles.plan
  * moves (free/pro/team), whoever moved it.
  *
  * The outbox is written by the DB trigger in 0057_plan_change_events.sql, so
@@ -14,7 +14,7 @@
  *
  * A row is claimed before it is sent, so the two can overlap without
  * double-mailing. ponytail: claim-then-send loses one mail if the process
- * dies between the claim and Resend — fail-closed (never a duplicate), and
+ * dies between the claim and Resend: fail-closed (never a duplicate), and
  * the sweep reclaims only after CLAIM_TAKEOVER_MS has passed.
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -52,7 +52,7 @@ export function planLabel(plan: string | null | undefined): string {
   return s;
 }
 
-/** Subject line — same wording for upgrades and downgrades. */
+/** Subject line: same wording for upgrades and downgrades. */
 export function planChangeSubject(row: PlanChangeRow): string {
   return `Your fewer plan is now ${planLabel(row.to_plan)}`;
 }
@@ -88,7 +88,7 @@ export function planChangeEmailText(row: PlanChangeRow): string {
   return `Your plan changed\n\n${intro}\n\nYour account now runs on the ${to} plan. Plan limits apply immediately: review what is included and your current usage in Settings -> Account.\n`;
 }
 
-/** "1 month" / "3 months" — a receipt states the grant in words, not digits. */
+/** "1 month" / "3 months": a receipt states the grant in words, not digits. */
 export function monthsLabel(months: number | null | undefined): string {
   const n = Number(months ?? 0);
   return `${n} month${n === 1 ? "" : "s"}`;
@@ -121,7 +121,7 @@ export function isReferralEvent(row: PlanChangeRow): boolean {
 }
 
 /**
- * What the grant did, in one sentence — shared by every receipt so a voucher and
+ * What the grant did, in one sentence: shared by every receipt so a voucher and
  * a referral cannot drift apart. `proUntil` NULL means nothing was granted
  * (Team outranks Pro), which is stated plainly rather than dressed up.
  */
@@ -129,7 +129,7 @@ export function receiptDetail(proUntil: string | null | undefined, ascii = false
   const until = proUntilLabel(proUntil);
   const arrow = ascii ? "->" : "→";
   return until
-    ? `Pro now runs until ${until}. Plan limits apply immediately ${ascii ? ":" : "—"} see Settings ${arrow} Account for what is included, how long is left, and your current usage.`
+    ? `Pro now runs until ${until}. Plan limits apply immediately ${ascii ? ":" : ": "} see Settings ${arrow} Account for what is included, how long is left, and your current usage.`
     : "This account is on Team, which outranks Pro, so there was nothing to add and nothing was taken away. Your plan is unchanged.";
 }
 
@@ -138,7 +138,7 @@ export function receiptDetail(proUntil: string | null | undefined, ascii = false
 export function voucherSubject(row: PlanChangeRow): string {
   const code = row.code ?? "Voucher";
   return row.pro_until
-    ? `${code} redeemed — ${monthsLabel(row.months)} of Pro added`
+    ? `${code} redeemed: ${monthsLabel(row.months)} of Pro added`
     : `${code} redeemed`;
 }
 
@@ -173,7 +173,7 @@ export function voucherEmailText(row: PlanChangeRow): string {
 export function referralRefereeSubject(row: PlanChangeRow): string {
   const code = row.code ?? "Your referral code";
   return row.pro_until
-    ? `${code} applied — ${monthsLabel(row.months)} of Pro added`
+    ? `${code} applied: ${monthsLabel(row.months)} of Pro added`
     : `${code} applied`;
 }
 
@@ -204,12 +204,12 @@ export function referralRefereeEmailText(row: PlanChangeRow): string {
 
 /**
  * Subject of the referrer's receipt (T-315): the code's owner. Deliberately
- * says "someone" — the referee's identity stays between them and fewer.
+ * says "someone": the referee's identity stays between them and fewer.
  */
 export function referralReferrerSubject(row: PlanChangeRow): string {
   const code = row.code ?? "your referral code";
   return row.pro_until
-    ? `Someone joined with ${code} — ${monthsLabel(row.months)} of Pro added`
+    ? `Someone joined with ${code}: ${monthsLabel(row.months)} of Pro added`
     : `Someone joined with ${code}`;
 }
 
@@ -277,7 +277,7 @@ export function emailParts(row: PlanChangeRow): EmailParts {
 
 /**
  * Extract the row id from a Supabase Database Webhook body
- * (`{ type, table, record: { id, ... }, ... }`). Anything else yields null —
+ * (`{ type, table, record: { id, ... }, ... }`). Anything else yields null, 
  * the payload is never trusted beyond the id, which is re-read from the table.
  */
 export function planChangeRecordId(body: unknown): number | null {
@@ -319,7 +319,7 @@ async function fetchPending(
 }
 
 /** Atomically take ownership of one row. Returns null when another runner
- *  already owns it (or it is no longer eligible) — never sends twice. */
+ *  already owns it (or it is no longer eligible), never sends twice. */
 async function claim(supabase: SupabaseClient, row: PlanChangeRow): Promise<PlanChangeRow | null> {
   const takeover = new Date(Date.now() - CLAIM_TAKEOVER_MS).toISOString();
   const { data, error } = await supabase
@@ -388,7 +388,7 @@ export async function runPlanChangeNotify(
   const supabase = getServiceClient();
   const resendKey = process.env.RESEND_API_KEY;
   if (!resendKey) {
-    console.warn("RESEND_API_KEY not set — skipping plan change emails");
+    console.warn("RESEND_API_KEY not set: skipping plan change emails");
     return { sent: 0, failed: 0, skipped: 0 };
   }
 
@@ -405,7 +405,7 @@ export async function runPlanChangeNotify(
       continue;
     }
     if (!claimed.email) {
-      // No address on file — terminal, not a retry: waiting won't grow one.
+      // No address on file: terminal, not a retry: waiting won't grow one.
       await markSent(supabase, claimed.id, "no email on account");
       result.skipped++;
       continue;

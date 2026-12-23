@@ -3,6 +3,7 @@ import { serverError } from "@/lib/fewer/apiHelpers";
 import { getAuthedSupabase } from "@/lib/fewer/supabaseServer";
 import { getUserPlan, limitsFor } from "@/lib/fewer/plans";
 import { retentionCutoffIso } from "@/lib/fewer/versions";
+import { graphAccess } from "@/lib/fewer/graphAccess";
 
 /** Version-history endpoints gate on a per-plan retention window (0 = none). */
 const planLimitResponse = (msg = "Version history requires an account.") =>
@@ -48,7 +49,8 @@ export async function GET(
 
 /**
  * DELETE /api/graphs/[id]/versions/[versionId]
- * Remove a single version (owner only via RLS).
+ * Remove a single version. Owner or editor (T-372): editors prune the history
+ * of the graph they save into, a viewer cannot reach it.
  */
 export async function DELETE(
   _request: Request,
@@ -58,6 +60,12 @@ export async function DELETE(
   if (!authed) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const { supabase, user } = authed;
   const { id, versionId } = await params;
+
+  const access = await graphAccess(supabase, id, user.id);
+  if (access === "none") return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (access !== "owner" && access !== "editor") {
+    return NextResponse.json({ error: "You need edit access to delete a version" }, { status: 403 });
+  }
 
   const limits = limitsFor(await getUserPlan(supabase, user.id));
   if (limits.historyDays === 0) {

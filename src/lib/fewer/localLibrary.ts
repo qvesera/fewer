@@ -17,7 +17,7 @@ export interface LibraryGraphFile {
 
 /** Is `data` a real snapshot (cards carry their payload) rather than a reduced
  *  export row (T-145)? A pre-0.9 reduced `.fwr` fails this instead of loading
- *  as blank cards — legacy documents are deliberately not read. */
+ *  as blank cards: legacy documents are deliberately not read. */
 function isSnapshotData(data: SavedGraphData | undefined): boolean {
   return (
     !!data &&
@@ -26,7 +26,7 @@ function isSnapshotData(data: SavedGraphData | undefined): boolean {
   );
 }
 
-/** Parse a graph file. Throws on invalid JSON / wrong shape — callers surface it. */
+/** Parse a graph file. Throws on invalid JSON / wrong shape, callers surface it. */
 export function parseGraphFile(raw: string): SavedGraph {
   const parsed = JSON.parse(raw) as Partial<LibraryGraphFile>;
   const g = parsed?.graph;
@@ -41,7 +41,7 @@ export function parseGraphFile(raw: string): SavedGraph {
  * `{ name, data }`, or `null` when the bytes are not a snapshot document.
  *
  * The reader every fidelity path shares: Import dialog file origin, drag-drop
- * and Share import. Pure — no store, no FS, no host bridge.
+ * and Share import. Pure: no store, no FS, no host bridge.
  */
 export function parseGraphDocument(raw: string): { name: string; data: SavedGraphData } | null {
   try {

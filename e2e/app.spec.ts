@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
 /**
- * E2E smoke flows. Kept lean on purpose — E2E is the slowest CI job, so this
+ * E2E smoke flows. Kept lean on purpose. E2E is the slowest CI job, so this
  * covers the flows unit tests can't: real canvas render, node selection, and
  * store transactions (add/delete/copy/undo/redo). Auth-gated features are
  * intentionally excluded (Add Child Node, Share, advanced menu items).
@@ -61,7 +61,7 @@ test("loads the sample project and renders nodes", async ({ page }) => {
 // localStorage) shifted them and React re-rendered the navbar instead of
 // hydrating it: "A tree hydrated but some attributes … didn't match" (#283).
 // The shell is client-only now, so the invariant is simply: no Radix ids arrive
-// from the server — which is also the only thing assertable here, because this
+// from the server, which is also the only thing assertable here, because this
 // suite runs a production build and React reports attribute mismatches only in
 // development builds.
 test("/app server markup carries no Radix-generated ids (#283)", async ({ request }) => {
@@ -113,8 +113,8 @@ test("deletes a node from the context menu, then undoes", async ({ page }) => {
   await expect(srcHeader(page).first()).toHaveCount(1);
 });
 
-// Regression (#281): dragging a card as the FIRST interaction — nothing selected,
-// so `activeLeafId` was still null — painted the dragged card unselected on the
+// Regression (#281): dragging a card as the FIRST interaction, nothing selected,
+// so `activeLeafId` was still null: painted the dragged card unselected on the
 // canvas's next push, React Flow re-reported the empty selection, and
 // store → canvas → React Flow → store repeated until React gave up with
 // "Maximum update depth exceeded" and tore the canvas down. Selecting the card
@@ -186,7 +186,7 @@ test("dragging a node is undoable", async ({ page }) => {
     .poll(async () => (await node.boundingBox())!.x, { timeout: 10000 })
     .toBeGreaterThan(before!.x + 120);
 
-  // Panel views record moves now — undo snaps the card back to where it was.
+  // Panel views record moves now: undo snaps the card back to where it was.
   await page.keyboard.press("Control+z");
   await expect
     .poll(async () => (await node.boundingBox())!.x, { timeout: 10000 })
@@ -194,7 +194,7 @@ test("dragging a node is undoable", async ({ page }) => {
 });
 
 // Regression: Organize went inert as soon as the active view held a
-// viewSettings entry — dragging any card creates one, and clearing the per-view
+// viewSettings entry: dragging any card creates one, and clearing the per-view
 // positions left the entry behind, so every later click only cleared positions
 // that were already empty. The tree kept whatever arrangement it had, which is
 // why a new Crown Shyness intensity rendered identically at 0 and 3×. Organize
@@ -234,7 +234,7 @@ test("node context menu offers cut, duplicate, and delete", async ({ page }) => 
   await page.mouse.click(box!.x + box!.width / 2, box!.y + 10, { button: "right" });
 
   // Items carry a shortcut hint (aria-hidden, so it is not part of the
-  // accessible name) — match on the leading action name.
+  // accessible name): match on the leading action name.
   await expect(page.getByRole("menuitem", { name: /^Duplicate/ }).first()).toBeVisible();
   await expect(page.getByRole("menuitem", { name: /^Delete/ }).first()).toBeVisible();
   await expect(page.getByRole("menuitem", { name: /^Cut/ }).first()).toBeVisible();
@@ -248,7 +248,7 @@ test("node context menu offers cut, duplicate, and delete", async ({ page }) => 
 // React-tree child of the node card. Without stopping synthetic propagation
 // there, the browser's post-pointerup click bubbled into React Flow's
 // NodeWrapper onClick, re-selecting the right-clicked folder AFTER "Select
-// Children" had set the real selection — leaving the folder itself selected.
+// Children" had set the real selection: leaving the folder itself selected.
 test("Select Children selects the folder's children, not the folder", async ({ page }) => {
   await openCanvas(page);
 
@@ -272,7 +272,7 @@ test("Select Children selects the folder's children, not the folder", async ({ p
 });
 
 // Shift+drag box select starts on empty pane (React Flow ignores drags that
-// begin on a card) and its rect must fully contain the target — the default
+// begin on a card) and its rect must fully contain the target, the default
 // SelectionMode.Full only selects cards the rect encloses.
 async function boxSelect(page: Page, targetName: string) {
   // The sample graph mounts its child cards a beat after the root card, and a
@@ -330,7 +330,7 @@ async function boxSelect(page: Page, targetName: string) {
 // group-selection rect (.react-flow__nodesselection-rect) painted over the
 // selected cards with `pointer-events: all`. It sits above them (z-index 3 and
 // later in DOM order), so Ctrl+click landed on the rect and the card never saw
-// it — a card selected by box select could not be deselected until you clicked
+// it: a card selected by box select could not be deselected until you clicked
 // empty canvas. globals.css now makes that rect click-through.
 test("ctrl+click deselects a card that a shift-drag box select selected", async ({ page }) => {
   await openCanvas(page);
@@ -355,7 +355,7 @@ test("clicking empty canvas clears the selection, so the next Ctrl+click starts 
   await openCanvas(page);
   await boxSelect(page, "src");
 
-  // How many cards the rect encloses depends on layout — what matters is that
+  // How many cards the rect encloses depends on layout, what matters is that
   // the selection is non-trivial before the click.
   const selectedNodes = page.locator(".react-flow__node.selected");
   expect(await selectedNodes.count()).toBeGreaterThan(1);
@@ -374,16 +374,87 @@ test("clicking empty canvas clears the selection, so the next Ctrl+click starts 
   await expect(src).toHaveClass(selected());
 });
 
-test("search finds nodes from the global search bar", async ({ page }) => {
+// T-344: Ctrl+F and Ctrl+K are the same surface. Ctrl+F arms the card filter,
+// and the palette is non-modal there, so no backdrop covers the canvas it dims.
+test("Ctrl+F filters cards from the launcher and jumps to the match", async ({ page }) => {
   await openCanvas(page);
 
-  const search = page.getByPlaceholder("Search directory cards...");
-  await search.click();
-  await search.fill("CustomNode");
+  await page.keyboard.press("Control+f");
+  const input = page.getByPlaceholder("Filter cards…");
+  await expect(input).toBeVisible({ timeout: 10000 });
+  await expect(input).toBeFocused();
+  // Non-modal: Radix renders no overlay, so nothing sits between the field and
+  // the canvas it filters (T-344).
+  await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCount(0);
 
-  const results = page.getByRole("option");
-  await expect(results.first()).toBeVisible({ timeout: 10000 });
-  await expect(results.filter({ hasText: "CustomNode.tsx" }).first()).toBeVisible();
+  await input.fill("CustomNode");
+  const row = page.getByRole("option", { name: /CustomNode\.tsx/ }).first();
+  await expect(row).toBeVisible();
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByRole("combobox")).toBeHidden();
+  await expect(page.locator(".react-flow__node.selected").filter({ hasText: "CustomNode.tsx" }).first())
+    .toBeVisible({ timeout: 10000 });
+});
+
+// The navbar field is a trigger now: it opens the same surface, it does not own
+// the query.
+test("the navbar field opens the launcher in filter mode", async ({ page }) => {
+  await openCanvas(page);
+
+  await page.getByRole("button", { name: /Search cards and actions/ }).click();
+  await expect(page.getByPlaceholder("Filter cards…")).toBeVisible({ timeout: 10000 });
+});
+
+// Non-modal means the canvas stays live behind the field: clicking it closes the
+// launcher instead of the click being swallowed by a backdrop.
+test("an outside click closes the launcher", async ({ page }) => {
+  await openCanvas(page);
+
+  await page.keyboard.press("Control+f");
+  await expect(page.getByPlaceholder("Filter cards…")).toBeVisible({ timeout: 10000 });
+  await page.locator(".react-flow__pane").first().click({ position: { x: 6, y: 6 } });
+  await expect(page.getByRole("combobox")).toBeHidden();
+});
+
+// T-364: at a narrow width the card rows used to push the grid track past the
+// dialog (the path span had no min-w-0), so the right side of every row was
+// clipped, and the reserved scrollbar gutter made the right inset 6px deeper
+// than the left. The row and its keycap stay inside the dialog, both insets
+// match, and the list never scrolls sideways.
+test("the launcher keeps its rows inside the dialog at a narrow width (T-364)", async ({ page }) => {
+  await openCanvas(page);
+  await page.setViewportSize({ width: 420, height: 800 });
+
+  await page.keyboard.press("Control+f");
+  const input = page.getByPlaceholder("Filter cards…");
+  await expect(input).toBeVisible({ timeout: 10000 });
+  await input.fill("*.ts");
+
+  const m = await page.evaluate(() => {
+    const content = document.querySelector('[data-slot="dialog-content"]')!.getBoundingClientRect();
+    const list = document.querySelector("[cmdk-list]") as HTMLElement;
+    const row = document.querySelector("[cmdk-item]")!.getBoundingClientRect();
+    const keycap = document.querySelector("[cmdk-item] kbd")!.getBoundingClientRect();
+    return {
+      contentLeft: content.left,
+      contentRight: content.right,
+      rowLeft: row.left,
+      rowRight: row.right,
+      keycapRight: keycap.right,
+      listClient: list.clientWidth,
+      listScroll: list.scrollWidth,
+    };
+  });
+
+  expect(m.listScroll).toBeLessThanOrEqual(m.listClient);
+  expect(m.rowLeft).toBeGreaterThanOrEqual(m.contentLeft);
+  expect(m.rowRight).toBeLessThanOrEqual(m.contentRight);
+  expect(m.keycapRight).toBeLessThanOrEqual(m.contentRight);
+  // Left and right insets agree within a pixel: no one-sided gutter.
+  const left = m.rowLeft - m.contentLeft;
+  const right = m.contentRight - m.rowRight;
+  expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
 });
 
 test("opens the export panel", async ({ page }) => {
@@ -396,10 +467,122 @@ test("opens the export panel", async ({ page }) => {
   await expect(page.getByText("Generate Share Link")).toBeVisible();
 });
 
+// T-292 and T-341: one search box over the app's own actions. The points unit
+// tests cannot see: the shortcut reaches the dialog, the input takes focus, the
+// empty state stays short and unscrollable, the fuzzy match narrows the list, and
+// Enter runs the row it highlighted.
+test("the command palette opens on Ctrl+K and runs the highlighted command", async ({ page }) => {
+  await openCanvas(page);
+
+  await page.keyboard.press("Control+k");
+  // The placeholder changes in argument mode, so the field is found by role.
+  const input = page.getByRole("combobox");
+  await expect(input).toBeVisible({ timeout: 10000 });
+  await expect(input).toBeFocused();
+
+  // T-341: the corner belongs to the content. No drag handle, no minimize.
+  await expect(page.getByLabel("Drag dialog to move")).toHaveCount(0);
+  await expect(page.getByLabel("Minimize dialog")).toHaveCount(0);
+
+  // A cold palette is a short suggested list, not a 30-row catalog on a scroller.
+  const options = page.getByRole("option");
+  expect(await options.count()).toBeLessThanOrEqual(10);
+  const overflow = await page.locator("[cmdk-list]").evaluate((el) => el.scrollHeight - el.clientHeight);
+  expect(overflow).toBeLessThanOrEqual(1);
+
+  // Fuzzy: the words have to find "Export graph" among the catalog. (Not "expo":
+  // since T-343 that also prefix-matches real files like exportUtils.ts, which
+  // rank above commands.)
+  await input.fill("export graph");
+  const exportRow = page.getByRole("option", { name: /Export graph/ });
+  await expect(exportRow).toBeVisible();
+  await expect(page.getByRole("option")).toHaveCount(1);
+
+  // Export takes a value since T-342: Enter opens the form, then png runs it.
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option", { name: /^SVG/ })).toBeVisible();
+  await input.fill("export png");
+  await page.keyboard.press("Enter");
+  await expect(input).toBeHidden();
+  // The palette closed and its command ran: the export panel is up.
+  await expect(page.getByRole("button", { name: "Download" })).toBeVisible({ timeout: 10000 });
+});
+
+// T-342: a value typed in the same field, resolved before anything runs.
+test("the palette takes an inline argument", async ({ page }) => {
+  await openCanvas(page);
+  await page.keyboard.press("Control+k");
+  const input = page.getByPlaceholder("Search actions…");
+  await expect(input).toBeVisible({ timeout: 10000 });
+
+  await input.fill("export png");
+  const row = page.getByRole("option", { name: /Export as PNG/ });
+  await expect(row).toBeVisible();
+  await expect(page.getByRole("option")).toHaveCount(1);
+
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Download" })).toBeVisible({ timeout: 10000 });
+});
+
+// T-343: the same field finds cards. Cards rank above the commands, so Enter on a
+// card query lands on the card, not on a command that happens to share letters.
+test("the palette finds a card and centers it", async ({ page }) => {
+  await openCanvas(page);
+  await page.keyboard.press("Control+k");
+  const input = page.getByRole("combobox");
+  await expect(input).toBeVisible({ timeout: 10000 });
+
+  await input.fill("App.tsx");
+  const cardRow = page.getByRole("option", { name: /App\.tsx/ }).first();
+  await expect(cardRow).toBeVisible();
+  await page.keyboard.press("Enter");
+
+  await expect(input).toBeHidden();
+  // Selected on the canvas, and the palette handed the zoom to the canvas.
+  await expect(page.locator(".react-flow__node.selected").filter({ hasText: "App.tsx" }).first())
+    .toBeVisible({ timeout: 10000 });
+});
+
+// A row that needs a selection says why instead of running into a no-op.
+test("palette rows that need a selection explain themselves", async ({ page }) => {
+  await openCanvas(page);
+  await page.keyboard.press("Control+k");
+  const input = page.getByPlaceholder("Search actions…");
+  await expect(input).toBeVisible({ timeout: 10000 });
+  await input.fill("delete");
+  const del = page.getByRole("option", { name: /Delete the selected cards/ });
+  await expect(del).toHaveAttribute("aria-disabled", "true");
+  await expect(del).toContainText("select cards");
+});
+
+// T-365: a query that names a setting shows its control under the field, and the
+// control edits the setting live without closing the palette.
+test("the palette edits a setting inline", async ({ page }) => {
+  await openCanvas(page);
+  await page.keyboard.press("Control+k");
+  const input = page.getByPlaceholder("Search actions…");
+  await expect(input).toBeVisible({ timeout: 10000 });
+
+  await input.fill("crown shyness");
+  await expect(page.getByRole("option", { name: /Crown Shyness/ })).toBeVisible();
+  const dialog = page.getByRole("dialog", { name: "Command palette" });
+  const slider = dialog.getByRole("slider", { name: "Crown Shyness intensity", exact: true });
+  await expect(slider).toBeVisible();
+
+  // Enter hands keyboard focus to the control; one step right raises the value.
+  await page.keyboard.press("Enter");
+  await expect(slider).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(dialog.getByText("1.1×")).toBeVisible();
+  // A setting edit is not a command that closes the launcher.
+  await expect(input).toBeVisible();
+});
+
+
 // The PNG rasterizer decodes the exported SVG in an <img>; if that document is
 // not well-formed the browser refuses it and nothing downloads (T-219: the
 // watermark mark carried xlink:href without xmlns:xlink, which broke every
-// signed-out export — branding is forced on for guests). No unit test can see
+// signed-out export: branding is forced on for guests). No unit test can see
 // this: happy-dom never decodes images.
 test("downloads a PNG (T-219)", async ({ page }) => {
   await openCanvas(page);
@@ -421,7 +604,7 @@ test("downloads a PNG (T-219)", async ({ page }) => {
 // the export inlines the app's @font-face. Reading the downloaded file is the
 // only layer that can prove the embedding really happened in a browser.
 test("SVG export carries the app's @font-face (T-221)", async ({ page }) => {
-  // SVG is an advanced format and `advancedImportFormats` needs the `free` tier —
+  // SVG is an advanced format and `advancedImportFormats` needs the `free` tier, 
   // signed-out guests are below it. This suite's build allows `?tier=`, which is
   // how groups.spec drives its own advanced-format round trip.
   await page.goto("/app?tier=free");
@@ -498,7 +681,7 @@ test("minimap drag pans the canvas after a post-mount direction change", async (
 
   expect(after).not.toBe(before);
 
-  // T-247: the map is a fill-based paint, not a wireframe — chips carry no
+  // T-247: the map is a fill-based paint, not a wireframe, chips carry no
   // outline, everything outside the viewport is dimmed by one evenodd path,
   // and the viewport rectangle is stroked with the selection accent (it used to
   // share the folder orange, so selection and viewport were both invisible).
@@ -514,8 +697,8 @@ test("minimap drag pans the canvas after a post-mount direction change", async (
   await expect(minimap.locator("rect").first()).toHaveAttribute("stroke", selectRing);
 
   // The map's SURFACE is the themed panel. React Flow paints its own
-  // `.react-flow__minimap` background — `--xy-minimap-background-color-default`,
-  // i.e. #fff — and that white sheet sat on top of the panel, so the minimap
+  // `.react-flow__minimap` background: `--xy-minimap-background-color-default`,
+  // i.e. #fff, and that white sheet sat on top of the panel, so the minimap
   // read as a white card in every dark/custom theme (the chips and the mask were
   // correct the whole time, which is what made it confusing).
   const surfaces = await page.evaluate(() => {
@@ -537,7 +720,7 @@ test("minimap drag pans the canvas after a post-mount direction change", async (
 });
 
 // The minimap's surface follows the ACTIVE theme: the frosted panel and the dim
-// sheet are both `--background`-derived. It did not — the canvas keyed "dark" off
+// sheet are both `--background`-derived. It did not: the canvas keyed "dark" off
 // `themeMode === "dark"`, and custom themes strip both `light` and `dark` from
 // <html>, so every custom theme read as light: a dark purple theme got a white
 // scrim over its map (and a near-invisible panel border). #582 follow-up.
@@ -593,8 +776,8 @@ test("minimap panel and dim sheet follow a custom dark theme", async ({ page }) 
 
 // Splitting while a card is selected used to crash: the new leaf had no
 // selection of its own, so it painted the SHARED selection, reported it back,
-// and the two canvases traded `activeLeafId` — each flip re-pushing the other's
-// edges — until React hit its 50-nested-update limit and tore the tree down
+// and the two canvases traded `activeLeafId`: each flip re-pushing the other's
+// edges: until React hit its 50-nested-update limit and tore the tree down
 // (#285). Pro-only (the corner grip is gated on panelWorkspace), which is why
 // this suite's build sets NEXT_PUBLIC_ALLOW_TIER_OVERRIDE so `?tier=` works.
 test("splitting the canvas while a card is selected keeps both canvases alive (#285)", async ({ page }) => {
@@ -608,7 +791,7 @@ test("splitting the canvas while a card is selected keeps both canvases alive (#
   // Let the initial fit settle before selecting: the viewport transform is
   // still animating while cards mount (the canvas culls to the viewport since
   // T-239), and a click that lands mid-fit can end up on a card the fit then
-  // pans out of view — unmounted, so `.selected` counts zero.
+  // pans out of view: unmounted, so `.selected` counts zero.
   const vp = page.locator(".react-flow__viewport");
   let lastTransform = "";
   await expect
@@ -643,7 +826,7 @@ test("splitting the canvas while a card is selected keeps both canvases alive (#
 
 // Each split pane must show its OWN path (T-245): the bar read the shared
 // selection, so after touching one pane every bar mirrored the last-touched
-// one — the "known quirk" the restore (PR #577) documented.
+// one: the "known quirk" the restore (PR #577) documented.
 test("each split pane shows its own breadcrumb path (T-245)", async ({ page }) => {
   await page.goto("/app?tier=pro");
   await loadSample(page);
@@ -704,7 +887,7 @@ test("each split pane shows its own breadcrumb path (T-245)", async ({ page }) =
 
 // Changing the layout direction or running Organize re-fits the view to the
 // whole graph (#286). Zoom in first, otherwise the fit is a geometric no-op and
-// the assertion would be vacuous — the point is that a user working close to a
+// the assertion would be vacuous: the point is that a user working close to a
 // card gets the whole graph back after the re-flow.
 async function zoomIntoTheGraph(page: import("@playwright/test").Page) {
   const flow = page.locator(".react-flow").first();
@@ -749,7 +932,7 @@ test("changing the layout direction re-fits the view to the whole graph (#286)",
 // Below zoom 0.3 every folder drops its child rows and paints as the same
 // one-line pill a user-collapsed folder shows (T-250 LOD). The flip is
 // deferred 250ms past the zoom animation, so each step waits it out. Zooming
-// back past the seam brings the rows back — the flip is purely visual and
+// back past the seam brings the rows back: the flip is purely visual and
 // writes no collapse state.
 test("zooming out past the LOD seam collapses folders to pills and back (T-250)", async ({ page }) => {
   await openCanvas(page);
@@ -806,7 +989,7 @@ test("sidebar sections and settings explain themselves on hover (T-173)", async 
 });
 
 // The brand mark + home link in the app header (T-209): #448 meant to drop
-// the shell variant of the brand block and deleted the whole ternary — web
+// the shell variant of the brand block and deleted the whole ternary, web
 // branch included. Pin it so the header can never lose the mark silently.
 test("the app header keeps the fewer brand link", async ({ page }) => {
   await page.goto("/app");
@@ -818,7 +1001,7 @@ test("the app header keeps the fewer brand link", async ({ page }) => {
 
 // The pill kept shipping but lost its mount in the panel-split refactor
 // (03166bb): `<BreadcrumbBar />` was a sibling of the old <main>-level canvas
-// and TreeRenderer never got it — while README/docs still promised it. Pin the
+// and TreeRenderer never got it, while README/docs still promised it. Pin the
 // mount plus the selection → path behaviour (T-244 / #576).
 test("the canvas breadcrumb bar shows the selected card's path (T-244)", async ({ page }) => {
   await openCanvas(page);
@@ -834,8 +1017,14 @@ test("the canvas breadcrumb bar shows the selected card's path (T-244)", async (
   await expect(bar).toContainText("src");
 
   // The crumb buttons navigate: picking the root leaves root alone.
+  const viewport = page.locator(".react-flow__viewport");
+  const before = await viewport.getAttribute("style");
   await bar.getByRole("button", { name: "fewer" }).click();
   await expect(bar.getByRole("button")).toHaveCount(1);
   await expect(bar).toContainText("fewer");
+
+  // …and it frames that card, not just selects it (T-327): the viewport
+  // transform has to move, the way a search hit does.
+  await expect.poll(() => viewport.getAttribute("style"), { timeout: 5000 }).not.toBe(before);
 });
 

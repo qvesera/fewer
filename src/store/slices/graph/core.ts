@@ -14,6 +14,7 @@ import { categoryHiddenNodeIds } from "@/lib/fewer/categorize";
 import { captureViewState } from "../historySlice";
 import { applySearchHighlight } from "../searchHighlight";
 import { resetCardChildSlots } from "@/lib/fewer/cardChildRows";
+import { applyDiskUsage } from "@/lib/fewer/diskUsage";
 import { captureBaseline } from "@/lib/fewer/importBaseline";
 
 const DEFAULT_AUTO_HIDE_THRESHOLD = 10;
@@ -22,6 +23,9 @@ export type CoreSliceCreator = StateCreator<GraphState, [], [], {
   setGraph: GraphState["setGraph"];
   setDataSource: GraphState["setDataSource"];
   setLocalRootPath: GraphState["setLocalRootPath"];
+  /** The saved directory the canvas maps to, null when it is not saved yet. */
+  currentDirectory: GraphState["currentDirectory"];
+  setCurrentDirectory: GraphState["setCurrentDirectory"];
   triggerHiddenPanelExpand: GraphState["triggerHiddenPanelExpand"];
   triggerSavedGraphsExpand: GraphState["triggerSavedGraphsExpand"];
   relayout: GraphState["relayout"];
@@ -35,7 +39,7 @@ export type CoreSliceCreator = StateCreator<GraphState, [], [], {
 }>;
 
 /**
- * Action bodies at module scope, one function per action — see the note in
+ * Action bodies at module scope, one function per action, see the note in
  * folderSlice.ts. A factory wrapper would only rename the finding; top-level
  * functions each carry their own CCN. Behavior unchanged.
  */
@@ -74,9 +78,18 @@ function placeImportedNodes(
   options?: { preservePositions?: boolean },
 ): any[] {
   const highlighted = (placed: any[]) => applySearchHighlight(placed, state.searchQuery, state.categoryFilter);
-  if (options?.preservePositions) return highlighted(styledNodes);
+  // Disk-usage overlay (T-291): an import while it is on lands sized, so the
+  // first paint already matches the toggle instead of waiting for an Organize.
+  const sized = state.diskUsageSizing
+    ? applyDiskUsage(styledNodes as never, edges as never, {
+        width: state.nodeWidth,
+        height: state.nodeHeight,
+        on: true,
+      })
+    : styledNodes;
+  if (options?.preservePositions) return highlighted(sized);
   return highlighted(
-    layoutGraphSync(styledNodes, edges, state.direction, {
+    layoutGraphSync(sized, edges, state.direction, {
       excludeFromLayout: idsToHide.length > 0 ? new Set(idsToHide) : undefined,
       shynessScale: state.shynessScale,
       sortKey: state.sortKey,
@@ -93,7 +106,7 @@ function setGraph(
   edges: any[],
   pushHistory = true,
   hiddenFileIds?: string[],
-  options?: { preservePositions?: boolean },
+  options?: { preservePositions?: boolean; preserveCurrent?: boolean },
 ): void {
   const state = get();
   if (pushHistory && state.nodes.length > 0) {
@@ -118,20 +131,25 @@ function setGraph(
   // Everything the incoming graph cannot contain is dead: the previous graph's
   // hidden cards (per-view hide layers seeded with the whole global hidden
   // list), its collapsed folders and its dragged positions. Left in place they
-  // kept counting in the Hidden Cards badge — with no rows to click, because
-  // the panel filters to live nodes — and tripped needsLayoutDerivation into a
+  // kept counting in the Hidden Cards badge: with no rows to click, because
+  // the panel filters to live nodes, and tripped needsLayoutDerivation into a
   // per-view layout pass for a graph that never asked for one.
   const liveIds = new Set(laidFinal.map((n) => n.id));
   const keepLive = (ids: string[] | undefined) => (ids ?? []).filter((id) => liveIds.has(id));
   set({
     nodes: laidFinal,
     edges: sortedEdges,
+    // A fresh load (pushHistory === false) is a new document, so the canvas no
+    // longer maps to the saved directory it came from. applySnapshot keeps it
+    // for a version restore, and the saved-graphs panel sets the loaded row
+    // right after its own applySnapshot.
+    currentDirectory: options?.preserveCurrent || pushHistory ? state.currentDirectory : null,
     // A fresh load (pushHistory === false) is a new import: remember the tree
     // as it arrived so the changes script can diff against it. Merges keep the
-    // existing baseline — the import did not change, the graph did.
+    // existing baseline: the import did not change, the graph did.
     baseline: pushHistory ? state.baseline : captureBaseline(nodes),
     // setGraph REPLACES the whole graph, and every structural builder mints a
-    // fresh id space (file-import-…, refresh-…, uuid) — so group membership
+    // fresh id space (file-import-…, refresh-…, uuid), so group membership
     // from the previous graph can never map onto these cards. Left in place,
     // the frames describe ids that no longer exist (T-145: snapshots set their
     // own groups immediately after, via applySnapshot).
@@ -152,15 +170,21 @@ function setGraph(
 }
 
 function relayout(set: CoreSet, get: CoreGet): void {
-  const { nodes, edges, direction, searchQuery, categoryFilter, hiddenIds, graphVersion, shynessScale, sortKey, sortDir } = get();
+  const { nodes, edges, direction, searchQuery, categoryFilter, hiddenIds, graphVersion, shynessScale, sortKey, sortDir, nodeWidth, nodeHeight, diskUsageSizing } = get();
   if (nodes.length === 0) return;
   // A collapsed group's members are NOT in hiddenIds at all since T-164
   // (collapse is per-view state on the leaf; their hidden-ness derives from
-  // the leaf's collapsedGroupIds), so they always lay out with the tree — the
+  // the leaf's collapsedGroupIds), so they always lay out with the tree, the
   // T-140 block reservation now falls out of the model instead of a filter.
   const hidden = hiddenIds as string[];
   const excludeFromLayout = hidden.length > 0 ? new Set(hidden) : undefined;
-  const laid = layoutGraphSync(nodes, edges, direction, { excludeFromLayout, shynessScale, sortKey, sortDir, tagLabelById: makeTagLabelLookup(get().tags) });
+  // Disk-usage overlay (T-291): re-stamp folder footprints from the current
+  // subtree bytes before positioning, so a card added, deleted or resized in
+  // the tree cannot keep a size computed for the old one. A no-op when off.
+  const sized = diskUsageSizing
+    ? applyDiskUsage(nodes, edges, { width: nodeWidth, height: nodeHeight, on: true })
+    : nodes;
+  const laid = layoutGraphSync(sized, edges, direction, { excludeFromLayout, shynessScale, sortKey, sortDir, tagLabelById: makeTagLabelLookup(get().tags) });
   const searched = applySearchHighlight(laid, searchQuery, categoryFilter);
   set({ nodes: searched, graphVersion: graphVersion + 1 });
 }
@@ -181,7 +205,13 @@ function organize(set: CoreSet, get: CoreGet, leafId?: string | null): void {
   const allFileIds = (s.nodes).filter((n) => n.data.type === "file").map((n) => n.id);
   const derivesOwnLayout = needsLayoutDerivation(
     s.viewSettings[leafId],
-    { direction: s.direction, hiddenIds: s.hiddenIds as string[] },
+    {
+      direction: s.direction,
+      hiddenIds: s.hiddenIds as string[],
+      sortKey: s.sortKey,
+      sortDir: s.sortDir,
+      shynessScale: s.shynessScale,
+    },
     allFileIds,
   );
   s.clearViewPositions(leafId);
@@ -197,8 +227,8 @@ function organize(set: CoreSet, get: CoreGet, leafId?: string | null): void {
 
 /** Re-flow everything the user can see. `organize` stays per-view on
  *  purpose (Crown Shyness is documented as clearing the current view's manual
- *  card positions), but the Organize *action* — button, Alt+R, canvas context
- *  menu — is a "re-flow the tree" command. Scoping it to the active leaf left
+ *  card positions), but the Organize *action*, button, Alt+R, canvas context
+ *  menu: is a "re-flow the tree" command. Scoping it to the active leaf left
  *  every other pane pinned to positions spaced for the old tree, so a card
  *  dragged out of a parent in one view never moved in the other. */
 function organizeAll(set: CoreSet, get: CoreGet): void {
@@ -298,8 +328,10 @@ export const createCoreSlice: CoreSliceCreator = (set, get) => ({
   edges: [],
   dataSource: null,
   localRootPath: null,
+  /** The saved graph this canvas came from / last saved to (see savedGraphsModel). */
+  currentDirectory: null,
   /**
-   * The tree as it was imported — the baseline the "Export Changes" script
+   * The tree as it was imported: the baseline the "Export Changes" script
    * diffs against. Captured on every fresh load (see `setGraph`).
    */
   baseline: null,
@@ -308,6 +340,7 @@ export const createCoreSlice: CoreSliceCreator = (set, get) => ({
   savedGraphsExpandTrigger: 0,
   setDataSource: (v) => set({ dataSource: v }),
   setLocalRootPath: (v) => set({ localRootPath: v }),
+  setCurrentDirectory: (v) => set({ currentDirectory: v }),
   triggerHiddenPanelExpand: () => {
     set((s) => ({ hiddenPanelExpandTrigger: s.hiddenPanelExpandTrigger + 1 }));
   },
@@ -315,7 +348,7 @@ export const createCoreSlice: CoreSliceCreator = (set, get) => ({
     set((s) => ({ savedGraphsExpandTrigger: s.savedGraphsExpandTrigger + 1 }));
   },
   // A whole-graph write invalidates every card-child slot (they pin refs from
-  // the previous graph) — drop them in the same call (T-240).
+  // the previous graph): drop them in the same call (T-240).
   setGraph: (nodes, edges, pushHistory = true, hiddenFileIds, options) => {
     resetCardChildSlots();
     return setGraph(set, get, nodes, edges, pushHistory, hiddenFileIds, options);

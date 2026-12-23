@@ -1,7 +1,7 @@
 /**
  * Zoom-to-selection geometry (T-143): `selectionBounds` unions everything
- * selected — cards by rendered box, groups by frame box (expanded) or pill box
- * (collapsed) — and `viewportForBounds` centers that box in the pane. Both
+ * selected: cards by rendered box, groups by frame box (expanded) or pill box
+ * (collapsed), and `viewportForBounds` centers that box in the pane. Both
  * entries (the crosshair button and Alt+F) consumed these; the bug was that
  * they read `selectedNodeIds` alone, so a selected group fit the whole graph.
  */
@@ -54,7 +54,7 @@ describe("selectionBounds", () => {
   test("a collapsed group's pill box follows the layout direction (T-163)", () => {
     const vs = { "leaf-1": { collapsedGroupIds: ["g1"] } };
     const pill = { width: COLLAPSED_PILL_WIDTH, height: COLLAPSED_PILL_HEIGHT };
-    // Cluster: x ∈ [0, 440], y ∈ [0, 60] — the pill sits GROUP_PADDING past
+    // Cluster: x ∈ [0, 440], y ∈ [0, 60]: the pill sits GROUP_PADDING past
     // the flow-start edge on the primary axis, top-left on the cross axis.
     const bt = selectionBounds(state({ selectedGroupIds: ["g1"], direction: "BT", activeLeafId: "leaf-1", viewSettings: vs }))!;
     expect(bt).toEqual({ x: -GROUP_PADDING, y: 60 + GROUP_PADDING, ...pill });
@@ -107,7 +107,7 @@ describe("selectionBounds", () => {
     });
   });
 
-  test("nothing selected — or only stale ids — yields null", () => {
+  test("nothing selected (or only stale ids) yields null", () => {
     expect(selectionBounds(state())).toBeNull();
     expect(selectionBounds(state({ selectedNodeIds: ["ghost"], selectedGroupIds: ["ghost2"] }))).toBeNull();
     // A group whose members are all gone from the store contributes nothing;

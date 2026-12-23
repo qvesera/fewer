@@ -8,7 +8,7 @@ import { planChangeRecordId, runPlanChangeNotify } from "@/lib/fewer/planChangeN
  * plan_change_events INSERT calls this (see content/docs/deployment.md);
  * the 15-min Actions cron is the fallback for anything it misses.
  *
- * The `x-cron-secret` header is the same shared secret as /api/watch/run —
+ * The `x-cron-secret` header is the same shared secret as /api/watch/run, 
  * the payload itself is only used for the row id, which is re-read from the
  * table before anything is sent. Never 500 on a missing/bogus body: a webhook
  * that reports success does not get retried into a mail storm.

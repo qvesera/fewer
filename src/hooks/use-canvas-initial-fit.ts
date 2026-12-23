@@ -5,7 +5,7 @@ import { LAYOUT_DIMENSIONS } from "@/lib/fewer/layout";
 import { useGraphStore } from "@/store/graphStore";
 
 /**
- * Fit the view exactly once per loaded graph — when nodes first appear — and
+ * Fit the view exactly once per loaded graph (when nodes first appear) and
  * again whenever the user asks for a re-flow (`reflowVersion`: a layout-direction
  * change or Organize, #286). Never on relayout: React Flow's `fitView` boolean
  * prop only fits at mount (so an import that happens after the canvas mounts
@@ -18,7 +18,7 @@ import { useGraphStore } from "@/store/graphStore";
  *
  * We deliberately do NOT call React Flow's fitView() for the initial fit:
  * with onlyRenderVisibleElements, nodes outside the current viewport never
- * mount, so they are never measured — and fitView() computes its bounds from
+ * mount, so they are never measured, and fitView() computes its bounds from
  * measured nodes only. On a fresh load (viewport still at identity) a tall
  * graph has most nodes culled, so fitView() sees few/no measured nodes,
  * silently no-ops, and the canvas stays stuck at zoom 1 with the rest of the
@@ -40,10 +40,10 @@ export function useCanvasInitialFit(
   // NOTE: the pending timer deliberately survives dependency churn (the
   // measure→relayout pass right after load re-creates the `visibleNodes`
   // array). Clearing the timer in this effect's cleanup cancelled the fit
-  // before it ever ran — the one-shot ref then blocked rescheduling.
+  // before it ever ran: the one-shot ref then blocked rescheduling.
   useEffect(() => {
     // A user-requested re-flow (direction change, Organize) re-arms the fit for
-    // the canvases it targeted — including the ones whose layout did not change
+    // the canvases it targeted: including the ones whose layout did not change
     // position-wise, because switching orientation while zoomed into a card
     // should show the whole graph again (#286).
     if (reflowVersion !== undefined && reflowVersion !== lastReflowRef.current) {

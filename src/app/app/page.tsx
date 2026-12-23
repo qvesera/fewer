@@ -12,14 +12,14 @@ export const metadata: Metadata = {
 /**
  * The interactive app. Served at `/app` (app.fewer.directory/app).
  *
- * The shell is client-only (see `AppShell.tsx` for why — SSR produced a tree
+ * The shell is client-only (see `AppShell.tsx` for why. SSR produced a tree
  * the client's first render could not match, #283). The marketing pages are
  * unaffected.
  *
  * An auth hop that lands here instead of on `/auth/callback` is forwarded
  * before anything renders (T-321). Supabase falls back to the project Site URL
  * when the requested redirect is not allowlisted, which delivered a sign-up
- * `?code=` to this page — and only the callback route can exchange it. Doing
+ * `?code=` to this page, and only the callback route can exchange it. Doing
  * this on the server is deliberate: a client-side bounce would race the
  * Supabase browser client, which starts its own code exchange on mount.
  */

@@ -57,14 +57,14 @@ bun run dev
 ### Prerequisites
 
 - Bun 1.3+ (or Node.js 18+)
-- Any modern browser: folder import uses the `webkitdirectory` fallback everywhere. The local filesystem features (directory picker, writing back to disk) are switched off in the web build — see [Browser Support](#browser-support)
+- Any modern browser: folder import uses the File System Access directory picker on Chromium (it can see empty folders) and the `webkitdirectory` fallback elsewhere. The other local filesystem features (writing back to disk, OS openers) are switched off in the web build, see [Browser Support](#browser-support)
 
 ### Alternative installs
 
 <details>
 <summary><b>Desktop app</b></summary>
 
-The standalone desktop build is distributed separately — its source lives in a
+The standalone desktop build is distributed separately: its source lives in a
 private repository (`qvesera/fewer-desktop`) and is no longer built from this
 repo. This repo is the web app: `bun run build` produces the Next.js standalone
 server.
@@ -112,7 +112,7 @@ docker run -p 3000:3000 fewer
 - **Delete**: **Delete** key (cascading children)
 - **Copy/Paste**: **Ctrl+C / Ctrl+V** (duplicates with "copy" suffix)
 - **Undo/Redo**: **Ctrl+Z / Ctrl+Shift+Z** (50-step history per panel view; card moves and tag assignments/deletes included)
-- **Card menus**: every card menu opens with a header naming what you right-clicked (name + path, or the selection's count and breakdown), and one **Details** submenu — identical on folders and files — shows the card's type, path, size or contents, source, tags and link target before the actions that reach it (Open in provider, File Explorer, Refresh from Disk, symlink jumps). Right-click a connection for **Go to Parent**, **Go to Child** and **Delete Connection**
+- **Card menus**: every card menu opens with a header naming what you right-clicked (name + path, or the selection's count and breakdown), and one **Details** submenu (identical on folders and files) shows the card's type, path, size or contents, source, tags and link target before the actions that reach it (Open in provider, File Explorer, Refresh from Disk, symlink jumps). Right-click a connection for **Go to Parent**, **Go to Child** and **Delete Connection**
 - **Group** cards: select two or more, right-click → **Group N Items** (Structure cluster), and a gray frame appears with a title, a note (hover the title to read it) and a collapse toggle, on the web and in the desktop app alike. Collapsing shrinks the frame to a pill whose connections stay ordinary canvas edges (your connection style, dash and width apply, and the group's colour tints them), and you can drag the pill to move the collapsed group
 
 ## Features
@@ -121,15 +121,16 @@ docker run -p 3000:3000 fewer
 <summary><b>Graph Visualization</b></summary>
 
 - **React Flow v12** canvas with minimap + controls
-- **Folder cards** (orange): children inline, scrollable, item counts, sizes — zoom below 0.3 and they collapse to one-line pills (level of detail), with the rows coming back when you zoom past the seam
+- **Folder cards** (orange): children inline, scrollable, item counts, sizes: zoom below 0.3 and they collapse to one-line pills (level of detail), with the rows coming back when you zoom past the seam
 - **File cards** (purple): filename, extension, category icon, size
 - **4 layout directions**: Top→Bottom, Left→Right, Bottom→Top, Right→Left, and the view re-fits to the whole graph when you switch, or after Organize
 - **3 connection styles**: Curved, Angled (adjustable radius), Straight
 - **Custom Reingold-Tilford layout** with type-aware dimensions and crown-shyness spacing (subtree gaps scale with depth + size)
+- **Disk usage**: folder sizes roll up from the files under them, ranked in the Disk Usage pane; one switch turns on the overlay that sizes folder cards by their bytes and labels their total
 - **Sibling sort**: order children by Name, Size, Type, or Tag (asc/desc); applies recursively
-- **Tags** *(Pro)*: assign named, colored tags to folders and files. Tagged cards show a permanent highlight ring with each tag's color split evenly around the border; filter the canvas by tag from the search panel, manage tags in the sidebar, and assign via right-click → Tags
+- **Tags** *(Pro)*: assign named, colored tags to folders and files. Tagged cards show a permanent highlight ring with each tag's color split evenly around the border; filter the canvas by tag from the Ctrl+F filter row, manage tags in the sidebar, and assign via right-click → Tags
 - **Panel workspace** *(Pro)*: multi-view dock with split views and corner grips for side-by-side comparisons
-- **Breadcrumb bar**: selected card's full path — one bar per pane, each following its own pane's selection
+- **Breadcrumb bar**: selected card's full path: one bar per pane, each following its own pane's selection
 
 </details>
 
@@ -140,7 +141,8 @@ docker run -p 3000:3000 fewer
 | ------------------------- | -------------------------------------- |
 | **↑↓←→**                  | Tree navigation (parent/child/sibling) |
 | **Alt+N**                 | New card                               |
-| **Ctrl+F**                | Search (fuzzy, click-to-zoom)          |
+| **Ctrl+K**                | Command palette (search actions, edit settings) |
+| **Ctrl+F**                | Filter the canvas (same field as Ctrl+K) |
 | **Ctrl+E**                | Export panel                           |
 | **Ctrl+Z / Ctrl+Shift+Z** | Undo / Redo                            |
 | **Ctrl+A**                | Select all                             |
@@ -157,6 +159,8 @@ docker run -p 3000:3000 fewer
 <summary><b>Search</b></summary>
 
 - **Fuzzy search** across filenames, paths, extensions
+- **Glob and regex search**: `*.svg` or `/^test_.*\.ts$/i`: the panel says which reading it used (Text / Glob / Regex)
+- **Filter toggle** hides the cards that do not match instead of only dimming them
 - **Click result** → zoom to card
 - **Hidden cards** appear with badge: clicking shows the card **and its whole hidden ancestor chain** up to root, then zooms
 - **Highlight/dim** matched/unmatched cards
@@ -179,12 +183,12 @@ docker run -p 3000:3000 fewer
 <details>
 <summary><b>Import</b></summary>
 
-- **Import from disk**: directory read with depth, hidden-file, and extension filters (File System Access API where enabled, `webkitdirectory` fallback elsewhere)
+- **Import from disk**: directory read with depth, hidden-file, and extension filters (File System Access API when the browser exposes it, `webkitdirectory` fallback elsewhere)
 - **Symlink support**: on local-path imports, symbolic links import as link cards (link icon, `↷ target` badge, contrast connection with arrowhead) instead of vanishing: show-as-links by default, follow external targets, or skip; right-click → Details for Copy Target Path / Go to Target / Open Target in File Explorer; broken links stay visible with a warning
 - **Import from File**: Fewer graph documents (`.fwr`: restored whole, with positions, tags and groups), JSON export (structural: the graph is rebuilt, and it carries no tags or groups), ASCII tree text (understands `name -> target` symlink lines), shell/batch `mkdir` scripts, CSV (Fewer export or your own spreadsheet: non-export CSVs get a column-mapping panel), Graphviz DOT (Fewer export or third-party), and archives: **the format is detected from the content**, not chosen: a chip reports the mode and what was found (`Auto: CSV`), and **Change** reveals the tiles to override it (Auto returns to detection, and stays highlighted while auto is in force: never the detected format's). Your override is kept for that file even as you keep editing it. Uploads are detected the same way, so a `.txt` full of JSON imports as JSON. For archives: `.zip`, `.tar`, `.tar.gz`/`.tgz`, `.gz`, and, via an on-demand WebAssembly libarchive, `.7z`, `.rar` (v4/v5), `.xz`, `.bz2`, `.zst`. Reads the archive's file listing and draws it, without unpacking anything to disk. The archive never leaves your browser. zip/tar ship with no decompressor at all (the listing lives uncompressed inside them, and `.tar.gz` uses the browser's own gzip); the 7z/RAR/xz/bz2/zstd engine is fetched the first time you open one of those, and reads the whole archive into memory. Archives with more than 20,000 entries are truncated with a notice. There is no separate "Archive" origin: picking an archive switches the File panel to archive mode. The folder-import **Look Inside Archives** option is unchanged.
 - **Look Inside Archives** (advanced): folder imports can also expand the archives they find, showing each archive's contents as part of the tree: nothing is extracted, the listing is read in place. Off by default; one level deep; depth limits and per-import ceilings apply.
 - **Import from URL**: GitHub repo tree (public repos), any public Apache/nginx file index, or Internet Archive item (`archive.org/details/<id>`)
-- **webkitdirectory** fallback (Firefox/Safari)
+- **webkitdirectory** fallback (Firefox/Safari): reports files only, so empty folders on disk cannot be imported there
 - **Progress feedback**: a long folder or archive import reports its current phase and a percentage on a progress bar, with a **Cancel** button while it runs
 - **Brave browser** detection with flag workaround instructions
 
@@ -197,7 +201,7 @@ docker run -p 3000:3000 fewer
 - **End-to-end encryption (opt-in)**: saved graphs are encrypted in the browser (PBKDF2-SHA256 600k → AES-256-GCM) before they are stored; the key never reaches the server, so a database dump or operator read cannot decrypt a graph
 - **Unlock your way**: passphrase, one-time recovery code (downloadable), or a passkey via the WebAuthn PRF extension (Chrome/Edge 133+, Firefox 139+, Safari 18+); **remember on this device** keeps a non-extractable key in this browser profile
 - **Encrypted shares**: a share link carries its own per-link key in the URL fragment (`#s:<id>:<key>`), which browsers never send to a server; invite emails include it, and encrypted graphs cannot be listed in the community gallery
-- **Honest limits**: graph names, timestamps and card counts stay readable by the service; losing both the passphrase and the recovery code means the encrypted graphs are unrecoverable
+- **Honest limits**: graph names, timestamps and card counts stay readable by the service; losing both the passphrase and the recovery code means the encrypted graphs are unrecoverable: the encryption panel states both as one-line facts, with the full explanation one click away
 
 </details>
 
@@ -226,8 +230,9 @@ docker run -p 3000:3000 fewer
 <summary><b>Accounts & Saved Graphs</b></summary>
 
 - **Optional accounts**: email/password sign-in, Google/GitHub sign-in, or passwordless email links (magic link) via Supabase Auth. Account deletion runs with a 7-day grace window (sign in again to cancel). The app works fully logged-out
-- **Save graphs**: save the current graph (cards, layout, theme, settings) to your account
-- **Your Directories**: load, rename, share, and delete saved graphs from the sidebar
+- **Save graphs**: save the current graph (cards, layout, theme, settings) to your account, then keep saving changes in place or save a copy
+- **Your Directories**: load, rename, share, delete, and restore saved graphs from the sidebar (deletes land in Trash for 30 days)
+- **Shared graphs (Pro)**: invite another account to a saved graph as Viewers or Editors, and graphs shared with you appear in your own sidebar under "Shared with you"
 - **Selective sharing**: share saved graphs as "anyone with the link" or invite-only
 - **Short share links**: large graphs use a short server-backed `#s:<id>` link instead of a long URL hash
 
@@ -254,7 +259,7 @@ docker run -p 3000:3000 fewer
 <details>
 <summary><b>Additional</b></summary>
 
-- **Interactive tutorial**: spotlight walkthrough with user interaction
+- **Interactive tutorial**: spotlight walkthrough with user interaction: drag it by the grip or minimize it to a pill, so it never blocks a small screen
 - **Bug report dialog**: structured form with auto-collected diagnostics
 - **Error boundary**: crash recovery with retry/reload UI
 - **Device detection**: mobile/tablet/desktop with responsive sidebar overlay
@@ -281,7 +286,7 @@ Toggle **Export Selected** to export only the selected subtree.
 **Export Changes** is the one export that writes to your machine: it replays
 the renames, moves, new folders and files you made in the graph onto the
 folder you imported, as a script you run yourself. It checks the folder
-before it touches anything and asks before it deletes — see
+before it touches anything and asks before it deletes, see
 [Import & Export](/docs/import-export#export-changes-replay-your-edits-on-disk).
 
 Exports carry a small fewer credit below the Pro plan: a linked logo on **SVG** and **PNG**, a credit line on the other formats. Pro removes it, and the toggle in the export panel turns it off.
@@ -326,7 +331,7 @@ src/
 │   ├── CustomNode.tsx        # Folder/file cards + context menus
 │   ├── Sidebar.tsx           # Collapsible sections (File, Layout, Appearance, Stats)
 │   ├── Toolbar.tsx           # Top bar with primary actions
-│   ├── SearchPanel.tsx       # Fuzzy search with click-to-zoom
+│   ├── CommandPalette.tsx    # Ctrl+K launcher, Ctrl+F canvas filter
 │   ├── ExportPanel.tsx       # 7-format export with "selected only" toggle
 │   ├── ImportDialog.tsx      # Directory import settings
 │   ├── ImportFromFileDialog.tsx  # JSON/ASCII tree/script import
@@ -384,23 +389,26 @@ src/
 | Feature                            | Chrome/Edge | Firefox | Safari |
 | ---------------------------------- | :---------: | :-----: | :----: |
 | Graph visualization                |     ✅      |   ✅    |   ✅   |
-| Import directory (webkitdirectory) |     ✅      |   ✅    |   ✅   |
+| Import directory (File System Access picker) |     ✅      |   n/a   |   n/a   |
+| Import directory (webkitdirectory fallback)  |     ✅      |   ✅    |   ✅   |
 | Export (all formats)               |     ✅      |   ✅    |   ✅   |
 | Keyboard shortcuts                 |     ✅      |   ✅    |   ✅   |
 | Custom theme                       |     ✅      |   ✅    |   ✅   |
 
-> **OS integration is switched off in the web build.** The File System Access
-> directory picker, "Open File", and "Open in File Explorer" are gated behind
-> `LOCAL_FS_FEATURES` in `src/lib/fewer/features.ts` (all flags `false`), so they
-> are unavailable in every browser until a build flips them: see
+> **OS openers are switched off in the web build.** "Open File" and "Open in
+> File Explorer" are gated behind `LOCAL_FS_FEATURES` in
+> `src/lib/fewer/features.ts` (those flags `false`), so they are unavailable
+> until a native build flips them: see
 > [Deployment → Local Filesystem Features](https://fewer.directory/docs/deployment).
-> Folder import works everywhere through the `webkitdirectory` fallback.
+> The File System Access directory picker is on: folder import uses it where the
+> browser exposes `showDirectoryPicker` (so empty folders are seen and Skip Empty
+> Folders works) and falls back to `webkitdirectory` elsewhere.
 
 ## FAQ
 
 **Q: Is fewer free?**
 
-A: The core is free and needs no account: open a folder, an archive, a link or a repo, search it, arrange it and export it. A free account adds saved graphs, up to 3 saved themes, version history and share links. A few power features are Pro: the panel workspace, tags, unlimited saved themes and graphs, exports without the fewer credit and watch digests. There is no checkout yet, so Pro is set up by hand — or earned: every account can invite friends from **Settings → Account**, which gives both sides a month of Pro ([how it works](/docs/plans#referrals)), and a voucher code from a promotion can be redeemed in the same tab ([vouchers](/docs/plans#vouchers)). The [pricing page](/pricing) has the numbers.
+A: The core is free and needs no account: open a folder, an archive, a link or a repo, search it, arrange it and export it. A free account adds saved graphs, up to 3 saved themes, version history and share links. A few power features are Pro: the panel workspace, tags, unlimited saved themes and graphs, exports without the fewer credit and watch digests. There is no checkout yet, so Pro is set up by hand, or earned: every account can invite friends from **Settings → Account**, which gives both sides a month of Pro ([how it works](/docs/plans#referrals)), and a voucher code from a promotion can be redeemed in the same tab ([vouchers](/docs/plans#vouchers)). The [pricing page](/pricing) has the numbers.
 
 **Q: Why does my export carry a fewer watermark?**
 

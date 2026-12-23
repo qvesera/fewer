@@ -1,16 +1,17 @@
 /**
- * Canvas groups (T-124) — the model half.
+ * Canvas groups (T-124): the model half.
  *
  * A group is a titled, noted box of explicitly-listed node ids, drawn as a
  * gray frame behind the member cards (T-125 renders it). Membership is an
  * explicit id list, never "whatever happens to sit inside the box": layout
  * moves cards on every re-flow, so geometric membership would silently rewrite
- * itself — and an explicit list survives undo, refresh, and relayout.
+ * itself, and an explicit list survives undo, refresh, and relayout.
  *
  * Pure module: no store, no React, no DOM. Node/edge/position lookups all take
  * `nodes` as an argument, so the rules are testable without a graph store.
  */
 import type { FewerNode, LayoutDirection } from "./types";
+import { cardSize } from "./cardSize";
 
 /** One group: a title, a note, and the node ids it owns. */
 export interface Group {
@@ -20,7 +21,7 @@ export interface Group {
   title: string;
   /** Free-text note shown on hover over the title (T-125). */
   note: string;
-  /** Explicit membership, in the order it was built. Always CARDS only — a
+  /** Explicit membership, in the order it was built. Always CARDS only, a
    *  nested child group is referenced via `parentId`, never listed here. */
   memberIds: string[];
   /** Nesting (W4): the id of the containing group. Absent = root-level group.
@@ -41,7 +42,7 @@ export const GROUP_HEADER_HEIGHT = 32;
 /** Collapsed frames shrink to a pill anchored where the cluster was, so the
  *  group stays findable after its cards are hidden. */
 /** Collapsed-group pill: the FLOOR for the pill's width and its height. The
- *  rendered pill is content-driven (a long title widens it — T-142); this
+ *  rendered pill is content-driven (a long title widens it. T-142); this
  *  keeps short ones reading as a card, not a chip. Card-sized to match a
  *  collapsed folder pill (same shell family, T-139). */
 export const COLLAPSED_PILL_WIDTH = 240;
@@ -56,7 +57,7 @@ export interface GroupBounds {
 
 /**
  * Geometry of a collapsed group: a fixed-size pill at the cluster's flow-START
- * corner — placement follows the layout direction instead of always reading as
+ * corner: placement follows the layout direction instead of always reading as
  * top-bottom:
  *
  * - TB / LR → top-left corner (unchanged, the historical default),
@@ -74,21 +75,22 @@ export function groupPill(bounds: GroupBounds, direction: LayoutDirection = "TB"
   return { x, y, width: COLLAPSED_PILL_WIDTH, height: COLLAPSED_PILL_HEIGHT };
 }
 
-/** Rendered size of a card. React Flow reports the real size in `measured`,
- *  and a folder card grows well past its nominal height once it lists children
- *  — reading only `style` made frames too short, so cards spilled out of the
- *  box. Precedence mirrors layout.ts: measured wins for height, style for width. */
+/** Rendered size of a card, from the shared card-geometry contract
+ *  (cardSize.ts, T-285). React Flow reports the real size in `measured`, and a
+ *  folder card grows well past its nominal height once it lists children, so an
+ *  unmeasured card is sized by the same rule the canvas and the export renderer
+ *  use instead of collapsing to 0x0 in a group box or a zoom-to-selection fit.
+ *  A collapsed folder carries its pill height in `style`, which wins here, so a
+ *  collapsed card stops reporting its expanded height. */
 export function nodeRenderedSize(node: FewerNode): { w: number; h: number } {
-  const w = (node.style?.width as number | undefined) || node.measured?.width || node.width || 0;
-  const h = node.measured?.height || (node.style?.height as number | undefined) || node.height || 0;
-  return { w, h };
+  return cardSize(node);
 }
 
 /**
  * Bounding box of a group's members, padded, or `null` when none of them are on
  * the canvas.
  *
- * `visible` (optional) restricts the box to the members this VIEW paints — the
+ * `visible` (optional) restricts the box to the members this VIEW paints, the
  * frame then hugs what the user actually sees, and a group whose members are
  * all hidden returns `null` (nothing to frame). Hidden members still count
  * without it: a collapsed group keeps the footprint the cluster had, so its
@@ -100,7 +102,7 @@ export function groupBounds(
   padding = GROUP_PADDING,
   visible?: ReadonlySet<string>,
   /** Per-view position override (`viewSettings[leafId].positions`). When a canvas
-   *  has one, cards paint from it, not from shared `nodes[].position` — so the
+   *  has one, cards paint from it, not from shared `nodes[].position`, so the
    *  frame must measure the same coordinates or it detaches from the cluster
    *  (T-137: handles moved the invisible shared coords while the cards stayed). */
   viewPositions?: ReadonlyMap<string, { x: number; y: number }>,
@@ -126,7 +128,7 @@ export function groupBounds(
 
   if (found === 0) return null;
   // The header strip is RESERVED height above the cards, not padding inside
-  // them — otherwise a tall card slides under the title (and its hover note).
+  // them: otherwise a tall card slides under the title (and its hover note).
   return {
     x: minX - padding,
     y: minY - padding - GROUP_HEADER_HEIGHT,
@@ -138,7 +140,7 @@ export function groupBounds(
 /**
  * Non-member cards that sit ENTIRELY inside a group's box (T-141).
  *
- * Membership is explicit, so a re-flow can park a stranger inside the frame —
+ * Membership is explicit, so a re-flow can park a stranger inside the frame, 
  * the box then reads as "containing" a card the group does not own. The group
  * menu offers to include exactly these, so box and membership can agree again.
  * Fully-contained only: a card straddling the border belongs to the layout,
@@ -197,14 +199,14 @@ export function normalizeGroupColor(color: unknown): string | undefined {
 export function normalizeGroups(groups: readonly Group[] | undefined, nodeIds: ReadonlySet<string>): Group[] {
   if (!Array.isArray(groups)) return [];
 
-  // Pass 1 — structural validation: keep the id, coerce title/note/color, drop
+  // Pass 1: structural validation: keep the id, coerce title/note/color, drop
   // card refs that don't exist, and carry a RAW parentId (never self). A group
-  // is kept even with zero own cards for now — a parent containing only
+  // is kept even with zero own cards for now, a parent containing only
   // subgroups is still a group.
   const kept = new Map<string, Group>();
   for (const g of groups) {
     if (!g || typeof g.id !== "string" || !g.id) continue;
-    if (kept.has(g.id)) continue; // duplicate id — first wins
+    if (kept.has(g.id)) continue; // duplicate id, first wins
     const memberIds = dedupe(g.memberIds ?? []).filter((id) => nodeIds.has(id));
     kept.set(g.id, {
       id: g.id,
@@ -219,12 +221,12 @@ export function normalizeGroups(groups: readonly Group[] | undefined, nodeIds: R
     });
   }
 
-  // Pass 2 — drop parentIds that don't point at a surviving group (dangling).
+  // Pass 2: drop parentIds that don't point at a surviving group (dangling).
   for (const node of kept.values()) {
     if (node.parentId !== undefined && !kept.has(node.parentId)) delete node.parentId;
   }
 
-  // Pass 3 — break any cycle by clearing the parentId of the first node we
+  // Pass 3: break any cycle by clearing the parentId of the first node we
   // revisit walking up the chain, so a loaded graph is always a forest.
   for (const start of kept.keys()) {
     const path = new Set<string>();
@@ -241,7 +243,7 @@ export function normalizeGroups(groups: readonly Group[] | undefined, nodeIds: R
     }
   }
 
-  // Pass 4 — drop degenerate empty groups (no cards AND no children) to a fixed
+  // Pass 4: drop degenerate empty groups (no cards AND no children) to a fixed
   // point: removing a childless empty group can leave its parent empty. A group
   // with cards, or with surviving children, is always kept.
   let changed = true;
@@ -266,7 +268,7 @@ export function groupsIndexOf(groups: readonly Group[]): Map<string, Group> {
 }
 
 /**
- * node id → the group owning it. A node belongs to at most one group — the
+ * node id → the group owning it. A node belongs to at most one group, the
  * first group listing it wins, and `normalizeGroups` never reorders, so the
  * winner is deterministic on load.
  */
@@ -282,7 +284,7 @@ export function membershipMap(groups: readonly Group[]): Map<string, string> {
 
 // ── Nesting (W4) ────────────────────────────────────────────────────────────
 // A group may contain other groups through `parentId`, forming a forest.
-// Membership (`memberIds`) stays CARDS ONLY — a child group is linked by
+// Membership (`memberIds`) stays CARDS ONLY: a child group is linked by
 // `parentId`, so "everything a group owns" = its own cards + its descendants'
 // cards. `normalizeGroups` guarantees no cycles / dangling parents, so these
 // walks always terminate.
@@ -386,7 +388,7 @@ function unionRect(a: GroupBounds, b: GroupBounds): GroupBounds {
 const EMPTY_COLLAPSED: ReadonlySet<string> = new Set();
 
 /**
- * Cards hidden by THIS set of collapsed groups — the union of each group's
+ * Cards hidden by THIS set of collapsed groups: the union of each group's
  * whole subtree (W5 cascade: collapsing a group hides its nested groups' cards
  * too). A leaf's effective hidden derives from it (T-164), so the pill and the
  * hidden set can never disagree the way the old stored `collapsed` flag plus a
@@ -415,7 +417,7 @@ export function collapsedGroupMembers(
  * Groups a reveal gesture has to OPEN (T-167): every group in `collapsedIds`
  * whose SUBTREE contains one of the revealed ids. A collapsed group is a pill
  * INSTEAD of its members' cards, so the moment a gesture wants a member on
- * canvas the pill has to become a frame — in this view only (collapse is
+ * canvas the pill has to become a frame: in this view only (collapse is
  * per-view since T-164), and ancestors open too (a nested pill would still
  * suppress the frame). Null when nothing intersects, so a reveal that never
  * touched a collapsed group stays a no-op write.
@@ -431,7 +433,7 @@ export function groupsOpenedByReveal(
   const byId = groupsIndexOf(groups);
   const kept = collapsedIds.filter((id) => {
     const g = byId.get(id);
-    // A dead id (group deleted or loaded away) is inert — leave it alone;
+    // A dead id (group deleted or loaded away) is inert, leave it alone;
     // this gesture's business is the cards it reveals.
     if (!g) return true;
     return !subtreeMemberIds(groups, id).some((m) => revealed.has(m));
@@ -439,7 +441,7 @@ export function groupsOpenedByReveal(
   return kept.length === collapsedIds.length ? null : kept;
 }
 
-/** View-scoped inputs the frame-rect pass needs — one bag keeps the extracted
+/** View-scoped inputs the frame-rect pass needs: one bag keeps the extracted
  *  branch helpers' signatures short. */
 type FrameRectCtx = {
   groups: readonly Group[];
@@ -450,9 +452,9 @@ type FrameRectCtx = {
   pillRects?: ReadonlyMap<string, GroupBounds>;
 };
 
-/** A collapsed group's rect: the layout's pill rect when present (T-179 — it
+/** A collapsed group's rect: the layout's pill rect when present (T-179, it
  *  is in this view's own coordinates), else the pill anchored on the whole
- *  subtree's cards (store coords — they're hidden) at the flow-start corner. */
+ *  subtree's cards (store coords: they're hidden) at the flow-start corner. */
 function collapsedGroupRect(ctx: FrameRectCtx, g: Group, id: string): GroupBounds | null {
   const laid = ctx.pillRects?.get(g.id);
   if (laid) return laid;
@@ -491,14 +493,14 @@ export function groupFrameRects(
   anchor: readonly FewerNode[],
   visible?: ReadonlySet<string>,
   direction: LayoutDirection = "TB",
-  /** Which groups THIS view has collapsed — per-leaf since T-164, so the pure
+  /** Which groups THIS view has collapsed: per-leaf since T-164, so the pure
    *  pass takes it instead of reading a flag off the group (whose collapse is
    *  no longer stored on the group at all). */
   collapsedIds: ReadonlySet<string> = EMPTY_COLLAPSED,
   /** The collapsed pills' rects straight from the VIEW'S layout (T-179): same
    *  coordinates the canvas paints, in every direction. When one is present it
    *  WINS over the `anchor`-based corner math, which measures the store's
-   *  coordinates — correct only when this view paints exactly the shared
+   *  coordinates: correct only when this view paints exactly the shared
    *  layout. Callers that never run a derived layout (standalone tests) pass
    *  nothing and keep the old behaviour. */
   pillRects?: ReadonlyMap<string, GroupBounds>,
@@ -552,7 +554,7 @@ export function groupFrameRects(
 // ── Resize-by-scale (T-136) ────────────────────────────────────────────────
 // A selected frame grows corner/edge handles; dragging one SCALES the member
 // arrangement around a fixed origin (the opposite corner/edge). Cards keep
-// their size — only their offsets from the origin are multiplied — and the
+// their size (only their offsets from the origin are multiplied) and the
 // frame stores no geometry: the box is always re-derived from the members, so
 // this is pure `move-positions` (one undo op per gesture, nothing persisted).
 
@@ -590,7 +592,7 @@ export const GROUP_MIN_BOX = {
 } as const;
 
 /** Smallest scale that keeps the frame at least GROUP_MIN_BOX. Above 1 when the
- *  box is already under the minimum — then the gesture may only grow it. */
+ *  box is already under the minimum, then the gesture may only grow it. */
 export function minScaleFor(box: GroupBounds): { x: number; y: number } {
   return {
     x: GROUP_MIN_BOX.width / Math.max(1, box.width),
@@ -601,7 +603,7 @@ export function minScaleFor(box: GroupBounds): { x: number; y: number } {
 /**
  * Scale factor for one axis: how far the pointer sits from the origin now,
  * relative to where the gesture started. A degenerate start (handle on the
- * origin) pins the axis at 1 — there is no reference length to scale from.
+ * origin) pins the axis at 1: there is no reference length to scale from.
  */
 export function scaleFactorFor(current: number, origin: number, start: number, min: number): number {
   const ref = start - origin;
@@ -611,7 +613,7 @@ export function scaleFactorFor(current: number, origin: number, start: number, m
 
 /**
  * New member positions for a scale: `to = origin + (from − origin) × (sx, sy)`.
- * Cards keep their own size; only offsets scale. Pure — the gesture feeds it
+ * Cards keep their own size; only offsets scale. Pure, the gesture feeds it
  * the captured start positions every frame so nothing drifts.
  */
 export function scaleMemberPositions(

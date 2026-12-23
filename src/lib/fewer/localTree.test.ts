@@ -46,11 +46,11 @@ function opts(n: Partial<ImportOptions>): ImportOptions {
 describe("buildTreeFromPath (server-side drop fallback)", () => {
   test("walks a real directory with hidden/vendored/empty/extension filters", async () => {
     const tree = await buildTreeFromPath(root, 0, opts({ extensions: ["ts", "txt"] }));
-    // Folders first (src, plus leaf-mode links latest/loop — empty dropped by
+    // Folders first (src, plus leaf-mode links latest/loop, empty dropped by
     // skipEmptyFolders), then files: a.txt, alias.txt (linked, .txt passes the
     // filter), C.TS; .env hidden, node_modules vendored, dangling is a link
     // typed as file whose name has no allowed extension... but extensions
-    // filter applies per name: "dangling" has no extension — pop() returns
+    // filter applies per name: "dangling" has no extension, pop() returns
     // "dangling", not allowed → filtered out here.
     const names = tree.children!.map((c) => c.name);
     expect(names).toContain("src");
@@ -167,7 +167,7 @@ describe("buildTreeFromPath symlinks", () => {
   });
 
   test("follow mode terminates on self-referencing links without duplicating the tree", async () => {
-    // Deep walk with follow: v012 contains cycle/ (a plain dir) — the walk must
+    // Deep walk with follow: v012 contains cycle/ (a plain dir), the walk must
     // complete and children stay bounded by the real entries of v012.
     const tree = await buildTreeFromPath(
       path.join(root, "v012"),

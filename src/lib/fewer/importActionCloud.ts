@@ -1,5 +1,5 @@
 /**
- * Cloud import action — step 3 of the unified 3-step import flow.
+ * Cloud import action: step 3 of the unified 3-step import flow.
  * Plain async function: no React, no toasts. Caller surfaces the result.
  * Ported from handleImport in CloudBrowserDialog.tsx.
  */
@@ -71,7 +71,7 @@ async function buildFilteredCloudTree(
   options: ImportOptions,
 ): Promise<TreeEntry | null> {
   // Honor the shared scan-depth option. 0 = unlimited on the panel, but the
-  // provider API needs a bound — 10 covers the slider's full range.
+  // provider API needs a bound: 10 covers the slider's full range.
   const depth = options.maxDepth > 0 ? options.maxDepth : 10;
   const raw = await buildCloudTree(source.connectionId!, source.provider, source.ref!, depth);
   if (!raw) throw new Error("Empty tree");

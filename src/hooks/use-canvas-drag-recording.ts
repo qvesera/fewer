@@ -41,8 +41,8 @@ export function useCanvasDragRecording({
   }, [leafId, positionedNodes, seedNodePositions]);
 
   // Identity-stable wrapper. `positionedNodes` changes on every drag frame, so
-  // handing the raw callback to the node-change handler gave it — and React
-  // Flow's stored `onNodesChange` — a new identity on every frame; RF's
+  // handing the raw callback to the node-change handler gave it, and React
+  // Flow's stored `onNodesChange`: a new identity on every frame; RF's
   // `StoreUpdater` compares tracked props by identity and wrote its store each
   // time (#281).
   const seedRef = useRef(seedOnFirstDrag);

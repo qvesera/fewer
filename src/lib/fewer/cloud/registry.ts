@@ -9,7 +9,7 @@ import {
   azureBlobAdapter,
 } from "./providers/microsoft";
 
-// ponytail: static imports — dynamic import() of alias paths is not resolvable
+// ponytail: static imports: dynamic import() of alias paths is not resolvable
 // at runtime under Next's server bundler (MODULE_NOT_FOUND).
 const ADAPTERS: Partial<Record<CloudProvider, CloudProviderAdapter>> = {
   github: githubAdapter,

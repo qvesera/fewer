@@ -11,15 +11,19 @@ import {
   type EdgeStrokeStyle,
   type FewerEdge,
   type FewerNode,
+  type FileCategory,
   type LayoutDirection,
 } from "./types";
 import { layoutGraphContour, type LayoutOptions } from "./layout";
+import type { SortDir, SortKey } from "./sorting";
+import { boxesOverlap, cardRect, findClearSpot } from "./creationPosition";
+import { replaceFilterLayers } from "./viewFilters";
 import { collapsedGroupMembers, type Group, type GroupBounds } from "./groups";
 import { collapseToLayoutBlocks, injectGroupPillNodes, viewMemberNodes } from "./groupLayout";
 
 // ── Types ──
 
-/** Per-view override fields. All optional — absent means "use global default". */
+/** Per-view override fields. All optional: absent means "use global default". */
 export interface HideLayers {
   /** Per-node hides (H key, node menu, batch hide). */
   individual: string[];
@@ -33,11 +37,11 @@ export interface HideLayers {
 
 export interface ViewSettings {
   hideLayers?: HideLayers;
-  /** Per-leaf collapsed folder ids — descendants are pruned from this leaf's canvas. */
+  /** Per-leaf collapsed folder ids: descendants are pruned from this leaf's canvas. */
   collapsedFolderIds?: string[];
   /** Per-leaf collapsed GROUP ids (T-164). The members' hidden-ness derives
    *  from this list (see `resolveViewSettings`), never written into hiddenIds,
-   *  so the pill and the hidden set cannot drift apart — and a reveal that
+   *  so the pill and the hidden set cannot drift apart, and a reveal that
    *  brings the cards back can reopen the group in this view only. */
   collapsedGroupIds?: string[];
   minimapHidden?: boolean;
@@ -48,9 +52,24 @@ export interface ViewSettings {
   edgeWidth?: number;
   direction?: "TB" | "LR" | "BT" | "RL";
   positions?: Record<string, { x: number; y: number }>;
+  /** Per-leaf sibling order for THIS view's layout pass (T-353). Absent = the
+   *  store's sort, which stays the global default and the export fallback. */
+  sortKey?: SortKey;
+  sortDir?: SortDir;
+  /** Per-leaf Crown Shyness intensity (T-353): the gaps are part of an
+   *  arrangement, so a pane that wants looser spacing no longer forces it on
+   *  every other view. Absent = the store's intensity. */
+  shynessScale?: number;
+  /** Per-leaf FILTER overrides (T-355). Each one REPLACES the global layer for
+   *  this view (see `viewFilters.replaceFilterLayers`), so a pane can look at
+   *  images while another looks at code, instead of piling hides on top. */
+  categoryFilter?: FileCategory[];
+  tagFilter?: string[];
+  /** 0 = unlimited, like the global setting. */
+  maxDisplayDepth?: number;
 }
 
-/** Fully resolved settings — every field is present (no undefined). */
+/** Fully resolved settings: every field is present (no undefined). */
 export interface ResolvedViewSettings {
   /** Derived: true if no files hidden via bulk layer. */
   showFiles: boolean;
@@ -66,6 +85,23 @@ export interface ResolvedViewSettings {
   hiddenIds: string[];
   /** Descendants hidden by per-leaf folder collapse (folder itself stays visible). */
   collapsedFolderIds: string[];
+  /** Layout order + spacing this view's own layout pass uses (T-353). */
+  sortKey: SortKey;
+  sortDir: SortDir;
+  shynessScale: number;
+  /** Resolved filter values (T-355): the view's own, else the store's. */
+  categoryFilter: FileCategory[];
+  tagFilter: string[];
+  maxDisplayDepth: number;
+}
+
+/** Store-side inputs the filter replacement needs (T-355). */
+export interface ViewFilterContext {
+  nodes: FewerNode[];
+  edges: FewerEdge[];
+  independentlyHiddenIds: string[];
+  autoHiddenIds: string[];
+  searchHiddenIds: string[];
 }
 
 // ── Effective hidden computation ──
@@ -103,28 +139,46 @@ export function computeEffectiveHidden(
 /**
  * True when a leaf renders a layout of its own instead of the shared (store)
  * positions: its direction differs from the global one, it collapses folders,
- * or its hide layers change the visible set.
+ * its hide layers change the visible set, or it sorts/spaces its cards
+ * differently (T-353: a per-view sort or Crown Shyness is a layout of its own,
+ * otherwise the leaf would paint the shared order and the setting would read as
+ * inert).
  *
  * A collapsed GROUP deliberately does NOT appear here: a compact block forces
  * its own pass inside `deriveViewLayout` (the only collapse that changes the
  * layout), and an anchor group's members already occupy their slots in the
- * shared layout — deriving for it too would re-lay the whole canvas out with
+ * shared layout: deriving for it too would re-lay the whole canvas out with
  * measured card sizes the store has never used, so every card jumps on collapse.
  *
  * This is the single source of truth for both the canvas (which then runs the
  * layout engine locally) and the Organize action (which knows that clearing a
- * view's card positions is enough — no global relayout needed). Keys explicitly
+ * view's card positions is enough: no global relayout needed). Keys explicitly
  * set to `undefined`, as `updateViewSettings` leaves behind when it clears
  * positions, are not overrides.
  */
 export function needsLayoutDerivation(
   vs: ViewSettings | undefined,
-  global: { direction: "TB" | "LR" | "BT" | "RL"; hiddenIds: string[] },
+  global: {
+    direction: "TB" | "LR" | "BT" | "RL";
+    hiddenIds: string[];
+    /** Global layout order + spacing the leaf's own values are compared with. */
+    sortKey?: SortKey;
+    sortDir?: SortDir;
+    shynessScale?: number;
+  },
   allFileIds: string[],
 ): boolean {
   if (!vs) return false;
   if (vs.direction !== undefined && vs.direction !== global.direction) return true;
+  if (vs.sortKey !== undefined && vs.sortKey !== global.sortKey) return true;
+  if (vs.sortDir !== undefined && vs.sortDir !== global.sortDir) return true;
+  if (vs.shynessScale !== undefined && vs.shynessScale !== global.shynessScale) return true;
   if ((vs.collapsedFolderIds?.length ?? 0) > 0) return true;
+  // A view with filter layers of its own paints a different node set, so the
+  // shared layout is not its layout (T-355). Conservative on purpose: the
+  // predicate has no graph to recompute the filter's ids from, and a view that
+  // overrides a filter is the rare case, not the steady state.
+  if (vs.categoryFilter !== undefined || vs.tagFilter !== undefined || vs.maxDisplayDepth !== undefined) return true;
   return computeEffectiveHidden(global.hiddenIds, vs.hideLayers, allFileIds).length !== global.hiddenIds.length;
 }
 
@@ -133,7 +187,7 @@ export function needsLayoutDerivation(
 /**
  * One leaf's hide layers, minus every id the current graph does not contain.
  * Returns `undefined` when nothing survives, so the caller can drop the key
- * entirely — a leaf that has never hidden anything must not keep an empty
+ * entirely: a leaf that has never hidden anything must not keep an empty
  * `hideLayers` around: presence is what the Shift+H rules and the layout
  * derivation read.
  *
@@ -160,7 +214,7 @@ export function pruneHideLayers(layers: HideLayers, live: Set<string>): HideLaye
  * Import mints fresh node ids, so the previous graph's hidden cards, collapsed
  * folders and dragged positions are all dead references. They still fed
  * `computeEffectiveHidden` (the Hidden Cards badge counted them while the panel
- * — which filters to live nodes — had no rows to show) and tripped
+ * (which filters to live nodes) had no rows to show) and tripped
  * `needsLayoutDerivation`, forcing every view into its own layout pass. View
  * *preferences* (direction, edge style, theme, minimap) are untouched, and a
  * reload of the same graph keeps everything: its ids are the same ids.
@@ -232,7 +286,7 @@ export function withCollapsedPillGeometry(
  *
  * This is the ONLY place the selection reaches the canvas. It used to be written
  * back into the store's node array, which meant a click replaced every node
- * object — invalidating the identity-cached tree index, every mounted card's
+ * object: invalidating the identity-cached tree index, every mounted card's
  * child-list memo and the Hidden panel build. The id list stays canonical and the
  * canvas derives the flags from it, so a rebuild for any other reason (hide,
  * cut/paste, undo) can't resurrect a stale selection: the stamp runs on every
@@ -246,14 +300,14 @@ export function withCollapsedPillGeometry(
  * store node, because the store's nodes carry no `selected` flag at all: on a
  * CLEAR, returning the store node untouched left RF's internal `selected: true`
  * in place (adopt ignores a node that has no flag), so RF re-reported a
- * selection the store no longer held and the two sides drove each other —
- * store → canvas → React Flow → store — until React hit its update-depth limit
+ * selection the store no longer held and the two sides drove each other, 
+ * store → canvas → React Flow → store: until React hit its update-depth limit
  * (#285, splitting while a card is selected).
  *
  * Copy-on-write as before: a node whose flag already matches keeps its identity
  * (a drag re-stamps the whole array every frame, and cloning all of it handed
  * RF a new object per card, #281). Only nodes whose flag actually changes are
- * cloned — now including the `true → false` case, which is exactly the one that
+ * cloned: now including the `true → false` case, which is exactly the one that
  * has to reach RF explicitly.
  */
 export function stampSelection(
@@ -264,18 +318,18 @@ export function stampSelection(
   const prevById = prevStamped ? new Map(prevStamped.map((n) => [n.id, n.selected])) : null;
   return nodes.map((n) => {
     const shouldSelect = selectedIds.has(n.id);
-    // The node already carries the right flag — keep its identity (a drag
+    // The node already carries the right flag: keep its identity (a drag
     // re-stamps the whole array every frame, and cloning all of it handed RF a
     // new object per card, #281).
     if (n.selected === shouldSelect) return n;
     // The node itself carries a flag that disagrees: fix it. This is the
-    // rebuild path — a node rebuilt for another reason (hide, cut/paste, undo)
+    // rebuild path: a node rebuilt for another reason (hide, cut/paste, undo)
     // must not resurrect a selection the store no longer lists.
     if (n.selected !== undefined) return { ...n, selected: shouldSelect };
     // No flag on the node, and RF has never painted it: leave it untouched so a
     // selection-free drag costs nothing.
     if (!shouldSelect && prevById?.get(n.id) !== true) return n;
-    // Otherwise the flag must reach RF EXPLICITLY — adopting a node that has no
+    // Otherwise the flag must reach RF EXPLICITLY: adopting a node that has no
     // flag at all leaves RF's internal selection to its own bookkeeping, which
     // is how a selection got dropped when a dimensions rewrite handed the canvas
     // a fresh object for a selected card (#285).
@@ -289,7 +343,7 @@ export function stampSelection(
  * (`needsLayoutDerivation`), otherwise the shared store positions pass through.
  *
  * Single source of truth for the canvas AND the image exporter, so exporting
- * `nodes` from the store is no longer what an export shows — a view that hides
+ * `nodes` from the store is no longer what an export shows, a view that hides
  * nodes, overrides the direction or drags its own cards exports that way.
  *
  * `visibleNodes`/`visibleEdges` are the already-hidden-filtered graph; hidden
@@ -303,12 +357,16 @@ export function resolveViewNodes(
   global: {
     direction: LayoutDirection;
     hiddenIds: string[];
-    /** All file ids — needed by the derivation predicate (bulk files layer). */
+    /** All file ids: needed by the derivation predicate (bulk files layer). */
     fileIds: string[];
+    /** Global layout order + spacing, for the predicate's per-view comparison. */
+    sortKey?: SortKey;
+    sortDir?: SortDir;
+    shynessScale?: number;
   },
   layout: LayoutOptions = {},
   groups: readonly Group[] = [],
-  /** Where to find hidden members for an anchor pill — the store's full list
+  /** Where to find hidden members for an anchor pill, the store's full list
    *  (the export has one; a caller with only the painted set passes nothing and
    *  compact pills still arrive from the layout). */
   memberSource: readonly FewerNode[] = visibleNodes,
@@ -317,14 +375,14 @@ export function resolveViewNodes(
   const laid = result?.nodes ?? visibleNodes;
   const collapsedIds = raw?.collapsedGroupIds ?? [];
   // Same order the canvas paints in: per-view positions, then the anchors' pill
-  // nodes — so an exported image shows exactly the collapsed pills (and their
+  // nodes, so an exported image shows exactly the collapsed pills (and their
   // rect) the canvas does (T-180).
   const memberNodes = applyViewPositions(
     [...viewMemberNodes(result?.members, memberSource, groups, collapsedIds)],
     resolved.positions,
   );
   return injectGroupPillNodes(
-    applyViewPositions(laid, resolved.positions),
+    resolveUnpinnedOverlaps(applyViewPositions(laid, resolved.positions), resolved.positions),
     memberNodes,
     groups,
     collapsedIds,
@@ -339,11 +397,11 @@ export function resolveViewNodes(
  * Returns the laid-out PAINTED nodes plus, when the view collapses a group, the
  * pill rects the layout reserved for them (T-179: a collapsed group becomes one
  * pill-sized synthetic node in the layout input, so its rect is in THIS view's
- * coordinates and its block is exactly the pill — no reserved hole, no stale
+ * coordinates and its block is exactly the pill: no reserved hole, no stale
  * anchor). `null` when the shared store layout already paints this view.
  *
  * Its result is a function of the visible set, the direction, the derivation
- * predicate and the layout options — and deliberately NOT of the per-view
+ * predicate and the layout options, and deliberately NOT of the per-view
  * position overrides. Those are rewritten on every frame of a drag, so a canvas
  * that derived both in one memo re-ran the whole layout per frame: 193ms on a
  * 30k-node graph, in ANY view that diverges (hide layers, a collapsed folder,
@@ -361,27 +419,31 @@ export function deriveViewLayout(
   global: {
     direction: LayoutDirection;
     hiddenIds: string[];
-    /** All file ids — needed by the derivation predicate (bulk files layer). */
+    /** All file ids: needed by the derivation predicate (bulk files layer). */
     fileIds: string[];
+    /** Global layout order + spacing, for the predicate's per-view comparison. */
+    sortKey?: SortKey;
+    sortDir?: SortDir;
+    shynessScale?: number;
   },
   layout: LayoutOptions = {},
   groups: readonly Group[] = [],
 ): { nodes: FewerNode[]; members?: FewerNode[] } | null {
   // 1. Direction override OR diverged visible set: derive this view's own
   //    layout. This runs BEFORE the per-view positions are applied, because a
-  //    view's map only ever holds the cards the user dragged in that view — a
+  //    view's map only ever holds the cards the user dragged in that view, a
   //    card it has no entry for (created after the map was seeded by a drag,
   //    or inherited when the graph was re-flowed) has to land in the layout its
   //    siblings were placed by. Falling through to the shared store position
   //    instead put a new card at a coordinate from the *global* layout, which
   //    is how a card created in the primary view showed up in a dock pane in
-  //    the wrong slot — and why Sort/Organize read as inert on that pane.
+  //    the wrong slot, and why Sort/Organize read as inert on that pane.
   const collapsedIds = raw?.collapsedGroupIds ?? [];
   // `layoutNodes` may still carry the collapsed groups' members (the canvas
   // hands them in on purpose): compact groups replace them with a pill block,
   // anchor groups keep them as invisible geometry (T-180).
   const blocks = collapseToLayoutBlocks(layoutNodes, layoutEdges, groups, collapsedIds);
-  // A collapse forces its own pass only when it CHANGES the layout — that is,
+  // A collapse forces its own pass only when it CHANGES the layout, that is,
   // at least one group compacts. An anchor group's members still occupy their
   // slots in the shared layout, so a collapse-only view can paint it as-is;
   // deriving anyway would re-lay every card out against measured card sizes the
@@ -391,7 +453,7 @@ export function deriveViewLayout(
   const laid = layoutGraphContour(blocks.nodes, blocks.edges, resolved.direction, layout);
   // Members hide by derivation (T-164): they ride the layout only so the pill
   // can take their slot (compact) or so their subtrees keep their depth
-  // (anchor), then drop out — nothing paints them. The PILL does paint (T-180):
+  // (anchor), then drop out: nothing paints them. The PILL does paint (T-180):
   // it is a real node the edge layer attaches to, so the frame reads its rect
   // from `pillRectsFromNodes` after every overlay instead of from here.
   const memberIds = new Set(collapsedGroupMembers(groups, collapsedIds));
@@ -418,7 +480,7 @@ export function applyViewPositions(
   // Copy-on-write, and identity-stable when nothing moved: only the overridden
   // cards are cloned. This runs on every drag frame (a drag rewrites the leaf's
   // map), so cloning the whole array handed React Flow a new object for every
-  // card — it re-adopted and re-rendered the entire graph per frame, then
+  // card: it re-adopted and re-rendered the entire graph per frame, then
   // answered with its own reports, which is the store→canvas round trip behind
   // "Maximum update depth exceeded" (#281).
   let moved = false;
@@ -429,6 +491,132 @@ export function applyViewPositions(
     return { ...n, position: pos };
   });
   return moved ? next : base;
+}
+
+/**
+ * How far this leaf's painting of the graph is shifted from the shared (store)
+ * positions, used to place a NEW card in that leaf's own coordinate space.
+ *
+ * A leaf's `positions` map is a dense snapshot: the first drag in a pane seeds
+ * every painted card (`seedNodePositions`), so a card the map lacks is not
+ * "unmoved", it is unknown. `applyViewPositions` would paint such a card at the
+ * shared store position, which is the PRIMARY view's coordinate, not a slot in
+ * this leaf's arrangement (T-345, follow-up to T-030 / #205). Creation
+ * therefore writes an entry per leaf, and this is the offset it translates by.
+ *
+ * The anchor is the card the new one was placed relative to (its parent, or the
+ * card a new parent folder wraps): the leaf's offset for that card is applied
+ * as a rigid translation, so the new card lands next to its anchor the way the
+ * leaf paints it. With no mapped anchor (a root card, or a sparse map) the mean
+ * offset over the ids both sides know stands in for it.
+ *
+ * `null` means "write nothing": a leaf that has no map, or one that derives its
+ * own layout (the layout pass must place the card), or a map sharing no ids.
+ */
+export function offsetForNewCard(
+  positions: Record<string, { x: number; y: number }> | undefined,
+  storePositions: ReadonlyMap<string, { x: number; y: number }>,
+  anchorId: string | null,
+): { x: number; y: number } | null {
+  if (!positions) return null;
+  const anchor = anchorId ? positions[anchorId] : undefined;
+  const anchorStore = anchorId ? storePositions.get(anchorId) : undefined;
+  if (anchor && anchorStore) return { x: anchor.x - anchorStore.x, y: anchor.y - anchorStore.y };
+  // ponytail: mean over every shared id, O(map size), creation-time only. A map
+  // whose cards drifted apart pairwise would want a median; the seeded maps are
+  // one rigid snapshot plus a few drags, where the mean is already exact for
+  // the far more common anchored case above.
+  let sx = 0;
+  let sy = 0;
+  let n = 0;
+  for (const id of Object.keys(positions)) {
+    const stored = storePositions.get(id);
+    if (!stored) continue;
+    const pos = positions[id]!;
+    sx += pos.x - stored.x;
+    sy += pos.y - stored.y;
+    n++;
+  }
+  return n === 0 ? null : { x: sx / n, y: sy / n };
+}
+
+/** A screen-to-flow point, tagged with the graph view whose canvas produced it. */
+export interface ViewPoint {
+  x: number;
+  y: number;
+  /** The leaf whose canvas measured this point (absent for store-space callers). */
+  viewId?: string;
+}
+
+/**
+ * Translate a point a canvas measured into the store's coordinate space.
+ *
+ * `screenToFlowPosition` answers in THAT canvas's flow space, and a pane with
+ * its own `positions` map paints its cards elsewhere than the store has them,
+ * so a drop or paste read straight off the canvas would place the card one
+ * pane-offset away from the cursor (T-346). The inverse of the translation
+ * `offsetForNewCard` applies, with the same mean-offset estimate: the pane's
+ * cards are a snapshot plus drags, so the mean is the only cheap whole-view
+ * answer. A pane without a map paints the store layout already, so its points
+ * are store points and pass through untouched.
+ */
+export function storePositionFromView(
+  point: { x: number; y: number },
+  positions: Record<string, { x: number; y: number }> | undefined,
+  storePositions: ReadonlyMap<string, { x: number; y: number }>,
+): { x: number; y: number } {
+  const offset = offsetForNewCard(positions, storePositions, null);
+  return offset ? { x: point.x - offset.x, y: point.y - offset.y } : { x: point.x, y: point.y };
+}
+
+/**
+ * Move a card this view does not pin out of a pinned card's way (T-349).
+ *
+ * A view that derives its own layout (a direction override, hide layers, a
+ * collapsed folder) places a card its `positions` map lacks with the layout
+ * pass, and that pass knows nothing about the cards the user dragged in this
+ * view. So a freshly created card could land exactly on a card that was moved
+ * elsewhere, and looked lost rather than placed.
+ *
+ * Only unpinned cards can move, and only when they actually overlap something.
+ * After the batch creation writer every pane with a map pins what it holds, so
+ * `unpinned` is normally empty and this returns `nodes` by identity: the pass
+ * costs one lookup per card and nothing else. A card that does move lands clear
+ * of the new obstacle too (`findClearSpot`, the same search creation uses), and
+ * pinned cards never move: where the user put them is theirs.
+ */
+export function resolveUnpinnedOverlaps(
+  nodes: FewerNode[],
+  positions: Record<string, { x: number; y: number }> | undefined,
+  fallback: { width: number; height: number } = { width: 240, height: 200 },
+): FewerNode[] {
+  if (!positions) return nodes;
+  let unpinnedCount = 0;
+  for (const n of nodes) if (!positions[n.id]) unpinnedCount++;
+  if (unpinnedCount === 0) return nodes;
+
+  const obstacles: { id: string; rect: ReturnType<typeof cardRect> }[] = nodes.map((n) => {
+    const rect = cardRect(n, fallback);
+    const pinned = positions[n.id];
+    return { id: n.id, rect: pinned ? { ...rect, x: pinned.x, y: pinned.y } : rect };
+  });
+  let moved: Map<string, { x: number; y: number }> | null = null;
+  for (const n of nodes) {
+    if (positions[n.id]) continue;
+    const rect = cardRect(n, fallback);
+    const others = obstacles.filter((o) => o.id !== n.id).map((o) => o.rect);
+    if (!others.some((r) => boxesOverlap(rect.x, rect.y, rect.w, rect.h, r))) continue;
+    const spot = findClearSpot(rect.x, rect.y, rect.w, rect.h, others);
+    moved = moved ?? new Map();
+    moved.set(n.id, spot);
+    // A later card must see where this one went, not where it used to be.
+    obstacles.find((o) => o.id === n.id)!.rect = { ...rect, x: spot.x, y: spot.y };
+  }
+  if (!moved) return nodes;
+  return nodes.map((n) => {
+    const spot = moved!.get(n.id);
+    return spot ? { ...n, position: spot } : n;
+  });
 }
 
 // ── Resolution ──
@@ -451,15 +639,35 @@ export function resolveViewSettings(
   globalHiddenIds?: string[],
   allFileIds?: string[],
   groups?: readonly Group[],
+  /** Nodes + the store's other hide layers, so a view's own filters can
+   *  REPLACE the global ones instead of adding to them (T-355). Omitted by
+   *  callers that resolve from a snapshot: they keep the union as before. */
+  filters?: ViewFilterContext,
 ): ResolvedViewSettings {
   const vs: ViewSettings = leafId && byLeaf[leafId] ? byLeaf[leafId] : {};
+  const globalHidden = globalHiddenIds ?? global.hiddenIds;
+  const replaced = filters
+    ? replaceFilterLayers(filters.nodes, filters.edges, {
+        hiddenIds: globalHidden,
+        independentlyHiddenIds: filters.independentlyHiddenIds,
+        autoHiddenIds: filters.autoHiddenIds,
+        searchHiddenIds: filters.searchHiddenIds,
+        categoryFilter: global.categoryFilter,
+        tagFilter: global.tagFilter,
+        maxDisplayDepth: global.maxDisplayDepth,
+      }, {
+        categoryFilter: vs.categoryFilter,
+        tagFilter: vs.tagFilter,
+        maxDisplayDepth: vs.maxDisplayDepth,
+      })
+    : null;
   const hidden = computeEffectiveHidden(
-    globalHiddenIds ?? global.hiddenIds,
+    replaced ?? globalHidden,
     vs.hideLayers,
     allFileIds ?? [],
   );
   // A collapsed group's members hide HERE too (T-164): derived from the leaf's
-  // collapsed set — like collapsedFolderIds — instead of a hiddenIds write, so
+  // collapsed set (like collapsedFolderIds) instead of a hiddenIds write, so
   // collapse is per-view and "reveal" can reopen the group by editing one list.
   // Fast path: the union only runs for a view that actually collapses a group.
   const groupHidden = vs.collapsedGroupIds?.length
@@ -476,9 +684,15 @@ export function resolveViewSettings(
     edgeWidth: pick(vs.edgeWidth, global.edgeWidth),
     direction: pick(vs.direction, global.direction),
     positions: vs.positions,
+    sortKey: pick(vs.sortKey, global.sortKey),
+    sortDir: pick(vs.sortDir, global.sortDir),
+    shynessScale: pick(vs.shynessScale, global.shynessScale),
+    categoryFilter: pick(vs.categoryFilter, global.categoryFilter),
+    tagFilter: pick(vs.tagFilter, global.tagFilter),
+    maxDisplayDepth: pick(vs.maxDisplayDepth, global.maxDisplayDepth),
     hiddenIds: merged,
     // Shared empty list, not a fresh `[]`: a view with no collapsed folder must
-    // not hand every consumer a new array identity each time this runs — the
+    // not hand every consumer a new array identity each time this runs, the
     // canvas re-resolves it on every drag frame, and the collapsed ids are a dep
     // of the pill-geometry and card memos (#281).
     collapsedFolderIds: vs.collapsedFolderIds ?? EMPTY_IDS,
@@ -538,6 +752,11 @@ const SIMPLE_FIELD_TYPES: Record<string, "boolean" | "string" | "number"> = {
   edgeStrokeStyle: "string",
   edgeWidth: "number",
   direction: "string",
+  // Per-leaf layout order + spacing (T-353): stored like the rest, so a pane
+  // that sorts by size keeps doing so across a reload.
+  sortKey: "string",
+  sortDir: "string",
+  shynessScale: "number",
 };
 
 /** Copy the recognised ViewSettings fields off a raw object, applying the
@@ -549,6 +768,10 @@ function collectViewSettings(raw: unknown): ViewSettings {
   for (const [field, type] of Object.entries(SIMPLE_FIELD_TYPES)) {
     if (typeof obj[field] === type) out[field] = obj[field];
   }
+  // Per-view filters (T-355): arrays and a number, so they need their own rows.
+  if (Array.isArray(obj.categoryFilter)) out.categoryFilter = stringIds(obj.categoryFilter);
+  if (Array.isArray(obj.tagFilter)) out.tagFilter = stringIds(obj.tagFilter);
+  if (typeof obj.maxDisplayDepth === "number") out.maxDisplayDepth = obj.maxDisplayDepth;
   if (Array.isArray(obj.collapsedFolderIds)) out.collapsedFolderIds = stringIds(obj.collapsedFolderIds);
   if (Array.isArray(obj.collapsedGroupIds)) out.collapsedGroupIds = stringIds(obj.collapsedGroupIds);
   if (obj.positions && typeof obj.positions === "object") out.positions = obj.positions;

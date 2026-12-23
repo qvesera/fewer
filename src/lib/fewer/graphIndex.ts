@@ -6,7 +6,7 @@ import type { FewerEdge, FewerNode } from "./types";
  * Hiding a card is a *view* filter, not a removal: hidden nodes stay in
  * `store.nodes` / `store.edges` because folder cards still list them as dimmed
  * child rows. So any "find this node's children" that scans the edge list pays
- * for the WHOLE graph — hidden descendants included — once per lookup. With
+ * for the WHOLE graph (hidden descendants included) once per lookup. With
  * per-card lookups on the render path (every mounted folder card rebuilds its
  * child rows) and per-dequeue scans in the walks below, that made hiding
  * children a performance cliff: the more you hid, the slower every frame got.
@@ -17,7 +17,7 @@ import type { FewerEdge, FewerNode } from "./types";
  * therefore a new entry. The WeakMap lets an old graph be collected with its
  * index.
  *
- * The returned Maps are shared — treat them as read-only (every caller is).
+ * The returned Maps are shared: treat them as read-only (every caller is).
  */
 const childrenCache = new WeakMap<FewerEdge[], Map<string, string[]>>();
 const parentCache = new WeakMap<FewerEdge[], Map<string, string>>();

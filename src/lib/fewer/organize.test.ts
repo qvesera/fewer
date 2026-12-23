@@ -18,7 +18,7 @@ function makeEdge(source: string, target: string): FewerEdge {
   return { id: `e-${source}-${target}`, source, target } as FewerEdge;
 }
 
-/** root → 4 folders, each with 6 files — wide enough that Crown Shyness moves cards. */
+/** root → 4 folders, each with 6 files: wide enough that Crown Shyness moves cards. */
 function seedTree() {
   const nodes: FewerNode[] = [makeNode("root", "folder")];
   const edges: FewerEdge[] = [];
@@ -114,7 +114,7 @@ describe("organize", () => {
   it("bumps graphVersion for a deriving view that had nothing to clear", () => {
     // Regression: with no per-view positions to drop, clearViewPositions
     // early-returns and relayout is skipped, so organize touched no state at
-    // all — no version bump, no re-render, a dead button. Crown Shyness only
+    // all: no version bump, no re-render, a dead button. Crown Shyness only
     // shows up through a re-derivation, so it has to wake the canvas.
     useGraphStore.setState({ viewSettings: { leafA: { direction: "LR" } } });
     const versionBefore = useGraphStore.getState().graphVersion;

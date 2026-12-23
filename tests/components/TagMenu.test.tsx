@@ -1,8 +1,8 @@
 /**
  * TagMenu is the ONE tag-assignment UI: it serves a single card and a whole
  * multi-selection alike. The mixed ("indeterminate") checkbox state is the only
- * thing batch tagging adds on top of the individual workflow, so it — and the
- * click rule behind it (mixed fills the gap, all clears) — is what gets pinned
+ * thing batch tagging adds on top of the individual workflow, so it, and the
+ * click rule behind it (mixed fills the gap, all clears), is what gets pinned
  * down here.
  */
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";

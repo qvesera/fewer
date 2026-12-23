@@ -5,7 +5,7 @@
  */
 
 // Area primitives (the editor union, PanelArea, its constructors and width
-// defaults) are declared in panelTree.ts — the base module of the split-tree
+// defaults) are declared in panelTree.ts: the base module of the split-tree
 // data structure. They used to be declared here, which made panelTree import
 // panelLayout and vice versa: a real two-module cycle. Re-exported below so
 // existing `from "./panelLayout"` import sites keep working unchanged.
@@ -30,8 +30,10 @@ export const AREA_EDITOR_LABELS: Record<AreaEditor, string> = {
   layout: "Layout",
   edges: "Connections & Style",
   hidden: "Hidden Cards",
+  deleted: "Recently Deleted",
   tags: "Tags",
   analytics: "Graph Analytics",
+  usage: "Disk Usage",
 };
 
 export const MIN_AREA_WIDTH = 200;
@@ -63,7 +65,7 @@ interface LayoutSnapshot {
 const STORAGE_KEY = "fewer:panelLayout";
 
 const VALID_EDITORS: Set<string> = new Set([
-  "graph", "file", "directories", "layout", "edges", "hidden", "tags", "analytics",
+  "graph", "file", "directories", "layout", "edges", "hidden", "deleted", "tags", "analytics", "usage",
 ]);
 const VALID_SIDES: Set<string> = new Set(["left", "right"]);
 
@@ -163,7 +165,7 @@ export function defaultLayout(): LayoutSnapshot {
 /**
  * Guests / non-Pro accounts get the default single-canvas layout.
  * Pro accounts get whatever tree the caller provides.
- * ponytail: avoids id churn — returns the existing tree unchanged when allowed,
+ * ponytail: avoids id churn: returns the existing tree unchanged when allowed,
  * only creates the default when gating is needed.
  */
 export function accessibleLayout(tree: PanelNode, proWorkspace: boolean): PanelNode {

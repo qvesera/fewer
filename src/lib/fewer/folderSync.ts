@@ -1,7 +1,7 @@
 /**
  * Folder sync + expand + local-open operations.
  *
- * This module holds the functions that bridge disk state to the graph store —
+ * This module holds the functions that bridge disk state to the graph store, 
  * folder expansion, refresh-from-disk, and OS-local file/folder opening. It is
  * the only module in `lib/fewer` allowed to (a) read/write the Zustand graph
  * store and (b) call fetch against the dev-server file APIs. Keeping that
@@ -12,7 +12,6 @@
 import { fsHandleStore } from "./types";
 import type { FewerNode, FewerEdge, TreeEntry } from "./types";
 import type { ImportOptions } from "./importOptions";
-import { DEFAULT_IMPORT_OPTIONS } from "./importOptions";
 import { useGraphStore } from "@/store/graphStore";
 import type { GraphState } from "@/store/slices/types";
 import { isLocalClient } from "./isLocalClient";
@@ -41,8 +40,17 @@ export async function expandFolderNode(
   const { treeToGraph } = await import("./treeToGraph");
   const { buildTreeFromHandle } = await import("./fileSystem");
   const { useGraphStore: getStore } = await import("@/store/graphStore");
+  // The drop point comes from the canvas that received it, so it is tagged with
+  // that view and has to reach store space before anything is placed (T-346).
+  position = getStore().getState()._resolveViewPoint(position) ?? position;
 
-  const importOpts: ImportOptions = { ...DEFAULT_IMPORT_OPTIONS, maxDepth: 3 };
+  // Follow the user's saved import options (skip empty folders, hidden,
+  // vendored, files) instead of the raw defaults; keep the depth cap so an
+  // expand/refresh stays bounded.
+  const importOpts: ImportOptions = {
+    ...getStore().getState().importOptions,
+    maxDepth: 3,
+  };
   const tree = await buildTreeFromHandle(handle, 0, importOpts);
   tree.name = label;
   (tree as TreeEntry & { fsHandle?: FileSystemDirectoryHandle }).fsHandle = handle;
@@ -127,6 +135,11 @@ export async function expandFolderNode(
     edges: [...s.edges, ...merged],
   }));
 
+  // The dropped folder and its children are placed in store space above; every
+  // pane that keeps its own arrangement needs entries or it paints them at the
+  // primary view's coordinate (T-347).
+  getStore().getState().placeNewNodesInViews(allNewNodes, null);
+
   setTimeout(() => {
     getStore().getState().autoHideLargeFolders();
   }, 0);
@@ -148,7 +161,12 @@ export async function refreshFolderFromDisk(
     }
 
     const { treeToGraph, rekeyTreeChildren } = await import("./treeToGraph");
-    const importOpts: ImportOptions = { ...DEFAULT_IMPORT_OPTIONS, maxDepth: 3 };
+    // Same contract as expandFolderNode: honor the saved import options under
+    // the existing depth cap.
+    const importOpts: ImportOptions = {
+      ...store.importOptions,
+      maxDepth: 3,
+    };
 
     const handle = fsHandleStore.get(nodeId);
     let rawNodes: FewerNode[];
@@ -263,7 +281,7 @@ export async function openNodeFile(
   dataSource: string,
 ): Promise<boolean> {
   // `node.data.path` is relative to the graph root, and the shell records the
-  // root as an absolute `localRootPath` — handing the raw value to the OS
+  // root as an absolute `localRootPath`: handing the raw value to the OS
   // opener makes every file open fail standalone. Resolve it the same way
   // openFolderInExplorer already does; fall back to the raw path when the node
   // is not under the root (detached/renamed), exactly as before.

@@ -40,7 +40,8 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: "General",
     shortcuts: [
-      { keys: ["⌘", "Ctrl", "F"], action: "Open search panel" },
+      { keys: ["⌘", "Ctrl", "K"], action: "Open the command palette" },
+      { keys: ["⌘", "Ctrl", "F"], action: "Filter cards on the canvas" },
       { keys: ["⌘", "Ctrl", "E"], action: "Open export panel" },
       { keys: ["⌘", "Ctrl", "L"], action: "Cycle layout direction" },
       { keys: ["⌘", "Ctrl", "I"], action: "Show shortcuts" },
@@ -64,7 +65,8 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ["Alt", "Shift", "N"], action: "Clear canvas" },
       { keys: ["Alt", "P"], action: "Parent selected cards" },
       { keys: ["Alt", "Shift", "P"], action: "Unparent selected cards" },
-      { keys: ["Alt", "S"], action: "Save current graph", minTier: "free" },
+      { keys: ["Alt", "S"], action: "Save (updates the current directory)", minTier: "free" },
+      { keys: ["Alt", "Shift", "S"], action: "Save a copy of the graph", minTier: "free" },
     ],
   },
   {
@@ -139,7 +141,7 @@ function ShortcutRow({ shortcut }: { shortcut: Shortcut }) {
       : null;
   // The keys array carries the interchangeable modifier names (e.g. "⌘" and
   // "Ctrl", or "Alt"). Only intermediate keys that are real extras (Shift)
-  // belong between the mod label and the final key — render just those.
+  // belong between the mod label and the final key, render just those.
   const extraKeys = keys.filter(
     (k) =>
       k !== mod &&

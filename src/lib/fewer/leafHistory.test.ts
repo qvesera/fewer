@@ -128,7 +128,7 @@ describe("undo restores per-leaf positions (panel-mode drag fix)", () => {
     s().undo();
     expect(s().viewSettings["leaf-graph"].positions.a).toEqual({ x: 10, y: 10 });
     // Shared position is the layout seed this view never wrote, so undo has to
-    // leave it alone — relocating it moved the card in every other view.
+    // leave it alone: relocating it moved the card in every other view.
     expect(s().nodes[0].position).toEqual({ x: 50, y: 60 });
 
     s().redo();
@@ -138,7 +138,7 @@ describe("undo restores per-leaf positions (panel-mode drag fix)", () => {
 
   it("keeps a second view (which renders shared positions) put through undo + redo", () => {
     // The reported bug: drag in the primary view, hit undo, and the same card in
-    // a split sibling view jumps to a position it has never been in — because
+    // a split sibling view jumps to a position it has never been in, because
     // undo relocated shared nodes to the primary view's private coordinate.
     useGraphStore.setState({
       nodes: [makeNode("a", 50, 60)],
@@ -163,7 +163,7 @@ describe("undo restores per-leaf positions (panel-mode drag fix)", () => {
     s().recordDragMoves([{ nodeId: "a", from: { x: 10, y: 10 }, to: { x: 300, y: 300 } }], "leaf-shared");
 
     s().undo();
-    // Only the moved card gets an entry — everything else still paints shared.
+    // Only the moved card gets an entry: everything else still paints shared.
     expect(s().viewSettings["leaf-shared"].positions).toEqual({ a: { x: 10, y: 10 } });
     expect(s().nodes[0].position).toEqual({ x: 300, y: 300 });
   });

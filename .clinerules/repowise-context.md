@@ -18,10 +18,10 @@ for context instead of grepping/reading files blindly.
    `bun run task:hooks` runs `repowise update --index-only --no-agents`
    detached). Mid-session, when answers look stale after large changes, run
    `bun run repowise:refresh` (~15s, no LLM) and retry; a bare `repowise update`
-   additionally regenerates the wiki pages with the local model — deliberate,
+   additionally regenerates the wiki pages with the local model, deliberate,
    not routine.
 
-Do not skip this step even for small tasks — one `search_codebase` call is
+Do not skip this step even for small tasks, one `search_codebase` call is
 cheaper than crawling.
 
 ## Health numbers need fresh coverage
@@ -40,9 +40,9 @@ repowise health --format json > /tmp/health.json   # recompute after ingest
 Two reading notes for `get_health` output:
 
 - **Non-code files count.** `TASKS.yaml` reads as the #1 "untested hotspot"
-  (14.4% of the repo gap, "108 dependents") — a YAML ledger, not code.
+  (14.4% of the repo gap, "108 dependents"): a YAML ledger, not code.
   `repowise health` has no exclude flag, so judge progress by the **code-only**
-  average — `kpis.average_health_code_only` from the MCP `get_health` call
+  average: `kpis.average_health_code_only` from the MCP `get_health` call
   (the CLI's JSON does not emit it).
 - **Verify the plan before executing it.** At least one stored finding was
   stale: `localTree.ts` was ranked for `serial_await_in_loop` while the code

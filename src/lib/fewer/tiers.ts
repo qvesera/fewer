@@ -5,7 +5,7 @@
  * feature to the minimum tier that unlocks it. `can()` answers the gate check.
  *
  * Server-side enforcement lives in `plans.ts` (PlanLimits, getUserPlan,
- * overLimit). Client checks are cosmetic — they hide UI, never deny API calls.
+ * overLimit). Client checks are cosmetic: they hide UI, never deny API calls.
  *
  * ## Tier derivation
  *   - `guest`:  signed out
@@ -95,7 +95,7 @@ export const MIN_TIER: Record<Feature, Tier> = {
   layoutOrientation: "free",
   historyTools: "free",
   graphAnalytics: "free",
-  // Groups are pure client-side canvas state — no server, no cost to serve —
+  // Groups are pure client-side canvas state (no server, no cost to serve)
   // so they sit on the free tier: every signed-in account on the web and every
   // desktop-shell user (licensed or not) has them; signed-out guests do not,
   // per the app-wide rule that no feature is guest-accessible. Monetizing

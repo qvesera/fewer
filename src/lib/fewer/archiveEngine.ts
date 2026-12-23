@@ -9,7 +9,7 @@
  * the worker is fetched unless a user actually opens such an archive.
  *
  * The engine's `getFilesArray()` lists members WITHOUT decompressing their
- * data, which is exactly what we need to draw a tree — same as the fast path.
+ * data, which is exactly what we need to draw a tree: same as the fast path.
  *
  * Asset wiring: the browser build resolves its worker as
  * `new URL("./worker-bundle.js", import.meta.url)`, which bundlers mangle, so

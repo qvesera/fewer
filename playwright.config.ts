@@ -7,6 +7,10 @@ const baseURL = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
+  // The browser perf harness has its own config (playwright.perf.config.ts) and
+  // is run on purpose with `bun run perf:e2e`: perf budgets are noisy on a
+  // shared runner and must not gate ordinary e2e runs (T-286).
+  testIgnore: ["perf.spec.ts"],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -29,8 +33,11 @@ export default defineConfig({
       PORT: String(PORT),
       // Production build must honour ?tier= so the Pro-only flows (the
       // corner-grip split) are exercisable in CI. Inlined at build time, and
-      // unset in every other build — see devTier.ts (#285).
+      // unset in every other build, see devTier.ts (#285).
       NEXT_PUBLIC_ALLOW_TIER_OVERRIDE: "1",
+      // Installs window.__fewer so the split-pane specs can assert per-view
+      // state instead of culled geometry (T-352). No other build sets it.
+      NEXT_PUBLIC_E2E_STORE_HOOK: "1",
     },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

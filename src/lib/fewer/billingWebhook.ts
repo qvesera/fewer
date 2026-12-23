@@ -7,7 +7,7 @@ import type Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Subscription statuses that grant Pro. past_due keeps Pro as a grace
-// period — Stripe retries, then cancels (which fires .deleted → free).
+// period: Stripe retries, then cancels (which fires .deleted → free).
 const PRO_STATUSES: ReadonlySet<Stripe.Subscription.Status> = new Set([
   "active",
   "trialing",
@@ -64,7 +64,7 @@ export async function applyCheckoutCompleted(
  * the profile by Stripe customer ID.  Throws on DB error so the route can
  * return 500 and Stripe retries.
  *
- * Granting pro clears `pro_until` — the subscription is authoritative, and a
+ * Granting pro clears `pro_until`: the subscription is authoritative, and a
  * leftover referral expiry would otherwise end a paid account's pro (see
  * applyCheckoutCompleted).  Revoking pro leaves the column alone: the row keeps
  * a record of earned referral time, and plan='free' already reads as free.

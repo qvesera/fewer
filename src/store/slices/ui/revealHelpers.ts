@@ -34,7 +34,7 @@ export function collectRevealableFileIds(
 
 /**
  * Constraint phase of setShowFiles(true): the reveal list must not bypass
- * other hide mechanisms — keep files beyond the display-depth limit hidden,
+ * other hide mechanisms: keep files beyond the display-depth limit hidden,
  * keep independently-hidden files hidden, then re-apply the large-folder
  * auto-hide limit so files under over-threshold folders stay hidden.
  */

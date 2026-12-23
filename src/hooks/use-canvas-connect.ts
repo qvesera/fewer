@@ -30,9 +30,11 @@ export interface CanvasConnectDeps {
   edgeStyle: EdgeStyle;
   screenToFlowPosition: (p: { x: number; y: number }) => { x: number; y: number };
   toast: (opts: { title: string; description?: string; variant?: "default" | "destructive" }) => void;
+  /** This canvas's view: the pointer is measured in ITS flow space (T-346). */
+  leafId?: string;
 }
 
-export function useCanvasConnect({ connectNodes, setRfEdges, edgeStyle, screenToFlowPosition, toast }: CanvasConnectDeps): CanvasConnectHandlers {
+export function useCanvasConnect({ connectNodes, setRfEdges, edgeStyle, screenToFlowPosition, toast, leafId }: CanvasConnectDeps): CanvasConnectHandlers {
   const onConnect = useCallback(
     (connection) => {
       const result = connectNodes(connection);
@@ -55,7 +57,7 @@ export function useCanvasConnect({ connectNodes, setRfEdges, edgeStyle, screenTo
         const t = e.changedTouches?.[0] ?? e.touches?.[0];
         const clientX = t?.clientX ?? e.clientX ?? 0;
         const clientY = t?.clientY ?? e.clientY ?? 0;
-        store.setPendingCreatePosition(screenToFlowPosition({ x: clientX, y: clientY }));
+        store.setPendingCreatePosition({ ...screenToFlowPosition({ x: clientX, y: clientY }), viewId: leafId });
         if (connectionState.fromHandle?.type === "target") {
           // Dragging out of a node's entry handle → create a parent folder for it.
           window.dispatchEvent(new CustomEvent(FEWER_ADD_NODE_PARENT));
@@ -64,7 +66,7 @@ export function useCanvasConnect({ connectNodes, setRfEdges, edgeStyle, screenTo
         }
       }
     },
-    [screenToFlowPosition],
+    [screenToFlowPosition, leafId],
   );
 
   return { onConnect, onConnectEnd };

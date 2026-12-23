@@ -10,10 +10,10 @@ tags: release, gallery, sharing, import, accounts
 
 ## A Community Gallery
 
-Saved graphs already had share links. Now a **public** share can be listed in the community gallery at [fewer.directory/gallery](https://fewer.directory/gallery) — browsable by anyone, signed in or not.
+Saved graphs already had share links. Now a **public** share can be listed in the community gallery at [fewer.directory/gallery](https://fewer.directory/gallery): browsable by anyone, signed in or not.
 
 - Choose **Anyone with the link**, tick **List in the community gallery**, and give it a title and description.
-- The listing carries **metadata only** — title, description, card count, date. The graph itself is still fetched only when someone opens the share link.
+- The listing carries **metadata only**: title, description, card count, date. The graph itself is still fetched only when someone opens the share link.
 - Entries are attributed to your profile, so publishing asks for a first name and a username first.
 - Unlist it any time by regenerating the share without the gallery flag.
 
@@ -21,7 +21,7 @@ It is a small thing, and it changes what the tool is for: a directory graph some
 
 ## Version History
 
-Saving used to be a one-way door — overwrite a graph and the previous state was gone. Every saved graph now keeps **automatic snapshots**:
+Saving used to be a one-way door: overwrite a graph and the previous state was gone. Every saved graph now keeps **automatic snapshots**:
 
 - Open **Version history** from the clock icon in **Your Directories** to see when each snapshot was taken and how many cards it held.
 - **Restore** any snapshot back onto the canvas, or **delete** individual ones.
@@ -30,7 +30,7 @@ Saving used to be a one-way door — overwrite a graph and the previous state wa
 
 ## One Import Dialog, Every Source
 
-Importing used to mean three different dialogs depending on where the tree came from. There is now a single **3-step flow** — **Origin**, then **Options**, then **Import** — for folders on disk, exported files, GitHub repos, public file indexes, Internet Archive items, and linked cloud accounts.
+Importing used to mean three different dialogs depending on where the tree came from. There is now a single **3-step flow** (**Origin**, then **Options**, then **Import**) for folders on disk, exported files, GitHub repos, public file indexes, Internet Archive items, and linked cloud accounts.
 
 Step 2 is literally the same options panel everywhere: depth, hidden files, extension filters, and the rest. Pick a different origin and your configuration stays put, which is what you want when you are comparing the same tree from two places. **Enter** advances the steps.
 

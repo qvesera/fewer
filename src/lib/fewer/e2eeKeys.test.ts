@@ -6,10 +6,13 @@ import {
   forgottenState,
   lockedState,
   openGraphData,
+  openVersionData,
   passphraseProblem,
   recoveryCodeFile,
+  rememberAdk,
   resetE2ee,
   sealGraphData,
+  VERSION_SURFACES,
   type E2eeState,
 } from "./e2eeKeys";
 
@@ -64,6 +67,17 @@ test("seal/open pass payloads through when no key is loaded", async () => {
   expect(await openGraphData(envelope)).toBeNull(); // locked → caller must unlock
 });
 
+// T-326: the save flow seals for `saved_graphs`, so a version row restored from
+// history must fall back to that surface instead of reporting itself encrypted.
+test("version restore tries graph_versions then saved_graphs", async () => {
+  expect(VERSION_SURFACES).toEqual(["graph_versions", "saved_graphs"]);
+  const plaintext = { nodes: [], edges: [] };
+  expect(await openVersionData(plaintext)).toBe(plaintext); // legacy row → unchanged
+  const envelope = { e2ee: 1, alg: "A256GCM", dv: 2, h: "h", iv: "iv", ct: "ct" };
+  // No key loaded (and the refresh probe fails offline) → still locked, not a throw.
+  expect(await openVersionData(envelope)).toBeNull();
+});
+
 // ── Lock / forget / reset semantics ────────────────────────────────────────
 // The old lock claimed the device had forgotten the key while IndexedDB still
 // held it, so a refresh silently re-unlocked. "Lock" and "forget" are different
@@ -101,4 +115,8 @@ test("reset clears every cached fact (an account switch must not leak state)", (
     adk: null,
     remembered: false,
   });
+});
+
+test("rememberAdk reports false when the runtime has no IndexedDB", async () => {
+  expect(await rememberAdk("u1", {} as CryptoKey)).toBe(false);
 });

@@ -1,36 +1,13 @@
 import { useGraphStore } from "@/store/graphStore";
 import type { SavedGraphData } from "./savedGraphs";
+import type { CurrentDirectory } from "./savedGraphsModel";
 import { SNAPSHOT_VERSION } from "./savedGraphs";
 import type { FewerNode, FewerEdge } from "./types";
 import { TAG_FALLBACK_COLOR, type Tag } from "./tags";
 import { normalizeGroups, type Group } from "./groups";
+import { pruneNodeForSave } from "./nodePrune";
 
-// ── Node pruning (strip transient React Flow fields before save) ────────────
-
-/** Fields that React Flow adds at runtime but must not ride into cloud/sessionStorage. */
-const STRIP_NODE_KEYS = new Set(["selected", "dragging", "measured"]);
-
-/**
- * Strip transient RF fields from a node before serialization.
- * Keeps the node's typed `data` intact; only removes runtime UI flags
- * that inflate payloads and trigger false diffs in version dedup.
- */
-export function pruneNodeForSave(node: FewerNode): FewerNode {
-  const pruned: Record<string, unknown> = {};
-  for (const k of Object.keys(node)) {
-    if (STRIP_NODE_KEYS.has(k)) continue;
-    pruned[k] = node[k as keyof FewerNode];
-  }
-  // Also strip transient search-highlight flags from node.data
-  const data = pruned.data as Record<string, unknown> | undefined;
-  if (data) {
-    const d = { ...data };
-    delete d.highlighted;
-    delete d.dimmed;
-    pruned.data = d;
-  }
-  return pruned as unknown as FewerNode;
-}
+export { pruneNodeForSave };
 
 // ── Snapshot normalization (validate / migrate on load) ─────────────────────
 
@@ -75,7 +52,7 @@ export function normalizeSnapshot(data: SavedGraphData): SavedGraphData {
 /**
  * Capture the current graph data into a serializable snapshot.
  * Used for saving graphs to the account (cloud) and for the local
- * reload-persistence cache. Graph data only — app settings are per-account
+ * reload-persistence cache. Graph data only, app settings are per-account
  * user settings and deliberately excluded.
  */
 export function buildSnapshot(): SavedGraphData {
@@ -94,19 +71,25 @@ export function buildSnapshot(): SavedGraphData {
 export interface ApplySnapshotOptions {
   /** `dataSource` label stamped on the loaded graph; default "saved". */
   source?: string;
+  /** Keep the canvas's current saved directory link. A version restore is the
+   *  same directory, so it must stay Save-able in place. */
+  preserveCurrent?: boolean;
 }
 
 /**
  * Restore a graph snapshot into the store. Graph data only: node/edge
  * positions are preserved (`preservePositions`), and no app settings are
- * touched — the viewer's current settings (direction, edge style, theme,
+ * touched: the viewer's current settings (direction, edge style, theme,
  * minimap, …) win, so loading a graph never clobbers them.
  */
 export function applySnapshot(data: SavedGraphData, opts?: ApplySnapshotOptions) {
   const s = useGraphStore.getState();
   const normalized = normalizeSnapshot(data);
 
-  s.setGraph(normalized.nodes as never, normalized.edges as never, false, undefined, { preservePositions: true });
+  s.setGraph(normalized.nodes as never, normalized.edges as never, false, undefined, {
+    preservePositions: true,
+    preserveCurrent: opts?.preserveCurrent,
+  });
 
   useGraphStore.setState({
     dataSource: opts?.source ?? "saved",
@@ -114,7 +97,7 @@ export function applySnapshot(data: SavedGraphData, opts?: ApplySnapshotOptions)
     skipNextAutoLayout: true,
     tags: normalized.tags ?? [],
     groups: normalized.groups ?? [],
-    // A document that carries its import baseline keeps it — that is what
+    // A document that carries its import baseline keeps it, that is what
     // makes "Export Changes" still know what the folder looked like.
     baseline: normalized.baseline ?? useGraphStore.getState().baseline ?? null,
   });
@@ -123,11 +106,11 @@ export function applySnapshot(data: SavedGraphData, opts?: ApplySnapshotOptions)
 // ── Session-reload persistence cache ──────────────────────────────────────
 // Keeps the graph on canvas (imported, sample, cloud-opened, edited) across a
 // page reload / crash restore. Uses sessionStorage so each tab gets its own
-// workspace — two tabs never clobber each other's graph.
+// workspace: two tabs never clobber each other's graph.
 // ponytail: one-time migration lifts a legacy localStorage key on first load.
 
 const LOCAL_KEY = "fewer-graph";
-const LEGACY_KEY = "fewer-graph"; // same string — legacy was in localStorage
+const LEGACY_KEY = "fewer-graph"; // same string, legacy was in localStorage
 const LOCAL_VERSION = 1;
 
 interface LocalGraphSnapshot {
@@ -141,7 +124,10 @@ interface LocalGraphSnapshot {
   groups?: Group[];
   dataSource: string | null;
   localRootPath: string | null;
-  /** The import baseline — rides along so a reload keeps the pending changes. */
+  /** The saved directory the canvas maps to, so a reload keeps Save in place
+   *  (T-378). Optional: a cache written before it existed loads as null. */
+  currentDirectory?: CurrentDirectory | null;
+  /** The import baseline: rides along so a reload keeps the pending changes. */
   baseline?: import("./importBaseline").BaselineEntry[];
 }
 
@@ -153,6 +139,7 @@ export function saveGraphLocal(snap: {
   groups?: Group[];
   dataSource: string | null;
   localRootPath: string | null;
+  currentDirectory?: CurrentDirectory | null;
   baseline?: import("./importBaseline").BaselineEntry[];
 }): void {
   if (typeof window === "undefined") return;
@@ -164,7 +151,7 @@ export function saveGraphLocal(snap: {
     const payload: LocalGraphSnapshot = { version: LOCAL_VERSION, dataVersion: SNAPSHOT_VERSION, ...snap };
     sessionStorage.setItem(LOCAL_KEY, JSON.stringify(payload));
   } catch {
-    /* quota/failure — just skip caching; never break the app */
+    /* quota/failure: just skip caching; never break the app */
   }
 }
 
@@ -183,7 +170,11 @@ function liftLegacyGraphIntoSessionStorage(): void {
 }
 
 /** Load the cached graph, if any. Returns null when absent/corrupt/empty. */
-export function loadGraphLocal(): { data: SavedGraphData; dataSource: string | null } | null {
+export function loadGraphLocal(): {
+  data: SavedGraphData;
+  dataSource: string | null;
+  currentDirectory: CurrentDirectory | null;
+} | null {
   if (typeof window === "undefined") return null;
   try {
     liftLegacyGraphIntoSessionStorage();
@@ -204,6 +195,7 @@ export function loadGraphLocal(): { data: SavedGraphData; dataSource: string | n
         baseline: parsed.baseline,
       },
       dataSource: parsed.dataSource ?? null,
+      currentDirectory: parsed.currentDirectory ?? null,
     };
   } catch {
     return null;

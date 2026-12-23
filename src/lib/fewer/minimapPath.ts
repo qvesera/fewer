@@ -6,14 +6,14 @@ import { getNodeDimensions } from "./layout";
 /**
  * Minimap geometry as SVG path data (T-225).
  *
- * React Flow's `<MiniMap>` mounts one `<MiniMapNode>` — a React component with
- * its own store subscription — per graph node: at 4 507 nodes that was 74 % of
+ * React Flow's `<MiniMap>` mounts one `<MiniMapNode>`, a React component with
+ * its own store subscription: per graph node: at 4 507 nodes that was 74 % of
  * the DOM, ~123k listeners and ~890 MB of transient garbage on open
  * (`.agents/doc/2026-10-26-open-profile.md`). The A/B proved it was NOT the
- * script wall — that was the canvas force-mount (`rfInternals.ts`) — but the
+ * script wall (that was the canvas force-mount (`rfInternals.ts`)) but the
  * per-node elements/listeners stand, and at 25k nodes the rects alone would be
- * 190k+ DOM elements. The map only needs three shapes — folders, files,
- * selected — so it is built here as three path strings and painted as three
+ * 190k+ DOM elements. The map only needs three shapes, folders, files,
+ * selected, so it is built here as three path strings and painted as three
  * `<path>` elements: O(n) arithmetic, no per-node DOM, no per-node subscription.
  *
  * Pure and synchronous by design: this is the unit that has to be cheap and
@@ -49,8 +49,8 @@ export interface MinimapGeometry {
 }
 
 /**
- * Hard ceiling on painted rects. Folders are never sampled away — they are the
- * shape of the tree — so this bounds the *file* path; above it, every k-th file
+ * Hard ceiling on painted rects. Folders are never sampled away, they are the
+ * shape of the tree, so this bounds the *file* path; above it, every k-th file
  * node is drawn. The path stays sub-megabyte at 100k nodes.
  */
 export const MAX_MINIMAP_RECTS = 20000;
@@ -64,7 +64,7 @@ const EMPTY: MinimapGeometry = {
   skipped: 0,
 };
 
-/** Integer-rounded `M x y h w v h h -w v -h Z` — one subpath per rect. */
+/** Integer-rounded `M x y h w v h h -w v -h Z`: one subpath per rect. */
 export function rectPath(x: number, y: number, w: number, h: number): string {
   return `M${Math.round(x)} ${Math.round(y)}h${Math.round(w)}v${Math.round(h)}h${-Math.round(w)}v${-Math.round(h)}Z`;
 }
@@ -72,13 +72,13 @@ export function rectPath(x: number, y: number, w: number, h: number): string {
 /**
  * The dim sheet outside the viewport, as ONE path: frame rect + viewport rect
  * as a hole, painted with `fillRule="evenodd"`. This is the cue React Flow's
- * `<MiniMap>` gave through `maskColor` and that the T-239 path painter dropped —
+ * `<MiniMap>` gave through `maskColor` and that the T-239 path painter dropped, 
  * without it the map loses "what am I currently looking at" and the viewport has
  * to be drawn as a bare outline, which at fit-zoom degenerates into a border
  * around the whole panel.
  *
  * Returns `""` when there is nothing worth dimming: no viewport, a zero-area
- * one, or one covering `minCovered` of the frame (the whole graph is on screen —
+ * one, or one covering `minCovered` of the frame (the whole graph is on screen, 
  * dimming nothing would only outline the panel again). The caller skips the
  * element entirely for `""`.
  */
@@ -113,7 +113,7 @@ export function buildMinimapGeometry(
   const isSelected = (n: FewerNode): boolean =>
     selectedIds ? selectedIds.has(n.id) : n.selected === true;
 
-  // Bounds over every node — not just the drawn sample — so the frame does not
+  // Bounds over every node (not just the drawn sample) so the frame does not
   // jump when the stride kicks in. No spread: `Math.min(...xs)` throws
   // RangeError past ~100k arguments (the trap the deleted CustomMiniMap had).
   let minX = Infinity;

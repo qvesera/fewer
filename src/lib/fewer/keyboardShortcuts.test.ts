@@ -18,7 +18,7 @@ import {
 import type { FewerEdge } from "./types";
 import { isAnyDialogOpen, useGraphStore } from "@/store/graphStore";
 
-// Mock KeyboardEvent — bun test env lacks it.
+// Mock KeyboardEvent: bun test env lacks it.
 class MockKeyboardEvent {
   key: string; code: string;
   ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean;
@@ -110,7 +110,7 @@ test("toStoreReader defaults for missing fields", () => {
 
 // The crash this guards: the H rules read RAW store state in production
 // (KeyboardShortcuts passes `getState: () => getStore()`), but the Shift+H
-// branch read `st.showFilesByLeaf` — a field only this test adapter invented
+// branch read `st.showFilesByLeaf`: a field only this test adapter invented
 // (`toStoreReader` aliased viewSettings to it), so the whole suite passed while
 // the app threw "Cannot read properties of undefined" on every Shift+H after
 // any canvas selection (which is what sets activeLeafId).
@@ -121,7 +121,7 @@ test("every field the rules read exists on the RAW store state", () => {
 
 test("toStoreReader projects only fields the store actually has", () => {
   // A rename on either side of the adapter must not leave the reader reading a
-  // name the store does not have — that is what let this ship.
+  // name the store does not have: that is what let this ship.
   const raw = useGraphStore.getInitialState() as unknown as Record<string, unknown>;
   expect(Object.keys(toStoreReader(raw)).filter((k) => !(k in raw))).toEqual([]);
 });
@@ -322,6 +322,27 @@ describe("Shift+H with the auto-hide filter on", () => {
     }
   });
 
+  test("Shift+H runs showAll when the only hiding is the active pane's own filter (T-355)", () => {
+    useGraphStore.setState({
+      nodes: [folder("root", "root"), file("f1"), file("f2")],
+      edges: [{ id: "e1", source: "root", target: "f1" } as any, { id: "e2", source: "root", target: "f2" } as any],
+      autoHideThreshold: 10,
+      revealedRootIds: [],
+      hiddenIds: [],
+      groups: [],
+      activeLeafId: "leaf1",
+      viewSettings: { leaf1: { categoryFilter: ["code"] } },
+    } as any);
+    try {
+      const a = run();
+      // The pane's filter hides cards through the view's resolved layers, so
+      // nothing is in hiddenIds, yet Shift+H must still clear it.
+      expect(a.showAll).toBe(true);
+    } finally {
+      useGraphStore.setState(useGraphStore.getInitialState(), true);
+    }
+  });
+
   test("bulk-hidden files are counted minus the eye-revealed ones", () => {
     const files = ["f1", "f2", "f3", "f4"].map(file);
     useGraphStore.setState({
@@ -371,7 +392,9 @@ function makeCtx(overrides?: Partial<ShortcutCtx>): { ctx: ShortcutCtx; a: Recor
     revealAllForLeaf: (leafId) => { a.revealAllForLeaf = leafId; },
     setExportOpen: (v) => { a.setExportOpen = v; },
     setShortcutsOpen: (v) => { a.setShortcutsOpen = v; },
+    setCommandPaletteOpen: (v) => { a.setCommandPaletteOpen = v; },
     reset: () => { a.reset = true; },
+    setClearCanvasConfirmOpen: (v) => { a.setClearCanvasConfirmOpen = v; },
     pasteFromClipboard: (id) => { a.pasteFromClipboard = id; },
     moveNode: (id) => { a.moveNode = id; },
     connectNodes: () => ({ ok: true }),
@@ -394,7 +417,7 @@ function makeCtx(overrides?: Partial<ShortcutCtx>): { ctx: ShortcutCtx; a: Recor
     toast: (o) => { a.toast = o; },
     // Mocked pane: the Alt+F tests (T-143) center bounds in this.
     canvasSize: () => ({ width: 1000, height: 800 }),
-    localFs: { openInOs: false, openFileInOs: false, dragDropImport: false, dropToExpand: false, fsaDirectoryPicker: false },
+    localFs: { openInOs: false, openFileInOs: false, dragDropImport: false, dropToExpand: false, fsaDirectoryPicker: true },
     openNodeFile: async () => true, openFolderInExplorer: async () => true,
     ...overrides,
   };
@@ -450,7 +473,7 @@ test("Space fits view", () => {
 
 // ── Alt+F: zoom to selection (T-143) ──
 // Before: the rule read selectedNodeIds alone, and group selection is
-// mutually exclusive with card selection — so a selected group fell into the
+// mutually exclusive with card selection, so a selected group fell into the
 // empty branch and fit the WHOLE graph. The rule now fits the union bounds
 // (cards + groups) via setViewport; only an empty selection uses fitView.
 
@@ -491,7 +514,7 @@ test("Alt+F on a COLLAPSED group zooms into the pill box", () => {
   });
   expect(fire(buildKeyboardRules(), ctx, { altKey: true, key: "f" })).toBe(true);
   const [v] = a.setViewport as [{ zoom: number }];
-  // The pill (240×48) is far smaller than the member cluster — fitting it
+  // The pill (240×48) is far smaller than the member cluster, fitting it
   // zooms IN past 1; fitting the cluster (or the whole graph) would not.
   expect(v.zoom).toBeGreaterThan(1);
 });
@@ -528,6 +551,11 @@ test("Ctrl+X cuts selected", () => {
 test("Alt+S with no user opens auth", () => {
   const { ctx, a } = makeCtx({ getState: () => toStoreReader({ tier: "guest" }) });
   expect(fire(buildKeyboardRules(), ctx, { altKey: true, key: "s" })).toBe(true);
+  expect(a.setAuthOpen).toBe(true);
+});
+test("Alt+Shift+S (save a copy) with no user opens auth", () => {
+  const { ctx, a } = makeCtx({ getState: () => toStoreReader({ tier: "guest" }) });
+  expect(fire(buildKeyboardRules(), ctx, { altKey: true, shiftKey: true, key: "s" })).toBe(true);
   expect(a.setAuthOpen).toBe(true);
 });
 test("F2 triggers rename", () => {
@@ -656,7 +684,7 @@ test("Ctrl+V paste toasts real clipboard content", () => {
 // ─── Menu shortcut hints ───────────────────────────────────────────
 // MENU_SHORTCUT_HINTS is what the context menus render beside an item. If the
 // binding behind an entry changes (or is removed), the menu would advertise a
-// dead key — so every entry is fired back through the dispatcher below, and the
+// dead key, so every entry is fired back through the dispatcher below, and the
 // two tables are asserted to stay in sync.
 
 const HINT_KEYS: Record<keyof typeof MENU_SHORTCUT_HINTS, Record<string, unknown>> = {
@@ -690,7 +718,7 @@ for (const id of Object.keys(HINT_KEYS) as (keyof typeof HINT_KEYS)[]) {
       withActions(
         toStoreReader({
           selectedNodeIds: ["n1"],
-          // Paste only consumes the key when there is something to paste —
+          // Paste only consumes the key when there is something to paste, 
           // the guard the hint has to satisfy too.
           clipboard: { mode: "copy", nodeIds: ["n1"] },
           nodes: [{ id: "n1", data: { type: "folder", label: "n1", path: "n1", depth: 0 } }] as never,
@@ -703,8 +731,8 @@ for (const id of Object.keys(HINT_KEYS) as (keyof typeof HINT_KEYS)[]) {
       dragDropImport: false,
       dropToExpand: false,
       fsaDirectoryPicker: false,
-      // LOCAL_FS_FEATURES is `as const` false in the WEB build; Alt+O / Enter
-      // only fire where a native build flips these, so the harness plays one.
+      // The web build keeps the OS openers off; Alt+O / Enter only fire where a
+      // native build flips them, so the harness plays one.
     } as unknown as ShortcutCtx["localFs"];
 
     const e = new MockKeyboardEvent("keydown", HINT_KEYS[id]) as any;
@@ -713,8 +741,8 @@ for (const id of Object.keys(HINT_KEYS) as (keyof typeof HINT_KEYS)[]) {
     } catch {
       // A rule may match and then reach for app runtime this harness has no
       // business providing (`window.dispatchEvent`, a full store reader).
-      // Every rule preventDefaults FIRST, so the consumed key — not the
-      // side effect — is what proves the hint is backed by a live binding.
+      // Every rule preventDefaults FIRST, so the consumed key, not the
+      // side effect: is what proves the hint is backed by a live binding.
     }
     expect(e.defaultPrevented).toBe(true);
   });

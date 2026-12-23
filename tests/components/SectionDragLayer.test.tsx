@@ -80,7 +80,7 @@ describe("SectionDragLayer", () => {
     expect(list[0].area.editor).toBe("layout");
   });
 
-  test("Guest: no dock — tree unchanged after drop outside sidebar", () => {
+  test("Guest: no dock: tree unchanged after drop outside sidebar", () => {
     useGraphStore.setState({ tier: "guest" });
     render(<SectionDragLayer />);
     act(() => startSectionDrag("layout", makeEvent() as any));

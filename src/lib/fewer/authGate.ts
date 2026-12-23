@@ -7,21 +7,21 @@
 /**
  * sessionStorage key for a hash that must be held until sign-in succeeds.
  * sessionStorage (not a ref) because GitHub/Google sign-in is a full-page
- * OAuth redirect — an in-memory ref would lose the intent across the round trip.
+ * OAuth redirect: an in-memory ref would lose the intent across the round trip.
  */
 export const PENDING_AUTH_HASH_KEY = "fewer-pending-auth-hash";
 
 /**
  * What to do with a deep-link hash, given the auth session's state.
  *
- * - `apply` — load it now.
- * - `hold`  — a gallery link (`?auth=open`) arrived for a visitor we know is
+ * - `apply`: load it now.
+ * - `hold`: a gallery link (`?auth=open`) arrived for a visitor we know is
  *             signed out: park the hash until sign-in succeeds.
- * - `wait`  — the session has not resolved yet, so neither answer is right.
+ * - `wait`: the session has not resolved yet, so neither answer is right.
  *
  * `wait` is why this is a tri-state (T-274). `useAuth()` starts at
  * `{ user: null, loading: true }`, so treating a null user as "signed out"
- * opened the sign-in dialog for visitors who were already signed in — and for a
+ * opened the sign-in dialog for visitors who were already signed in, and for a
  * visitor who really was signed out, the hash was parked and the handler never
  * ran again once loading cleared, so the link was silently dropped. The caller
  * leaves the hash unclaimed on `wait` and re-asks when `loading` flips.
@@ -41,6 +41,10 @@ export function decideHashForAuth(
   if (!hash) return "apply";
   if (hasUser) return "apply";
   if (authLoading) return "wait";
+  // A membership invite (`gm:<token>`) is claimed by the signed-in address it
+  // was sent to, so a signed-out visitor gets the auth dialog first and the
+  // hash is replayed once sign-in succeeds, like a gallery deep link.
+  if (hash.startsWith("gm:")) return "hold";
   return new URLSearchParams(search).get("auth") === "open" ? "hold" : "apply";
 }
 

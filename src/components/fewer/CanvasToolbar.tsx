@@ -1,9 +1,8 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Undo2, Redo2, Trash2, Sparkles, Download, PanelLeftClose, PanelLeft } from "lucide-react";
+import { Undo2, Redo2, Sparkles, Download, PanelLeftClose, PanelLeft } from "lucide-react";
 import { useGraphStore } from "@/store/graphStore";
-import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { can } from "@/lib/fewer/tiers";
 
@@ -19,11 +18,9 @@ export function CanvasToolbar({ onLoadSample }: CanvasToolbarProps) {
   const setExportOpen = useGraphStore((s) => s.setExportOpen);
   const sidebarOpen = useGraphStore((s) => s.sidebarOpen);
   const setSidebarOpen = useGraphStore((s) => s.setSidebarOpen);
-  const selectedNodeIds = useGraphStore((s) => s.selectedNodeIds);
-  const deleteNodes = useGraphStore((s) => s.deleteNodes);
   const tier = useGraphStore((s) => s.tier);
   const hasNodes = useGraphStore((s) => s.nodes.length > 0);
-  const { toast } = useToast();
+  const setClearCanvasConfirmOpen = useGraphStore((s) => s.setClearCanvasConfirmOpen);
 
   return (
     <div className="w-full flex items-center justify-between gap-2 border-b border-border/30 bg-background/50 backdrop-blur-sm px-4 py-1.5 overflow-x-auto flex-nowrap [&::-webkit-scrollbar]:h-0">
@@ -74,18 +71,13 @@ export function CanvasToolbar({ onLoadSample }: CanvasToolbarProps) {
           <div className="h-4 w-px bg-border/60 mx-1" />
           <Button
             variant="ghost"
-            size="icon"
-            className="h-7 w-7 text-muted-foreground hover:text-red-400 disabled:opacity-30 min-hit"
-            onClick={() => {
-              if (selectedNodeIds.length) {
-                deleteNodes(selectedNodeIds);
-                toast({ title: "Deleted", description: `${selectedNodeIds.length} item${selectedNodeIds.length === 1 ? "" : "s"} removed` });
-              }
-            }}
-            disabled={selectedNodeIds.length === 0}
-            title="Delete selection"
+            size="sm"
+            className="h-7 px-2 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-30 min-hit shrink-0"
+            onClick={() => setClearCanvasConfirmOpen(true)}
+            disabled={!hasNodes}
+            title="Clear canvas"
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            Clear Canvas
           </Button>
         </div>
       </div>

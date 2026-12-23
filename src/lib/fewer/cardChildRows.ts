@@ -7,18 +7,19 @@ import { sortedChildRows } from "./nodeDisplay";
  *
  * Every mounted folder card used to subscribe to the store's WHOLE `nodes` and
  * `edges` arrays and re-sort its own children in a memo keyed on those array
- * identities — so ANY store write re-rendered and re-sorted every mounted card,
+ * identities, so ANY store write re-rendered and re-sorted every mounted card,
  * even cards whose subtree did not change. These helpers derive one card's
  * rows/ids and hand back the PREVIOUS array when the result is unchanged
  * (same child ids, same node refs, same order), so a selector over them is
  * `Object.is`-stable and zustand skips the re-render entirely.
  *
- * A store write swaps BOTH arrays every time, so an identity-keyed WeakMap
- * (the `graphIndex` pattern) would miss every call — the previous result would
- * be unreachable and stability impossible. Instead: one flat slot map per
- * function, content-compared on every call. A slot only changes hands when the
- * card's actual children changed, so a write that touched other subtrees
- * returns the previous rows by reference.
+ * A store write replaces the array it changes (`nodes` for a rename, both for
+ * an edge edit), so an identity-keyed WeakMap (the `graphIndex` pattern) would
+ * miss every call, the previous result would be unreachable and stability
+ * impossible. Instead: one flat slot map per function, content-compared on
+ * every call, keyed on BOTH arrays (a nodes-only write keeps `edges`). A slot
+ * only changes hands when the card's actual children changed, so a write that
+ * touched other subtrees returns the previous rows by reference.
  *
  * Retention: slots pin node refs from the last graph their parent belonged to.
  * The store's whole-graph writers (`setGraph`, `reset`) call
@@ -27,6 +28,7 @@ import { sortedChildRows } from "./nodeDisplay";
  */
 
 interface RowsSlot {
+  nodes: FewerNode[];
   edges: FewerEdge[];
   rows: FewerNode[];
 }
@@ -44,7 +46,7 @@ function sameRows(a: FewerNode[], b: FewerNode[]): boolean {
 }
 
 /**
- * The child rows of `parentId` (folders first, app sort — `sortedChildRows`).
+ * The child rows of `parentId` (folders first, app sort, `sortedChildRows`).
  * Returns the previous array reference when nothing about the card's children
  * changed, so memoized consumers can skip.
  */
@@ -54,19 +56,23 @@ export function childRowsOf(
   edges: FewerEdge[],
 ): FewerNode[] {
   const slot = rowsSlots.get(parentId);
-  if (slot && slot.edges === edges) return slot.rows;
+  // Keyed on BOTH arrays: nodes-only writers (rename, search highlight, tags)
+  // replace `nodes` and keep `edges`, so an edges-only key would serve the
+  // previous node refs (and zustand would skip the re-render).
+  if (slot && slot.nodes === nodes && slot.edges === edges) return slot.rows;
   const rows = sortedChildRows(parentId, nodes, edges);
   if (slot && sameRows(slot.rows, rows)) {
-    // Content unchanged — keep the previous REFERENCE so selectors don't fire.
+    // Content unchanged: keep the previous REFERENCE so selectors don't fire.
+    slot.nodes = nodes;
     slot.edges = edges;
     return slot.rows;
   }
-  rowsSlots.set(parentId, { edges, rows });
+  rowsSlots.set(parentId, { nodes, edges, rows });
   return rows;
 }
 
 /**
- * Total child count for a card's badge — counts EDGES, including dangling
+ * Total child count for a card's badge, counts EDGES, including dangling
  * ones (same contract as `folderChildCount`), so it stays a plain number the
  * selector can compare by value. No slot needed: a number is already stable.
  */

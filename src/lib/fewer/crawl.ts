@@ -9,7 +9,7 @@ export const CONCURRENCY = 4;
 export const TIMEOUT_MS = 8000;
 
 // Redirects are followed manually (redirect: "manual") so every hop can be run
-// through the URL guard before the server connects — `redirect: "follow"` would
+// through the URL guard before the server connects, `redirect: "follow"` would
 // silently end at an internal address. Cap the chain to bound fetch time.
 export const MAX_REDIRECT_HOPS = 8;
 
@@ -183,7 +183,7 @@ export async function crawlTree(
       if (state.visited.has(next.url)) continue;
       // The claim below must stay synchronous: the budget check and
       // `pages++`/`inFlight++` land together, or a peer worker that runs in
-      // between sees an empty queue with inFlight === 0 and exits for good —
+      // between sees an empty queue with inFlight === 0 and exits for good, 
       // the pool then runs on one worker and the timing tests fail (this
       // happened when an `await` guard sat here). URL screening happens
       // earlier: attachEntries before a child is enqueued, fetchEntries
@@ -197,7 +197,7 @@ export async function crawlTree(
       if (entries && node) {
         await attachEntries(node, next.url, next.depth, entries, maxDepth, state);
       }
-      wake(); // children may have been enqueued — release any idle worker
+      wake(); // children may have been enqueued, release any idle worker
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()));

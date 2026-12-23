@@ -50,7 +50,7 @@ export function CloudPanel({ onRequireAuth, onBrowse }: CloudPanelProps) {
 
   // OAuth "verification / certification" for some providers costs money, which
   // we aren't paying right now, so don't offer to link them in the UI. Google
-  // Drive needs Google's annual CASA assessment (restricted scope) — deferred
+  // Drive needs Google's annual CASA assessment (restricted scope), deferred
   // until revenue justifies it (.repowise/decisions.yaml, f8944b37). OneDrive
   // stays offered: Microsoft publisher verification is free. The adapters stay
   // wired (already-linked accounts keep working / can be unlinked); drop an

@@ -58,7 +58,7 @@ export function ShareDialog() {
       setBuilding(false);
       return;
     }
-    // Guests and this graph are too big for the encoded hash — the DB short
+    // Guests and this graph are too big for the encoded hash, the DB short
     // link requires an account (guest cap is < 2,000 chars).
     if (isGuest) {
       setBuilding(false);

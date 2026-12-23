@@ -86,7 +86,7 @@ export interface ImportOriginStepProps {
   source: OriginSource;
   onSourceChange: (source: OriginSource) => void;
   cloudImport: boolean;
-  /** Shell (T-102): show the "url" origin — host-fetch backed, no server. */
+  /** Shell (T-102): show the "url" origin: host-fetch backed, no server. */
   hostImport?: boolean;
   onRequireAuth: () => void;
   onOpenCloudSettings: () => void;
@@ -96,7 +96,7 @@ export interface ImportOriginStepProps {
 
 const ORIGINS: ImportOrigin[] = ["folder", "file", "url", "cloud"];
 
-// URL and cloud origins require a linked account — only available to
+// URL and cloud origins require a linked account, only available to
 // signed-in users. Signed-out users see the local-only origins: folder and
 // file. Archive rides along inside the file origin, so it needs no card.
 const VISIBLE_ORIGINS_FOR: Record<"linkable" | "basic", ImportOrigin[]> = {
@@ -296,7 +296,7 @@ export function ImportOriginStep({
         </div>
       ) : (
         // Signed-out user holding a stale url/cloud origin (e.g. signed out
-        // mid-flow) — fall back to the folder source; url/cloud are hidden.
+        // mid-flow): fall back to the folder source; url/cloud are hidden.
         <FolderSource />
       )}
     </div>
@@ -313,7 +313,7 @@ function FolderSource() {
   }, []);
 
   if (!supported) {
-    // pickDirectoryTree falls back to <input webkitdirectory> — still works,
+    // pickDirectoryTree falls back to <input webkitdirectory>, still works,
     // just with the legacy picker.
     return (
       <div className="rounded-xl border border-border/40 bg-muted/25 p-4 text-xs leading-relaxed text-muted-foreground">
@@ -321,6 +321,10 @@ function FolderSource() {
         Your device's folder picker opens when you press{" "}
         <span className="font-medium text-foreground">Browse</span>. This
         browser uses the legacy picker; everything still stays local.
+        <span className="mt-1 block">
+          The legacy picker only reports files, so empty folders on disk cannot
+          be imported.
+        </span>
       </div>
     );
   }
@@ -352,7 +356,7 @@ const FILE_FORMATS: {
 
 /**
  * One picker, everything it can read: every text format's extension plus the
- * archive set. Unconditional on purpose — archive import is not tier-gated, so
+ * archive set. Unconditional on purpose: archive import is not tier-gated, so
  * nothing in this panel may narrow what the picker offers.
  */
 const FILE_ACCEPT = Array.from(
@@ -363,7 +367,7 @@ const FILE_ACCEPT = Array.from(
 ).join(",");
 
 /**
- * One box, five shapes — the panel no longer asks which, it detects. The
+ * One box, five shapes: the panel no longer asks which, it detects. The
  * example shown is an ASCII tree, the most common paste; the rest are named.
  */
 const PASTE_PLACEHOLDER = `Paste a Fewer export, an ASCII tree, a mkdir script, a CSV table, or a Graphviz DOT graph. The format is detected for you.
@@ -376,17 +380,17 @@ root/
 /**
  * The file origin's panel, in one of two modes:
  *
- *  - **text** — upload + a paste box that detects its format + CSV column mapper.
- *  - **archive** — the chosen archive and its size; nothing else to configure.
+ *  - **text**: upload + a paste box that detects its format + CSV column mapper.
+ *  - **archive**: the chosen archive and its size; nothing else to configure.
  *
  * The mode is chosen by the picked file's extension (`isArchiveFileName`).
- * ponytail: the extension is a UI hint only — `listArchive` sniffs magic
+ * ponytail: the extension is a UI hint only, `listArchive` sniffs magic
  * bytes, so a renamed archive still imports once the user switches mode. The
  * upgrade path is sniffing the first bytes at pick time if that ever matters.
  *
  * The text format is DETECTED, not chosen: `resolveFileFormat` folds detection
  * and the user's override into the two fields the parser reads. The tiles
- * exist only as that override, revealed by "Change" — detection stays the
+ * exist only as that override, revealed by "Change", detection stays the
  * default because the panel's old promise ("this tile says tree") was a
  * promise the parser never checked: pasting JSON while the ASCII-Tree tile was
  * active parsed it as a tree.
@@ -403,7 +407,7 @@ function FileSource({
   const isArchive = source.kind === "archive";
   // Narrow to the text payload so every field access below is safe.
   const text = source.kind === "text" ? source : null;
-  // Local UI state only — the chosen override lives in `source.formatOverride`.
+  // Local UI state only: the chosen override lives in `source.formatOverride`.
   const [showOverride, setShowOverride] = useState(false);
   // The override tiles: Auto (back to detection) first, then every format.
   const overrideOptions: { value: FileImportFormat | null; label: string; icon: LucideIcon }[] = [
@@ -411,7 +415,7 @@ function FileSource({
     ...FILE_FORMATS.map(({ value, label, icon }) => ({ value, label, icon })),
   ];
   /**
-   * The override ONLY — never the detected format. While Auto is active this is
+   * The override ONLY: never the detected format. While Auto is active this is
    * null, so the Auto tile is the one highlighted: lighting up the detected
    * format's tile instead made clicking Auto look like it had defaulted to
    * that format.
@@ -542,7 +546,7 @@ function FileSource({
         {/* The detected format is the product, not the choice: say what will
             happen, and offer "Change" only so the user can disagree with it.
             The chip names the MODE first (Auto vs Format) so clicking Auto
-            reads as staying on Auto — never as a format being selected. */}
+            reads as staying on Auto: never as a format being selected. */}
         <div className="flex items-center justify-between gap-2">
           <div data-testid="format-chip" className="flex min-w-0 items-center gap-2">
             <ScanLine
@@ -610,7 +614,7 @@ function FileSource({
         className="hidden"
       />
       {/* The primary action of this step: it picks the file the whole flow is
-          built around, so it wears the accent — an outline/muted button on a
+          built around, so it wears the accent: an outline/muted button on a
           dark panel reads as inert background (T-277). The archive origin's
           "Choose a different file" stays outline because that one is secondary. */}
       <Button
@@ -630,8 +634,8 @@ function FileSource({
           value={text?.content ?? ""}
           onChange={(e) => {
             if (!text) return;
-            // Editing keeps the user's override — a tweak to a CSV cell must not
-            // flip them back to tree — and drops any column mapping, since a
+            // Editing keeps the user's override: a tweak to a CSV cell must not
+            // flip them back to tree, and drops any column mapping, since a
             // mapping belongs to the headers it was guessed from.
             const content = e.target.value;
             onSourceChange({
@@ -657,7 +661,7 @@ function FileSource({
  * Column mapping for a CSV that isn't our own export. Shows only when the
  * header row doesn't match the export shape; pre-fills the guess from the
  * header names, and lets any field be re-pointed or cleared. The Name column
- * is required — the others are optional enhancements to the hierarchy.
+ * is required: the others are optional enhancements to the hierarchy.
  */
 function CsvColumnMapper({
   source,
@@ -909,7 +913,7 @@ function CloudSource({
     [],
   );
 
-  // The auth dialog stacks on top without closing the import flow — when the
+  // The auth dialog stacks on top without closing the import flow, when the
   // user signs in, refetch connections (the mount-time fetch ran signed-out).
   const prevSignedIn = useRef(cloudImport);
   useEffect(() => {
@@ -951,7 +955,7 @@ function CloudSource({
   const handleSelectConnection = (conn: CloudConnection) => {
     setConnection(conn);
     if (source.connectionId !== conn.id && source.ref) {
-      // Clear the picked folder using the NEW account's provider — the
+      // Clear the picked folder using the NEW account's provider, the
       // `connection` state still points at the previous account here.
       onSourceChange({
         origin: "cloud",

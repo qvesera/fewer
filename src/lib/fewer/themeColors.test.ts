@@ -170,7 +170,7 @@ describe("luma / light-dark primitives", () => {
 
   test("luma is exact at integer greys, so thresholds cannot straddle", () => {
     // The old `r * 0.299 + g * 0.587 + b * 0.114` form returned 127.99999999999999
-    // for #808080 — just under an integer threshold. The shared form is exact.
+    // for #808080: just under an integer threshold. The shared form is exact.
     for (const v of [127, 128, 129, 139, 140, 141, 255]) {
       expect(luma({ r: v, g: v, b: v })).toBe(v);
     }
@@ -261,9 +261,9 @@ describe("deriveShadcnVars", () => {
     const fgFor = (accent: string) =>
       varOf(deriveShadcnVars(themeWith({ folderIcon: slot(accent) })), "--primary-foreground");
     expect(fgFor("#ffffff")).toBe("#000000"); // 255
-    expect(fgFor("#8d8d8d")).toBe("#000000"); // 141 — just over the cutoff
-    expect(fgFor("#8c8c8c")).toBe("#ffffff"); // 140 — the cutoff itself keeps white
-    expect(fgFor("#6b7280")).toBe("#ffffff"); // 113.5 — mid-tone stays white
+    expect(fgFor("#8d8d8d")).toBe("#000000"); // 141: just over the cutoff
+    expect(fgFor("#8c8c8c")).toBe("#ffffff"); // 140: the cutoff itself keeps white
+    expect(fgFor("#6b7280")).toBe("#ffffff"); // 113.5: mid-tone stays white
     expect(fgFor("not-a-color")).toBe("#ffffff"); // unparseable reads as black
   });
 
@@ -332,7 +332,7 @@ test("compositeColor paints a tint over its backdrop the way CSS does", () => {
   expect(compositeColor("nope", 0.5, "#000000")).toBe("nope");
 });
 
-/** Mean channel value — deliberately NOT `luma` (which this file imports and
+/** Mean channel value: deliberately NOT `luma` (which this file imports and
  *  tests elsewhere): a shadowing const here would break those tests. */
 const greyLevel = (hex: string) => {
   const c = hexToRgb(hex)!;
@@ -341,8 +341,8 @@ const greyLevel = (hex: string) => {
 
 test("ensureContrastTinted fixes the direction the SURFACE needs", () => {
   // Dark card: the only way to a readable ratio is to LIGHTEN the ink. The old
-  // helper mixed toward whichever endpoint was closer — always black against a
-  // bright swatch — and darkened already-fine text into invisibility.
+  // helper mixed toward whichever endpoint was closer, always black against a
+  // bright swatch, and darkened already-fine text into invisibility.
   const onDark = ensureContrastTinted("#666a73", 1, "#12242a", 4.5);
   expect(onDark.reached).toBe(true);
   expect(greyLevel(onDark.color)).toBeGreaterThan(greyLevel("#666a73"));
@@ -370,7 +370,7 @@ test("ensureContrastTinted measures the CANDIDATE as painted", () => {
   expect(fix.color).toBe("#67e8f9"); // already legible on the painted card
 
   // A very low-opacity ink cannot reach 4.5 by lightness alone (its only real
-  // lever is opacity, which is not this function's call to make) — so it must
+  // lever is opacity, which is not this function's call to make), so it must
   // report reached:false and hand back the input, never a colour that pretends.
   const tooFaint = ensureContrastTinted("#ffffff", 0.2, surface, 4.5);
   expect(tooFaint.reached).toBe(false);

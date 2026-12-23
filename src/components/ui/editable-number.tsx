@@ -6,14 +6,14 @@ import { cn } from "@/lib/utils"
 /**
  * A number display that, on click, becomes a numeric input so the user can
  * type an exact value. Committing (Enter/blur) calls `onCommit` with the raw
- * typed number — deliberately bypassing any slider min/max. Pressing Escape
+ * typed number: deliberately bypassing any slider min/max. Pressing Escape
  * or clearing/committing without a change reverts to the display.
  *
  * Props:
  *  - value: the numeric value to show.
  *  - onCommit: called with the committed (possibly out-of-range) number.
  *  - unit: optional suffix rendered after the number (e.g. "px", "%", " items").
- *  - labelFn: optional formatter for the display state — e.g. `(v) => v === 0 ? "Unlimited" : `${v} lvl``.
+ *  - labelFn: optional formatter for the display state: e.g. `(v) => v === 0 ? "Unlimited" : `${v} lvl``.
  */
 function EditableNumber({
   value,

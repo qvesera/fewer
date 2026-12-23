@@ -12,7 +12,7 @@ export interface CanvasNodeDragHandlers {
 
 /**
  * Track drag start positions and record them as history ops on drag stop.
- * Owned ref (`dragStartPositions`) is private — no external coupling.
+ * Owned ref (`dragStartPositions`) is private, no external coupling.
  *
  * `seedSelection` claims the store's selection the moment a drag starts, so the
  * canvas's next push cannot paint the dragged cards unselected and bounce the

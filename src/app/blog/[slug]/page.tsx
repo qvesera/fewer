@@ -7,7 +7,7 @@ import { getSupabase } from "@/lib/supabase";
 // Serve from Supabase with a 60s revalidate so edits go live without a deploy.
 // (The desktop static export has no server: it renders the in-repo markdown at
 // build time via generateStaticParams/getLocalContent below. This segment config
-// must stay a literal — Next only statically parses it, and a ternary aborts the
+// must stay a literal. Next only statically parses it, and a ternary aborts the
 // build with "Invalid segment configuration export detected".)
 export const revalidate = 60;
 

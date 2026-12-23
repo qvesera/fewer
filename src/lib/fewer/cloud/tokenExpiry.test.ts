@@ -4,7 +4,7 @@ import { isTokenExpiringSoon } from "./tokenExpiry";
 const S = 1000;
 
 // ponytail: every case uses a generous margin, because these are relative
-// timestamps — the value is computed at construction and re-checked against a
+// timestamps: the value is computed at construction and re-checked against a
 // later Date.now(), so the exact 60s boundary (t_construct == t_check) is only
 // reachable if the clock never advances between the two reads: a token built
 // at now+60s is by then inside the window and returns true. Near-boundary

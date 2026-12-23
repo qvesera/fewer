@@ -7,7 +7,7 @@ export type CloudProvider =
   | "azure-devops"
   | "azure-blob";
 
-/** A linked cloud account (as returned to the client — never includes tokens). */
+/** A linked cloud account (as returned to the client, never includes tokens). */
 export interface CloudConnection {
   id: string;
   provider: CloudProvider;
@@ -23,7 +23,7 @@ export interface CloudEntry {
   name: string;
   type: "folder" | "file";
   size?: number;
-  /** Provider web URL — opened in a new tab by "Open in provider". */
+  /** Provider web URL: opened in a new tab by "Open in provider". */
   webUrl?: string;
   /** Provider-specific child pointer (e.g. Drive folder id, OneDrive item id). */
   ref?: string;

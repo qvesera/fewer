@@ -9,7 +9,7 @@ export const OVERSCAN = 5;
  *
  * Used by:
  * - `src/hooks/use-virtual-scroll.ts` (live DOM rendering)
- * - `src/lib/fewer/graphRenderer.ts` (SVG/PNG export — must agree with the
+ * - `src/lib/fewer/graphRenderer.ts` (SVG/PNG export: must agree with the
  *   on-screen window so exports show the same child rows as the canvas)
  */
 export function visibleRange(
@@ -35,7 +35,7 @@ export function visibleRange(
 
 /**
  * Maximum number of child rows that fit in a folder card at the given height,
- * used by graphRenderer for SVG/PNG export (no scrolling — just the visible
+ * used by graphRenderer for SVG/PNG export (no scrolling, just the visible
  * slot count).  Offsets by 12px internal padding matching CustomNode's
  * `p-1.5` (6px top + 6px bottom).
  */

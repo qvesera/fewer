@@ -4,7 +4,7 @@
  *
  *  1. "Select Members" wrote `selectedNodeIds` with a raw setState. The canvas
  *     paints `selected` from a stamp invalidated by `selectionVersion`, so the
- *     ids changed and nothing lit up — now it goes through setSelectedNodeIds,
+ *     ids changed and nothing lit up: now it goes through setSelectedNodeIds,
  *     which bumps that stamp and mirrors into the active leaf.
  *  2. "Color…" opened a Radix Popover with no trigger and no anchor, so Popper
  *     had nothing to position from and the picker never showed.
@@ -107,7 +107,7 @@ describe("GroupFrame visibility (T-134)", () => {
   });
 
   test("a collapsed group still renders its pill when its members are hidden", () => {
-    // Collapse is what hides them — visible-only bounds would delete the pill's
+    // Collapse is what hides them: visible-only bounds would delete the pill's
     // own handle and make collapsing undo-only.
     const { container } = renderFrame({
       visible: new Set<string>(),
@@ -184,7 +184,7 @@ describe("GroupFrame select + move (T-135)", () => {
     dragTo(150, 130);
     expect(memberPos("n1")).toEqual({ x: 50, y: 30 });
     expect(memberPos("n2")).toEqual({ x: 350, y: 30 });
-    // Mid-gesture: nothing recorded yet — the drag is not its own history spam.
+    // Mid-gesture: nothing recorded yet: the drag is not its own history spam.
     expect(useGraphStore.getState().past).toHaveLength(0);
     release();
     const s = useGraphStore.getState();
@@ -304,7 +304,7 @@ describe("GroupFrame resize-scale (T-136)", () => {
   test("Shift locks an edge handle to uniform scaling", () => {
     renderFrame();
     select();
-    // e-handle doubles x; with Shift the y factor follows — around the edge's
+    // e-handle doubles x; with Shift the y factor follows, around the edge's
     // midpoint (y=14: box spans −56…84), so the row widens and spreads.
     dragHandle("e", { x: 464, y: 30 }, { x: 952, y: 30 }, { shiftKey: true });
     expect(memberPos("n2").x).toBeCloseTo(624, 0);
@@ -366,7 +366,7 @@ describe("GroupFrame per-view positions (T-137)", () => {
 
   test("the frame measures the painted nodes it is handed, not the shared coords", () => {
     // The canvas paints cards 500px right of their shared coords (derived
-    // layout / per-view map) — the box must follow the painted array it is
+    // layout / per-view map): the box must follow the painted array it is
     // given, or it detaches from the cluster (T-138).
     const painted = NODES.map((n) => ({
       ...n,
@@ -387,7 +387,7 @@ describe("GroupFrame per-view positions (T-137)", () => {
     fireEvent.pointerDown(headerEl(), { pointerId: 1, button: 0, clientX: 100, clientY: 100 });
     fireEvent.pointerMove(headerEl(), { pointerId: 1, clientX: 150, clientY: 130 });
     fireEvent.pointerUp(headerEl(), { pointerId: 1 });
-    // The bug: writing shared coords while the cards paint from the map — the
+    // The bug: writing shared coords while the cards paint from the map, the
     // frame slid away and the cards never moved. Now the map is the write.
     expect(memberPos("n1")).toEqual({ x: 0, y: 0 });
     expect(viewPos("leaf-1", "n1")).toEqual({ x: 50, y: 30 });
@@ -434,13 +434,13 @@ describe("GroupFrame per-view positions (T-137)", () => {
     useGraphStore.setState({ groups: [GROUP] });
     renderFrame({ leafId: "leaf-1" });
     // A press on the header selects the group but must not break the buttons
-    // inside it — pointerdown-era capture retargeted the click away from them
+    // inside it: pointerdown-era capture retargeted the click away from them
     // and killed collapse/note/× in every real browser (T-137).
     fireEvent.pointerDown(headerEl(), { pointerId: 1, button: 0, clientX: 0, clientY: 0 });
     fireEvent.pointerUp(headerEl(), { pointerId: 1 });
     fireEvent.click(screen.getByLabelText("Collapse group"));
     // Per-view state (T-164): the LEAF's collapsed list flips; the group list
-    // and hiddenIds are untouched — the members' hidden-ness derives from it.
+    // and hiddenIds are untouched: the members' hidden-ness derives from it.
     expect(useGraphStore.getState().viewSettings["leaf-1"]?.collapsedGroupIds).toEqual(["g-1"]);
     expect(useGraphStore.getState().hiddenIds).toEqual([]);
   });
@@ -464,7 +464,7 @@ describe("GroupFrame membership legibility (T-141)", () => {
   const headerEl = () => document.querySelector("[data-group-header]")!;
   const memberRings = () => document.querySelectorAll("[data-group-member-ring]");
 
-  test("selecting the frame rings its member cards — and only them", () => {
+  test("selecting the frame rings its member cards, and only them", () => {
     // The box cannot promise to enclose its members (explicit membership), so
     // selection states ownership directly by ringing exactly the members.
     renderFrame({ nodes: NODES3, visible: new Set(["n1", "n2", "n3"]) });
@@ -479,7 +479,7 @@ describe("GroupFrame membership legibility (T-141)", () => {
     renderFrame({ nodes: NODES3, visible: new Set(["n1", "n2", "n3"]) });
     fireEvent.contextMenu(screen.getByText("Assets").parentElement!);
     fireEvent.click(screen.getByText("Include 1 card inside"));
-    // Membership adopts the stranger in ONE groups op — one undo step.
+    // Membership adopts the stranger in ONE groups op, one undo step.
     const s = useGraphStore.getState();
     expect(s.groups[0]?.memberIds).toEqual(["n1", "n2", "n3"]);
     expect(s.past).toHaveLength(1);
@@ -506,7 +506,7 @@ describe("GroupFrame pill styling (T-139)", () => {
     renderFrame({ collapsed: true });
     const shell = document.querySelector("[data-pill-shell]") as HTMLElement;
     // Same design language as a collapsed folder card: rounded-xl shell,
-    // backdrop blur, node shadow, group theme tokens — plus an icon tile.
+    // backdrop blur, node shadow, group theme tokens, plus an icon tile.
     expect(shell.className).toContain("rounded-xl");
     expect(shell.className).toContain("backdrop-blur-xl");
     expect(shell.className).toContain("shadow-node-folder");
@@ -516,7 +516,7 @@ describe("GroupFrame pill styling (T-139)", () => {
   });
 
   test("the pill reads \"2 members\", never \"0 of 2 members\"", () => {
-    // Every member is hidden BY the collapse — "0 of 2 members" read as a bug.
+    // Every member is hidden BY the collapse: "0 of 2 members" read as a bug.
     renderFrame({ collapsed: true, visible: new Set<string>() });
     expect(screen.getByText("2 members")).toBeTruthy();
     expect(screen.queryByText(/0 of/)).toBeNull();
@@ -576,7 +576,7 @@ describe("Collapsed pill sizing + rename ring (T-142)", () => {
     );
   });
 
-  test("a long name renders in full — no truncate on the collapsed title", () => {
+  test("a long name renders in full: no truncate on the collapsed title", () => {
     const title = "Brand-system-2026-and-beyond final archive";
     renderFrame({ collapsed: true, group: { ...GROUP, title } });
     const span = screen.getByText(title);
@@ -586,7 +586,7 @@ describe("Collapsed pill sizing + rename ring (T-142)", () => {
 
   test("the rename input drops its ring while the frame is selected", () => {
     // The click that opens the editor also selects the frame, so an input ring
-    // stacked on the selection ring — the reported double ring (T-142).
+    // stacked on the selection ring: the reported double ring (T-142).
     useGraphStore.setState({ selectedGroupIds: ["g-1"] });
     renderFrame({ collapsed: true });
     fireEvent.doubleClick(screen.getByText("Assets"));
@@ -601,7 +601,7 @@ describe("Collapsed pill sizing + rename ring (T-142)", () => {
 
   test("a mouse click on the title draws no focus ring (focus-visible only)", () => {
     // outline-none on the span; the class list must not carry a plain `ring-*`
-    // or `outline` style that a click would trigger — only focus-visible:*.
+    // or `outline` style that a click would trigger, only focus-visible:*.
     renderFrame({ collapsed: true });
     const span = screen.getByText("Assets");
     expect(span.className).toContain("focus-visible:ring-1");

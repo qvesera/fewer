@@ -6,12 +6,12 @@ import type { FewerNode } from "@/lib/fewer/types";
 /**
  * The collapsed group's NODE (T-180): a transparent body carrying the four
  * handles React Flow anchors edges to, so a collapsed group's connections are
- * ordinary edges — same renderer, style, dash and width as every folder→file
+ * ordinary edges: same renderer, style, dash and width as every folder→file
  * edge, instead of a separately drawn stub layer.
  *
  * The visible pill shell stays `GroupFrame`'s, at the same rect: this body
  * takes NO pointer events, so the shell keeps its gesture, menus and context
- * menu — and the shell is clamped to the node box, so the handles sit exactly
+ * menu, and the shell is clamped to the node box, so the handles sit exactly
  * on its visible edge.
  */
 export function GroupPillNode({ id, data }: NodeProps<FewerNode>) {

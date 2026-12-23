@@ -53,7 +53,7 @@ async function buildEntryDirChild(
 ): Promise<{ childTree: TreeEntry; childCount: number; hasDiskEntries: boolean } | null> {
   const childTree = await buildTreeFromEntry(entry, depth + 1, options);
   const childCount = childTree.children?.length ?? 0;
-  // ponytail: at the depth limit we did NOT recurse — probing disk would
+  // ponytail: at the depth limit we did NOT recurse, probing disk would
   // violate maxDepth, so treat the folder as "has entries" and keep it.
   const atDepthLimit = options.maxDepth > 0 && depth + 1 >= options.maxDepth;
   const needsProbe = !atDepthLimit && options.skipEmptyFolders && childCount === 0 && !options.includeFiles;
@@ -72,7 +72,7 @@ async function buildEntryDirChild(
  * (e.g. Vivaldi, Brave, Opera flatpaks) often fails to materialize a
  * FileSystemDirectoryHandle for OS-dropped folders, while the legacy entry API
  * still exposes the directory. Entries give no usable handle, so fsHandle is
- * omitted — the graph still fully renders; only disk write-back ops need the
+ * omitted: the graph still fully renders; only disk write-back ops need the
  * handle, and those already require a handle backed by a picker.
  */
 export async function buildTreeFromEntry(

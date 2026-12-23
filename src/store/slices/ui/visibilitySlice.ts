@@ -36,7 +36,7 @@ export const createVisibilitySlice: VisibilitySliceCreator = (set, get) => ({
     const next = hiding
       ? [...hiddenIds, id]
       : hiddenIds.filter((h) => h !== id);
-    // User toggled this node directly — track it as independently hidden
+    // User toggled this node directly: track it as independently hidden
     // so showSubtree won't auto-reveal it when a parent is shown.
     const nextIndie = hiding
       ? [...new Set([...independentlyHiddenIds, id])]
@@ -89,13 +89,22 @@ export const createVisibilitySlice: VisibilitySliceCreator = (set, get) => ({
     const s = get();
     const before = captureViewState(s);
     // Reveal All opens EVERY collapsed group in the target view (T-167): a
-    // pill hides cards, and "reveal everything" means them — even when the
+    // pill hides cards, and "reveal everything" means them, even when the
     // hide sets are already empty because the cards hide by derivation (the
     // per-view collapse, T-164). Other panes keep their own collapse.
     const leaf = revealLeafId(s);
     const collapsed = leaf ? s.viewSettings[leaf]?.collapsedGroupIds : undefined;
     const opensGroups = Boolean(leaf && collapsed?.length);
-    if (before.hiddenIds.length === 0 && before.categoryFilter.length === 0 && !opensGroups) return;
+    // Reveal All also drops the filters the target VIEW applied itself (T-355),
+    // otherwise the pane keeps hiding by its own layers with nothing to clear.
+    const viewFilters = leaf ? s.viewSettings[leaf] : undefined;
+    const clearsViewFilters = Boolean(
+      leaf && viewFilters &&
+      (viewFilters.categoryFilter !== undefined ||
+        viewFilters.tagFilter !== undefined ||
+        viewFilters.maxDisplayDepth !== undefined),
+    );
+    if (before.hiddenIds.length === 0 && before.categoryFilter.length === 0 && !opensGroups && !clearsViewFilters) return;
     if (before.hiddenIds.length > 0 || before.categoryFilter.length > 0) {
       const after = { ...before, hiddenIds: [], categoryFilter: [] as FileCategory[], categoryHiddenIds: [] };
       get().pushOp(viewStateOp(before, after));
@@ -108,7 +117,24 @@ export const createVisibilitySlice: VisibilitySliceCreator = (set, get) => ({
       categoryFilter: [],
       categoryHiddenIds: [],
       graphVersion: st.graphVersion + 1,
-      ...(opensGroups ? { viewSettings: withGroupReveal(st.viewSettings, { leafId: leaf!, collapsedGroupIds: [], park: [] }) } : {}),
+      ...(opensGroups || clearsViewFilters
+        ? {
+            viewSettings: (() => {
+              const base = clearsViewFilters
+                ? {
+                    ...st.viewSettings,
+                    [leaf!]: {
+                      ...st.viewSettings[leaf!],
+                      categoryFilter: undefined,
+                      tagFilter: undefined,
+                      maxDisplayDepth: undefined,
+                    },
+                  }
+                : st.viewSettings;
+              return opensGroups ? withGroupReveal(base, { leafId: leaf!, collapsedGroupIds: [], park: [] }) : base;
+            })(),
+          }
+        : {}),
     }));
     if (opensGroups) get()._persistLayout();
   },

@@ -1,13 +1,13 @@
 /**
  * Shared, framework-agnostic sanitisation for text the user types that is
- * persisted to the database. Pure logic — no browser globals — so it can be
+ * persisted to the database. Pure logic (no browser globals) so it can be
  * imported by BOTH client dialogs and server API route handlers. Used as the
  * single source of truth: client dialogs validate before POSTing, and every
  * API route that stores user text re-validates before writing.
  *
- * Guards against broken values ever reaching the DB — e.g. the literal strings
+ * Guards against broken values ever reaching the DB, e.g. the literal strings
  * `"null"`, `"undefined"`, `"[object Object]"` that can show up when a value is
- * interpolated into a field instead of real text — normalises surrounding
+ * interpolated into a field instead of real text, normalises surrounding
  * whitespace, and enforces a length cap. Every dialog that writes user text
  * calls `validateTextField` (or `isDangerousText`) before POSTing to its API
  * route, as a first line of defence on top of the server-side checks.
@@ -37,7 +37,7 @@ const CONTROL_CHAR_RE = /[\u0000-\u0008\u000e-\u001f\u007f]/;
  * True when a value is not usable text: a non-string (e.g. null, an object, a
  * number), or a trimmed+lowercased string that is a known invalid token, an
  * object `.toString()`, or contains control characters. Empty/whitespace-only
- * strings return false here — required-ness is a separate check.
+ * strings return false here: required-ness is a separate check.
  */
 export function isDangerousText(value: unknown): boolean {
   if (typeof value !== "string") return true;
@@ -95,7 +95,7 @@ export function validateTextField(
 
 /**
  * Username-specific validation on top of `validateTextField`. Usernames are
- * additionally banned from containing "@" — the login flow decides between an
+ * additionally banned from containing "@": the login flow decides between an
  * email and a username by the presence of "@" (`/api/login`), so a username
  * with an "@" would be mis-read as an email and could never be used to sign in.
  * Empty usernames are allowed (the account row can defer one, like the unique

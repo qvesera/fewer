@@ -2,31 +2,14 @@ import type { FewerNode, FewerEdge, LayoutDirection } from "./types";
 import { compareSiblings } from "./sorting";
 import type { SortKey, SortDir } from "./sorting";
 import { DEFAULT_SORT_KEY, DEFAULT_SORT_DIR } from "./sorting";
+import { CARD_SIZE, cardSize } from "./cardSize";
 
-const DEFAULT_FOLDER_WIDTH = 240;
-const DEFAULT_FOLDER_HEIGHT = 200;
-const DEFAULT_FILE_WIDTH = 220;
-const DEFAULT_FILE_HEIGHT = 58;
-
-/** Type-aware card size, in the same precedence the layout uses. Exported for
- *  the minimap painter (T-239), which must draw the same footprint the canvas
- *  lays out — the deleted `CustomMiniMap` hardcoded 220/60/20 and got folders
- *  wrong. */
+/** Type-aware card size: the layout's own view of the shared contract
+ *  (cardSize.ts), kept as the name the layout, the minimap painter (T-239) and
+ *  the React Flow internals already call. An unmeasured card therefore lays out
+ *  at the same footprint the export renderer draws (T-285). */
 export function getNodeDimensions(node: FewerNode): { w: number; h: number } {
-  const styleW = node.style?.width as number | undefined;
-  const styleH = node.style?.height as number | undefined;
-  const measuredW = node.measured?.width;
-  const measuredH = node.measured?.height;
-  const nodeW = node.width;
-  const nodeH = node.height;
-  const isFolder = node.data.type === "folder" || node.type === "folder";
-  const defaultW = isFolder ? DEFAULT_FOLDER_WIDTH : DEFAULT_FILE_WIDTH;
-  const defaultH = isFolder ? DEFAULT_FOLDER_HEIGHT : DEFAULT_FILE_HEIGHT;
-  const w = styleW || measuredW || nodeW || defaultW;
-  const h = isFolder
-    ? (styleH || measuredH || nodeH || defaultH)
-    : (measuredH || nodeH || defaultH);
-  return { w, h };
+  return cardSize(node);
 }
 
 export interface LayoutOptions {
@@ -54,7 +37,7 @@ export const SHYNESS_CURVE = 3;
  * Strength the top of the slider applies, as a multiple of the tuned
  * coefficients: 3 * (2/3)^SHYNESS_CURVE = 8/9, the value 2x produced before the
  * cap. Full strength spaced a wide graph out further than is useful to read, so
- * the dial now stops where 2x used to — 3x is still the strongest setting, it
+ * the dial now stops where 2x used to: 3x is still the strongest setting, it
  * just tops out at 8/9 of the coefficients instead of all of them.
  */
 export const SHYNESS_TOP = 3 * Math.pow(2 / 3, SHYNESS_CURVE); // = 8/9
@@ -150,7 +133,7 @@ function computeDepths(
   const nodeDepths = new Map<string, number>();
   // `path` is the chain currently being walked, so a back-edge into it is cut
   // instead of recursing forever. On an acyclic graph it can never contain
-  // `nodeId` on entry — a node is not its own ancestor — so the traversal, and
+  // `nodeId` on entry (a node is not its own ancestor) so the traversal, and
   // the last-write-wins depth, are unchanged. On an imported cycle it stops the
   // unbounded recursion that used to overflow the stack.
   function calculateDepths(nodeId: string, currentDepth: number, path: Set<string>) {
@@ -194,7 +177,7 @@ function computeDepthPositions(
   return depthPositions;
 }
 
-/** Node count per subtree, post-order and memoized — the crown-shyness size term. */
+/** Node count per subtree, post-order and memoized: the crown-shyness size term. */
 function computeSubtreeSizes(
   roots: FewerNode[],
   childrenMap: Map<string, string[]>
@@ -395,14 +378,14 @@ export function layoutGraphContour(
 ): FewerNode[] {
   const excludeSet = options?.excludeFromLayout ?? new Set();
   const shyness = options?.shyness ?? true;
-  // The slider value is mapped through the cubic response here — the single
-  // funnel every layout call goes through — so shynessGap stays a plain
+  // The slider value is mapped through the cubic response here, the single
+  // funnel every layout call goes through, so shynessGap stays a plain
   // "base + extra * scale" primitive.
   const shynessScale = effectiveShynessScale(options?.shynessScale ?? 1);
   const isHorizontal = direction === "LR" || direction === "RL";
   // Sibling gap on the cross axis. The horizontal value must clear a canvas
-  // GROUP frame's top inset — GROUP_PADDING (24) + GROUP_HEADER_HEIGHT (32) =
-  // 56px of frame ABOVE its topmost member (src/lib/fewer/groups.ts) — or the
+  // GROUP frame's top inset. GROUP_PADDING (24) + GROUP_HEADER_HEIGHT (32) =
+  // 56px of frame ABOVE its topmost member (src/lib/fewer/groups.ts), or the
   // card above a group overlaps the group's title strip in LR/RL (T-179).
   const nodeGap = isHorizontal ? 64 : 60;  // Spacing between adjacent subtrees
   const layerGap = 70; // Spacing between tree depths
@@ -502,6 +485,6 @@ export function runLayoutAsync(
 }
 
 export const LAYOUT_DIMENSIONS = {
-  width: DEFAULT_FILE_WIDTH,
-  height: DEFAULT_FILE_HEIGHT,
+  width: CARD_SIZE.file.width,
+  height: CARD_SIZE.file.height,
 };

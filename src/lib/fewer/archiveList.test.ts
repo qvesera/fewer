@@ -113,7 +113,7 @@ function buildZip(members: ZipMember[], name = "test.zip"): File {
   return named(new Blob([localsBytes, cdBytes, eocd] as BlobPart[]), name);
 }
 
-describe("listArchive — zip", () => {
+describe("listArchive: zip", () => {
   test("reads the central directory without touching the payload", async () => {
     const file = buildZip(
       [
@@ -213,7 +213,7 @@ function buildTar(
   return named(new Blob(chunks as BlobPart[]), name);
 }
 
-describe("listArchive — tar", () => {
+describe("listArchive: tar", () => {
   test("walks headers and sizes", async () => {
     const listing = await listArchive(
       buildTar([
@@ -273,7 +273,7 @@ describe("listArchive — tar", () => {
 
 /* ── gzip ── */
 
-describe("listArchive — gzip", () => {
+describe("listArchive: gzip", () => {
   test("inflates a .tar.gz through the native stream", async () => {
     const tarGz = await gzip(
       buildTar([
@@ -299,7 +299,7 @@ describe("listArchive — gzip", () => {
 
 /* ── engine routing (7z / rar / xz / bz2 / zst) ── */
 
-describe("listArchive — engine-only formats route to the wasm engine", () => {
+describe("listArchive: engine-only formats route to the wasm engine", () => {
   // The wasm engine (libarchive.js) spawns a real Web Worker and loads the
   // ~1 MB wasm, neither of which exists in the bun test environment. Mock it so
   // these tests verify the ROUTING (magic bytes -> engine) without booting wasm.
@@ -335,7 +335,7 @@ describe("listArchive — engine-only formats route to the wasm engine", () => {
   }
 });
 
-describe("listArchive — unrecognized input", () => {
+describe("listArchive: unrecognized input", () => {
   test("random bytes are not an archive", async () => {
     await expect(
       listArchive(named(new Blob([enc.encode("just some text")] as BlobPart[]), "a.txt")),

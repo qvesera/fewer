@@ -1,5 +1,4 @@
 import {
-  COLLAPSED_PILL_HEIGHT,
   NODE_ITEM_HEIGHT,
   edgeDashPattern,
   type FewerNode,
@@ -7,10 +6,12 @@ import {
   type FileCategory,
   type LayoutDirection,
 } from "./types";
+import { cardSize } from "./cardSize";
 import { sortedChildRows } from "./nodeDisplay";
 import { formatBytes as formatSize } from "./bytes";
 import { isGroupPillNodeId } from "./groupLayout";
 import { plural } from "./plural";
+import { formatBytes } from "./bytes";
 import { maxVisibleRows } from "./visibleRange";
 import { symlinkBadgeText } from "./symlinkDisplay";
 import {
@@ -78,12 +79,12 @@ export interface GraphRenderOptions {
    *  reads the same preference off the store, so both sides stay in step. */
   a11yColorBlindSafe?: boolean;
   /** T-215: paint each tag's initial instead of a bare coloured dot (14px chip,
-   *  18px pitch — the same geometry TagDots uses). */
+   *  18px pitch: the same geometry TagDots uses). */
   a11yInitials?: boolean;
   /**
    * The layout direction the exported view uses. The canvas places handles from
    * the VIEW's direction (GraphViewContext), not from each card's
-   * `data.layoutDirection` stamp, so edges must anchor the same way — otherwise
+   * `data.layoutDirection` stamp, so edges must anchor the same way, otherwise
    * a view that only overrides the direction draws lines out of the wrong sides
    * of correctly-placed cards. Falls back to the per-node stamp when omitted.
    */
@@ -94,6 +95,12 @@ export interface GraphRenderOptions {
    * PNG rasterizes) cannot fetch external fonts, so without this the text falls
    * back to a system sans while the canvas shows the real face.
    */
+  /**
+   * T-291: folder subtree bytes, painted in the footer beside the item count
+   * while the disk-usage overlay is on, exactly as the canvas card does. The
+   * export entry computes the rollup once and hands the map over.
+   */
+  folderBytes?: Map<string, number>;
   fontFaceCss?: string;
 }
 
@@ -103,17 +110,11 @@ export interface GraphScene {
   height: number;
 }
 
-const DEFAULT_NODE_WIDTH = 240;
-const DEFAULT_NODE_HEIGHT = 200;
-const FILE_HEIGHT = 58;
-
 const FOLDER_RADIUS = 16; // rounded-2xl
 const FILE_RADIUS = 12; // rounded-xl
 const HEADER_HEIGHT = 52; // py-2 + h-9 icon box + border-b
 const FOOTER_HEIGHT = 28; // item-count footer
 const PADDING = 40;
-/** Collapsed folder pill: 36px icon box + 1px border either side (CustomNode). */
-const PILL_HEIGHT = COLLAPSED_PILL_HEIGHT;
 /** `.gm-selected-ring`: `outline: 2px solid` with `outline-offset: 2px`, i.e. a
     2px accent band whose INNER edge sits 2px outside the card border. */
 const SELECT_RING_WIDTH = 2;
@@ -152,7 +153,7 @@ export function estimateTextWidth(text: string, fontSize: number, weight: number
 
 /**
  * Truncate `s` with an ellipsis so its estimated width fits within `maxPx`.
- * Pure — no DOM required, so it is deterministic and bun-testable.
+ * Pure: no DOM required, so it is deterministic and bun-testable.
  */
 export function truncateToWidth(s: string, maxPx: number, fontSize: number, weight: number): string {
   const ellipsisW = charEm("…") * fontSize * (weight >= 600 ? 1.05 : 1);
@@ -179,18 +180,11 @@ function isCollapsedNode(n: FewerNode, o: GraphRenderOptions): boolean {
 }
 
 function nodeSize(n: FewerNode, o: GraphRenderOptions): { w: number; h: number } {
-  const isFolder = n.data.type === "folder";
-  const styleW = typeof n.style?.width === "number" ? n.style.width : undefined;
-  const styleH = typeof n.style?.height === "number" ? n.style.height : undefined;
-  const mW = n.measured?.width;
-  const mH = n.measured?.height;
-  const defaultW = o.nodeWidth || DEFAULT_NODE_WIDTH;
-  const w = styleW ?? mW ?? defaultW;
-  // A collapsed folder is a one-line pill on the canvas whatever its stored
-  // height says (CustomNode renders the pill with height auto).
-  if (isCollapsedNode(n, o)) return { w, h: PILL_HEIGHT };
-  const h = isFolder ? (styleH ?? mH ?? (o.nodeHeight || DEFAULT_NODE_HEIGHT)) : mH ?? FILE_HEIGHT;
-  return { w, h };
+  return cardSize(n, {
+    defaultWidth: o.nodeWidth,
+    defaultHeight: o.nodeHeight,
+    collapsed: isCollapsedNode(n, o),
+  });
 }
 
 /* -------------------------------- icons ----------------------------------- */
@@ -334,7 +328,7 @@ function renderEdge(
   // Symlink edges CONTRAST the current stroke: patterned siblings → solid link
   // edges, solid siblings → dashed ones (same contrastStroke rule as the
   // canvas), and they carry a target-end arrowhead ("points AT the link", not
-  // containment). Derived here from node metadata — nothing extra is stored.
+  // containment). Derived here from node metadata, nothing extra is stored.
   const isLink = !!dst.data?.symlink;
   const siblingDash = typeof e.style?.strokeDasharray === "string" ? e.style.strokeDasharray : undefined;
   const dash = isLink
@@ -347,11 +341,11 @@ function renderEdge(
     if (o.dashOffset !== undefined) attrs.push(`stroke-dashoffset="${o.dashOffset}"`);
   }
   // Arrowhead: a filled triangle at the target anchor pointing INTO the link
-  // card, matching the canvas markerEnd orientation. Geometry-agnostic — the
+  // card, matching the canvas markerEnd orientation. Geometry-agnostic, the
   // entry direction comes from the same handle position the path anchored at.
   let arrow = "";
   if (isLink) {
-    const t = 8; // triangle length; half-width 4 — legible at export scale
+    const t = 8; // triangle length; half-width 4, legible at export scale
     switch (target) {
       case Position.Top:    arrow = `M ${txa - 4} ${tya - t} L ${txa + 4} ${tya - t} L ${txa} ${tya} Z`; break;
       case Position.Bottom: arrow = `M ${txa - 4} ${tya + t} L ${txa + 4} ${tya + t} L ${txa} ${tya} Z`; break;
@@ -374,7 +368,7 @@ function childMetric(child: FewerNode, edges: FewerEdge[]): string {
 
 function childRowIcon(child: FewerNode, p: RenderPalette): { icon: IconName; color: string } {
   const isFolder = child.data.type === "folder";
-  // Link children swap their glyph — the row-level link signal (canvas twin
+  // Link children swap their glyph: the row-level link signal (canvas twin
   // passes data.symlink to NodeIcon).
   if (child.data.symlink) {
     return { icon: isFolder ? "folder-symlink" : "file-symlink", color: isFolder ? p.folderIcon : p.fileIcon };
@@ -393,7 +387,7 @@ interface FolderRowCtx {
   subtleColor: string;
   p: RenderPalette;
   edges: FewerEdge[];
-  /** Hidden ids — hidden children stay listed but render desaturated (canvas behavior). */
+  /** Hidden ids: hidden children stay listed but render desaturated (canvas behavior). */
   hidden?: Set<string>;
 }
 
@@ -429,13 +423,13 @@ function cardRadius(n: FewerNode): number {
   return n.data.type === "folder" ? FOLDER_RADIUS : FILE_RADIUS;
 }
 
-/** Tag colors assigned to a node, in display order — the shared ring contract
+/** Tag colors assigned to a node, in display order, the shared ring contract
  *  from tags.ts, so the export paints the same tags the canvas does. */
 function tagColors(n: FewerNode, o: GraphRenderOptions): string[] {
   return tagRingColors(o.tags, n.data.tagIds, o.a11yColorBlindSafe);
 }
 
-/** Width the tag dots row needs (14px pitch + a 14px slack for the "+N") — or
+/** Width the tag dots row needs (14px pitch + a 14px slack for the "+N"), or
  *  18px pitch in initials mode, matching TagDots' 14px chip + 4px gap. */
 function tagDotsWidth(n: FewerNode, o: GraphRenderOptions): number {
   const count = n.data.tagIds?.length ?? 0;
@@ -493,7 +487,7 @@ function renderTagRing(
   // Arc length from the path start (top edge, top-left) to the seam the canvas
   // starts from too: the BOTTOM-LEFT corner. Reading `d` above that is the top
   // edge, the top-right + bottom-right quarter arcs (πr), the right edge, the
-  // bottom edge, then HALF the bottom-left arc (πr/4) — the corner is that
+  // bottom edge, then HALF the bottom-left arc (πr/4), the corner is that
   // fillet's midpoint, so running to the end of the arc instead would rotate
   // every band by the other πr/4.
   const seam = 2 * a + b + Math.PI * r + (Math.PI * r) / 4;
@@ -570,7 +564,7 @@ function renderTagDots(
 
 /** Shared highlight/border ring logic for folder + file cards. `highlighted`
     (search/ancestor) wins over the plain border. Selection is NOT painted into
-    the border — it is drawn as a separate ring OUTSIDE the card
+    the border: it is drawn as a separate ring OUTSIDE the card
     (`renderSelectionRing`), exactly like the canvas's `.gm-selected-ring`
     outline, so the card keeps its own themed border underneath. */
 function cardStroke(
@@ -585,7 +579,7 @@ function cardStroke(
 
 /**
  * Collapsed folder: the one-line pill CustomNode renders instead of a full
- * card — icon box, label over the item count, tag dots and an expand chevron.
+ * card: icon box, label over the item count, tag dots and an expand chevron.
  * Child rows are dropped (they belong to the expanded card); the child cards
  * themselves stay on the canvas, exactly as the canvas draws them.
  */
@@ -665,6 +659,8 @@ function renderFolderCard(
 
   const { stroke, width: strokeWidth } = cardStroke(n, p.folderBorder);
   const rowsCount = plural(rows.length, "item");
+  const folderBytes = o.folderBytes?.get(n.id) ?? 0;
+  const footerText = folderBytes > 0 ? `${rowsCount} · ${formatBytes(folderBytes)}` : rowsCount;
   const selRing = selected ? renderSelectionRing(n, size, p.selectRing) : "";
   const ring = selected ? "" : renderTagRing(n, size, tagColors(n, o));
   // Header tag dots sit right-aligned (canvas: TagDots + chevron in the header
@@ -684,7 +680,7 @@ function renderFolderCard(
     <line x1="${x}" y1="${y + HEADER_HEIGHT}" x2="${x + w}" y2="${y + HEADER_HEIGHT}" stroke="${escapeXml(p.folderBorder)}" stroke-width="1"/>
     <g transform="translate(${x}, ${y})">${bodyHtml}</g>
     <line x1="${x}" y1="${y + footerTop}" x2="${x + w}" y2="${y + footerTop}" stroke="${escapeXml(p.folderBorder)}" stroke-width="1"/>
-    <text x="${x + 12}" y="${y + footerTop + 18}" font-size="11" fill="${escapeXml(subtleColor)}">${escapeXml(rowsCount)}</text>
+    <text x="${x + 12}" y="${y + footerTop + 18}" font-size="11" fill="${escapeXml(subtleColor)}">${escapeXml(footerText)}</text>
   </g>`;
 }
 
@@ -754,12 +750,12 @@ function filterDefs(o: GraphRenderOptions): string {
 
 /* ------------------------ "made with fewer" watermark ----------------------- */
 
-/** Inline vector mark (copied from `public/logo.svg` — the source of record:
-    gradient defs and path transforms kept, ids renamed to `fewer-mark-*`) —
+/** Inline vector mark (copied from `public/logo.svg`, the source of record:
+    gradient defs and path transforms kept, ids renamed to `fewer-mark-*`), 
     embedded directly in the exported SVG so it survives rasterization (PNG)
     and opening the file offline. Natural size is ~130.7 × 117.7 units; callers
     scale it down. Exported only so brandAssets.test.ts can pin it to the asset
-    it was copied from — the drift guard the squiggle earned. */
+    it was copied from: the drift guard the squiggle earned. */
 export const LOGO_MARK_PATHS = `<defs
      id="defs1"><linearGradient
        id="fewer-mark-grad"><stop

@@ -28,7 +28,7 @@ function fileIdSet(s: GraphState, ids: string[]): string[] {
 /**
  * A view's layers with `id` released from every layer that can hide it:
  * individual, every folder's subtree, and the bulk "Hide Files" exemption.
- * Pure — the caller decides whether that is one write or three.
+ * Pure: the caller decides whether that is one write or three.
  */
 export function releaseIdFromLayers(layers: HideLayers, id: string): HideLayers {
   const sub: Record<string, string[]> = {};
@@ -49,7 +49,7 @@ export function releaseIdFromLayers(layers: HideLayers, id: string): HideLayers 
 
 /**
  * Did releasing an id change the layers? A release only ever removes entries,
- * so per-layer length deltas are exact here — and a click that changes nothing
+ * so per-layer length deltas are exact here, and a click that changes nothing
  * must stay a no-op (no version bump, no layout, no persist).
  */
 function sameHideLayers(a: HideLayers, b: HideLayers): boolean {
@@ -77,11 +77,11 @@ export type FolderSliceCreator = StateCreator<
     /** Toggle "Hide Files" bulk layer. */
     setFilesBulkForLeaf: (leafId: string, active: boolean) => void;
     /**
-     * ONE reveal gesture — the sidebar's eye, the canvas' hidden child row, the
-     * SearchPanel jump. Moves the view's layers, the global hide sets and the
+     * ONE reveal gesture: the sidebar's eye, the canvas' hidden child row, the
+     * launcher's card jump. Moves the view's layers, the global hide sets and the
      * auto-hide exemption list in a single store write: one graphVersion bump,
      * one layout pass, one undo step. It deliberately does NOT re-run the
-     * auto-hide reconcile — that pass re-hides every non-exempt child of an
+     * auto-hide reconcile: that pass re-hides every non-exempt child of an
      * over-threshold folder, so a reconcile here undid the user's canvas
      * double-click reveals while keeping the sidebar's own history.
      */
@@ -94,13 +94,13 @@ export type FolderSliceCreator = StateCreator<
 >;
 
 /**
- * Action bodies at module scope, one function per action — the shape that
+ * Action bodies at module scope, one function per action, the shape that
  * actually lowers per-function CCN. (The `build*Methods` factory idiom used in
  * graph/nodes/ does NOT: repowise counts the returned arrows' bodies into the
- * enclosing builder — buildClipboardMethods reads CCN 73 that way. Keeping the
+ * enclosing builder: buildClipboardMethods reads CCN 73 that way. Keeping the
  * bodies inside createFolderSlice likewise made one 33-CCN brain method.)
  *
- * Behavior is unchanged: same bodies, same store calls — only the home moved.
+ * Behavior is unchanged: same bodies, same store calls, only the home moved.
  * The creator below stays a flat dispatch table.
  */
 type FolderSet = Parameters<FolderSliceCreator>[0];
@@ -182,13 +182,13 @@ function planRevealGesture(
   // The gesture's TARGETS, not just what the hide sets contain: a card hidden
   // only by this view's collapsed group appears in neither, and then revealing
   // it means opening that group (T-167). A subtree gesture targets the folder
-  // and everything under it — any of those may sit in a collapsed group.
+  // and everything under it: any of those may sit in a collapsed group.
   const targets = opts?.subtree ? [id, ...getDescendants(id, s.edges)] : [id];
   const opened = openedCollapsedGroupsForLeaf(s, targets, leafId ?? revealLeafId(s));
   return { toShow, opened };
 }
 
-/** Phase 2: this view's layers with the id released — computed, not written. */
+/** Phase 2: this view's layers with the id released, computed, not written. */
 function releasedLeafLayers(s: GraphState, leafId: string | null, id: string) {
   const leaf = leafId ? s.viewSettings[leafId] : undefined;
   const nextLayers = leaf?.hideLayers ? releaseIdFromLayers(leaf.hideLayers, id) : null;
@@ -217,7 +217,7 @@ function revealViewSettings(
     changed = true;
   }
   if (opened) {
-    // Opens the group AND parks its unrevealed members (T-169) in this leaf —
+    // Opens the group AND parks its unrevealed members (T-169) in this leaf, 
     // the revealed cards are targets, never parked.
     next = withGroupReveal(next, opened);
     changed = true;
@@ -251,7 +251,7 @@ function revealInView(
   // again), revealedFromHidden is the depth slider's "already revealed" memory.
   const revealed = [...toShow];
   // One write: this leaf's layers plus the group-open for whichever view the
-  // gesture resolves to (normally the same leaf) — a member card hidden by
+  // gesture resolves to (normally the same leaf): a member card hidden by
   // the collapse appears in no hide set, so the open IS the reveal (T-167).
   const vs = revealViewSettings(s.viewSettings, leafId, leaf, nextLayers, layerChanged, opened);
   set({
@@ -269,7 +269,7 @@ function revealInView(
 
 /** This leaf's layers with the folder's sub-list dropped: descendant files are
  *  exempted from the bulk "Hide Files" layer (so Show Children beats it), and
- *  descendants are released from per-node individual hides — hiding individual
+ *  descendants are released from per-node individual hides, hiding individual
  *  file cards writes to `individual` (not `subtrees[folderId]`), so without the
  *  release the cards stay hidden even though the context menu offered to show
  *  them (it reads the effective hidden set, which includes `individual`). */
@@ -284,8 +284,8 @@ function releasedSubtreeLayers(s: GraphState, layers: HideLayers, folderId: stri
   return { ...layers, subtrees, filesBulkExempt, individual };
 }
 
-/** The leaf write for Show Children: the released layers, plus — when the
- *  revealed folder lives in a collapsed group of THIS leaf (T-167) — the group
+/** The leaf write for Show Children: the released layers, plus, when the
+ *  revealed folder lives in a collapsed group of THIS leaf (T-167), the group
  *  open and the park of its other members (T-169). */
 function showSubtreeLeaf(
   leaf: GraphState["viewSettings"][string],
@@ -301,7 +301,7 @@ function showSubtreeLeaf(
   };
 }
 
-/** The folder's descendants hidden GLOBALLY — files may also be hidden there
+/** The folder's descendants hidden GLOBALLY: files may also be hidden there
  *  (no leaf, or a leaf seeded from a global "Show Files" off state). The
  *  folder's hidden descendants live in hiddenIds, so reveal them there too.
  *  collectShowSubtrees stops at independently-hidden nodes, matching

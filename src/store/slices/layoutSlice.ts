@@ -7,6 +7,7 @@ import { edgeDashPattern, edgeTypeFromStyle } from "@/lib/fewer/types";
 import type { SortKey, SortDir } from "@/lib/fewer/sorting";
 import { DEFAULT_SORT_KEY, DEFAULT_SORT_DIR } from "@/lib/fewer/sorting";
 import { normalizeUiScale, type UiScale } from "@/lib/fewer/settingsModel";
+import { applyDiskUsage } from "@/lib/fewer/diskUsage";
 import { A11Y_DEFAULTS, applyA11yToDom, normalizeA11y, type A11ySettings } from "@/lib/fewer/a11ySettings";
 
 export type LayoutSliceCreator = StateCreator<
@@ -25,7 +26,7 @@ export type LayoutSliceCreator = StateCreator<
      */
     edgeAnimatedSelectedOnly: boolean;
     edgeStrokeStyle: EdgeStrokeStyle;
-    /** Dash pattern for the animated selected-path edges only (dashed | dotted) — owned by Settings. */
+    /** Dash pattern for the animated selected-path edges only (dashed | dotted), owned by Settings. */
     edgeAnimatedStrokeStyle: EdgeStrokeStyle;
     edgeWidth: number;
     cornerRadius: number;
@@ -34,7 +35,7 @@ export type LayoutSliceCreator = StateCreator<
     /** Crown-shyness intensity: 0 = flat gaps, 1 = default, max 3. Read by
      *  relayout, so a change applies the next time Organize runs. */
     shynessScale: number;
-    /** Interface scale multiplier — `null` = Auto, where the viewport media
+    /** Interface scale multiplier: `null` = Auto, where the viewport media
      *  queries in globals.css decide (see settingsModel.UiScale). */
     uiScale: UiScale;
     /** Accessibility preferences (T-215): flags for the html classes in
@@ -48,8 +49,8 @@ export type LayoutSliceCreator = StateCreator<
      * Whether show/hide and folder-collapse actions re-run the layout.
      * On (default) those actions re-flow the tree so a hidden branch closes
      * its gap; off, they only change what is visible and the arrangement the
-     * user (or Organize) last set stays put. Explicit re-flows — the Organize
-     * action, and Sort, which is itself a request to re-order — are never
+     * user (or Organize) last set stays put. Explicit re-flows, the Organize
+     * action, and Sort, which is itself a request to re-order, are never
      * gated, so a control the user clicked always takes effect.
      */
     autoRelayout: boolean;
@@ -69,6 +70,9 @@ export type LayoutSliceCreator = StateCreator<
     setSortKey: (key: SortKey) => void;
     setSortDir: (dir: SortDir) => void;
     setAutoRelayout: (v: boolean) => void;
+    /** Disk-usage overlay (T-291): folder cards sized by their subtree bytes. */
+    diskUsageSizing: boolean;
+    setDiskUsageSizing: (on: boolean) => void;
   }
 >;
 
@@ -90,7 +94,7 @@ export function defaultDirection(): LayoutDirection {
 
 /**
  * Write (or clear) the scale on `<html>`. Auto clears it so the viewport media
- * queries in globals.css take over again — an inline value would beat them.
+ * queries in globals.css take over again: an inline value would beat them.
  * Shared by the store setter and the settings-sync path (the store alone can't
  * re-apply a value loaded from another tab or the cloud).
  */
@@ -104,7 +108,7 @@ export function applyUiScaleToDom(scale: UiScale): void {
 /**
  * Monotonic edge-id sequence for setDirection: ids are rewritten so React
  * Flow fully remounts edge components with the new handle orientation. A
- * counter keeps ids unique and deterministic — the previous
+ * counter keeps ids unique and deterministic, the previous
  * Date.now()+Math.random scheme could collide within one millisecond and
  * made the ids unassertable in tests. All edges are remapped in one write,
  * so no stale id can survive alongside a fresh one.
@@ -124,7 +128,7 @@ function withDashAndMotion(edges: FewerEdge[], strokeStyle: EdgeStrokeStyle, ani
 }
 
 export const createLayoutSlice: LayoutSliceCreator = (set, get) => ({
-  // Isomorphic default — the responsive LR default is applied client-side in
+  // Isomorphic default: the responsive LR default is applied client-side in
   // the Sidebar so SSR and hydration render the same initial state.
   direction: "TB",
   edgeStyle: "angled",
@@ -142,6 +146,7 @@ export const createLayoutSlice: LayoutSliceCreator = (set, get) => ({
   sortKey: DEFAULT_SORT_KEY,
   sortDir: DEFAULT_SORT_DIR,
   autoRelayout: true,
+  diskUsageSizing: false,
 
   setDirection: (direction) => {
     // No automatic relayout: nodes keep their positions and edges re-route to
@@ -152,7 +157,7 @@ export const createLayoutSlice: LayoutSliceCreator = (set, get) => ({
       direction,
       edges: s.edges.map((e) => ({ ...e, id: nextEdgeId(e.source, e.target), type: edgeTypeFromStyle(s.edgeStyle) })),
     }));
-    // The user just changed orientation — every mounted canvas fits the whole
+    // The user just changed orientation: every mounted canvas fits the whole
     // graph so the new edge routing is visible (#286).
     get().bumpReflow();
   },
@@ -223,16 +228,23 @@ export const createLayoutSlice: LayoutSliceCreator = (set, get) => ({
   setNodeDimensions: (w, h) => {
     const newW = Math.max(120, w);
     const newH = Math.max(40, h);
-    set((s) => ({
-      nodeWidth: newW,
-      nodeHeight: newH,
-      nodes: s.nodes.map((n) => ({
+    set((s) => {
+      const restyled = s.nodes.map((n) => ({
         ...n,
         style: { ...n.style, width: newW, height: n.data.type === "folder" ? newH : undefined, minHeight: undefined },
         measured: undefined,
-      })),
-      graphVersion: s.graphVersion + 1,
-    }));
+      }));
+      return {
+        nodeWidth: newW,
+        nodeHeight: newH,
+        // The disk-usage overlay owns folder footprints (T-291): restamp at the
+        // new base size instead of flattening every card back to it.
+        nodes: s.diskUsageSizing
+          ? applyDiskUsage(restyled, s.edges, { width: newW, height: newH, on: true })
+          : restyled,
+        graphVersion: s.graphVersion + 1,
+      };
+    });
   },
 
   setShynessScale: (scale) => {
@@ -241,7 +253,7 @@ export const createLayoutSlice: LayoutSliceCreator = (set, get) => ({
     // Crown Shyness is layout policy, like sortKey/sortDir below: apply it now
     // rather than waiting for the next Organize, or the slider reads as inert.
     // Relayout alone is not enough for a dock pane, whose per-view positions
-    // would keep winning over the engine's output, so go through organize — it
+    // would keep winning over the engine's output, so go through organize, it
     // drops those stale positions (spaced for the old intensity) and re-derives.
     set({ shynessScale: clamped });
     get().organize(get().activeLeafId);
@@ -280,4 +292,27 @@ export const createLayoutSlice: LayoutSliceCreator = (set, get) => ({
   },
 
   setAutoRelayout: (v) => set({ autoRelayout: v }),
+
+  /**
+   * Disk-usage overlay (T-291). Stamps every folder card's footprint from its
+   * subtree bytes, or restores the configured footprint when turned off.
+   * Re-flows through organize, the same door setShynessScale takes, because
+   * the new footprints invalidate a view's hand-placed cards.
+   *
+   * The flag itself is always stored, even on a graph with no file sizes (a
+   * script/JSON import, or the empty graph a synced setting lands on before
+   * the file loads): `applyDiskUsage` leaves such a graph untouched, and the
+   * UI is what disables the switch. Refusing here would drop the preference.
+   */
+  setDiskUsageSizing: (on) => {
+    const s = get();
+    if (on === s.diskUsageSizing) return;
+    const nodes = applyDiskUsage(s.nodes, s.edges, {
+      width: s.nodeWidth,
+      height: s.nodeHeight,
+      on,
+    });
+    set({ diskUsageSizing: on, nodes, graphVersion: s.graphVersion + 1 });
+    if (s.nodes.length > 0) s.organize(s.activeLeafId);
+  },
 });

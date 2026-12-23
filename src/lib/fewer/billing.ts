@@ -1,7 +1,7 @@
 // Server-side Stripe billing helpers. Every /api/billing/* route first checks
-// the BILLING_ENABLED feature flag — while it is off (the default) routes
+// the BILLING_ENABLED feature flag, while it is off (the default) routes
 // return 503 and no plan is ever written; account levels are assigned
-// directly in the database (profiles.plan, service-role-only — migrations
+// directly in the database (profiles.plan, service-role-only, migrations
 // 0022/0023). When the flag is on, the routes additionally require
 // STRIPE_SECRET_KEY / STRIPE_PRO_PRICE_ID / STRIPE_WEBHOOK_SECRET and return
 // 503 without them instead of half-working. The webhook then syncs plan from
@@ -34,7 +34,7 @@ export function getAppUrl(): string {
   return process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 }
 
-/** Service-role client — bypasses RLS so the webhook can write profiles.plan. */
+/** Service-role client: bypasses RLS so the webhook can write profiles.plan. */
 export function getServiceSupabase(): SupabaseClient | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

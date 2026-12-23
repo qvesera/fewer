@@ -8,7 +8,7 @@ export const MAX_SEARCH_HISTORY = 12;
  * Prepend `q` to `prev`, removing any existing duplicate, capped at
  * {@link MAX_SEARCH_HISTORY}. Returns `prev` unchanged when `q` is blank.
  *
- * ponytail: pure for testability — the store slice wires sessionStorage I/O.
+ * ponytail: pure for testability: the store slice wires sessionStorage I/O.
  */
 export function withSearchEntry(prev: string[], q: string): string[] {
   const trimmed = q.trim();

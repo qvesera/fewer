@@ -6,7 +6,7 @@ import { stripShareLocalPaths } from "@/lib/fewer/shareModel";
 /**
  * GET /api/share/invite/<token>
  * Resolve an invite token to the shared graph data via a SECURITY DEFINER
- * function. The token is the credential — no login required and no RLS
+ * function. The token is the credential: no login required and no RLS
  * loosening. Returns 404 if the token is invalid or the share expired.
  */
 export async function GET(

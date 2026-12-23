@@ -24,7 +24,7 @@ export function useCanvasInteractionHandlers({
     if (leafId) useGraphStore.getState().setActiveLeaf(leafId);
     // Clicking empty canvas IS "deselect everything in this view". React Flow
     // clears its own flags (the rings go away), but the STORE is what the
-    // canvas re-stamps from — and onSelectionChange drops that empty report
+    // canvas re-stamps from, and onSelectionChange drops that empty report
     // once the pointer is up (the #285 loop guard), so nothing else cleared
     // it. The next push then repainted the old selection, and a later Ctrl+click
     // resurrected it. setSelectedNodeIds also mirrors into the active leaf.
@@ -69,9 +69,11 @@ export function useCanvasInteractionHandlers({
     (e: unknown) => {
       const ev = e as { clientX: number; clientY: number };
       const point = screenToFlowPosition({ x: ev.clientX, y: ev.clientY });
-      useGraphStore.getState().setMousePosition({ x: point.x, y: point.y });
+      // Tagged with this canvas: paste reads it as a cursor position, so it has
+      // to reach store space before it is used (T-346).
+      useGraphStore.getState().setMousePosition({ x: point.x, y: point.y, viewId: leafId });
     },
-    [screenToFlowPosition],
+    [screenToFlowPosition, leafId],
   );
 
   const closeMenu = useCallback(() => setCanvasMenu(null), []);

@@ -21,7 +21,7 @@ export async function GET(request: Request) {
   cookieStore.delete("cloud_oauth_state");
   cookieStore.delete("cloud_oauth_provider");
 
-  // Land on /app, not / — the ?cloud= params are consumed by FewerApp, and /
+  // Land on /app, not /: the ?cloud= params are consumed by FewerApp, and /
   // is the marketing page since the home split.
   const bad = (msg: string) => NextResponse.redirect(`${origin}/app?cloud=error&msg=${encodeURIComponent(msg)}`);
 

@@ -5,7 +5,7 @@ import { isAllowedCrawlUrl } from "./crawlGuard";
  * Deterministic: IP literal cases never touch DNS, and every hostname case
  * injects its own resolver, so nothing here depends on the test machine's DNS.
  *
- * The hostname cases exist because this suite used to assert only IP literals —
+ * The hostname cases exist because this suite used to assert only IP literals, 
  * which is why a guard that rejected every hostname stayed green (T-318).
  */
 

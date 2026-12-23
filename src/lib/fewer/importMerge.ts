@@ -76,15 +76,15 @@ export function orderFromStore(
 
 /**
  * The auto-hide cap: every folder shows its first `threshold` children (in the
- * sort order the canvas lays them out); every child at or past that index —
- * together with its whole subtree — is hidden. The rule cascades, so a folder
+ * sort order the canvas lays them out); every child at or past that index, 
+ * together with its whole subtree: is hidden. The rule cascades, so a folder
  * that itself surfaces still caps its own children.
  *
  * `revealedSet` holds ids the user explicitly revealed: those extra cards stay
  * visible on top of the first `threshold` and are never pulled back in.
  *
  * The single pass walks folders (skipping hidden ones), then one orphan pass
- * hides the descendants of every folder the pass decided to hide — running it
+ * hides the descendants of every folder the pass decided to hide, running it
  * before or after the parent's decision yields the same set, so node order
  * cannot change the outcome.
  */
@@ -134,7 +134,7 @@ export function computeLargeFolderHiddenIds(
   }
 
   // Orphan pass: a hidden folder's children never render on their own, so they
-  // are hidden too — and, being hidden here, they land in the auto-hide set
+  // are hidden too, and, being hidden here, they land in the auto-hide set
   // (which is what a later reconcile must be able to re-derive).
   for (const node of nodes) {
     if (node.data.type !== "folder") continue;
@@ -145,8 +145,8 @@ export function computeLargeFolderHiddenIds(
 }
 
 /**
- * Compute the hide sets for an imported graph — file hiding, auto-hide of
- * large folders, depth-based hiding, and the persistent category filter — all
+ * Compute the hide sets for an imported graph, file hiding, auto-hide of
+ * large folders, depth-based hiding, and the persistent category filter, all
  * layered together exactly as `setGraph` does them. Pure: no store access.
  *
  * `hiddenFileIds` are pre-existing hides (a saved graph's manual hides) that
@@ -156,7 +156,7 @@ export function computeLargeFolderHiddenIds(
  *    `hiddenIds`).
  *  - `autoHideIds`: auto-hide-only ids (for the `autoHiddenIds` slice field).
  *  - `catHiddenIds`: category-filter-only ids (for the `categoryHiddenIds`
- *    slice field — tracked separately so the filter can be toggled without
+ *    slice field: tracked separately so the filter can be toggled without
  *    recomputing the whole import).
  *  - `autoHideCount`: how many auto-hidden ids were not already in the base
  *    hide set (the `autoHideCount` stat).

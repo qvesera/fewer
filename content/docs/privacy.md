@@ -43,7 +43,7 @@ Because fewer is a client-side application, we collect very little. What we hand
 ### Data You Provide (Optional)
 
 - **Contact and account details.** If you create an account, we store your email address and authentication credentials (managed securely by Supabase Auth).
-- **Saved graphs.** If you sign in and save a directory, the graph data you explicitly save is stored in our database so you can access it across devices. This data is private to your account by default.
+- **Saved graphs.** If you sign in and save a directory, the graph data you explicitly save is stored in our database so you can access it across devices. This data is private to your account by default. A saved graph is the tree you see (names, sizes, file types, layout and tags), never the contents of the files: we do not upload, store, or index your file bytes anywhere.
 - **Share links.** If you create a public share link, the graph data you choose to share is stored and served to anyone who has the link. Creating a shared link is a deliberate, visible action.
 - **Email share invites.** If you invite someone by email to view a shared graph, we store the recipient's email address and a one-time token that lets them open the graph without an account. We send that one invite email and do not use the address for anything else.
 - **Watch digests.** If you enable watch digests, we store the public file-index URLs you add and email you a daily digest when those indexes change. This only happens if you enable it.
@@ -96,7 +96,7 @@ We do **not** use your data to build profiles of you, to target advertising, or 
 
 - **Encryption in transit.** All data sent to and from the Service travels over encrypted HTTPS connections.
 - **Encryption at rest.** Saved data is stored on encrypted infrastructure. Cloud access tokens are individually encrypted at rest.
-- **End-to-end encryption (optional).** You can encrypt saved graphs in your browser before they are stored. The key never reaches our servers, so we cannot read those graphs — which also means we cannot recover them for you if you lose both your passphrase and your recovery code. See [End-to-End Encryption](/docs/encryption).
+- **End-to-end encryption (optional).** You can encrypt saved graphs in your browser before they are stored. The key never reaches our servers, so we cannot read those graphs, which also means we cannot recover them for you if you lose both your passphrase and your recovery code. See [End-to-End Encryption](/docs/encryption).
 - **Access controls.** Saved graphs are private to your account and protected by row-level security except where you deliberately share them.
 - **How long we keep data.** We keep data only as long as needed for the purpose it was collected.
 - **Account + saved graphs.** While your account is active; when you request deletion, removed within 7 days (a grace window lets you cancel by signing back in; data is permanently purged when it lapses).

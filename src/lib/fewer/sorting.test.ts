@@ -22,7 +22,7 @@ function mk(
   } as FewerNode;
 }
 
-describe("compareSiblings — name", () => {
+describe("compareSiblings: name", () => {
   test("ascending orders alphabetically", () => {
     const a = mk("b");
     const b = mk("a");
@@ -43,7 +43,7 @@ describe("compareSiblings — name", () => {
   });
 });
 
-describe("compareSiblings — size", () => {
+describe("compareSiblings: size", () => {
   test("ascending puts smaller sizes first", () => {
     const small = mk("a", "file", { size: 10 });
     const big = mk("b", "file", { size: 100 });
@@ -62,7 +62,7 @@ describe("compareSiblings — size", () => {
   });
 });
 
-describe("compareSiblings — type", () => {
+describe("compareSiblings: type", () => {
   test("folders always sort before files regardless of direction", () => {
     const folder = mk("z", "folder");
     const file = mk("a", "file", { extension: "ts" });

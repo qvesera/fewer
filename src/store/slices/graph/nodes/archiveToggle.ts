@@ -41,12 +41,12 @@ export function buildArchiveToggleMethods(_set: any, get: any) {
     // extract the outer archive first.
     const parentMap = parentMapOf(edges);
     if (ancestorChainOf(id, parentMap).some((a: string) => nodes.find((n: FewerNode) => n.id === a)?.data.isArchive)) {
-      return { ok: false, reason: "This card lives inside an archive — extract that archive first." };
+      return { ok: false, reason: "This card lives inside an archive: extract that archive first." };
     }
 
     const descendantIds: string[] = getDescendants(id, edges);
     if (toArchive && descendantIds.some((d) => nodes.find((n: FewerNode) => n.id === d)?.data.isArchive)) {
-      return { ok: false, reason: "The folder holds an archive card — extract it first." };
+      return { ok: false, reason: "The folder holds an archive card, extract it first." };
     }
 
     const currentFull = fullName(node);

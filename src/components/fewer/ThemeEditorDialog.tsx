@@ -42,8 +42,8 @@ import {
 /**
  * Live WCAG ratio for a slot that has a meaningful counterpart (T-215), plus a
  * one-click **Fix** while it is below target. Both the measurement and the fix
- * run on the surface AS PAINTED — a card body is a 0.12–0.18 tint over the
- * canvas, not the opaque accent swatch — so a low badge always means a real
+ * run on the surface AS PAINTED: a card body is a 0.12–0.18 tint over the
+ * canvas, not the opaque accent swatch, so a low badge always means a real
  * on-screen problem, and Fix edits only lightness (hue preserved) in the
  * direction away from that surface. `reached: false` hides Fix: better no button
  * than one that pretends to have landed.
@@ -64,7 +64,7 @@ function ContrastControls({
   return (
     <>
       <span
-        title={`Contrast ${measured.ratio.toFixed(2)}:1 — measured on the surface as painted (${measured.surface}), not the raw swatch. WCAG target ${measured.target}:1`}
+        title={`Contrast ${measured.ratio.toFixed(2)}:1: measured on the surface as painted (${measured.surface}), not the raw swatch. WCAG target ${measured.target}:1`}
         className={cn(
           "shrink-0 rounded-sm border px-1 py-px text-2xs font-semibold tabular-nums",
           pass
@@ -78,7 +78,7 @@ function ContrastControls({
         <button
           type="button"
           onClick={() => onFix(fix.color)}
-          title={`Adjust this colour to ${measured.target}:1 as painted (${measured.surface}) — lightness only, hue preserved`}
+          title={`Adjust this colour to ${measured.target}:1 as painted (${measured.surface}), lightness only, hue preserved`}
           className="shrink-0 rounded-sm border border-amber-500/50 bg-amber-500/15 px-1.5 py-0.5 text-2xs font-semibold text-amber-700 transition-colors hover:bg-amber-500/30 dark:text-amber-400"
         >
           Fix
@@ -94,6 +94,21 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
   const customTheme = useGraphStore((s) => s.customTheme);
   const setCustomTheme = useGraphStore((s) => s.setCustomTheme);
   const resetCustomTheme = useGraphStore((s) => s.resetCustomTheme);
+  const setThemeMode = useGraphStore((s) => s.setThemeMode);
+
+  // Any edit made here is a request to see the custom theme: switching to custom
+  // mode is what paints it over the light/dark palettes. setCustomTheme alone
+  // only stores the theme while another mode is active, which made every edit
+  // (preset pick, saved theme, colour change, undo, reset) look like a no-op
+  // when the editor was opened from the command palette in light or dark mode.
+  const commitCustomTheme = useCallback((next: Partial<CustomTheme>) => {
+    setCustomTheme(next);
+    if (useGraphStore.getState().themeMode !== "custom") setThemeMode("custom");
+  }, [setCustomTheme, setThemeMode]);
+  const resetToDefaultTheme = useCallback(() => {
+    resetCustomTheme();
+    if (useGraphStore.getState().themeMode !== "custom") setThemeMode("custom");
+  }, [resetCustomTheme, setThemeMode]);
   const [expandedPicker, setExpandedPicker] = useState<string | null>(null);
   const { user } = useAuth();
   const tier = useGraphStore((s) => s.tier);
@@ -101,7 +116,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
   const { toast } = useToast();
 
   // Saved-to-cloud custom themes (grouped under "Custom" in the preset list).
-  // Lazy-loaded only when the user opens the preset dropdown — not on mount.
+  // Lazy-loaded only when the user opens the preset dropdown, not on mount.
   const [savedThemes, setSavedThemes] = useState<SavedTheme[]>([]);
   const [themesLoading, setThemesLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -119,7 +134,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
   const [sharingId, setSharingId] = useState<string | null>(null);
 
   // Publishing to the gallery requires a completed profile (first name +
-  // username) for attribution — same gate as the graph gallery.
+  // username) for attribution: same gate as the graph gallery.
   const requireGalleryProfile = (): boolean => {
     const err = galleryPublishError(profile.first_name, profile.username);
     if (!err) return true;
@@ -184,7 +199,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
     }
     const name = safeText(saveName);
     // One skeleton for both destinations (they differed only in the body):
-    // save, close, clear, reload, then per-destination toast/publish — in that
+    // save, close, clear, reload, then per-destination toast/publish, in that
     // exact order, and with each destination's own catch default (library
     // failures describe nothing new, account failures fall back to a generic).
     setSaving(true);
@@ -334,7 +349,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
       return;
     }
     try {
-      // Rename only (upsert with existing id) — preserve the saved theme data.
+      // Rename only (upsert with existing id): preserve the saved theme data.
       const res = await fetch("/api/themes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -354,7 +369,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
   const handleChange = (key: keyof CustomTheme, value: CustomThemeColor) => {
     // Merge with the current slot so partial updates (e.g. the main color
     // picker's {color, opacity}) never drop the slot's gradient fields.
-    setCustomTheme({ [key]: { ...customTheme[key], ...value } } as Partial<CustomTheme>);
+    commitCustomTheme({ [key]: { ...customTheme[key], ...value } } as Partial<CustomTheme>);
   };
 
   /** Patch a slot, preserving gradient fields and opacity unless overridden. */
@@ -402,7 +417,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
   // --- per-section undo -------------------------------------------------
   // Diff-based: an effect watches the store's customTheme and records a
   // snapshot of each section *before* it changes. Coalescing collapses a
-  // picker drag into one step. History lives in component state — the dialog
+  // picker drag into one step. History lives in component state, the dialog
   // instance stays mounted (FewerApp renders it unconditionally), so undo
   // survives open/close/minimize within the session.
   const [sectionStacks, setSectionStacks] = useState<Record<string, Partial<CustomTheme>[]>>({});
@@ -435,11 +450,11 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
       undoingRef.current = true;
       lastChangeAtRef.current[sectionTitle] = 0; // next real edit starts a fresh burst
       setSectionStacks((s) => ({ ...s, [sectionTitle]: stack }));
-      setCustomTheme(snapshot);
+      commitCustomTheme(snapshot);
       // Release on next tick so the resulting store change isn't recorded.
       queueMicrotask(() => { undoingRef.current = false; });
     },
-    [sectionStacks],
+    [sectionStacks, commitCustomTheme],
   );
 
   // Position + minimize + drag state
@@ -605,7 +620,8 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
             variant="ghost"
             size="sm"
             className="h-6 gap-1 px-2 text-2xs"
-            onClick={resetCustomTheme}
+            onClick={resetToDefaultTheme}
+            title="Reset to the default custom theme"
           >
             <RotateCcw className="h-3 w-3" />
           </Button>
@@ -684,7 +700,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
                         />
                       ) : (
                         <button
-                          onClick={() => setCustomTheme(t.theme)}
+                          onClick={() => commitCustomTheme(t.theme)}
                           className="flex flex-1 min-w-0 items-center gap-1 text-left"
                           title={`Apply "${t.name}"`}
                         >
@@ -767,7 +783,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
                   {presets.map((preset) => (
                     <button
                       key={preset.name}
-                      onClick={() => setCustomTheme(preset.theme)}
+                      onClick={() => commitCustomTheme(preset.theme)}
                       className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-2xs hover:bg-muted/50 transition-colors text-left"
                     >
                       <div className="flex gap-0.5 shrink-0">
