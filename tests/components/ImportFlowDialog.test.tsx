@@ -435,6 +435,20 @@ describe("ImportFlowDialog state and step-3 import", () => {
     expect(useGraphStore.getState().importOptions.expandArchives).toBe(false);
   });
 
+  test("the Archive Read Limit appears with Look Inside Archives and defaults to 64 MB (T-270)", async () => {
+    useGraphStore.setState({ tier: "free", importOptions: { ...DEFAULT_IMPORT_OPTIONS } });
+    const interaction = userEvent.setup();
+    renderDialog();
+    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
+
+    // Hidden while the archive switch is off: nothing would read the cap.
+    expect(screen.queryByText("Archive Read Limit")).toBeNull();
+
+    await interaction.click(await screen.findByLabelText(/Look Inside Archives/i));
+    expect(await screen.findByText("Archive Read Limit")).toBeTruthy();
+    expect(screen.getByText("64 MB")).toBeTruthy();
+  });
+
   test("Enter on step 2 advances to step 3", async () => {
     const interaction = userEvent.setup();
     renderDialog();

@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Organize into folders: a one-shot action groups file cards into folders by tag or by file type (Code, Images, Docs, ...), reusing a folder that already has the group's name and leaving untagged cards alone. In the canvas context menu under Organize into folders, the multi-selection menu, and the command palette; the whole run undoes in one Ctrl+Z
+- Look Inside Archives: the 64 MB whole-read cap is now a setting. Archive Read Limit (8 to 512 MB, 64 MB by default) sits under the archive switch in Advanced Options, is saved with your import preferences, and lets a larger .gz, .7z, .rar, .xz, .bz2 or .zst listing expand; .zip and .tar are still never capped
 
 ## [0.11.0] - 2026-12-23
 

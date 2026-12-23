@@ -60,6 +60,7 @@ const BASIC_MODE_OPTION_DEFAULTS: Partial<ImportOptions> = {
   // Advanced-only: the switch is hidden in basic mode, so the value must not
   // leak in from a saved/synced advanced preference.
   expandArchives: DEFAULT_IMPORT_OPTIONS.expandArchives,
+  archiveReadLimitMb: DEFAULT_IMPORT_OPTIONS.archiveReadLimitMb,
 };
 
 interface ImportFlowDialogProps {

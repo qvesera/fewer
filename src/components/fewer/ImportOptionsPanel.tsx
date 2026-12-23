@@ -16,7 +16,14 @@ import {
   FileIcon,
   Link2,
 } from "lucide-react";
-import { RELEVANT_OPTIONS, type ImportOptions, type OptionKey, type OptionScope } from "@/lib/fewer/importOptions";
+import {
+  ARCHIVE_READ_LIMIT_MB,
+  RELEVANT_OPTIONS,
+  clampArchiveReadLimitMb,
+  type ImportOptions,
+  type OptionKey,
+  type OptionScope,
+} from "@/lib/fewer/importOptions";
 import { cn } from "@/lib/utils";
 
 interface ImportOptionsPanelProps {
@@ -298,6 +305,37 @@ export function ImportOptionsPanel({
                 checked={options.expandArchives}
                 onCheckedChange={(v) => update({ expandArchives: v })}
               />
+            </div>
+          )}
+
+          {/* Whole-read cap (T-270): only matters when Look Inside Archives is
+              on, so it sits with that switch instead of standing alone. */}
+          {show("archiveReadLimitMb") && options.expandArchives && (
+            <div className="space-y-3 rounded-xl border border-border/40 bg-muted/25 p-4 transition-colors">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground/80">
+                  Archive Read Limit
+                </Label>
+                <span className="text-xs font-mono font-medium text-foreground/80">
+                  <EditableNumber
+                    value={options.archiveReadLimitMb}
+                    onCommit={(v) => update({ archiveReadLimitMb: clampArchiveReadLimitMb(v) })}
+                    labelFn={(v) => `${v} MB`}
+                  />
+                </span>
+              </div>
+              <Slider
+                value={[options.archiveReadLimitMb]}
+                onValueChange={([v]) => update({ archiveReadLimitMb: clampArchiveReadLimitMb(v) })}
+                min={ARCHIVE_READ_LIMIT_MB.min}
+                max={ARCHIVE_READ_LIMIT_MB.max}
+                step={ARCHIVE_READ_LIMIT_MB.step}
+              />
+              <p className="text-xs text-muted-foreground leading-normal">
+                How large an archive that must be read whole (.gz, .7z, .rar, .xz, .bz2, .zst)
+                may be looked inside. Bigger ones stay one file card. .zip and .tar always list,
+                whatever their size.
+              </p>
             </div>
           )}
 
