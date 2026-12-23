@@ -67,6 +67,7 @@ function store(over: Partial<PaletteStore> = {}, calls: Calls = {}): PaletteStor
     hideNodes: rec("hideNodes") as PaletteStore["hideNodes"],
     showAll: rec("showAll") as PaletteStore["showAll"],
     organizeAll: rec("organizeAll") as PaletteStore["organizeAll"],
+    autoOrganizeGraph: rec("autoOrganizeGraph") as PaletteStore["autoOrganizeGraph"],
     reset: rec("reset") as PaletteStore["reset"],
     setClearCanvasConfirmOpen: rec("setClearCanvasConfirmOpen") as PaletteStore["setClearCanvasConfirmOpen"],
     setSortKey: rec("setSortKey") as PaletteStore["setSortKey"],
@@ -188,6 +189,14 @@ describe("buildPaletteCommands", () => {
     buildPaletteCommands(store({ activeLeafId: "leaf-9" }, calls), view);
     row(buildPaletteCommands(store({ activeLeafId: "leaf-9" }, calls), view), "layout.organize").run();
     expect(calls.organizeAll).toBe("leaf-9");
+  });
+
+  test("organize into folders reaches autoOrganizeGraph with its grouping (T-273)", () => {
+    const calls: Calls = {};
+    row(buildPaletteCommands(store({}, calls), view), "layout.organizeByTag").run();
+    expect(calls.autoOrganizeGraph).toBe("tag");
+    row(buildPaletteCommands(store({}, calls), view), "layout.organizeByType").run();
+    expect(calls.autoOrganizeGraph).toBe("type");
   });
 
   test("event rows dispatch the exact events their dialogs listen for", () => {

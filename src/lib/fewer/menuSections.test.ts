@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { groupBatchActions } from "./menuSections";
 import { buildBatchActions } from "./batchActions";
 import { useGraphStore } from "@/store/graphStore";
@@ -6,7 +6,12 @@ import { useGraphStore } from "@/store/graphStore";
 const ids = ["a", "b", "c"];
 const build = () => groupBatchActions({ toast: () => {}, selectedIds: ids });
 
-/** Guest (the default) has no `nodeGroups`; `free` does: flip it back after. */
+/**
+ * Guest (the default) has no `nodeGroups`; `free` does: flip it back after.
+ * The store's graph is cleared too: `buildBatchActions` offers the organize
+ * actions when the selection holds a file card, and another suite's leaked
+ * nodes with ids a/b/c must not leak into this file's fixture selection.
+ */
 function withTier<Tier extends string>(tier: Tier, run: () => void): void {
   const before = useGraphStore.getState().tier;
   useGraphStore.setState({ tier } as never);
@@ -16,6 +21,10 @@ function withTier<Tier extends string>(tier: Tier, run: () => void): void {
     useGraphStore.setState({ tier: before } as never);
   }
 }
+
+beforeEach(() => {
+  useGraphStore.setState({ nodes: [], edges: [], tags: [], selectedNodeIds: [] } as never);
+});
 
 afterEach(() => useGraphStore.setState({ tier: "guest" } as never));
 
@@ -43,6 +52,36 @@ describe("groupBatchActions", () => {
         "unparent",
         "group",
       ]);
+    });
+  });
+
+  test("organize into folders lands in the structure cluster when the selection has a file card", () => {
+    withTier("pro", () => {
+      const fileIds = ["f1"];
+      useGraphStore.setState({
+        nodes: [
+          {
+            id: "f1",
+            type: "file",
+            position: { x: 0, y: 0 },
+            data: { label: "f1", path: "f1.png", type: "file", extension: "png", category: "image" },
+          },
+        ] as never,
+        edges: [],
+        viewSettings: {},
+      });
+      try {
+        const g = groupBatchActions({ toast: () => {}, selectedIds: fileIds });
+        expect(g.structure.map((a) => a.id)).toEqual([
+          "move-to-folder",
+          "organize-by-tag",
+          "organize-by-type",
+          "unparent",
+          "group",
+        ]);
+      } finally {
+        useGraphStore.setState({ nodes: [], edges: [] } as never);
+      }
     });
   });
 

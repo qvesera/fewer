@@ -17,7 +17,13 @@ const EDIT = [
   // a foreign id falls outside every bucket and vanishes from the menu.
   "copy-paths",
 ] as const;
-const STRUCTURE = ["move-to-folder", "unparent", "group"] as const;
+const STRUCTURE = [
+  "move-to-folder",
+  "organize-by-tag",
+  "organize-by-type",
+  "unparent",
+  "group",
+] as const;
 const VISIBILITY = ["hide", "show", "collapse", "expand"] as const;
 
 const EDIT_IDS = new Set<string>(EDIT);

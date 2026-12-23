@@ -1,6 +1,7 @@
 import { useGraphStore } from "@/store/graphStore";
 import { countDescendants, pluralizeCount } from "./keyboardShortcuts";
 import { can } from "./tiers";
+import { autoOrganizeToast, type AutoOrganizeBy } from "./autoOrganize";
 
 /** Minimal shape of the toast function menus pass in. */
 export type BatchToast = (t: { title: string; description?: string }) => void;
@@ -30,6 +31,14 @@ export function buildBatchActions(opts: {
   const { toast, selectedIds } = opts;
   const g = () => useGraphStore.getState();
   const ids = () => g().selectedNodeIds;
+  // Organizing only groups leaf cards: offer it only when the selection has one.
+  const selectedHasFile = g().nodes.some(
+    (n) => n.data.type === "file" && selectedIds.includes(n.id),
+  );
+  const organize = (by: AutoOrganizeBy) => {
+    const result = g().autoOrganizeGraph(by);
+    toast(autoOrganizeToast(result, by));
+  };
 
   const actions: BatchAction[] = [
     {
@@ -184,6 +193,22 @@ export function buildBatchActions(opts: {
       label: "Move to Folder…",
       run: () => window.dispatchEvent(new CustomEvent("fewer-batch-parent")),
     },
+  );
+  if (selectedHasFile) {
+    actions.push(
+      {
+        id: "organize-by-tag",
+        label: "Organize into folders by tag",
+        run: () => organize("tag"),
+      } satisfies BatchAction,
+      {
+        id: "organize-by-type",
+        label: "Organize into folders by type",
+        run: () => organize("type"),
+      } satisfies BatchAction,
+    );
+  }
+  actions.push(
     {
       id: "unparent",
       label: "Unparent",

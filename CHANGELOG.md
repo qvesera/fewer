@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Public site search: the /docs and /blog indexes carry a search field in their heading row (docs match title, description and page body, with a snippet of the matching text; posts match title, description, author, tags and date), and the /gallery graphs tab filters on graph name, description and category. Matching runs client-side on the rows the page already loaded, with no search API
 - Docs and blog pages show their title once: the heading row is the page's only h1 instead of the same title rendering twice
 
+### Added
+
+- Organize into folders: a one-shot action groups file cards into folders by tag or by file type (Code, Images, Docs, ...), reusing a folder that already has the group's name and leaving untagged cards alone. In the canvas context menu under Organize into folders, the multi-selection menu, and the command palette; the whole run undoes in one Ctrl+Z
+
 ## [0.11.0] - 2026-12-23
 
 ### Changed
