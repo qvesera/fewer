@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - People with access shows an empty list for a saved graph nobody was invited to, instead of a Not found error
 - Encryption: unlocking now remembers the key on this device so a page refresh stays unlocked, and Your Directories shows a single Unlock saved graphs button to decrypt in place
 - Saved directories: row name, card count and last-updated time stay visible in narrow sidebars, with row actions overlaying on hover instead of squeezing the details
+- The landing page feature demo scales to fit instead of running over: the demo canvas fills the screen on a phone rather than cropping the tree behind a hidden scrollbar, on an HD window (1280x720) it scales down so the whole tree sits under the heading instead of a 1:1 canvas running past the fold, the View toggle and feature chips are 40px touch targets, the accent swatches are hidden on narrow screens, and the feature proof grows with its content instead of clipping at a fixed height
 
 ### Added
 

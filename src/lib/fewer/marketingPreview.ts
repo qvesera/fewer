@@ -62,8 +62,31 @@ export interface PreviewNode {
 export const PREVIEW_FOLDER = { w: 240, h: 200 } as const;
 export const PREVIEW_FILE = { w: 220, h: 44 } as const;
 
-/** Below this rendered width the box stops shrinking and scrolls instead. */
-export const PREVIEW_MIN_WIDTH = 520;
+/**
+ * The zoom PreviewGraph fits the design box with (T-382): 1:1 at or above the
+ * design width, scaled down for a narrower container or a shorter height
+ * budget, never up. A phone gets the whole tree small instead of a cropped box
+ * behind a hidden scrollbar, and a 1280x720 window gets a canvas that leaves
+ * room for the heading and the inspector.
+ *
+ * `maxHeight` is how tall the rendered box may be, in CSS pixels (Infinity
+ * when unbounded), for a `designHeight` design box. Zero/absent widths (a pane
+ * that is not laid out yet) render nothing rather than a negative box; the
+ * observer calls back once it has a real width.
+ */
+export function fitPreviewZoom(
+  containerWidth: number,
+  designWidth: number,
+  maxHeight = Number.POSITIVE_INFINITY,
+  designHeight = 0,
+): number {
+  if (!(designWidth > 0)) return 1;
+  if (!(containerWidth > 0)) return 0;
+  const byWidth = containerWidth / designWidth;
+  const byHeight =
+    maxHeight > 0 && designHeight > 0 ? maxHeight / designHeight : Number.POSITIVE_INFINITY;
+  return Math.min(1, byWidth, byHeight);
+}
 
 /** Sibling-axis gap at the default dial (1). Exported for the layout tests. */
 export const SIBLING_GAP = 20;

@@ -11113,27 +11113,51 @@ tasks:
   session_count: 0
 - id: "T-382"
   title: "Landing page features section does not work on mobile: reflow the feature playground for narrow screens"
-  status: "backlog"
+  status: "review"
   type: "fix"
   area: "marketing"
   tier: 1
   estimate_min: 480
   estimate_basis: "cli"
   issue: 839
-  pr: null
+  pr: 845
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "reconstructed"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-22T20:54:16Z"
   notes: ["2026-12-22T21:02:36Z · #features (FeaturePlayground.tsx) is desktop-first. PreviewGraph draws in fixed design space (folders 240x200, files 220x44 in marketingPreview.ts) and useFitZoom clamps at PREVIEW_MIN_WIDTH 520 / designWidth, so below about 520px the canvas keeps a 520px box inside overflow-x-auto with hidden scrollbars: on a 390px phone the reader gets a cropped tree and one 240px folder card fills most of the screen. The inspector stacks copy over FeatureProof (fixed 150px band, sm:h-[112px]), the chip rail collapses to one column, and the chassis bar packs the View toggle and 5 accent swatches. Fix options: scale further or switch to a narrow-screen preview, let swatches wrap, keep 40px+ touch targets, adaptive proof height. Add an e2e guard (marketing.spec.ts has no narrow-viewport case for #features): set 390x844, assert no horizontal page scroll and inspector, proof and rail inside the viewport."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-23T10:42:17Z"
+    end: "2026-12-23T10:48:28Z"
+    measured: true
+    note: "Follow-up from review: accent swatches are hidden below sm so the phone title bar is the View toggle alone; e2e phone case asserts the swatch group is hidden and keeps the 40px check on the toggle and chips; CHANGELOG entry updated. Gates: tsc 0, lint 0 errors, bun run test 339 component + src suites pass, marketing e2e 29 pass, changelog validate OK, no_em_dash clean."
+    proof: ["844b42c5", "1851e5ee", "#845"]
+    effort: {commits: 2, files: 4, insertions: 25, deletions: 23}
+  - start: "2026-12-23T10:49:31Z"
+    end: "2026-12-23T11:01:22Z"
+    measured: true
+    note: "Follow-up from review: the demo is now scaled for HD as well. fitPreviewZoom takes a height budget, and the demo takes at most 58% of the viewport height, so a 1280x720 window shows the heading, the window bar and the whole tree on the first screen of the section (measured: canvas 524x418, section top to canvas bottom 630px against 663 available under the 57px sticky header). The fit hook also listens to window resize. Unit cases for the budget, an HD e2e guard, changelog entry extended. Gates: tsc 0, lint 0 errors, bun run test 339 component + src suites pass, changelog validate OK, no_em_dash clean."
+    proof: ["7b2e78eb", "05de4eb9", "#845"]
+    effort: {commits: 2, files: 6, insertions: 116, deletions: 20}
+  - start: "2026-12-22T21:52:34Z"
+    end: "2026-12-22T22:20:00Z"
+    measured: false
+    note: "First working window: baseline measurements, the fitPreviewZoom change, the swatch/toggle/proof reflow, the builds and the first e2e run. Replaces the original measured session, which spanned a 12h environment pause between 22:20Z and 10:25Z."
+    proof: ["68db9c37", "8e51f849", "2cc927d6", "#845"]
+    effort: {commits: 3, files: 8, insertions: 148, deletions: 22}
+  - start: "2026-12-23T10:25:00Z"
+    end: "2026-12-23T10:40:21Z"
+    measured: false
+    note: "Second working window after the environment resumed: finished the phone e2e guard, unit tests, commit, PR body and CI polling."
+    proof: ["8e51f849", "2cc927d6", "#845"]
+    effort: {commits: 2, files: 8, insertions: 139, deletions: 19}
+  spent_min: 60
+  session_count: 4
 - id: "T-383"
   title: "Clear Canvas: keep a local Recently Deleted snapshot so the clear is undoable and never uploaded"
   status: "backlog"
