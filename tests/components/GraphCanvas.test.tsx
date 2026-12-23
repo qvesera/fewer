@@ -132,6 +132,39 @@ describe("CanvasContextMenu", () => {
     expect(useGraphStore.getState().clearCanvasConfirmOpen).toBe(true);
     expect(useGraphStore.getState().nodes).toEqual([{ id: "n1" }]);
   });
+
+  test("offers Organize into folders only when the canvas has a file card (T-273)", () => {
+    const fileNode = {
+      id: "f1", type: "file", position: { x: 0, y: 0 },
+      data: { label: "f1", path: "f1.png", type: "file", extension: "png", category: "image" },
+    } as any;
+    seedStore({ nodes: [fileNode] });
+    render(
+      <CanvasContextMenu
+        menu={{ x: 100, y: 100, kind: "pane" }} lastClickedEdgeId={null}
+        vs={VS} leafId={undefined} canvasAddChildEnabled={false}
+        hiddenCount={0} allNodes={[fileNode]}
+        selectAll={() => {}} close={() => {}}
+      />,
+    );
+    expect(screen.getByText("Organize into folders")).toBeDefined();
+    cleanup();
+
+    const folderOnly = {
+      id: "d1", type: "folder", position: { x: 0, y: 0 },
+      data: { label: "src", path: "src", type: "folder" },
+    } as any;
+    seedStore({ nodes: [folderOnly] });
+    render(
+      <CanvasContextMenu
+        menu={{ x: 100, y: 100, kind: "pane" }} lastClickedEdgeId={null}
+        vs={VS} leafId={undefined} canvasAddChildEnabled={false}
+        hiddenCount={0} allNodes={[folderOnly]}
+        selectAll={() => {}} close={() => {}}
+      />,
+    );
+    expect(screen.queryByText("Organize into folders")).toBeNull();
+  });
 });
 
 // ── GraphCanvas smoke ────────────────────────────────────────────────────

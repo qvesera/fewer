@@ -129,6 +129,7 @@ docker run -p 3000:3000 fewer
 - **Disk usage**: folder sizes roll up from the files under them, ranked in the Disk Usage pane; one switch turns on the overlay that sizes folder cards by their bytes and labels their total
 - **Sibling sort**: order children by Name, Size, Type, or Tag (asc/desc); applies recursively
 - **Tags** *(Pro)*: assign named, colored tags to folders and files. Tagged cards show a permanent highlight ring with each tag's color split evenly around the border; filter the canvas by tag from the Ctrl+F filter row, manage tags in the sidebar, and assign via right-click → Tags
+- **Auto-organize into folders**: one action groups the selected file cards (or every card when nothing is selected) into folders by tag or by file category, reusing a folder that already has that name; the whole run is one undo step. In the canvas context menu under **Organize into folders** and in the command palette
 - **Panel workspace** *(Pro)*: multi-view dock with split views and corner grips for side-by-side comparisons
 - **Breadcrumb bar**: selected card's full path: one bar per pane, each following its own pane's selection
 
@@ -176,7 +177,7 @@ docker run -p 3000:3000 fewer
 | **Folder** | Rename, Add Child, Copy Path, Refresh from Disk, Copy, Cut, Hide |
 | **File**   | Rename, Copy Name, Copy, Cut, Delete                             |
 | **Canvas** | Fit View, Select All, Organize, Zoom In/Out, Show All                      |
-| **Multi-select** | Batch actions grouped like the card menu: Edit (Rename…, Copy, Cut, Duplicate, Copy Paths) · Structure (Move to Folder…, Unparent, Group) · Visibility ▸ · Tags ▸ · Select ▸ · Delete N Items |
+| **Multi-select** | Batch actions grouped like the card menu: Edit (Rename…, Copy, Cut, Duplicate, Copy Paths) · Structure (Move to Folder…, Organize into folders by tag / by type, Unparent, Group) · Visibility ▸ · Tags ▸ · Select ▸ · Delete N Items |
 
 </details>
 

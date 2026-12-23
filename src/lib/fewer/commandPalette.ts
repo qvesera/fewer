@@ -122,6 +122,8 @@ export interface PaletteStore {
   hideNodes(ids: string[]): void;
   showAll(): void;
   organizeAll(leafId?: string | null): void;
+  /** Auto-organize into folders by tag or by type (T-273). */
+  autoOrganizeGraph(by: "tag" | "type"): unknown;
   reset(): void;
   setClearCanvasConfirmOpen(open: boolean): void;
   setSortKey(key: SortKey): void;
@@ -263,6 +265,10 @@ export function buildPaletteCommands(s: PaletteStore, view: PaletteViewActions):
     // ── Layout ───────────────────────────────────────────────────────────
     { id: "layout.organize", title: "Organize the graph", group: "Layout", shortcut: ["Alt", "R"], keywords: "tidy relayout arrange",
       enabled: s.nodes.length > 0, disabledReason: "no cards", run: () => s.organizeAll(s.activeLeafId) },
+    { id: "layout.organizeByTag", title: "Organize into folders by tag", group: "Layout", keywords: "folder group sort tag organize auto",
+      enabled: s.nodes.length > 0, disabledReason: "no cards", run: () => s.autoOrganizeGraph("tag") },
+    { id: "layout.organizeByType", title: "Organize into folders by type", group: "Layout", keywords: "folder group sort type category organize auto",
+      enabled: s.nodes.length > 0, disabledReason: "no cards", run: () => s.autoOrganizeGraph("type") },
     { id: "layout.cycle", title: "Cycle the layout direction", group: "Layout", shortcut: ["⌘", "L"], keywords: "rotate axis",
       enabled: s.nodes.length > 0, disabledReason: "no cards",
       run: () => s.setDirection(DIRECTIONS[(DIRECTIONS.indexOf(s.direction) + 1) % DIRECTIONS.length]) },
