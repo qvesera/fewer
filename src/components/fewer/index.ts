@@ -3,6 +3,7 @@ export { BatchRenameDialog } from "./BatchRenameDialog";
 export { ParentPickerDialog } from "./ParentPickerDialog";
 export { BreadcrumbBar } from "./BreadcrumbBar";
 export { DocsSearch } from "./DocsSearch";
+export { BlogSearch } from "./BlogSearch";
 export { BugReportDialog } from "./BugReportDialog";
 export { draggedFolderHandle, CustomNode, RenameInput } from "./CustomNode";
 export { SymlinkBadge } from "./SymlinkBadge";
