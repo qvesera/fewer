@@ -21,6 +21,7 @@ import {
   deleteClearedSnapshot,
   getClearedSnapshot,
   listClearedSnapshots,
+  peekClearedSnapshot,
   saveClearedSnapshot,
   type ClearedCanvasMeta,
 } from "@/lib/fewer/clearedCanvas";
@@ -47,7 +48,10 @@ export function RecentlyDeletedPanel() {
 
   const restore = async (meta: ClearedCanvasMeta) => {
     const store = useGraphStore.getState();
-    const snapshot = await getClearedSnapshot(meta.id);
+    // A copy cleared in this session is already in memory, so restoring it
+    // skips the IndexedDB read (and still works when no durable copy could be
+    // written). After a reload the registry is empty and the blob is read back.
+    const snapshot = peekClearedSnapshot(meta.id) ?? (await getClearedSnapshot(meta.id));
     if (!snapshot) {
       await refresh();
       toast({ title: "That copy is no longer on this device", variant: "destructive" });

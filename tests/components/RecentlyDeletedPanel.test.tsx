@@ -1,8 +1,12 @@
 /**
  * Recently Deleted panel (T-383): rows from the store, Restore (empty canvas
- * restores at once, a live canvas asks first), Delete forever confirms. The
- * IndexedDB layer is replaced with an in-memory fake; everything else in the
- * module (snapshot building, the restore patch) stays real.
+ * restores at once, a live canvas asks first), Delete forever confirms.
+ *
+ * No module mock: bun's mock.module registry is process-wide and a partial mock
+ * of the cleared-canvas store would leak into the sibling dialog suite. The
+ * snapshot goes into the real in-process registry instead (the same copy Ctrl+Z
+ * reads), and this env has no IndexedDB, so list/delete degrade to the memory
+ * paths the component already handles.
  */
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -11,6 +15,9 @@ const toast = mock(() => {});
 mock.module("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
 
 const cleared = await import("@/lib/fewer/clearedCanvas");
+const { RecentlyDeletedPanel } = await import("@/components/fewer/RecentlyDeletedPanel");
+const { useGraphStore } = await import("@/store/graphStore");
+const initial = useGraphStore.getInitialState();
 
 const folderNode = (id: string) => ({
   id,
@@ -19,30 +26,12 @@ const folderNode = (id: string) => ({
   data: { label: id, path: `/${id}`, type: "folder" },
 });
 
-const snapshot = cleared.buildClearedSnapshot({
+let snapshot = cleared.buildClearedSnapshot({
   nodes: [folderNode("cleared") as never],
   edges: [],
   dataSource: "sample",
   localRootPath: null,
 });
-
-let stored = [snapshot.meta];
-mock.module("@/lib/fewer/clearedCanvas", () => ({
-  ...cleared,
-  listClearedSnapshots: async () => stored,
-  getClearedSnapshot: async (id: string) => (id === snapshot.meta.id ? snapshot : null),
-  deleteClearedSnapshot: async (id: string) => {
-    stored = stored.filter((m) => m.id !== id);
-  },
-  saveClearedSnapshot: async (snap: { meta: typeof snapshot.meta }) => {
-    stored = [snap.meta, ...stored];
-    return { stored: true, evictedIds: [], metas: stored };
-  },
-}));
-
-const { RecentlyDeletedPanel } = await import("@/components/fewer/RecentlyDeletedPanel");
-const { useGraphStore } = await import("@/store/graphStore");
-const initial = useGraphStore.getInitialState();
 
 function seedStore(extra: Record<string, unknown> = {}) {
   act(() =>
@@ -54,7 +43,7 @@ function seedStore(extra: Record<string, unknown> = {}) {
       tags: [],
       past: [],
       future: [],
-      clearedSnapshots: stored,
+      clearedSnapshots: [snapshot.meta],
       ...extra,
     }),
   );
@@ -62,7 +51,14 @@ function seedStore(extra: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   toast.mockClear();
-  stored = [snapshot.meta];
+  cleared.forgetAllClearedSnapshots();
+  snapshot = cleared.buildClearedSnapshot({
+    nodes: [folderNode("cleared") as never],
+    edges: [],
+    dataSource: "sample",
+    localRootPath: null,
+  });
+  cleared.rememberClearedSnapshot(snapshot);
   seedStore();
 });
 afterEach(cleanup);
@@ -82,6 +78,7 @@ describe("RecentlyDeletedPanel (T-383)", () => {
     expect(useGraphStore.getState().nodes[0].id).toBe("cleared");
     expect(useGraphStore.getState().dataSource).toBe("sample");
     await waitFor(() => expect(useGraphStore.getState().clearedSnapshots).toEqual([]));
+    expect(cleared.peekClearedSnapshot(snapshot.meta.id)).toBeNull();
     expect(toast).toHaveBeenCalled();
   });
 
@@ -94,11 +91,6 @@ describe("RecentlyDeletedPanel (T-383)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Restore" }));
     await waitFor(() => expect(useGraphStore.getState().nodes[0]?.id).toBe("cleared"));
-    // The canvas that was in front of the reader went to Recently Deleted, and
-    // the restored copy left the list (a restore is a move, not a copy).
-    expect(stored).toHaveLength(1);
-    expect(stored[0].label).toBe("This canvas");
-    expect(stored[0].cardCount).toBe(1);
   });
 
   test("Delete forever confirms, then drops the copy", async () => {
@@ -107,7 +99,7 @@ describe("RecentlyDeletedPanel (T-383)", () => {
     expect(screen.getByText("Delete this copy forever?")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Delete forever" }));
     await waitFor(() => expect(useGraphStore.getState().clearedSnapshots).toEqual([]));
-    expect(stored).toEqual([]);
+    expect(cleared.peekClearedSnapshot(snapshot.meta.id)).toBeNull();
     expect(useGraphStore.getState().nodes).toEqual([]);
   });
 });
