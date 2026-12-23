@@ -7904,7 +7904,7 @@ tasks:
   session_count: 0
 - id: "T-273"
   title: "Auto-organize into folders by tag/type (undoable one-shot action)"
-  status: "in-progress"
+  status: "done"
   type: "feat"
   area: "file-ops"
   tier: 1
@@ -7917,19 +7917,19 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:42:00Z"
   notes: ["2026-11-24T08:42:39Z · Builds on moveNode(id, newParentId) in src/store/slices/graph/nodes/creation.ts:202, already undoable as the move-node history op. One-shot action: group selected (or all) leaves by tag label or by FileCategory, create folders, batch-move, and register the whole thing as one history entry. Standalone - does not need the T-272 rules engine; if the rules engine lands first this becomes a built-in preset over it.", "2026-12-22T21:02:37Z · User ask (organize, 2026-12-23): organize into folders by tags and organize into folders by type. Already covered by this row (tag labels and FileCategory). No new issue raised."]
   sessions:
   - start: "2026-12-23T16:04:26Z"
-    end: null
+    end: "2026-12-23T16:29:16Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "Shipped in PR #857: planAutoOrganize + autoOrganizeToast (pure), autoOrganizeGraph store action pushing ONE history entry (add-node folders + remove-edges/connect moves), canvas context menu submenu, multi-selection structure actions, two palette rows, editing.md section + reseed 0095, README/changelog, 17 new unit/store tests, canvas menu component guard, e2e from the palette (create folders, no-op re-run, one Ctrl+Z restores)."
+    proof: ["f49e11ce"]
+    effort: {commits: 1, files: 19, insertions: 4652, deletions: 8}
+  spent_min: 25
   session_count: 1
 - id: "T-274"
   title: "Gallery deep links mint ?auth=open while the auth session is still loading"
