@@ -11113,7 +11113,7 @@ tasks:
   session_count: 0
 - id: "T-382"
   title: "Landing page features section does not work on mobile: reflow the feature playground for narrow screens"
-  status: "in-progress"
+  status: "review"
   type: "fix"
   area: "marketing"
   tier: 1
@@ -11126,19 +11126,19 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-22T20:54:16Z"
   notes: ["2026-12-22T21:02:36Z · #features (FeaturePlayground.tsx) is desktop-first. PreviewGraph draws in fixed design space (folders 240x200, files 220x44 in marketingPreview.ts) and useFitZoom clamps at PREVIEW_MIN_WIDTH 520 / designWidth, so below about 520px the canvas keeps a 520px box inside overflow-x-auto with hidden scrollbars: on a 390px phone the reader gets a cropped tree and one 240px folder card fills most of the screen. The inspector stacks copy over FeatureProof (fixed 150px band, sm:h-[112px]), the chip rail collapses to one column, and the chassis bar packs the View toggle and 5 accent swatches. Fix options: scale further or switch to a narrow-screen preview, let swatches wrap, keep 40px+ touch targets, adaptive proof height. Add an e2e guard (marketing.spec.ts has no narrow-viewport case for #features): set 390x844, assert no horizontal page scroll and inspector, proof and rail inside the viewport."]
   sessions:
   - start: "2026-12-22T21:52:34Z"
-    end: null
+    end: "2026-12-23T10:40:21Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "The feature playground now fits a phone: the demo canvas scales to fit its container width via fitPreviewZoom instead of stopping at the 520px floor (the accent glow is clipped so nothing scrolls sideways), the View toggle, accent swatches and feature chips are 40px touch targets below sm, the proof band is min-height on narrow screens and pinned at 112px on sm+, the canvas sits centred in its pane and the compare sentence sits inside the pane top. Unit test for fitPreviewZoom plus an e2e guard at 390x844. Gates: lint 0 errors, tsc 0, bun run test 339 component + src suites pass, build OK, marketing e2e 29 pass, no_em_dash clean."
+    proof: ["2cc927d6", "8e51f849", "68db9c37", "4b6939dd", "#845"]
+    effort: {commits: 4, files: 8, insertions: 152, deletions: 26}
+  spent_min: 768
   session_count: 1
 - id: "T-383"
   title: "Clear Canvas: keep a local Recently Deleted snapshot so the clear is undoable and never uploaded"
