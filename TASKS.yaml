@@ -11160,7 +11160,7 @@ tasks:
   session_count: 4
 - id: "T-383"
   title: "Clear Canvas: keep a local Recently Deleted snapshot so the clear is undoable and never uploaded"
-  status: "backlog"
+  status: "in-progress"
   type: "feat"
   area: "ui"
   tier: 1
@@ -11178,9 +11178,15 @@ tasks:
   assignee: "qvesera"
   created_at: "2026-12-22T20:54:16Z"
   notes: ["2026-12-22T21:02:36Z · Scope is the canvas graph removed by Clear Canvas, not saved-graph Trash (#635/T-283 stays server-side and separate). ClearCanvasConfirmDialog calls reset() in src/store/slices/graph/structure.ts:173, which wipes nodes, edges, tags and baseline and clears past, future and leafHistories, so Ctrl+Z cannot undo it; the dialog copy says This action cannot be undone. The clear also kills the reload cache: the persistence effect in FewerApp.tsx feeds the empty graph to saveGraphLocal, and saveGraphLocal removes the sessionStorage key when nodes is empty; persisted history is cleared too. Nothing is uploaded on clear (canvas persistence is sessionStorage only) and this must stay true: keep the cleared snapshot on the device and never send it to the server without explicit consent. Fix: before reset, snapshot the full canvas locally (nodes, edges, tags, groups, dataSource, localRootPath, currentDirectory, baseline, plus a label and timestamp) into a local store, IndexedDB preferred because snapshots can be large, with a count/size cap and oldest-first eviction. Make clearing undoable two ways: push a history entry so Ctrl+Z restores in-session, and add a Recently deleted segment in the sidebar/dock following the section pattern in sectionRegistry.tsx (Hidden Cards is the closest model; the Trash section in SavedGraphsPanel is the other), listing cleared snapshots with Restore and Delete forever, persisted across reloads. Restore through applySnapshot like the session reload does: reset does not clear groups, viewSettings, dataSource or customTheme, so restoring nodes and edges alone is not enough, and graphVersion plus the session cache must stay coherent. Update the confirm copy since cannot be undone stops being true. Tests: store round-trip for snapshot/restore, plus e2e clear canvas then undo, and clear canvas then Recently deleted then restore."]
-  sessions: []
+  sessions:
+  - start: "2026-12-23T12:33:11Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-384"
   title: "Research: direct Notion and Obsidian integrations (import/export scope, auth and effort)"
   status: "backlog"
