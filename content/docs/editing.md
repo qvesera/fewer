@@ -35,7 +35,18 @@ From the context menu, **Paste** on a folder pastes the clipboard contents into 
 - **Delete / Backspace**: removes selected card(s)
 - **Right-click → Delete**: removes a single card
 - Deleting a folder cascades: all descendants (children, grandchildren, connections) are removed too
-- **Clear Canvas** (text button in the canvas toolbar, and in the **File & Actions** section of the sidebar / docked pane) wipes the whole graph after a confirmation dialog. **This action cannot be undone.**
+- **Clear Canvas** (text button in the canvas toolbar, and in the **File & Actions** section of the sidebar / docked pane) wipes the whole graph after a confirmation dialog. The cleared canvas is kept on this device in **Recently Deleted**, and **Ctrl+Z** restores it in the same session. Nothing is uploaded.
+
+## Recently Deleted
+
+Every Clear Canvas keeps a copy of what it removed in the **Recently Deleted** section of the sidebar, on this device only (browser storage, never uploaded):
+
+- **Restore** puts the canvas back as it was: cards, connections, tags, groups, the import baseline, the source it came from and the view it was left in (hidden cards, depth, filters). The copy then leaves the list.
+- Restoring over a canvas that already has cards asks first, and moves those cards into Recently Deleted too, so nothing is lost.
+- **Delete forever** drops a copy from this device for good.
+- Five copies are kept, the oldest dropped first, and the section only shows up while something is kept.
+
+**Ctrl+Z** undoes a Clear Canvas in the same session, and leaves the copy listed until you restore or delete it there. After a reload, use **Recently Deleted**.
 
 ## Unparenting
 

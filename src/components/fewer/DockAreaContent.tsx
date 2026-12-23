@@ -12,7 +12,7 @@ import { sectionMetaById } from "./sectionRegistry";
 import { HiddenNodesPanel } from "./HiddenNodesPanel";
 import { LayoutControls } from "./LayoutControls";
 import { DiskUsagePanel } from "./DiskUsagePanel";
-import { StatsPanel, SavedGraphsPanel, TagsPanel } from ".";
+import { StatsPanel, SavedGraphsPanel, TagsPanel, RecentlyDeletedPanel } from ".";
 import { hasDiskSizes } from "@/lib/fewer/diskUsage";
 import type { EdgeStyle } from "@/lib/fewer/types";
 import { useActiveLeaf } from "@/hooks/use-active-leaf";
@@ -30,12 +30,14 @@ export function DockAreaContent({ area }: { area: PanelArea }) {
   const hiddenIds = useGraphStore((s) => s.hiddenIds);
   const nodes = useGraphStore((s) => s.nodes);
   const tier = useGraphStore((s) => s.tier);
+  const clearedSnapshots = useGraphStore((s) => (s.clearedSnapshots?.length ?? 0) as number);
   const activeLeaf = useActiveLeaf();
 
   const storeSnapshot = {
     hiddenIds,
     nodes,
     tier,
+    clearedSnapshots,
     activeLeafHiddenIds: activeLeaf?.resolved.hiddenIds.length ?? 0,
     // T-291: the Disk Usage pane is only meaningful on a graph that carries
     // file sizes; computed once here so the catalog's `available` stays cheap.
@@ -87,6 +89,8 @@ function SectionContent({ editor }: { editor: AreaEditor }) {
       return <EdgesSection />;
     case "hidden":
       return <HiddenNodesPanel />;
+    case "deleted":
+      return <RecentlyDeletedPanel />;
     case "tags":
       return <TagsPanel />;
     case "analytics":

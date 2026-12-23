@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   Spline,
   EyeOff,
+  History,
   Tag as TagIcon,
   Layers,
   Database,
@@ -56,6 +57,14 @@ export const SECTION_CATALOG: SectionMeta[] = [
     title: "Hidden Cards",
     icon: EyeOff,
     available: (s) => s.hiddenIds.length > 0 || (s.activeLeafHiddenIds ?? 0) > 0,
+  },
+  {
+    // T-383: canvases Clear Canvas removed, kept on this device (IndexedDB)
+    // and never uploaded. Only offered while something is actually kept.
+    id: "deleted",
+    title: "Recently Deleted",
+    icon: History,
+    available: (s) => (s.clearedSnapshots?.length ?? 0) > 0,
   },
   {
     id: "tags",

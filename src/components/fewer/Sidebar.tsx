@@ -15,6 +15,7 @@ import {
   FilePlus,
   FolderPlus,
   EyeOff,
+  History,
   Tag as TagIcon,
   Database,
   PanelLeft,
@@ -25,7 +26,7 @@ import { defaultDirection } from "@/store/slices/layoutSlice";
 import { CollapsibleSection, AnimatedConditional } from "./CollapsibleSection";
 import { HiddenNodesPanel } from "./HiddenNodesPanel";
 import { LayoutControls } from "./LayoutControls";
-import { StatsPanel, SavedGraphsPanel, TagsPanel } from ".";
+import { StatsPanel, SavedGraphsPanel, TagsPanel, RecentlyDeletedPanel } from ".";
 import { DiskUsagePanel } from "./DiskUsagePanel";
 import { hasDiskSizes } from "@/lib/fewer/diskUsage";
 import { cn } from "@/lib/utils";
@@ -60,6 +61,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
   const { sidebarSide, setSidebarSide, setClearCanvasConfirmOpen } = useDialogState();
   const { setDirection, setEdgeStyle, deleteNodes } = useStoreActions();
   const tags = useGraphStore((s) => s.tags);
+  const clearedSnapshots = useGraphStore((s) => (s.clearedSnapshots?.length ?? 0) as number);
   const hiddenPanelExpandTrigger = useGraphStore((s) => s.hiddenPanelExpandTrigger);
   const savedGraphsExpandTrigger = useGraphStore((s) => s.savedGraphsExpandTrigger);
   const sidebarOrder = useGraphStore((s) => s.sidebarOrder);
@@ -318,6 +320,23 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
         </CollapsibleSection>
       );
     }
+  }
+
+  // T-383: cleared canvases kept on this device (IndexedDB). Only shown while
+  // something is kept, so a fresh canvas has no empty section to scroll past.
+  if (!dockedIds.has("deleted") && clearedSnapshots > 0) {
+    sections.deleted = (
+      <CollapsibleSection
+        title="Recently Deleted"
+        icon={History}
+        badge={String(clearedSnapshots)}
+        defaultOpen={false}
+        info="Canvases cleared from this device. Restore one to put it back on the canvas, or delete it forever. Kept locally, never uploaded."
+        {...dragProps("deleted")}
+      >
+        <RecentlyDeletedPanel />
+      </CollapsibleSection>
+    );
   }
 
   return (

@@ -3,6 +3,7 @@ import { create } from "zustand";
 import type { GraphState } from "./slices/types";
 import { createHistorySlice } from "./slices/historySlice";
 import { createGraphSlice } from "./slices/graphSlice";
+import { createClearedSlice } from "./slices/clearedSlice";
 import { createUiSlice } from "./slices/uiSlice";
 import { createLayoutSlice } from "./slices/layoutSlice";
 import { createThemeSlice } from "./slices/themeSlice";
@@ -12,6 +13,7 @@ import { createGroupsSlice } from "./slices/groupsSlice";
 export const useGraphStore = create<GraphState>()((set, get, api) => ({
   ...createHistorySlice(set, get, api),
   ...createGraphSlice(set, get, api),
+  ...createClearedSlice(set, get, api),
   ...createUiSlice(set, get, api),
   ...createLayoutSlice(set, get, api),
   ...createThemeSlice(set, get, api),

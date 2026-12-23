@@ -81,3 +81,23 @@ test("clearHistoryLocal removes the key", () => {
   clearHistoryLocal();
   expect(loadHistoryLocal()).toBeNull();
 });
+
+test("a Clear Canvas step is dropped on load, other steps survive (T-383)", () => {
+  // The op names a snapshot that lives in the process that made it, so a
+  // reloaded history cannot replay it; the canvas itself is in Recently Deleted.
+  saveHistoryLocal(
+    [
+      op("rename"),
+      { ops: [{ type: "clear-canvas", snapshotId: "s1" } as never], timestamp: 2 },
+      op("connect"),
+    ],
+    [
+      { ops: [{ type: "clear-canvas", snapshotId: "s2" } as never], timestamp: 3 },
+      op("move-positions"),
+    ],
+  );
+  const loaded = loadHistoryLocal();
+  expect(loaded).not.toBeNull();
+  expect(loaded!.past.map((e) => e.ops[0].type)).toEqual(["rename", "connect"]);
+  expect(loaded!.future.map((e) => e.ops[0].type)).toEqual(["move-positions"]);
+});

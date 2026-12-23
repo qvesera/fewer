@@ -30,6 +30,7 @@ export const AREA_EDITOR_LABELS: Record<AreaEditor, string> = {
   layout: "Layout",
   edges: "Connections & Style",
   hidden: "Hidden Cards",
+  deleted: "Recently Deleted",
   tags: "Tags",
   analytics: "Graph Analytics",
   usage: "Disk Usage",
@@ -64,7 +65,7 @@ interface LayoutSnapshot {
 const STORAGE_KEY = "fewer:panelLayout";
 
 const VALID_EDITORS: Set<string> = new Set([
-  "graph", "file", "directories", "layout", "edges", "hidden", "tags", "analytics", "usage",
+  "graph", "file", "directories", "layout", "edges", "hidden", "deleted", "tags", "analytics", "usage",
 ]);
 const VALID_SIDES: Set<string> = new Set(["left", "right"]);
 

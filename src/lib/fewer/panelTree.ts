@@ -18,6 +18,7 @@ export type AreaEditor =
   | "layout"
   | "edges"
   | "hidden"
+  | "deleted"
   | "tags"
   | "analytics"
   | "usage";
