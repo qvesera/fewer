@@ -7829,7 +7829,7 @@ tasks:
   session_count: 2
 - id: "T-270"
   title: "Configurable archive read-size cap (user-controlled) so large non-seekable archives can be expanded on demand"
-  status: "backlog"
+  status: "in-progress"
   type: "feat"
   area: "import"
   tier: 0
@@ -7847,9 +7847,15 @@ tasks:
   assignee: "qvesera"
   created_at: "2026-11-24T08:38:53Z"
   notes: ["2026-11-24T08:42:32Z · Seam: expandOne() guards WHOLE_READ_LIMIT_BYTES (64 MB) in src/lib/fewer/archiveExpand.ts:177 for non-seekable formats only (gz/xz/bz2/7z/rar/zst); zip/tar seek and stay uncapped. Add archiveReadLimitMb to ImportOptions (default 64) surfaced in ImportOptionsPanel advanced options, plus an account default in userSettings/Settings dialog. Keep MAX_EXPANDED_ARCHIVES=200 / MAX_EXPANDED_MEMBERS=50000 as the real guards and make the skipped note name the configured limit instead of a hardcoded 64 MB."]
-  sessions: []
+  sessions:
+  - start: "2026-12-23T16:30:30Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-271"
   title: "Size display stops at MB - 2 GB renders as 2000.0 MB; scale formatter to PB across cards, export, stats and auto-index parsing"
   status: "done"
