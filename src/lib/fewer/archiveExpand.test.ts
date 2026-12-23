@@ -261,6 +261,28 @@ describe("expandArchives", () => {
     const r2 = await expandArchives(bigZip, readerFor(zip), opts());
     expect(r2.expanded).toBe(1);
   });
+
+  test("the read cap follows the option: raised lets a bigger archive through, lowered refuses a small one (T-270)", async () => {
+    const zip = zipOf([{ name: "a.txt", size: 2 }]);
+    const big = 65 * 1024 * 1024; // over the default 64 MB cap
+
+    // Raised to 128 MB: the same 65 MB whole-read archive now expands.
+    const allowed = treeWith("big.7z", zip, big);
+    const r1 = await expandArchives(allowed, readerFor(zip), opts({ archiveReadLimitMb: 128 }));
+    expect(r1.expanded).toBe(1);
+
+    // Lowered to 16 MB: a 20 MB one is refused, and the note names that cap.
+    const small = treeWith("tiny.gz", zip, 20 * 1024 * 1024);
+    const r2 = await expandArchives(small, readerFor(zip), opts({ archiveReadLimitMb: 16 }));
+    expect(r2.expanded).toBe(0);
+    expect(r2.skipped[0]).toContain("16 MB limit");
+
+    // Out-of-range values clamp: 1 MB reads as the 8 MB floor, 9999 as 512.
+    const floor = treeWith("mid.gz", zip, 12 * 1024 * 1024);
+    const r3 = await expandArchives(floor, readerFor(zip), opts({ archiveReadLimitMb: 1 }));
+    expect(r3.expanded).toBe(0);
+    expect(r3.skipped[0]).toContain("8 MB limit");
+  });
 });
 
 describe("expandNotes", () => {

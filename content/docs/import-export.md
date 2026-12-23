@@ -79,6 +79,7 @@ disk** instead, and the options are identical.
 | Skip Empty Folders | folder, archive, URL, cloud | On | Hide folders with no files inside. Empty folders on disk need a picker that lists directories (Chrome/Edge); the legacy fallback keeps or drops folders emptied by the file filters |
 | Show Files on Canvas | all | On | Show file cards. Off = directories only |
 | Look Inside Archives | folder only | Off | Show what's inside archives found in the folder |
+| Archive Read Limit | folder only | 64 MB | How large an archive that must be read whole may be for Look Inside Archives to expand it (8 to 512 MB); `.zip` and `.tar` are never capped |
 | File Extensions | folder, archive, URL, cloud | None | Comma-separated whitelist (e.g. `ts, tsx, js`) |
 | Case-Sensitive Match | folder, archive, URL, cloud | Off | Match extensions case-sensitively |
 | Symlinks | folder only | Show as links | How the walk treats symbolic links (see below) |
@@ -94,8 +95,8 @@ How deep to display after import. Deeper cards go to the Hidden Cards panel.
 ### What "applies to" means
 
 - **A pasted file (or a re-imported graph export) is not scanned.** Depth, hidden-file, extension, and empty-folder settings cannot act on a file: there is no scan step, so a `.github/` folder in an export is kept, and a tree nested ten levels deep arrives in full. The only options that touch a pasted file are the dependency-folder filter and the two display settings.
-- **An uploaded archive is a real filesystem listing**, so it does keep the scan filters: a `.zip` genuinely contains `node_modules` and dotfiles. Only the two walk-only switches (Symlinks, Look Inside Archives) are dropped for it, since nothing in the archive reader consults them.
-- **Symlinks and Look Inside Archives follow the disk walk**, so they appear for folder imports only. The archive, URL, and cloud readers are listings, not walks.
+- **An uploaded archive is a real filesystem listing**, so it does keep the scan filters: a `.zip` genuinely contains `node_modules` and dotfiles. Only the walk-only switches (Symlinks, Look Inside Archives and its Archive Read Limit) are dropped for it, since nothing in the archive reader consults them.
+- **Symlinks and Look Inside Archives follow the disk walk**, so they (and the Archive Read Limit that bounds the expansion) appear for folder imports only. The archive, URL, and cloud readers are listings, not walks.
 
 ### Symlinks
 
@@ -149,7 +150,11 @@ expands the archives it finds, so `imports/` shows what's inside a
 - **Ceilings**, so a folder of archives cannot swamp the canvas: at most 200
   archives per import, and 20,000 entries inside any one of them. Formats that
   must be read end-to-end rather than seeked (gzip, and the wasm-engine
-  formats) are skipped above 64 MB; the reason is reported in a single toast.
+  formats) are skipped above the **Archive Read Limit**: 64 MB by default,
+  adjustable from 8 to 512 MB under the archive switch in Advanced Options, and
+  saved with your other import preferences. `.zip` and `.tar` seek, so the limit
+  never applies to them. A skipped archive stays one file card, and the reason
+  is reported in a single toast.
 
 ## Import from URL
 

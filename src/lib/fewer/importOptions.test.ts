@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
+  ARCHIVE_READ_LIMIT_MB,
   DEFAULT_IMPORT_OPTIONS,
   OPTION_SCOPES,
   RELEVANT_OPTIONS,
+  clampArchiveReadLimitMb,
   optionScopeFor,
   scopeOptionsToOrigin,
   type ImportOptions,
@@ -71,7 +73,17 @@ describe("RELEVANT_OPTIONS", () => {
     for (const scope of OPTION_SCOPES.filter((s) => s !== "folder")) {
       expect(RELEVANT_OPTIONS[scope]).not.toContain("symlinks");
       expect(RELEVANT_OPTIONS[scope]).not.toContain("expandArchives");
+      expect(RELEVANT_OPTIONS[scope]).not.toContain("archiveReadLimitMb");
     }
+  });
+
+  test("the archive read limit clamps to its bounds and falls back to the default", () => {
+    expect(DEFAULT_IMPORT_OPTIONS.archiveReadLimitMb).toBe(ARCHIVE_READ_LIMIT_MB.default);
+    expect(clampArchiveReadLimitMb(128)).toBe(128);
+    expect(clampArchiveReadLimitMb(1)).toBe(ARCHIVE_READ_LIMIT_MB.min);
+    expect(clampArchiveReadLimitMb(10_000)).toBe(ARCHIVE_READ_LIMIT_MB.max);
+    expect(clampArchiveReadLimitMb(Number.NaN)).toBe(ARCHIVE_READ_LIMIT_MB.default);
+    expect(clampArchiveReadLimitMb(63.6)).toBe(64);
   });
 
   test("optionScopeFor picks the payload for the file origin", () => {
