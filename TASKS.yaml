@@ -11113,7 +11113,7 @@ tasks:
   session_count: 0
 - id: "T-382"
   title: "Landing page features section does not work on mobile: reflow the feature playground for narrow screens"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "marketing"
   tier: 1
