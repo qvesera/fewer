@@ -100,7 +100,7 @@ describe("edgeMenuHeader / canvasMenuHeader", () => {
 // of conditional ACTIONS, so a folder from a repo/URL import (no webUrl, no disk
 // path, no symlink) opened completely empty. Type + Path are unconditional now.
 describe("nodeInfoRows", () => {
-  test("a folder on a URL import still has rows — never an empty submenu", () => {
+  test("a folder on a URL import still has rows: never an empty submenu", () => {
     const rows = nodeInfoRows({
       node: folder(),
       dataSource: "url:https://github.com/qvesera/fewer",

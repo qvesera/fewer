@@ -4,7 +4,7 @@ import type { StateCreator } from "zustand";
 import type { GraphState } from "../types";
 import type { FewerEdge } from "@/lib/fewer/types";
 import { v4 as uuid } from "uuid";
-import { validateConnection, parentMapOf, ancestorChainOf, getDescendants } from "@/lib/fewer/validation";
+import { validateConnection, parentMapOf, ancestorChainOf, getDescendants, selectionRoots } from "@/lib/fewer/validation";
 import { fsHandleStore, edgeTypeFromStyle } from "@/lib/fewer/types";
 import { sortEdges } from "@/lib/fewer/importMerge";
 import type { HistoryOp } from "@/lib/fewer/types";
@@ -12,6 +12,7 @@ import { rewriteConnectionPaths } from "@/lib/fewer/pathRewrite";
 import { applySearchHighlight } from "../searchHighlight";
 import { unparentSubtree } from "./detach";
 import { resetCardChildSlots } from "@/lib/fewer/cardChildRows";
+import { pruneViewSettingsForGraph } from "@/lib/fewer/viewState";
 
 export type StructureSliceCreator = StateCreator<GraphState, [], [], {
   connectNodes: GraphState["connectNodes"];
@@ -52,9 +53,7 @@ export const createStructureSlice: StructureSliceCreator = (set, get) => ({
   },
   unparentNodes: (ids) => {
     const { nodes, edges, searchQuery } = get();
-    const idSet = new Set(ids);
-    const parentMap = parentMapOf(edges);
-    const roots = ids.filter((id) => !ancestorChainOf(id, parentMap).some((a) => idSet.has(a)));
+    const roots = selectionRoots(ids, edges);
     const removedEdges = edges.filter((e) => roots.includes(e.target));
     if (removedEdges.length === 0) return 0;
     const removedKey = new Set(removedEdges.map((e) => e.id));
@@ -68,12 +67,10 @@ export const createStructureSlice: StructureSliceCreator = (set, get) => ({
     const { nodes, edges, searchQuery } = get();
     const parent = nodes.find((n) => n.id === parentId);
     if (!parent || parent.data.type !== "folder") return { moved: 0, reason: "Target must be a folder." };
-    const idSet = new Set(ids);
     const parentMap = parentMapOf(edges);
-    const roots = ids.filter((id) => {
+    const roots = selectionRoots(ids, edges).filter((id) => {
       if (id === parentId) return false;
-      if (parentMap.get(id) === parentId) return false;
-      return !ancestorChainOf(id, parentMap).some((a) => idSet.has(a));
+      return parentMap.get(id) !== parentId;
     });
     if (roots.length === 0) {
       const alreadyThere = ids.length > 0 && ids.every((id) => id === parentId || parentMap.get(id) === parentId);
@@ -125,7 +122,9 @@ export const createStructureSlice: StructureSliceCreator = (set, get) => ({
       edges: sortEdges([...workEdges, ...addedEdges], workNodes),
       graphVersion: get().graphVersion + 1,
     });
-    return { moved: addedEdges.length };
+    // `movedIds` is what actually travelled (top-most roots that connected):
+    // the group drop anchors each one's per-view coordinate on it (T-363).
+    return { moved: addedEdges.length, movedIds: addedEdges.map((e) => e.target) };
   },
   deleteEdges: (ids) => {
     const { nodes, edges, searchQuery } = get();
@@ -176,12 +175,23 @@ export const createStructureSlice: StructureSliceCreator = (set, get) => ({
     fsHandleStore.clear();
     resetCardChildSlots();
     set({
-      nodes: [], edges: [], past: [], future: [], leafHistories: {}, selectedNodeIds: [],
+      nodes: [], edges: [], selectedNodeIds: [],
       searchQuery: "", categoryFilter: [], categoryHiddenIds: [], hiddenIds: [], renamingId: null, clipboard: null,
-      graphVersion: 0, revealedRootIds: [], autoHiddenIds: [],
+      // A clear is one undo step now (T-383): the history stacks and the
+      // per-leaf stacks stay put, and `graphVersion` moves forward rather than
+      // back to 0 so caches keyed on it see a new graph.
+      graphVersion: get().graphVersion + 1,
+      revealedRootIds: [], autoHiddenIds: [],
       revealedFromHidden: [], independentlyHiddenIds: [], localRootPath: null,
       baseline: null,
+      currentDirectory: null,
+      dataSource: null,
       tags: [], tagFilter: [], tagFilterHiddenIds: [],
+      // The previous graph's group frames describe ids that no longer exist
+      // (setGraph drops them for the same reason), and the per-view maps are
+      // pruned to the empty graph instead of pointing at dead cards.
+      groups: [],
+      viewSettings: pruneViewSettingsForGraph(get().viewSettings, new Set()),
     });
   },
 });

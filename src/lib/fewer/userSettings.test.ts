@@ -1,4 +1,4 @@
-import { describe, it, expect } from "bun:test";
+import { afterEach, describe, it, expect } from "bun:test";
 import { applyUserSettings, captureUserSettings, settingsChanged } from "./userSettings";
 import { useGraphStore } from "@/store/graphStore";
 import { parseLayoutStorage } from "./panelLayout";
@@ -79,6 +79,15 @@ function minimalSettings(overrides: Record<string, unknown> = {}) {
   };
 }
 
+// These cases apply cloud settings, which WRITE live store state: direction,
+// node and card size, the panel tree, view settings. Without this reset the
+// store keeps them for every later test file in the same process, and a
+// downstream geometry case (leafPositions' TB sibling spread) then asserts
+// against LR. Reset to the pristine state per test.
+afterEach(() => {
+  useGraphStore.setState(useGraphStore.getInitialState(), true);
+});
+
 describe("userSettings panelLayout", () => {
   it("applyUserSettings sets panelTree from cloud payload", () => {
     // Seed tier so the panel gate allows the tree install.
@@ -131,7 +140,7 @@ describe("userSettings panelLayout", () => {
   });
 
   it("settingsChanged ignores per-leaf positions (view state, drag must not sync)", () => {
-    // ponytail: one check covers pick()'s strip — the diff and POST body share it.
+    // ponytail: one check covers pick()'s strip: the diff and POST body share it.
     const a = makeStore({ viewSettings: { leaf1: { edgeStyle: "angled" } } });
     const b = makeStore({
       viewSettings: { leaf1: { edgeStyle: "angled", positions: { n1: { x: 10, y: 20 } } } },

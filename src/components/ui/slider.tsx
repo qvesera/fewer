@@ -23,6 +23,12 @@ function Slider({
     [value, defaultValue, min, max]
   )
 
+  // The root carries no role, so an aria-label or aria-labelledby passed here
+  // would name nothing. Copy it onto the thumb, which is the element with
+  // role="slider" that assistive tech announces (T-365).
+  const thumbLabel = props["aria-label"];
+  const thumbLabelledBy = props["aria-labelledby"];
+
   return (
     <SliderPrimitive.Root
       data-slot="slider"
@@ -53,6 +59,8 @@ function Slider({
         <SliderPrimitive.Thumb
           data-slot="slider-thumb"
           key={index}
+          aria-label={thumbLabel}
+          aria-labelledby={thumbLabelledBy}
           className="border-primary bg-background ring-ring/50 block size-4 shrink-0 rounded-full border shadow-sm transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
         />
       ))}

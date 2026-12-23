@@ -27,7 +27,7 @@ const VERSION = 1;
 // ── Theme-link pin (session-scoped) ────────────────────────────────────────
 // When a `#t:` deep link applies a theme, pin it so the first cloud-settings
 // apply (which lands asynchronously) can't overwrite it. The pin is consumed
-// once — subsequent applies (cross-tab sync, manual theme change) work normally.
+// once: subsequent applies (cross-tab sync, manual theme change) work normally.
 let _themeLinkPinned = false;
 export function pinThemeLink(): void { _themeLinkPinned = true; }
 function consumeThemeLinkPin(): boolean {
@@ -36,7 +36,7 @@ function consumeThemeLinkPin(): boolean {
 }
 
 /**
- * Serializable per-account app settings — everything the user customizes that
+ * Serializable per-account app settings: everything the user customizes that
  * is NOT part of a specific graph (nodes/edges). Persisted locally (so it works
  * signed-out too) and synced to the account's `user_settings` row in the cloud,
  * so a user's preferences follow them across devices and sessions.
@@ -68,6 +68,9 @@ export interface UserSettings {
   sortDir: SortDir;
   /** Let show/hide and folder-collapse re-run the layout (see layoutSlice). */
   autoRelayout: boolean;
+  /** Disk-usage overlay: folder cards sized by their subtree bytes (T-291).
+   *  Optional so blobs written before the field still read. */
+  diskUsageSizing?: boolean;
   // Display
   showMiniMap: boolean;
   miniMapPosition: string;
@@ -87,7 +90,7 @@ export interface UserSettings {
   sidebarOpen: boolean;
   sidebarOrder?: import("@/lib/fewer/sidebarOrder").AreaEditor[];
   advancedOpen: boolean;
-  // Panel layout (Blender-style docked areas) — synced across devices
+  // Panel layout (Blender-style docked areas), synced across devices
   panelLayout?: {
     sidebarSide: PanelSide;
     panelTree: ReturnType<typeof serializeTree>;
@@ -116,6 +119,7 @@ function pick(store: Record<string, unknown>): UserSettings {
     sortKey: store.sortKey as SortKey,
     sortDir: store.sortDir as SortDir,
     autoRelayout: store.autoRelayout as boolean,
+    diskUsageSizing: store.diskUsageSizing as boolean,
     showMiniMap: store.showMiniMap as boolean,
     miniMapPosition: store.miniMapPosition as string,
     miniMapSize: store.miniMapSize as number,
@@ -132,7 +136,7 @@ function pick(store: Record<string, unknown>): UserSettings {
     sidebarOpen: store.sidebarOpen as boolean,
     sidebarOrder: store.sidebarOrder as import("@/lib/fewer/sidebarOrder").AreaEditor[] | undefined,
     advancedOpen: store.advancedOpen as boolean,
-    // Panel layout snapshot — serialized tree + per-view settings.
+    // Panel layout snapshot: serialized tree + per-view settings.
     // Per-leaf node `positions` are view state, not settings: they persist
     // locally via the panel-layout key and must never reach the settings
     // payload, or every canvas drag would look like a settings change and
@@ -199,7 +203,7 @@ function applyPanelLayout(data: Partial<UserSettings>): void {
 /**
  * Apply saved settings to the store. Missing/optional fields are left at their
  * current values. Appearance scalars are set directly (NOT via setDirection /
- * setNodeDimensions — those re-run the tree layout and would scatter a loaded
+ * setNodeDimensions: those re-run the tree layout and would scatter a loaded
  * graph's node positions); edge-affecting values go through their setters so
  * edges stay in sync, since none of them re-lay-out.
  */
@@ -245,7 +249,7 @@ export function applyUserSettings(data: Partial<UserSettings>): void {
   if (data.edgeStyle) s.setEdgeStyle(data.edgeStyle);
   if (data.edgeAnimated !== undefined) s.setEdgeAnimated(data.edgeAnimated);
   // The selected-only flag is read by the canvas when (re)styling edges, so a
-  // plain state set is enough — no edge rewrite needed here.
+  // plain state set is enough: no edge rewrite needed here.
   useGraphStore.setState((s) => ({ edgeAnimatedSelectedOnly: data.edgeAnimatedSelectedOnly ?? s.edgeAnimatedSelectedOnly }));
   if (data.edgeAnimatedStrokeStyle) s.setEdgeAnimatedStrokeStyle(data.edgeAnimatedStrokeStyle);
   if (data.edgeStrokeStyle) s.setEdgeStrokeStyle(data.edgeStrokeStyle);
@@ -254,10 +258,16 @@ export function applyUserSettings(data: Partial<UserSettings>): void {
   // `!== undefined` (not `??`) so a stored Auto (null) is applied, not skipped.
   if (data.uiScale !== undefined) s.setUiScale(data.uiScale);
   if (data.a11y !== undefined) s.setA11y(data.a11y);
+  // Disk-usage overlay (T-291): the scalars above are set without setters, but
+  // this flag owns folder footprints, so a change coming from another tab or
+  // the cloud has to restamp and re-flow through its own action.
+  if (data.diskUsageSizing !== undefined && data.diskUsageSizing !== s.diskUsageSizing) {
+    s.setDiskUsageSizing(data.diskUsageSizing);
+  }
 
   if (data.exportSettings) s.setExportSettings(data.exportSettings);
 
-  // Panel layout — Blender-style docked areas (optional, newer field).
+  // Panel layout: Blender-style docked areas (optional, newer field).
   applyPanelLayout(data);
 }
 

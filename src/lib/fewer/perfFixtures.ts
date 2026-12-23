@@ -1,15 +1,16 @@
 import type { FewerEdge, FewerNode } from "./types";
 import { layoutGraphSync } from "./layout";
+import { CARD_SIZE } from "./cardSize";
 
 /**
  * Deterministic perf fixtures (T-241): synthetic directory trees in the same
  * shape a real import emits, so benches and budget tests drive the real code
- * paths instead of hand-rolled stand-ins. No randomness — same options always
+ * paths instead of hand-rolled stand-ins. No randomness, same options always
  * produce byte-identical graphs, so before/after numbers are comparable.
  *
  * Layout: a balanced-ish tree. Roots fan out at `rootFanout`, internal folders
  * fan out at `fanout`, and below `depth` every remaining directory budget is
- * spent on deep narrow chains — a real monorepo is shallow and wide, but the
+ * spent on deep narrow chains: a real monorepo is shallow and wide, but the
  * deep tail exercises contour layout's depth workload too.
  *
  * Files are emitted on top of folders (`filesPerFolder` each); with
@@ -31,14 +32,12 @@ export interface PerfTreeOptions {
   rootName?: string;
 }
 
-const DEFAULT_FILE = { width: 220, height: 58 };
-const DEFAULT_FOLDER = { width: 240, height: 200 };
 
 function newId(kind: string, n: number): string {
   return `${kind}-${String(n).padStart(5, "0")}`;
 }
 
-/** Build a tree of `folders` directories (+ files). Positions are zero — call
+/** Build a tree of `folders` directories (+ files). Positions are zero, call
  *  `layoutGraphSync` on the result when positions matter (minimap, relayout). */
 export function perfTree(opts: PerfTreeOptions): { nodes: FewerNode[]; edges: FewerEdge[] } {
   const folders = Math.max(1, opts.folders);
@@ -58,7 +57,7 @@ export function perfTree(opts: PerfTreeOptions): { nodes: FewerNode[]; edges: Fe
     type: "folder",
     position: { x: 0, y: 0 },
     data: { label: rootName, path: `/${rootName}`, type: "folder", depth: 0, isRoot: true },
-    style: { ...DEFAULT_FOLDER },
+    style: { ...CARD_SIZE.folder },
   } as FewerNode;
   nodes.push(root);
 
@@ -79,7 +78,7 @@ export function perfTree(opts: PerfTreeOptions): { nodes: FewerNode[]; edges: Fe
         type: "folder",
         position: { x: 0, y: 0 },
         data: { label: `d${id}`, path: `${parentDataPath(parent.id)}`, type: "folder", depth: parent.depth + 1 },
-        style: { ...DEFAULT_FOLDER },
+        style: { ...CARD_SIZE.folder },
       } as FewerNode;
       nodes.push(child);
       edges.push({ id: `e-${parent.id}-${id}`, source: parent.id, target: id, type: "smoothstep" });
@@ -94,13 +93,13 @@ export function perfTree(opts: PerfTreeOptions): { nodes: FewerNode[]; edges: Fe
         type: "file",
         position: { x: 0, y: 0 },
         data: { label: `f${id}.ts`, path: `${parentDataPath(parent.id)}/f${id}.ts`, type: "file", category: "code", size: 1200 },
-        style: { ...DEFAULT_FILE },
+        style: { ...CARD_SIZE.file },
       } as FewerNode);
       edges.push({ id: `e-${parent.id}-${id}`, source: parent.id, target: id, type: "smoothstep" });
     }
   }
 
-  // Deep narrow chains for the leftover budget — exercised below `depth`.
+  // Deep narrow chains for the leftover budget, exercised below `depth`.
   while (folderBudget > 0) {
     let parentId = root.id;
     for (let d = 0; d < depth && folderBudget > 0; d++) {
@@ -110,7 +109,7 @@ export function perfTree(opts: PerfTreeOptions): { nodes: FewerNode[]; edges: Fe
         type: "folder",
         position: { x: 0, y: 0 },
         data: { label: `chain${id}`, path: `/chain/${id}`, type: "folder", depth: d + 1 },
-        style: { ...DEFAULT_FOLDER },
+        style: { ...CARD_SIZE.folder },
       } as FewerNode;
       nodes.push(child);
       edges.push({ id: `e-chain-${parentId}-${id}`, source: parentId, target: id, type: "smoothstep" });

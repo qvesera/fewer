@@ -148,7 +148,7 @@ describe("voucher receipt (T-314)", () => {
   });
 
   test("the subject names the code and the months added", () => {
-    expect(voucherSubject(redeemed)).toBe("VCHRTEST1 redeemed — 3 months of Pro added");
+    expect(voucherSubject(redeemed)).toBe("VCHRTEST1 redeemed: 3 months of Pro added");
     // Nothing was granted to a Team account, so the subject claims no months.
     expect(voucherSubject(teamRedeemed)).toBe("VCHRTEST1 redeemed");
   });
@@ -191,7 +191,7 @@ describe("referral receipts (T-315)", () => {
   });
 
   test("the referee is told the code and the time it bought", () => {
-    expect(referralRefereeSubject(referee)).toBe("ABCD2345 applied — 1 month of Pro added");
+    expect(referralRefereeSubject(referee)).toBe("ABCD2345 applied: 1 month of Pro added");
     const text = referralRefereeEmailText(referee);
     expect(text).toContain("Referral code ABCD2345 was applied");
     expect(text).toContain("Pro now runs until 8 January 2027");
@@ -200,7 +200,7 @@ describe("referral receipts (T-315)", () => {
 
   test("the referrer is told someone joined, and is never told who", () => {
     expect(referralReferrerSubject(referrer)).toBe(
-      "Someone joined with ABCD2345 — 1 month of Pro added",
+      "Someone joined with ABCD2345: 1 month of Pro added",
     );
     const text = referralReferrerEmailText(referrer);
     expect(text).toContain("Someone joined fewer with your code ABCD2345");

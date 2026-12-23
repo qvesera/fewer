@@ -38,7 +38,7 @@ loaded them). Fonts come from `next/font/google` in `src/app/layout.tsx`, which
 self-hosts and avoids a render-blocking request:
 
 - **Heading + body:** Geist Sans (`--font-geist-sans`)
-- **Mono:** Geist Mono (`--font-geist-mono`) — owns every path, CLI, file name,
+- **Mono:** Geist Mono (`--font-geist-mono`): owns every path, CLI, file name,
   and code surface (card labels, `tree` output, format chips)
 - **Mood:** warm, atmospheric, premium, modern, clean, sophisticated
 

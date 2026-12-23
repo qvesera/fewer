@@ -9,7 +9,7 @@ const THEME_PAGE_SIZE = 24;
  * Public, logged-out listing of themes published to the gallery. Uses the anon
  * client so RLS (public select policy) scopes results. `q` filters across theme
  * name/title/description and the author's name/username (case-insensitive).
- * The full theme JSON rides along — it's ~1KB so the gallery page can preview
+ * The full theme JSON rides along: it's ~1KB so the gallery page can preview
  * a theme instantly without a second round-trip.
  */
 export async function GET(request: Request) {
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   const limit = Math.min(Math.max(Number(searchParams.get("limit")) || THEME_PAGE_SIZE, 1), 60);
   const offset = Math.max(Number(searchParams.get("offset")) || 0, 0);
   const q = (searchParams.get("q") ?? "").trim().slice(0, 100);
-  // `ilike` wildcards from user input are harmless here — they only widen the
+  // `ilike` wildcards from user input are harmless here, they only widen the
   // match, and PostgREST parameterizes the value.
   const like = `%${q}%`;
 

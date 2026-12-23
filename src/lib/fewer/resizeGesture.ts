@@ -5,11 +5,11 @@ export type Dims = { w: number; h: number };
 /**
  * Id of the node whose NodeResizer handle is currently under the pointer, or
  * null. Only folder cards render a NodeResizer, so a file card can never arm
- * this — which is exactly why it is the gate: React Flow re-measures a card
+ * this, which is exactly why it is the gate: React Flow re-measures a card
  * whenever its CONTENT changes (renaming to a longer label wraps it onto
  * another line), and those measurements must not be mistaken for a resize.
  *
- * ponytail: one module-level slot instead of store state — a resize is a single
+ * ponytail: one module-level slot instead of store state: a resize is a single
  * pointer gesture, nothing renders off this value, and NodeResizer has no
  * concurrent multi-node mode.
  */
@@ -42,8 +42,8 @@ export function nodeDims(n: FewerNode): Dims {
  * Resize ops for the dimension captures taken during a gesture, or [] when
  * nothing actually changed.
  *
- * BOTH ends go through `nodeDims`, so a file card — which deliberately carries
- * no `style.height` (only folders pin a height) — can never be recorded as
+ * BOTH ends go through `nodeDims`, so a file card, which deliberately carries
+ * no `style.height` (only folders pin a height): can never be recorded as
  * "resize to height 0". That zero used to be replayed by redo, painting the
  * card 0px tall: still in the graph, invisible on the canvas.
  */

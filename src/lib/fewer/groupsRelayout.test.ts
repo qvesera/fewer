@@ -28,13 +28,13 @@ function edge(source: string, target: string): FewerEdge {
  * those positions) draws over them. Before T-164 the members lived in
  * hiddenIds and relayout needed a reserved-set filter to keep them in the
  * layout; since T-164 collapse is per-leaf view state and they are never
- * globally hidden at all, so the reservation falls out of the model — these
+ * globally hidden at all, so the reservation falls out of the model, these
  * tests pin that.
  */
 describe("collapsed groups reserve their block in the layout (T-140)", () => {
   beforeEach(() => {
     // direction is GLOBAL store state and other suites (userSettings.test.ts)
-    // leave it at "LR" — bun's file order is not stable, so the layout this
+    // leave it at "LR": bun's file order is not stable, so the layout this
     // test asserts on has to pin it rather than trust whoever ran last (T-145).
     useGraphStore.setState({
       nodes: [], edges: [], hiddenIds: [], groups: [], viewSettings: {},

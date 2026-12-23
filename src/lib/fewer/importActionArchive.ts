@@ -1,5 +1,5 @@
 /**
- * Archive import action — step 3 of the unified 3-step import flow.
+ * Archive import action: step 3 of the unified 3-step import flow.
  * Plain async function: no React, no toasts. Caller surfaces the result.
  *
  * Reads the archive's listing only, then applies the shared ImportOptions

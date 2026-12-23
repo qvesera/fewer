@@ -1,6 +1,6 @@
 /**
  * Pane-aware breadcrumb bar (T-245): each split canvas must show its OWN
- * path — two bars fed different lenses render different chains — and a crumb
+ * path (two bars fed different lenses render different chains) and a crumb
  * click must write the owning pane's selection, not the shared list (which
  * belongs to whichever leaf is active).
  */
@@ -46,11 +46,11 @@ describe("BreadcrumbBar pane-awareness (T-245)", () => {
     const bars = screen.getAllByTestId("breadcrumb-bar");
     expect(bars).toHaveLength(2);
 
-    // Pane A: fewer › src › App.tsx — three crumb buttons.
+    // Pane A: fewer › src › App.tsx, three crumb buttons.
     expect(bars[0].querySelectorAll("button")).toHaveLength(3);
     expect(bars[0].textContent).toContain("App.tsx");
 
-    // Pane B: fewer › src — the shared selection (App.tsx) must NOT leak in.
+    // Pane B: fewer › src: the shared selection (App.tsx) must NOT leak in.
     expect(bars[1].querySelectorAll("button")).toHaveLength(2);
     expect(bars[1].textContent).not.toContain("App.tsx");
   });
@@ -63,7 +63,7 @@ describe("BreadcrumbBar pane-awareness (T-245)", () => {
 
     const s = useGraphStore.getState();
     expect(s.leafSelections.leafB).toEqual(["root"]);
-    // Pane A keeps its own selection — the bug T-245 fixes.
+    // Pane A keeps its own selection, the bug T-245 fixes.
     expect(s.leafSelections.leafA).toEqual(["app"]);
     // The shared list follows the pane that was interacted with.
     expect(s.activeLeafId).toBe("leafB");

@@ -1,5 +1,5 @@
 /**
- * File import action (step 3 of the unified import flow) — a thin re-export.
+ * File import action (step 3 of the unified import flow), a thin re-export.
  *
  * The implementation lives in `fileOriginImport.ts`: `importAction.test.ts`
  * mocks THIS path to assert origin dispatch, and bun's `mock.module` registry

@@ -108,7 +108,7 @@ const ADVANCED_FORMATS: {
   { value: "fwr", label: "FWR", desc: "Fewer graph (.fwr)", icon: FileJson, info: "Fewer's graph document: cards with positions, tags and groups exactly as saved. Re-import restores the whole graph on desktop or web." },
   { value: "csv", label: "CSV", desc: "Spreadsheet data", icon: FileSpreadsheet, info: "Best for opening in Excel, Google Sheets, or data analysis." },
   { value: "dot", label: "DOT", desc: "Graphviz format", icon: FileText, info: "Use with Graphviz tools for automatic graph layout." },
-  { value: "script", label: "Export Folders", desc: folderFormatDesc(IS_WINDOWS), icon: Files, info: "Recreate your folder structure anywhere with a single script — double-click it on Windows, run it from a terminal elsewhere." },
+  { value: "script", label: "Export Folders", desc: folderFormatDesc(IS_WINDOWS), icon: Files, info: "Recreate your folder structure anywhere with a single script: double-click it on Windows, run it from a terminal elsewhere." },
   { value: "changes", label: "Export Changes", desc: changesFormatDesc(IS_WINDOWS), icon: FileDiff, info: "A script that replays the renames, moves and new folders you made in the graph onto the folder you imported. It checks the folder first and asks before it deletes. On Windows the .bat runs by double-clicking; archives need 7-Zip or WSL/Git Bash." },
 ];
 
@@ -137,7 +137,7 @@ export function ExportPanel() {
   const [summaryOpen, setSummaryOpen] = useState(false);
 
   // A lone file node has no descendants, so for non-image formats "export
-  // selection" would export exactly one node — block it and hide the option
+  // selection" would export exactly one node: block it and hide the option
   // (folders and multi-node selections still qualify). Image formats (PNG/SVG)
   // still allow exporting a single file as an image.
   const isImageFormat = settings.format === "png" || settings.format === "svg";
@@ -190,10 +190,10 @@ export function ExportPanel() {
   // positions or its own derived layout, collapsed folders, tag rings, per-view
   // edge style. Reusing the canvas's own resolver (resolveViewNodes) keeps the
   // two in lockstep. The active-leaf indicator is a DOM overlay inside the leaf
-  // header, never part of the scene builder — exports stay clean by design.
+  // header, never part of the scene builder: exports stay clean by design.
   const activeLeaf = useActiveLeaf();
   const resolved = activeLeaf?.resolved;
-  // Raw per-view settings — the derivation predicate reads which keys are set.
+  // Raw per-view settings: the derivation predicate reads which keys are set.
   const rawViewSettings = activeLeaf ? viewSettings[activeLeaf.leafId] : undefined;
   const fileIds = useMemo(
     () => nodes.filter((n) => n.data.type === "file").map((n) => n.id),
@@ -218,8 +218,13 @@ export function ExportPanel() {
           visibleEdgesAll,
           rawViewSettings,
           resolved,
-          { direction, hiddenIds, fileIds },
-          { shynessScale, sortKey, sortDir, tagLabelById: makeTagLabelLookup(tags) },
+          { direction, hiddenIds, fileIds, sortKey, sortDir, shynessScale },
+          {
+            shynessScale: resolved?.shynessScale ?? shynessScale,
+            sortKey: resolved?.sortKey ?? sortKey,
+            sortDir: resolved?.sortDir ?? sortDir,
+            tagLabelById: makeTagLabelLookup(tags),
+          },
           groups ?? [],
           nodes, // store list: an anchor pill must find its hidden members here
         )
@@ -244,7 +249,7 @@ export function ExportPanel() {
         };
       }),
       // The collapsed pills the canvas paints (T-180): never in the scope list,
-      // so they ride along as their own nodes — labelled with the GROUP's name
+      // so they ride along as their own nodes: labelled with the GROUP's name
       // (a pill's `data.label` is a member's, kept only for sibling sort order).
       ...positioned
         .filter((n) => n.type === "groupPill")
@@ -262,7 +267,7 @@ export function ExportPanel() {
     const viewDash = edgeDashPattern(resolved?.edgeStrokeStyle ?? edgeStrokeStyle);
     const viewEdgeWidth = resolved?.edgeWidth ?? edgeWidth;
     // The collapsed pills' inherited connections (T-180): re-pointed at the
-    // pill, exactly as the canvas paints them — an export shows the same wires,
+    // pill, exactly as the canvas paints them: an export shows the same wires,
     // and a coloured group tints them the same way too.
     const boundary = pillsForViewEdges(
       edges,
@@ -309,7 +314,7 @@ export function ExportPanel() {
         toast({
           title: "Nothing to replay",
           description:
-            "Import a folder first — the changes script needs to know what that folder looked like before your edits.",
+            "Import a folder first: the changes script needs to know what that folder looked like before your edits.",
           variant: "destructive",
         });
         return;
@@ -373,7 +378,7 @@ export function ExportPanel() {
         },
       );
       // T-219/T-220: `ok: false` means the rasterizer refused the scene and
-      // nothing was downloaded — say why instead of celebrating.
+      // nothing was downloaded: say why instead of celebrating.
       if (outcome && !outcome.ok) {
         toast({
           title: "Export failed",
@@ -386,7 +391,7 @@ export function ExportPanel() {
       }
     }
     setOpen(false);
-    // T-220: the file is real, but smaller than asked for — never silently.
+    // T-220: the file is real, but smaller than asked for, never silently.
     const note =
       outcome && outcome.scale < outcome.requestedScale
         ? ` Downscaled to ${outcome.scale.toFixed(2)}× (browser canvas limit; asked for ${outcome.requestedScale.toFixed(2)}×).`
@@ -398,14 +403,14 @@ export function ExportPanel() {
   };
 
   const isRaster = settings.format === "png";
-  // The changes script replays the whole graph against the import baseline —
+  // The changes script replays the whole graph against the import baseline, 
   // a subtree would not line up with it.
   const canExportSelected =
     selectedNodeIds.length > 0 && !singleFileSelected && settings.format !== "changes";
 
   // SVG/PNG render only the non-hidden subset of the export selection (the
   // active view's hidden set), so if every exportable node is hidden the image
-  // would be blank — block those two formats.
+  // would be blank: block those two formats.
   const imageExportableCount = useMemo(
     () => exportNodes.filter((n) => !viewHiddenSet.has(n.id)).length,
     [exportNodes, viewHiddenSet],

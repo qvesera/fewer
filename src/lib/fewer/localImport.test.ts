@@ -34,7 +34,7 @@ function autoIndexHtml(folders: string[], files: { name: string; kb: number }[])
   return `<html><head><title>Index of /x</title></head><body><pre>${rows.join("\n")}</pre></body></html>`;
 }
 
-describe("importUrlLocal — GitHub", () => {
+describe("importUrlLocal: GitHub", () => {
   test("resolves branch → commit → recursive tree and reports truncation", async () => {
     serve({
       "https://api.github.com/repos/o/r/git/refs/heads/main": { json: { object: { sha: "c1" } } },
@@ -81,7 +81,7 @@ describe("importUrlLocal — GitHub", () => {
   });
 });
 
-describe("importUrlLocal — file index URL", () => {
+describe("importUrlLocal: file index URL", () => {
   test("crawls an auto-index page into a tree via the bridge", async () => {
     serve({
       "https://files.example.com/idx/": {

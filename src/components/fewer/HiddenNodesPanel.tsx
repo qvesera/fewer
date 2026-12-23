@@ -46,14 +46,14 @@ function HiddenGroupRow({ group, getChildren }: { group: HiddenGroup; getChildre
   const [open, setOpen] = useState(true);
 
   // Ring the visible parent folder + its ancestor path, and every hidden id in
-  // this group — so the hidden child rows glow inside the folder card on canvas,
+  // this group, so the hidden child rows glow inside the folder card on canvas,
   // not just the card border, for coherence between the panel and the graph.
   const ringIds = useMemo(
     () => buildRingIds(group.parentNode?.id, edges, group.roots),
     [group.parentNode, edges, group.roots],
   );
 
-  // No context folder (standalone roots) — render the nested rows directly.
+  // No context folder (standalone roots): render the nested rows directly.
   if (!group.parentNode) {
     return (
       <>
@@ -68,7 +68,7 @@ function HiddenGroupRow({ group, getChildren }: { group: HiddenGroup; getChildre
 
   return (
     <div className="space-y-0.5 w-full min-w-0">
-      {/* Folder context header — dimmed, non-revealable, hovers to ring the folder on canvas. */}
+      {/* Folder context header: dimmed, non-revealable, hovers to ring the folder on canvas. */}
       <div
         onMouseEnter={() => setHoverHighlight(ringIds)}
         onMouseLeave={() => setHoverHighlight([])}
@@ -126,8 +126,8 @@ function HiddenNodeRow({ tree, depth = 0, getChildren }: { tree: HiddenTreeNode;
     setHoverHighlight([]);
     const store = useGraphStore.getState();
     // ONE store write for the whole gesture: the view's layers, the global hide
-    // sets and the auto-hide exemption. The old chain — eyeRevealForLeaf then
-    // revealSubtree (which re-ran the auto-hide reconcile) — cost four version
+    // sets and the auto-hide exemption. The old chain, eyeRevealForLeaf then
+    // revealSubtree (which re-ran the auto-hide reconcile), cost four version
     // bumps, four layout passes and a localStorage write per click, and the
     // reconcile re-hid whatever the user had revealed on the canvas.
     store.revealInView(store.activeLeafId, id, { subtree: isFolder });
@@ -264,7 +264,7 @@ export function HiddenNodesPanel() {
 
   // T-237: one row budget across the whole list, applied AFTER the search
   // filter (so a narrow query is only ever capped if it has hundreds of hits).
-  // Small graphs sit far under the budget — this changes nothing for them; on
+  // Small graphs sit far under the budget: this changes nothing for them; on
   // a 25k graph it stops ~11.5k roots from becoming ~190k DOM elements and
   // ~59k listeners.
   const cappedHiddenGroups = useMemo(
@@ -337,8 +337,8 @@ export function HiddenNodesPanel() {
             Showing {cappedHiddenGroups.shown} of{" "}
             {cappedHiddenGroups.shown + cappedHiddenGroups.omitted}{" "}
             {searching
-              ? "matches — refine your search."
-              : "rows — search to narrow the list."}
+              ? "matches: refine your search."
+              : "rows: search to narrow the list."}
           </p>
         )}
       </div>

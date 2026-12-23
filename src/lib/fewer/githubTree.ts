@@ -66,7 +66,7 @@ export function subtreeItems(
 
 /**
  * Assemble the nested TreeEntry from the stripped, path-prefixed items (pure).
- * Each segment is encoded individually — branch names can contain "/" and
+ * Each segment is encoded individually: branch names can contain "/" and
  * arbitrary chars, so segment-wise encoding keeps the paths valid.
  */
 export function buildTree(

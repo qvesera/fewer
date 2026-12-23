@@ -18,7 +18,7 @@ import { dropLeafHistory } from "../historySlice";
 /**
  * What a rewritten panel tree implies for per-leaf selection (#285).
  *
- * Leaves the tree gained get an explicit entry — empty, because a brand-new
+ * Leaves the tree gained get an explicit entry, empty, because a brand-new
  * canvas must not borrow another view's shared selection (that borrow is what
  * looped two canvases into React's update-depth limit). Leaves it lost are
  * dropped, so `leafSelections` stops growing forever. And an owner that was
@@ -74,23 +74,23 @@ export type PanelUiSliceCreator = StateCreator<
     miniMapY: number;
     /** Default wheel behavior: "pan" scrolls the canvas vertically (Ctrl+wheel zooms), "zoom" zooms directly (Ctrl+wheel pans, trackpad pinch unaffected). */
     scrollAction: "pan" | "zoom";
-    /** Live canvas (viewer) dimensions — guides minimap X/Y slider bounds. */
+    /** Live canvas (viewer) dimensions: guides minimap X/Y slider bounds. */
     canvasSize: { width: number; height: number };
     /** Collapsed-group pill rects from each leaf's last derived layout (T-179):
      *  written by the canvas that laid them out, read by zoom-to-selection so a
      *  collapsed group's fit target is the PAINTED pill, not the store-coords
      *  anchor (which lives in the shared layout's space). Keyed by leaf id
-     *  ("" = primary). Derived runtime state — never persisted. */
+     *  ("" = primary). Derived runtime state, never persisted. */
     pillRectsByLeaf: Record<string, ReadonlyMap<string, GroupBounds> | undefined>;
     /** Publish (or clear) one leaf's pill rects. */
     setPillRectsForLeaf: (leafId: string, rects: ReadonlyMap<string, GroupBounds> | undefined) => void;
     // ── Panel layout (Blender-style docked areas) ──
     sidebarSide: "left" | "right";
     panelTree: import("@/lib/fewer/panelTree").PanelNode;
-    /** Derived from auth + profile.plan — never persisted. */
+    /** Derived from auth + profile.plan, never persisted. */
     tier: Tier;
     /**
-     * Bumped when the user asks for a re-flow — a layout-direction change or
+     * Bumped when the user asks for a re-flow, a layout-direction change or
      * Organize. Each canvas watches it and fits the whole graph to its own view
      * afterwards (#286). Separate from `graphVersion` on purpose: that bumps for
      * every relayout (cut/paste, parent/unparent, …), and fitting on those made
@@ -128,9 +128,9 @@ export type PanelUiSliceCreator = StateCreator<
     insertAreaAtEdge: (side: "left" | "right", editor: import("@/lib/fewer/panelLayout").AreaEditor) => void;
     setDividerRatio: (firstId: string, secondId: string, ratio: number) => void;
     resetPanelLayout: () => void;
-    /** @internal — schedules the layout write (debounced). */
+    /** @internal: schedules the layout write (debounced). */
     _persistLayout: () => void;
-    /** @internal — writes the layout to localStorage now. */
+    /** @internal: writes the layout to localStorage now. */
     _persistLayoutNow: () => void;
   }
 >;
@@ -146,7 +146,7 @@ let pagehideBound = false;
 /**
  * A real browser, not just "window exists": bun's test env lets a suite stub a
  * `window` + `localStorage` pair, and those suites assert the storage contents
- * right after the action — a debounce there would swallow the write.
+ * right after the action: a debounce there would swallow the write.
  */
 const IS_BROWSER = typeof window !== "undefined" && typeof document !== "undefined";
 
@@ -159,7 +159,7 @@ function flushLayoutPersist(get: () => GraphState) {
 }
 
 /**
- * Action bodies at module scope, one function per action — see the note in
+ * Action bodies at module scope, one function per action, see the note in
  * folderSlice.ts: a factory wrapper would only rename the finding (repowise
  * counts returned-arrow bodies into the enclosing function), while top-level
  * functions each carry their own CCN. Behavior unchanged.
@@ -223,7 +223,7 @@ function setNodePositionsBatch(
     const positions = { ...current };
     for (const { id, pos } of moved) positions[id] = pos;
     const next = { ...s.viewSettings, [leafId]: { ...leaf, positions } };
-    return { viewSettings: next }; // No graphVersion bump — RF already shows positions
+    return { viewSettings: next }; // No graphVersion bump. RF already shows positions
   });
 }
 
@@ -234,9 +234,9 @@ function seedNodePositions(
 ): void {
   set((s) => {
     const leaf = s.viewSettings[leafId] ?? {};
-    if (leaf.positions) return {}; // Already seeded — no-op
+    if (leaf.positions) return {}; // Already seeded, no-op
     const next = { ...s.viewSettings, [leafId]: { ...leaf, positions: { ...fullMap } } };
-    return { viewSettings: next }; // Silent — no bump
+    return { viewSettings: next }; // Silent, no bump
   });
 }
 
@@ -255,7 +255,7 @@ function clearViewPositions(set: PanelSet, get: PanelGet, leafId: string): void 
   set({ viewSettings: viewNext, graphVersion: s.graphVersion + 1 });
   // Persist like every other viewSettings mutator. Without this the cleared
   // positions are still in localStorage, so the next load restores them and
-  // the per-view positions outrank the layout engine again — which made
+  // the per-view positions outrank the layout engine again, which made
   // Organize and the Crown Shyness slider look inert after a drag.
   get()._persistLayout();
 }
@@ -263,7 +263,7 @@ function clearViewPositions(set: PanelSet, get: PanelGet, leafId: string): void 
 function setCanvasSize(set: PanelSet, size: { width: number; height: number }): void {
   set((s) => {
     // A ResizeObserver tick fires whenever the element is observed, not only
-    // when it actually resized, and the write feeds the minimap sliders — a
+    // when it actually resized, and the write feeds the minimap sliders, a
     // fresh object on every tick re-renders SettingsDialog for nothing.
     if (s.canvasSize.width === size.width && s.canvasSize.height === size.height) return {};
     return { canvasSize: size };
@@ -283,7 +283,7 @@ function setPillRectsForLeaf(set: PanelSet, leafId: string, rects: ReadonlyMap<s
 /**
  * Debounced: a single reveal gesture persisted the whole snapshot (panel tree +
  * every view's settings and per-view positions) synchronously on each of its
- * store writes — megabytes of JSON into localStorage, several times per sidebar
+ * store writes: megabytes of JSON into localStorage, several times per sidebar
  * click. Flushed on pagehide so the last edit survives a close.
  */
 function _persistLayout(get: PanelGet): void {
@@ -316,9 +316,9 @@ function joinArea(set: PanelSet, get: PanelGet, id: string): void {
   const tree = get().panelTree;
   const newTree = treeModule.joinLeaf(tree, id);
   if (newTree !== tree) {
-    // The joined leaf is gone — its undo/redo stack goes with it, and so does
+    // The joined leaf is gone: its undo/redo stack goes with it, and so does
     // its per-leaf selection (panelSelectionPatch, #285).
-    // Don't funnel through setPanelTree — dropLeafHistory patches state in
+    // Don't funnel through setPanelTree: dropLeafHistory patches state in
     // the same call, avoiding a double-set on panelTree.
     set({ panelTree: newTree, ...dropLeafHistory(get(), id), ...panelSelectionPatch(get(), newTree) });
     get()._persistLayout();
@@ -370,7 +370,7 @@ export const createPanelUiSlice: PanelUiSliceCreator = (set, get) => ({
   canvasSize: { width: 0, height: 0 },
   pillRectsByLeaf: {},
 
-  // Panel layout defaults — always start with server-safe defaults.
+  // Panel layout defaults: always start with server-safe defaults.
   // Stored layout hydrates in a useEffect to avoid hydration mismatch.
   ...(() => {
     const layout = defaultLayout();

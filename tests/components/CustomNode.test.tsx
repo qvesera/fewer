@@ -1,10 +1,11 @@
 /**
- * Characterization suite for CustomNode — written BEFORE any refactoring
+ * Characterization suite for CustomNode: written BEFORE any refactoring
  * to lock current behaviour. Every toast string is asserted exactly so
  * refactors cannot silently drift.
  */
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { NODE_DRAG_MIME } from "@/lib/fewer/dragPayload";
 
 // ── Mocks ───────────────────────────────────────────────────────────────
 const toast = mock(() => {});
@@ -34,6 +35,8 @@ const DEFAULT_SCOPE: GraphViewScope = {
     direction: "TB" as const,
     hiddenIds: [] as string[],
     collapsedFolderIds: [] as string[],
+    sortKey: "name" as const, sortDir: "asc" as const, shynessScale: 1,
+    categoryFilter: [] as never[], tagFilter: [] as string[], maxDisplayDepth: 0,
   },
   // T-240: the scope carries the content-stable HIDDEN set; an empty set = all
   // children painted (was `visibleIds: {f1,f2,f3}` under the old contract).
@@ -100,6 +103,18 @@ function openContextMenu(targetText: string) {
   fireEvent.contextMenu(el);
 }
 
+/** Minimal DataTransfer stand-in for the grip's dragstart (T-363). */
+function fakeDataTransfer() {
+  const store = new Map<string, string>();
+  return {
+    effectAllowed: "none",
+    getData: (type: string) => store.get(type) ?? "",
+    setData: (type: string, value: string) => { store.set(type, value); },
+    /** Read back what the component wrote. */
+    data: (type: string) => store.get(type) ?? "",
+  };
+}
+
 beforeEach(() => { toast.mockClear(); });
 afterEach(cleanup);
 
@@ -126,6 +141,39 @@ describe("CustomNode rendering", () => {
     const handle = document.querySelector("[data-handleid='source-bottom']");
     expect(handle).toBeDefined();
     expect(handle!.getAttribute("data-handlepos")).toBe("bottom");
+  });
+
+  test("the drag grip's accessible name is constant, never the card's label (T-359)", () => {
+    // The name once embedded the label, so every by-name lookup for a card
+    // called "Export" also matched that card's grip. The gesture is a move:
+    // onto a folder, or onto empty canvas for the top level, in this pane or
+    // another one, so the name stays action-shaped.
+    renderNode("f2", FILE_DATA, { nodes: [{ id: "f2", type: "file", position: { x: 0, y: 0 }, data: FILE_DATA }], width: 200, height: 60 });
+    const grip = screen.getByLabelText("Drag to move");
+    expect(grip.getAttribute("draggable")).toBe("true");
+    expect(grip.getAttribute("title")).toContain("index");
+    // The label lives in the tooltip, not in the name.
+    expect(screen.queryByRole("button", { name: /index/ })).toBeNull();
+  });
+
+  test("dragging a selected card carries the whole selection (T-363)", () => {
+    renderNode("f2", FILE_DATA, { nodes: [{ id: "f2", type: "file", position: { x: 0, y: 0 }, data: FILE_DATA }], width: 200, height: 60 });
+    act(() => useGraphStore.setState({ selectedNodeIds: ["f2", "f3"] }));
+
+    const dt = fakeDataTransfer();
+    fireEvent.dragStart(screen.getByLabelText("Drag to move"), { dataTransfer: dt });
+
+    expect(JSON.parse(dt.data(NODE_DRAG_MIME))).toEqual({ id: "f2", label: "index", ids: ["f2", "f3"] });
+  });
+
+  test("dragging a card outside the selection carries only itself (T-363)", () => {
+    renderNode("f2", FILE_DATA, { nodes: [{ id: "f2", type: "file", position: { x: 0, y: 0 }, data: FILE_DATA }], width: 200, height: 60 });
+    act(() => useGraphStore.setState({ selectedNodeIds: ["other-1", "other-2"] }));
+
+    const dt = fakeDataTransfer();
+    fireEvent.dragStart(screen.getByLabelText("Drag to move"), { dataTransfer: dt });
+
+    expect(JSON.parse(dt.data(NODE_DRAG_MIME)).ids).toEqual(["f2"]);
   });
 });
 
@@ -271,7 +319,7 @@ describe("pluralization", () => {
     expect(calls.some((c: any) => c.title === "Children selected" && c.description === "2 children selected")).toBe(true);
   });
 
-  test("paste plural 'items' via clipboard — locked in Select Children tests above", async () => {
+  test("paste plural 'items' via clipboard: locked in Select Children tests above", async () => {
     // Radix ContextMenuItem.onSelect doesn't fire from .click() in happy-dom.
     // The pluralization pattern (n=1→"item", n>1→"items") is already locked by
     // the two Select Children tests above. This test documents the constraint.
@@ -316,5 +364,48 @@ describe("LOD collapse", () => {
     expect(
       useGraphStore.getState().viewSettingsMap?.["primary"]?.collapsedFolderIds ?? [],
     ).not.toContain("f1");
+  });
+});
+
+// ── T-291 disk-usage overlay ────────────────────────────────────────────
+
+describe("T-291 disk-usage overlay", () => {
+  const folderNode = { id: "f1", type: "folder", position: { x: 0, y: 0 }, data: FOLDER_DATA };
+  const childNode = {
+    id: "c1",
+    type: "file",
+    position: { x: 0, y: 0 },
+    data: { ...FILE_DATA, label: "big.bin", path: "/src/big.bin", size: 2048 },
+  };
+  const childEdge = { id: "e1", source: "f1", target: "c1" };
+
+  function renderFolder(diskUsageSizing: boolean) {
+    seedStore({ nodes: [folderNode, childNode], edges: [childEdge], diskUsageSizing });
+    return render(
+      <ReactFlowProvider>
+        <GraphViewProvider value={DEFAULT_SCOPE}>
+          <CustomNode id="f1" data={FOLDER_DATA} selected={false} width={240} height={200} />
+        </GraphViewProvider>
+      </ReactFlowProvider>,
+    );
+  }
+
+  test("the footer names the subtree bytes only while the overlay is on", () => {
+    const off = renderFolder(false);
+    expect(screen.queryByTestId("folder-bytes")).toBeNull();
+    off.unmount();
+    cleanup();
+
+    renderFolder(true);
+    expect(screen.getByTestId("folder-bytes").textContent).toBe("2.0 KB");
+  });
+
+  test("the folder context menu shows the rolled-up Size row", async () => {
+    renderFolder(false); // the row is a fact, it does not need the overlay
+    openContextMenu("src");
+    // The facts live in the Details submenu; a click opens it in the test env.
+    fireEvent.click(screen.getByText("Details"));
+    expect(await screen.findByText("Size")).toBeDefined();
+    expect(screen.getAllByText("2.0 KB").length).toBeGreaterThan(0);
   });
 });

@@ -7,9 +7,12 @@ import {
   parseViewSettings,
   applyViewPositions,
   deriveViewLayout,
+  offsetForNewCard,
   stampSelection,
   resolveViewNodes,
+  resolveUnpinnedOverlaps,
   resolveViewSettings,
+  storePositionFromView,
   withCollapsedPillGeometry,
   type ResolvedViewSettings,
   type ViewSettings,
@@ -27,6 +30,10 @@ const GLOBAL: ResolvedViewSettings = {
   direction: "TB",
   hiddenIds: [],
   collapsedFolderIds: [],
+  sortKey: "name",
+  sortDir: "asc",
+  shynessScale: 1,
+  categoryFilter: [], tagFilter: [], maxDisplayDepth: 0,
 };
 
 describe("computeEffectiveHidden", () => {
@@ -49,7 +56,7 @@ describe("computeEffectiveHidden", () => {
   });
 });
 
-describe("resolveViewSettings — override resolution", () => {
+describe("resolveViewSettings: override resolution", () => {
   test("leaf override wins; global fills the rest", () => {
     const leaf: ViewSettings = { edgeStyle: "angled", edgeWidth: 4, minimapHidden: true };
     const r = resolveViewSettings({ leaf1: leaf }, "leaf1", GLOBAL);
@@ -79,7 +86,7 @@ describe("resolveViewSettings — override resolution", () => {
   });
 });
 
-describe("parseViewSettings — sanitize + v1→v2 migration", () => {
+describe("parseViewSettings: sanitize + v1→v2 migration", () => {
   test("non-object input yields an empty map", () => {
     expect(parseViewSettings(null)).toEqual({});
     expect(parseViewSettings("nope")).toEqual({});
@@ -190,9 +197,16 @@ describe("parseViewSettings — sanitize + v1→v2 migration", () => {
       real: { minimapHidden: true },
     });
   });
+
+  test("per-view sort order + spacing survive a reload (T-353)", () => {
+    const out = parseViewSettings({ leaf: { sortKey: "size", sortDir: "desc", shynessScale: 2.5 } });
+    expect(out.leaf).toEqual({ sortKey: "size", sortDir: "desc", shynessScale: 2.5 });
+    // Same type guards as the rest: a wrong type is dropped, not coerced.
+    expect(parseViewSettings({ leaf: { sortKey: 7, sortDir: true, shynessScale: "2" } })).toEqual({});
+  });
 });
 
-describe("mergeViewSettings — v1/v2 → v3 migration", () => {
+describe("mergeViewSettings: v1/v2 → v3 migration", () => {
   test("converts showFiles booleans into filesBulkActive layers", () => {
     const out = mergeViewSettings({ l1: true, l2: false }, undefined, undefined);
     expect(out.l1!.hideLayers!.filesBulkActive).toBe(false);
@@ -246,10 +260,11 @@ describe("resolveViewNodes", () => {
 
   test("per-view card positions win over the shared ones", () => {
     const nodes = [node("a", 0, 0), node("b", 10, 10)];
-    const positions = { b: { x: 99, y: 88 } };
+    // Clear of a, so the overlap pass has nothing to say about this case.
+    const positions = { b: { x: 5000, y: 5000 } };
     const out = resolveViewNodes(nodes, [], { positions }, resolved({ positions }), global);
-    expect(out.find((n) => n.id === "b")!.position).toEqual({ x: 99, y: 88 });
-    // A card the view has no position for keeps the shared one — and its identity.
+    expect(out.find((n) => n.id === "b")!.position).toEqual({ x: 5000, y: 5000 });
+    // A card the view has no position for keeps the shared one, and its identity.
     expect(out[0]).toBe(nodes[0]);
   });
 
@@ -326,8 +341,11 @@ describe("deriveViewLayout / applyViewPositions split", () => {
       const nodes = [node("a", 0, 0), node("b", 10, 10), node("c", 20, 20)];
       const edges = chain(["a", "b", "c"]);
       const r = resolved(resolvedExtra);
-      const split = applyViewPositions(
-        deriveViewLayout(nodes, edges, raw, r, global)?.nodes ?? nodes,
+      const split = resolveUnpinnedOverlaps(
+        applyViewPositions(
+          deriveViewLayout(nodes, edges, raw, r, global)?.nodes ?? nodes,
+          r.positions,
+        ),
         r.positions,
       );
       expect(split).toEqual(resolveViewNodes(nodes, edges, raw, r, global));
@@ -366,6 +384,69 @@ describe("deriveViewLayout / applyViewPositions split", () => {
     const applied = applyViewPositions(nodes, positions);
     expect(applyViewPositions(applied, positions)).toBe(applied);
   });
+
+  test("offsetForNewCard anchors the translation to the card the new one is next to", () => {
+    const store = new Map([
+      ["root", { x: 0, y: 0 }],
+      ["dir0", { x: 600, y: 0 }],
+    ]);
+    // A rigidly shifted view: whichever id the anchor is, the offset is the same.
+    const moved = { root: { x: 40, y: 10 }, dir0: { x: 640, y: 10 } };
+    expect(offsetForNewCard(moved, store, "root")).toEqual({ x: 40, y: 10 });
+    expect(offsetForNewCard(moved, store, "dir0")).toEqual({ x: 40, y: 10 });
+    // Anchored to a card only this map has (a per-view drift): that card wins.
+    expect(offsetForNewCard({ ...moved, dir0: { x: 900, y: 0 } }, store, "dir0")).toEqual({ x: 300, y: 0 });
+  });
+
+  test("offsetForNewCard falls back to the mean offset for a root card", () => {
+    const store = new Map([
+      ["root", { x: 0, y: 0 }],
+      ["dir0", { x: 600, y: 0 }],
+    ]);
+    expect(offsetForNewCard({ root: { x: 40, y: 10 }, dir0: { x: 700, y: 30 } }, store, null)).toEqual({ x: 70, y: 20 });
+  });
+
+  test("storePositionFromView is the inverse of the pane's offset", () => {
+    const store = new Map([
+      ["root", { x: 0, y: 0 }],
+      ["dir0", { x: 600, y: 0 }],
+    ]);
+    // Pane cards sit 100 right and 50 down of the store: a cursor at 500,500 is
+    // a store point at 400,450, and the pane paints the card back at 500,500.
+    const shifted = { root: { x: 100, y: 50 }, dir0: { x: 700, y: 50 } };
+    expect(storePositionFromView({ x: 500, y: 500 }, shifted, store)).toEqual({ x: 400, y: 450 });
+    // No map: the pane paints the store layout, so the point already is one.
+    expect(storePositionFromView({ x: 500, y: 500 }, undefined, store)).toEqual({ x: 500, y: 500 });
+  });
+
+  test("resolveUnpinnedOverlaps leaves an unpinned card alone when nothing is in its way", () => {
+    const nodes = [node("a", 0, 0), node("b", 5000, 5000)];
+    const positions = { a: { x: 0, y: 0 } };
+    // b is unpinned but clear: identity, and the pinned card is untouched.
+    expect(resolveUnpinnedOverlaps(nodes, positions)).toBe(nodes);
+    // No map at all: the layout already guarantees the spacing.
+    expect(resolveUnpinnedOverlaps(nodes, undefined)).toBe(nodes);
+  });
+
+  test("resolveUnpinnedOverlaps moves only the card that would overlap a pinned one", () => {
+    // b was placed by the view's layout exactly where a was dragged to.
+    const nodes = [node("a", 0, 0), node("b", 0, 0)];
+    const positions = { a: { x: 0, y: 0 } };
+    const out = resolveUnpinnedOverlaps(nodes, positions);
+    const a = out.find((n) => n.id === "a")!;
+    const b = out.find((n) => n.id === "b")!;
+    // Where the user put a stays put, whatever the layout thinks.
+    expect(a.position).toEqual({ x: 0, y: 0 });
+    expect(b.position).not.toEqual({ x: 0, y: 0 });
+    expect(a).toBe(nodes[0]);
+  });
+
+  test("offsetForNewCard returns null when no view entry is possible", () => {
+    const store = new Map([["root", { x: 0, y: 0 }]]);
+    expect(offsetForNewCard(undefined, store, "root")).toBeNull();
+    // The map holds only ids this graph no longer has (a stale snapshot).
+    expect(offsetForNewCard({ gone: { x: 5, y: 5 } }, store, null)).toBeNull();
+  });
 });
 
 describe("stampSelection", () => {
@@ -399,7 +480,7 @@ describe("stampSelection", () => {
     expect(out[2]).not.toBe(nodes[2]);
   });
 
-  test("a stale flag cannot survive a rebuild — the stamp is the source", () => {
+  test("a stale flag cannot survive a rebuild: the stamp is the source", () => {
     // The bug this replaces: a node rebuilt for another reason (hide, cut/paste,
     // undo) kept a stale `selected: true` and resurrected the selection. The
     // canvas re-stamps from the canonical list on every rebuild, so a flag that
@@ -417,7 +498,7 @@ describe("stampSelection", () => {
   test("a clear reaches RF as an explicit false when the canvas restamps (#285)", () => {
     // The canvas path: the store's nodes carry NO flag, and RF holds whatever
     // the previous stamp pushed. Comparing only against the bare store node made
-    // a clear a no-op — the node came back without a flag, RF kept its internal
+    // a clear a no-op: the node came back without a flag, RF kept its internal
     // `selected: true`, and it re-reported a selection the store no longer
     // listed (store → canvas → RF → store, #285).
     const storeNodes = [node("a"), node("b"), node("c")]; // no flags at all
@@ -451,7 +532,13 @@ describe("stampSelection", () => {
 });
 
 describe("needsLayoutDerivation", () => {
-  const global = { direction: "TB" as const, hiddenIds: [] as string[] };
+  const global = {
+    direction: "TB" as const,
+    hiddenIds: [] as string[],
+    sortKey: "name" as const,
+    sortDir: "asc" as const,
+    shynessScale: 1,
+  };
   const files = ["f1", "f2"];
 
   test("no view settings → shared layout", () => {
@@ -472,6 +559,15 @@ describe("needsLayoutDerivation", () => {
   test("collapsed folders derive", () => {
     expect(needsLayoutDerivation({ collapsedFolderIds: ["a"] }, global, files)).toBe(true);
     expect(needsLayoutDerivation({ collapsedFolderIds: [] }, global, files)).toBe(false);
+  });
+
+  test("a per-view sort or spacing derives, re-declaring the global does not (T-353)", () => {
+    expect(needsLayoutDerivation({ sortKey: "size" }, global, files)).toBe(true);
+    expect(needsLayoutDerivation({ sortKey: "name" }, global, files)).toBe(false);
+    expect(needsLayoutDerivation({ sortDir: "desc" }, global, files)).toBe(true);
+    expect(needsLayoutDerivation({ sortDir: "asc" }, global, files)).toBe(false);
+    expect(needsLayoutDerivation({ shynessScale: 2 }, global, files)).toBe(true);
+    expect(needsLayoutDerivation({ shynessScale: 1 }, global, files)).toBe(false);
   });
 
   test("hide layers only derive when they actually change the visible set", () => {
@@ -519,7 +615,7 @@ describe("withCollapsedPillGeometry", () => {
 
   test("a collapsed folder keeps the shared node's measured height", () => {
     // React Flow re-reports the collapsed card's size forever if the array we
-    // hand it disagrees with the DOM — the canvas swallows that no-op batch
+    // hand it disagrees with the DOM: the canvas swallows that no-op batch
     // (applyDimensionChanges) instead of pinning the pill into the shared node.
     const measured = { ...node("a", "folder", 240), measured: { width: 240, height: 240 } } as FewerNode;
     const out = withCollapsedPillGeometry([measured], ["a"]);

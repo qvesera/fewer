@@ -98,7 +98,7 @@ export function parseInviteHash(hash: string): InviteTarget | null {
 
 // ── Hash classification ────────────────────────────────────────────────────
 
-export type ShareHashKind = "invite" | "theme" | "db" | "embedded" | "unknown";
+export type ShareHashKind = "invite" | "theme" | "db" | "member" | "embedded" | "unknown";
 
 /**
  * Classify a URL hash fragment (with the leading `#` already stripped).
@@ -107,6 +107,7 @@ export type ShareHashKind = "invite" | "theme" | "db" | "embedded" | "unknown";
  */
 export function classifyShareHash(hash: string): ShareHashKind {
   if (hash.startsWith("i:")) return "invite";
+  if (hash.startsWith("gm:")) return "member";
   if (hash.startsWith("t:")) return "theme";
   if (hash.startsWith("s:")) return "db";
   // An embedded hash is a raw LZ-string blob (no colon); anything else is unknown.

@@ -1,5 +1,5 @@
 /**
- * Folder import action — step 3 of the unified 3-step import flow.
+ * Folder import action: step 3 of the unified 3-step import flow.
  * Plain async function: no React, no toasts. Caller surfaces the result.
  * Ported from handleConfirmImport in FewerApp.tsx.
  */
@@ -66,7 +66,7 @@ export async function runFolderImport(
     // Desktop shell: ALWAYS walk via the shell's list_dir RPC. Import is a
     // core capability (plan: desktop free = import + canvas), and the
     // webview fallback (<input webkitdirectory>) presents a file-only chooser
-    // in WebKitGTK — no folder selection at all (reported 2026-10-03). The
+    // in WebKitGTK: no folder selection at all (reported 2026-10-03). The
     // native dialog is folder-only and the walk needs no server. Absolute
     // paths survive, so localRootPath is known exactly and Open-in-Explorer /
     // saved graphs resolve without a filesystem search.

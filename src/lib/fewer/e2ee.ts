@@ -2,7 +2,7 @@
  * Client-side envelope for end-to-end encrypted saved graphs, versions and shares.
  *
  * The server never sees keys or passphrases: it only stores and serves ciphertext.
- * WebCrypto only — zero new dependencies, runs in bun and in the browser.
+ * WebCrypto only: zero new dependencies, runs in bun and in the browser.
  *
  * Payload envelope (stored as `data jsonb`, no payload migration needed):
  *   { e2ee:1, alg:"A256GCM", dv, h, iv, ct }
@@ -44,6 +44,29 @@ export interface Envelope {
   ct: string;
 }
 
+/**
+ * Per-graph envelope (T-371). Same shape as v1 but sealed under the graph's own
+ * content key (GCK) with an AAD bound to the graph, not the account:
+ * `v2|<surface>|<graphId>`. Every reader of a shared encrypted graph holds its
+ * own wrapped copy of the GCK (graph_keys), so one ciphertext opens for the
+ * owner and for each member without anyone holding anyone else's account key.
+ */
+export interface GraphEnvelope {
+  e2ee: 2;
+  k: "graph";
+  alg: "A256GCM";
+  /** The graph this ciphertext belongs to: rides the AAD, so a blob copied to
+   *  another graph's row fails to decrypt. */
+  gid: string;
+  dv: number;
+  h: string;
+  iv: string;
+  ct: string;
+}
+
+/** Any envelope the app stores: account-keyed v1 or graph-keyed v2. */
+export type AnyEnvelope = Envelope | GraphEnvelope;
+
 export interface WrappedAdk {
   v: 1;
   /** PBKDF2 from a passphrase, or HKDF from a WebAuthn PRF secret. */
@@ -58,18 +81,20 @@ export interface WrappedAdk {
   ct: string;
 }
 
-/** True when a stored `data` value is an E2EE envelope (not legacy plaintext). */
-export function isEnvelope(value: unknown): value is Envelope {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    (value as { e2ee?: unknown }).e2ee === 1 &&
-    (value as { alg?: unknown }).alg === "A256GCM" &&
-    typeof (value as { dv?: unknown }).dv === "number" &&
-    typeof (value as { h?: unknown }).h === "string" &&
-    typeof (value as { iv?: unknown }).iv === "string" &&
-    typeof (value as { ct?: unknown }).ct === "string"
-  );
+/** True when a stored `data` value is an E2EE envelope (not legacy plaintext),
+ *  account-keyed (v1) or graph-keyed (v2). */
+export function isEnvelope(value: unknown): value is AnyEnvelope {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  if (v.alg !== "A256GCM" || typeof v.dv !== "number") return false;
+  if (typeof v.h !== "string" || typeof v.iv !== "string" || typeof v.ct !== "string") return false;
+  if (v.e2ee === 1) return true;
+  return v.e2ee === 2 && v.k === "graph" && typeof v.gid === "string" && v.gid.length > 0;
+}
+
+/** True when the envelope is sealed under a per-graph key (v2). */
+export function isGraphEnvelope(value: unknown): value is GraphEnvelope {
+  return isEnvelope(value) && (value as GraphEnvelope).e2ee === 2;
 }
 
 /** Shape check for a wrapped-ADK blob before the server stores it. RLS gates
@@ -135,7 +160,7 @@ function canonicalize(value: unknown): unknown {
   return value;
 }
 
-/** SHA-256 of canonical plaintext, base64url — stable across key reordering. */
+/** SHA-256 of canonical plaintext, base64url: stable across key reordering. */
 export async function canonicalHash(value: unknown): Promise<string> {
   const canon = JSON.stringify(canonicalize(value));
   const digest = await crypto.subtle.digest(
@@ -232,7 +257,7 @@ export async function unwrapAdk(
 // credential: the authenticator derives it, the server cannot (it never holds
 // the credential's internal key). HKDF expands that secret into the same
 // AES-GCM KEK shape the passphrase path produces, so the ADK blob format and
-// the ADK AAD stay identical — only the KDF label differs.
+// the ADK AAD stay identical: only the KDF label differs.
 
 /** PRF eval salt for a credential: SHA-256("fewer-adk-v1|" + credentialId).
  *  Not secret (only the authenticator key is), but unique per credential so
@@ -311,7 +336,7 @@ export async function openAdkWithSecret(
 }
 
 /** AAD for share payloads. Shares are keyed by a random per-share key carried
- *  in the URL fragment, so the AAD needs no account id — the key itself binds
+ *  in the URL fragment, so the AAD needs no account id, the key itself binds
  *  the ciphertext to the row (a swapped ciphertext fails to decrypt). */
 const SHARE_CONTEXT = "fewer-share-v1";
 
@@ -342,7 +367,7 @@ export async function encryptWithKey(
 }
 
 /** Decrypt a share envelope; null on a wrong key, tampering or unknown version. */
-export async function decryptWithKey(key: CryptoKey, env: Envelope): Promise<unknown | null> {
+export async function decryptWithKey(key: CryptoKey, env: AnyEnvelope): Promise<unknown | null> {
   if (!isEnvelope(env) || env.e2ee !== E2EE_VERSION) return null;
   try {
     const pt = new Uint8Array(
@@ -406,10 +431,11 @@ export async function encryptEnvelope(
 }
 
 /** Decrypt + authenticate an envelope under the ADK. Returns null on any
- *  tampering, wrong key, or unknown envelope version. */
+ *  tampering, wrong key, or unknown envelope version. A v2 envelope is sealed
+ *  under a graph key, so the account path refuses it by design. */
 export async function decryptEnvelope(
   adk: CryptoKey,
-  env: Envelope,
+  env: AnyEnvelope,
   surface: E2eeSurface,
   userId: string,
 ): Promise<unknown | null> {
@@ -431,3 +457,170 @@ export async function decryptEnvelope(
     return null;
   }
 }
+
+/**
+ * Open one envelope under any of `surfaces`, first match wins, null when none
+ * authenticates. The surface is not stored in the envelope (it rides the AAD)
+ * so a reader that may see the same ciphertext under two contexts (a graph
+ * snapshot copied into a version row, T-326) has to try them in order.
+ */
+export async function openEnvelopeWithSurfaces(
+  adk: CryptoKey,
+  env: AnyEnvelope,
+  surfaces: readonly E2eeSurface[],
+  userId: string,
+): Promise<unknown | null> {
+  for (const surface of surfaces) {
+    const opened = await decryptEnvelope(adk, env, surface, userId);
+    if (opened != null) return opened;
+  }
+  return null;
+}
+
+// ── Per-graph content keys (T-371) ──────────────────────────────────────────
+// A shared encrypted graph is sealed under its own random key (GCK) with an
+// AAD bound to the graph. Every reader keeps its own copy of the GCK wrapped
+// under its own ADK, so the server still never sees a usable key and nobody
+// holds anybody else's account key. The wrapped copy seals the base64url form
+// of the GCK, never the raw bytes of an extractable CryptoKey.
+
+const GRAPH_E2EE_VERSION = 2;
+const GRAPH_KIND = "graph" as const;
+
+/** AAD for a per-graph envelope: binds ciphertext to surface and graph. */
+function graphAad(surface: E2eeSurface, gid: string): string {
+  return `v2|${surface}|${gid}`;
+}
+
+/** AAD for a wrapped graph key: binds the blob to its reader and its graph. */
+function graphKeyAad(userId: string, gid: string): string {
+  return `gk|v1|${userId}|${gid}`;
+}
+
+export interface WrappedGraphKey {
+  v: 1;
+  iv: string;
+  ct: string;
+}
+
+/** Shape gate for a wrapped graph key before the server stores it (same idea
+ *  as isWrappedAdk: a client may not park arbitrary JSON in the column). */
+export function isWrappedGraphKey(value: unknown): value is WrappedGraphKey {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    v.v === 1 &&
+    typeof v.iv === "string" &&
+    /^[A-Za-z0-9_-]{8,64}$/.test(v.iv) &&
+    typeof v.ct === "string" &&
+    v.ct.length > 0 &&
+    v.ct.length <= 512
+  );
+}
+
+/** Seal a snapshot under a per-graph key. Same envelope shape as v1 plus the
+ *  graph id, so a reader knows which key and which AAD to use. */
+export async function encryptWithGraphKey(
+  key: CryptoKey,
+  data: unknown,
+  gid: string,
+  surface: E2eeSurface = "saved_graphs",
+  snapshotVersion: number = SNAPSHOT_VERSION,
+): Promise<GraphEnvelope> {
+  const iv = crypto.getRandomValues(new Uint8Array(IV_LEN));
+  const pt = new TextEncoder().encode(JSON.stringify(data));
+  const ct = new Uint8Array(
+    await crypto.subtle.encrypt(
+      { name: ALG, iv, additionalData: new TextEncoder().encode(graphAad(surface, gid)) },
+      key,
+      pt,
+    ),
+  );
+  return {
+    e2ee: GRAPH_E2EE_VERSION,
+    k: GRAPH_KIND,
+    alg: "A256GCM",
+    gid,
+    dv: snapshotVersion,
+    h: await canonicalHash(data),
+    iv: b64u(iv),
+    ct: b64u(ct),
+  };
+}
+
+/** Open a v2 envelope with its graph key. Null on a wrong key, wrong graph or
+ *  wrong surface (both ride the AAD), tampering, or a v1 blob. */
+export async function decryptWithGraphKey(
+  key: CryptoKey,
+  env: AnyEnvelope,
+  surface: E2eeSurface = "saved_graphs",
+): Promise<unknown | null> {
+  if (!isGraphEnvelope(env)) return null;
+  try {
+    const pt = new Uint8Array(
+      await crypto.subtle.decrypt(
+        {
+          name: ALG,
+          iv: decB64u(env.iv),
+          additionalData: new TextEncoder().encode(graphAad(surface, env.gid)),
+        },
+        key,
+        decB64u(env.ct),
+      ),
+    );
+    return JSON.parse(new TextDecoder().decode(pt));
+  } catch {
+    return null;
+  }
+}
+
+/** Wrap a graph key (its base64url form) under a reader's ADK. */
+export async function wrapGraphKey(
+  encodedKey: string,
+  adk: CryptoKey,
+  userId: string,
+  gid: string,
+): Promise<WrappedGraphKey> {
+  const iv = crypto.getRandomValues(new Uint8Array(IV_LEN));
+  const ct = new Uint8Array(
+    await crypto.subtle.encrypt(
+      {
+        name: ALG,
+        iv,
+        additionalData: new TextEncoder().encode(graphKeyAad(userId, gid)),
+      },
+      adk,
+      new TextEncoder().encode(encodedKey),
+    ),
+  );
+  return { v: 1, iv: b64u(iv), ct: b64u(ct) };
+}
+
+/** Unwrap a graph key with the reader's ADK. Null on a wrong key, a blob
+ *  wrapped for another account or another graph, or a malformed payload. */
+export async function unwrapGraphKey(
+  adk: CryptoKey,
+  wrapped: WrappedGraphKey,
+  userId: string,
+  gid: string,
+): Promise<string | null> {
+  if (!isWrappedGraphKey(wrapped)) return null;
+  try {
+    const pt = new Uint8Array(
+      await crypto.subtle.decrypt(
+        {
+          name: ALG,
+          iv: decB64u(wrapped.iv),
+          additionalData: new TextEncoder().encode(graphKeyAad(userId, gid)),
+        },
+        adk,
+        decB64u(wrapped.ct),
+      ),
+    );
+    const encoded = new TextDecoder().decode(pt);
+    return encoded.length > 0 ? encoded : null;
+  } catch {
+    return null;
+  }
+}
+

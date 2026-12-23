@@ -2,7 +2,7 @@ name: Board Reconcile
 # The project board is a PROJECTION of TASKS.yaml: one item per work unit (its
 # issue), and Status/Size/Estimate written only by `sync-details`. This job heals
 # that projection from the ledger on a schedule, so drift cannot accumulate until
-# a human runs a sync by hand — and a no-op pass writes nothing at all.
+# a human runs a sync by hand, and a no-op pass writes nothing at all.
 #
 # It deliberately does NOT apply `reconcile`: that moves rows in the ledger, which
 # belongs in review like any other change. Its plan is printed for a human.
@@ -32,7 +32,7 @@ concurrency:
 jobs:
   reconcile:
     runs-on: ubuntu-latest
-    # Fork PRs don't receive PROJECTS_TOKEN — skip instead of red-Xing a
+    # Fork PRs don't receive PROJECTS_TOKEN: skip instead of red-Xing a
     # contribution (pr-metadata's board step has the same exposure).
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     steps:
@@ -57,8 +57,8 @@ jobs:
         run: python3 scripts/tasks.py sync-details
 
       # What reconcile WOULD do, for a human to apply with review. Read-only
-      # noise on push/PR events — keep it to the nightly + manual runs.
-      - name: Show the reconcile plan (not applied — the ledger is reviewed)
+      # noise on push/PR events: keep it to the nightly + manual runs.
+      - name: Show the reconcile plan (not applied, the ledger is reviewed)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -66,7 +66,7 @@ jobs:
 
       # Fails only when the BOARD projection disagrees with the ledger: that is
       # the surface this job writes, and the next pass can heal it. Ledger drift
-      # (a closed issue on a review row) is printed as a NOTE — it needs a
+      # (a closed issue on a review row) is printed as a NOTE, it needs a
       # reviewed `reconcile --apply` or a human decision, not a red run.
       - name: Report ledger ↔ board drift
         env:

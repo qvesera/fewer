@@ -474,3 +474,41 @@ decisions:
   accepted_by: qvesera
   evidence:
   - 'Task row T-300 (issue #658). SDK evidence read from the installed package: @supabase/auth-js 2.118.0 types.d.ts exposes startAuthentication/verifyAuthentication with challenge_id plus options, and lib/webauthn.d.ts exports deserializeCredentialRequestOptions and serializeCredentialRequestResponse. Supabase docs (guides/auth/passkeys, updated 2026-11-23) confirm the two-step flow is for callers handling the ceremony, that the RP id must be chosen before enrollment, and that SSO and anonymous users cannot register. 6 unit tests cover the option augmentation and the RP-id guard; the live ceremony still needs a Dashboard enable plus one real device.'
+- id: 63ae471d072d6da319b52448ddb0732d
+  title: 'fewer stores no user file bytes: the tree is the payload, file contents stay local'
+  decision: 'No surface of the web app uploads file or folder contents. What is saved is the tree model (names, sizes, categories, symlink targets, canvas layout, tags) plus, with E2EE on, a client-sealed envelope of that same model. There is no object storage bucket, no server-side index over contents, and no server copy of an imported directory. Real files travel the other way: the Export Changes replay script applies the edits to the folder on disk, or to the zip in place, and the reader opens the folder where it lives. A blob workspace stays out of scope unless a paying customer demands bytes, and then only as the opt-in provider-backed path tracked in #636, never as the default.'
+  reason: 'Rejects the FMS storage-engine plan on evidence rather than taste. The audit found that a blob upload contradicts the promise on the privacy page (files are processed on the device), that Netlify serverless cannot host the BullMQ workers the plan assumed, that ltree cannot hold filenames with spaces, that canvas_meta stored on nodes contradicts the layout source of truth fixed in 4408122, that middleware-only authz bypasses RLS, that a presigned URL turns the URL itself into the access control, that there is no migration story for existing saved graphs, and that the plan overlaps saved_graphs, graph_versions and shared_graphs, which already ship. Weeks 1 to 3 were infeasible for one person. The need behind the request is already covered: share links hand over a tree, E2EE (T-279) makes the stored payload unreadable to us, and Export Changes (T-259, T-260) replays edits against the real files inside a folder or a zip. Content search stays closed as wontfix (T-184) for the same reason: it would require the bytes we refuse to hold.'
+  scope:
+  - content/docs/privacy.md
+  - content/docs/sharing.md
+  - src/lib/fewer/changesScript.ts
+  - src/lib/fewer/savedGraphs.ts
+  - src/app/api/graphs/route.ts
+  - src/app/api/share/route.ts
+  - supabase/migrations/0079_content_pages_reseed.sql
+  currency: active
+  source: cli
+  accepted_at: '2026-12-15T18:35:00Z'
+  accepted_by: qvesera
+  evidence:
+  - 'Task row T-281 (issue #633, milestone v0.9.0). Audit findings in the triage note: privacy promise on the page, Netlify serverless workers, ltree and spaced filenames, canvas_meta on nodes versus 4408122, middleware authz versus RLS, presigned URL bearer, missing migration story, saved_graphs / graph_versions / shared_graphs overlap. Related rows: T-259 and T-260 (export replay), T-279 (E2EE), T-184 (content search, closed wontfix), T-040 and T-284 (#636) stay conditional.'
+
+- id: e5981ffec352c12cf982f67ac3651059
+  title: 'Per-pane documents are deferred; if asked for, build the read-only pin (step B) before editable documents (step A)'
+  decision: 'Both panes paint one graph today, so the split workspace is a set of views, not a set of files: a card drag across panes is a re-parent, not a transfer. Different graphs per leaf is a separate product shape, kept in two parked rows. Step B pins a READ-ONLY saved graph to a leaf through a new leafDoc: Record<leafId, docId>, rendering that leaf from an immutable SavedGraphData and refusing edits with a Detach into a copy escape. Step A makes documents editable: docs: Record<docId, GraphDoc> with nodes, edges, tags, groups, dataSource, localRootPath and baseline, leafDoc defaulting every leaf to the one existing document, the global arrays kept as the active document''s mirror behind one withActiveDoc() helper, history keyed by (leaf, doc), a workspace snapshot v2, and a cross-document drop that copies or moves a subtree with fresh ids. Nothing is built until a user asks for it.'
+  reason: 'Measured before deciding. The single-graph assumption is 44 files reading s.nodes or s.edges (82 and 47 selector lines), 25 explicit write sites in the store slices, 6 get().nodes call sites, one sessionStorage graph snapshot, one saved-graphs table, and share plus E2EE envelopes that carry one graph. Step B touches only the render seam and none of the writes, so it is roughly a third of step A (750m against 3000m) and it builds the leafDoc field and the per-leaf data hook that step A needs anyway. Doing A first would put undo keying, persistence migration, export/share scoping and id remapping on the critical path before anyone has used the side-by-side view at all. The drag grip is a move gesture (reparentNodeToDrop has no leaf check, and the grip renders with a single pane), so it earns its keep today; only the copy was wrong, corrected in T-359.'
+  scope:
+  - src/components/fewer/CustomNode.tsx
+  - src/components/fewer/GraphCanvas.tsx
+  - src/lib/fewer/panelTree.ts
+  - src/lib/fewer/snapshot.ts
+  - src/lib/fewer/viewState.ts
+  - src/store/hooks.ts
+  - src/store/slices/graph/nodes/creation.ts
+  - content/docs/graph-features.md
+  currency: active
+  source: cli
+  accepted_at: '2026-12-20T00:00:00Z'
+  accepted_by: qvesera
+  evidence:
+  - 'Task rows T-360 (issue #779, step B, parked, 750m) and T-361 (issue #780, step A, parked, 3000m, blocked_by T-360) carry the full plans, subtask splits and open questions. T-359 (issue #777) fixed the grip copy and the docs sentence that oversold the cross-pane drop. Counts come from this repo at ef9e19b1.'

@@ -1,6 +1,6 @@
 /**
  * Curated starter graph templates seeded into the community gallery.
- * Pure data + pure builders — no IO, no React, testable via bun test.
+ * Pure data + pure builders: no IO, no React, testable via bun test.
  *
  * Each template is a real directory tree paired with recommended view settings
  * (direction, edge style, theme name). The gallery description carries the
@@ -25,7 +25,7 @@ export interface GraphTemplate {
   tree: TreeEntry;
 }
 
-/** Ponytail: deterministic id prefix — 12+ chars, no randomBytes collision risk. */
+/** Ponytail: deterministic id prefix: 12+ chars, no randomBytes collision risk. */
 export function templateGraphId(slug: string): string {
   return `tpl-${slug}`;
 }
@@ -502,5 +502,5 @@ export function resolveTemplateTheme(themeName: string) {
   return THEME_PRESETS.find((p) => p.name === themeName)?.theme;
 }
 
-/** All unique slugs — used by the seeder script. */
+/** All unique slugs: used by the seeder script. */
 export const TEMPLATE_SLUGS = TEMPLATE_GRAPHS.map((t) => t.slug);

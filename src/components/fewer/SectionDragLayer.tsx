@@ -50,7 +50,7 @@ function collectSectionRects(): SectionRect[] {
   return rects;
 }
 
-/** Hit-test against the sidebar sections container — not individual sections.
+/** Hit-test against the sidebar sections container, not individual sections.
  *  This avoids flicker when the pointer crosses the gap between sections. */
 function isOverSidebarSections(x: number, y: number): boolean {
   const el = document.elementsFromPoint(x, y);
@@ -117,7 +117,7 @@ export function SectionDragLayer() {
         return;
       }
 
-      // Armed — scope: sidebar container → reorder, otherwise dock
+      // Armed: scope: sidebar container → reorder, otherwise dock
       const overSections = isOverSidebarSections(e.clientX, e.clientY);
       const newMode: DragState["mode"] = overSections ? "reorder" : "dock";
       const next: DragState = { ...prev, x: e.clientX, y: e.clientY, mode: newMode };
@@ -212,7 +212,7 @@ export function SectionDragLayer() {
         </span>
       </div>
 
-      {/* Dock preview band — Pro only */}
+      {/* Dock preview band. Pro only */}
       {dockBand && (
         <div
           className="absolute top-0 bottom-0 bg-primary/15 border-x-2 border-primary/40 transition-all duration-150 flex items-center justify-center"

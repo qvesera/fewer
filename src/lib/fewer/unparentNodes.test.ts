@@ -8,7 +8,7 @@ import type { FewerNode, FewerEdge } from "./types";
  *
  * `unparentNodes` only detaches the *top-most* selection roots (a node whose
  * ancestor is also selected keeps its in-selection parent edge). A selection
- * made only of already-root-level cards therefore has nothing to detach — that
+ * made only of already-root-level cards therefore has nothing to detach, that
  * is a no-op and must not be reported as success, and must not push history.
  */
 
@@ -39,7 +39,7 @@ beforeEach(() => {
   useGraphStore.setState({ nodes: [], edges: [], past: [], future: [], selectedNodeIds: [] });
 });
 
-describe("unparentNodes — detached count", () => {
+describe("unparentNodes: detached count", () => {
   test("returns 0 and pushes no history when every selected card is already root-level", () => {
     setup();
     const s = useGraphStore.getState();
@@ -100,7 +100,7 @@ describe("unparentNodes — detached count", () => {
   });
 });
 
-describe("batch unparent action — toast gating", () => {
+describe("batch unparent action: toast gating", () => {
   test("toasts the detached count, not the selection size", () => {
     setup();
     useGraphStore.setState({ selectedNodeIds: ["p", "c", "f1"] });

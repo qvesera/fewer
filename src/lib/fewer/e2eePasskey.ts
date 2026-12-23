@@ -36,7 +36,7 @@ export type PasskeyFailure =
   | "key-mismatch"
   /** The browser refused the ceremony: origin and relying-party id disagree. */
   | "origin-rejected"
-  /** The server does not know this credential — it was never registered. */
+  /** The server does not know this credential: it was never registered. */
   | "not-registered"
   | "failed";
 
@@ -49,7 +49,7 @@ export type UnlockOutcome =
  *
  * PRF output rides on the CTAP2 `hmac-secret` extension, and that output is
  * gated on user verification. With "preferred" a software authenticator is free
- * to skip its own prompt and return no PRF at all — indistinguishable, to us,
+ * to skip its own prompt and return no PRF at all, indistinguishable, to us,
  * from an authenticator that cannot do PRF. So it is `required`.
  *
  * It must also be *identical* on create() and get(): some providers select a
@@ -60,9 +60,9 @@ export type UnlockOutcome =
 export const PRF_USER_VERIFICATION = "required" as const;
 
 /** Which authenticators actually return a PRF output, named so the user knows
- *  what to try instead — without being told to switch password managers. */
+ *  what to try instead: without being told to switch password managers. */
 export const PRF_AUTHENTICATOR_HINT =
-  "Apple Passwords, Google Password Manager, Windows Hello and security keys with hmac-secret work. Password managers vary by platform — the same manager can return a key in one browser and not another, so try Firefox or the manager's desktop app before assuming it cannot.";
+  "Apple Passwords, Google Password Manager, Windows Hello and security keys with hmac-secret work. Password managers vary by platform: the same manager can return a key in one browser and not another, so try Firefox or the manager's desktop app before assuming it cannot.";
 
 /** User-facing copy per failure, so the UI never shows one vague sentence. */
 export function passkeyFailureMessage(reason: PasskeyFailure): string {
@@ -78,7 +78,7 @@ export function passkeyFailureMessage(reason: PasskeyFailure): string {
     case "key-mismatch":
       return "That passkey unlocked but does not hold this account's encryption key. Use the passphrase or recovery code, then add the passkey again.";
     case "origin-rejected":
-      return "The browser refused the passkey for this site — its passkey settings do not match this domain. Sign in with your password and report it; the relying-party id needs fixing, not the passkey.";
+      return "The browser refused the passkey for this site: its passkey settings do not match this domain. Sign in with your password and report it; the relying-party id needs fixing, not the passkey.";
     case "not-registered":
       return "This passkey is not registered for signing in on this account. Remove it in Settings → End-to-end encryption, add it again there, then try once more.";
     default:
@@ -90,7 +90,7 @@ export function passkeyFailureMessage(reason: PasskeyFailure): string {
  *
  * Outside production the underlying `name` and `message` are appended: an
  * unexpected failure must never read as "could not be used" with no clue which
- * layer refused — that is the whole point of distinguishing the reasons above.
+ * layer refused: that is the whole point of distinguishing the reasons above.
  */
 export function describePasskeyError(err: unknown): { reason: PasskeyFailure; message: string } {
   const name = (err as { name?: string } | null)?.name ?? "";
@@ -112,7 +112,7 @@ export function describePasskeyError(err: unknown): { reason: PasskeyFailure; me
   return { reason, message: passkeyFailureMessage(reason) + suffix };
 }
 
-/** b64url of raw bytes — credential ids travel as strings in JSON. */
+/** b64url of raw bytes: credential ids travel as strings in JSON. */
 export function credentialIdOf(rawId: ArrayBuffer | Uint8Array): string {
   const bytes = rawId instanceof Uint8Array ? rawId : new Uint8Array(rawId);
   let bin = "";
@@ -146,7 +146,7 @@ export function prfSecretOf(results: unknown): Uint8Array<ArrayBuffer> | null {
  * deliberately *not* treated as "unsupported": the spec defines `enabled` as
  * "PRF can be used when creating credentials", which says nothing about
  * get(). A manager that reports false but answers get() is common enough that
- * discarding the credential on it would burn a working passkey — so anything
+ * discarding the credential on it would burn a working passkey, so anything
  * but an actual secret falls through to the authoritative get() below. The
  * claim is returned anyway, because "Bitwarden says it cannot" and "Bitwarden
  * says it can but returns nothing on this browser" need different advice.
@@ -173,13 +173,13 @@ function challenge(): Uint8Array<ArrayBuffer> {
 /** What an attempt to evaluate PRF produced. */
 export interface PrfEvaluation {
   secret: Uint8Array<ArrayBuffer> | null;
-  /** True when the prompt was dismissed or timed out — not incapability. */
+  /** True when the prompt was dismissed or timed out, not incapability. */
   cancelled: boolean;
 }
 
 /** Evaluate PRF for one credential; null when the authenticator has no PRF.
  *  Exported so the login adapter can evaluate the same credential after
- *  `startAuthentication` — one credential serves sign-in and decryption. */
+ *  `startAuthentication`: one credential serves sign-in and decryption. */
 export async function prfFor(credentialId: string): Promise<PrfEvaluation> {
   const rawId = Uint8Array.from(
     atob(credentialId.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(credentialId.length / 4) * 4, "=")),
@@ -201,7 +201,7 @@ export async function prfFor(credentialId: string): Promise<PrfEvaluation> {
     })) as PublicKeyCredential | null;
   } catch (err) {
     // A dismissal is the user saying "not now", not the authenticator refusing
-    // to derive a key — the two must not read the same in the UI.
+    // to derive a key: the two must not read the same in the UI.
     return { secret: null, cancelled: describePasskeyError(err).reason === "cancelled" };
   }
   if (!assertion) return { secret: null, cancelled: true };
@@ -213,7 +213,7 @@ export async function prfFor(credentialId: string): Promise<PrfEvaluation> {
  *
  * The failure reason distinguishes the cases the user can act on: dismissed
  * (`cancelled`), an authenticator with no PRF (`no-prf`), or a passkey that
- * unlocks but does not hold this account's key (`key-mismatch` — the account
+ * unlocks but does not hold this account's key (`key-mismatch`, the account
  * key was re-created, so the stale blob should be removed and re-added).
  */
 export async function unlockWithPasskey(

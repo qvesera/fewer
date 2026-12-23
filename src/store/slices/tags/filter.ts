@@ -2,7 +2,8 @@
  * Tag filter methods: setTagFilter, toggleTagFilter, clearTagFilter.
  */
 import type { GraphState } from "../types";
-import { captureViewState, viewStateOp } from "../historySlice";
+import { captureViewState, leafViewStateOp, viewStateOp } from "../historySlice";
+import { activeLeafTarget } from "@/lib/fewer/panelTree";
 import { tagFilterHiddenNodeIds, mergeTagHiddenLayers } from "./shared";
 
 export function buildFilterMethods(
@@ -11,6 +12,22 @@ export function buildFilterMethods(
 ) {
   return {
     setTagFilter: (ids: string[]) => {
+      // A pane can filter by tag on its own (T-355): the view keeps the layer and
+      // the resolver replaces the global one with it, so this writes the view and
+      // never the store's hiddenIds.
+      const leafId = activeLeafTarget(get());
+      if (leafId) {
+        get().pushOp(
+          leafViewStateOp(
+            leafId,
+            { tagFilter: get().viewSettings[leafId]?.tagFilter },
+            { tagFilter: ids },
+          ),
+          leafId,
+        );
+        get().updateViewSettings(leafId, { tagFilter: ids });
+        return;
+      }
       const {
         nodes,
         hiddenIds,
@@ -18,12 +35,13 @@ export function buildFilterMethods(
         independentlyHiddenIds,
         autoHiddenIds,
         categoryHiddenIds,
+        searchHiddenIds,
       } = get();
       const nextTagHidden = tagFilterHiddenNodeIds(nodes, get().edges, ids);
       const finalHidden = mergeTagHiddenLayers(
         hiddenIds,
         tagFilterHiddenIds,
-        [...independentlyHiddenIds, ...autoHiddenIds, ...categoryHiddenIds],
+        [...independentlyHiddenIds, ...autoHiddenIds, ...categoryHiddenIds, ...searchHiddenIds],
         nextTagHidden,
       );
       const before = captureViewState(get());
@@ -56,7 +74,7 @@ export function buildFilterMethods(
     },
 
     /**
-     * Drop the tag filter without recording an undo op — used when the tier
+     * Drop the tag filter without recording an undo op, used when the tier
      * downgrades (Pro → free/guest) so a non-Pro user can't Ctrl+Z back to
      * a hidden state with no chip to clear it.
      */
@@ -68,12 +86,13 @@ export function buildFilterMethods(
         independentlyHiddenIds,
         autoHiddenIds,
         categoryHiddenIds,
+        searchHiddenIds,
       } = get();
       const nextTagHidden = tagFilterHiddenNodeIds(nodes, get().edges, []);
       const finalHidden = mergeTagHiddenLayers(
         hiddenIds,
         tagFilterHiddenIds,
-        [...independentlyHiddenIds, ...autoHiddenIds, ...categoryHiddenIds],
+        [...independentlyHiddenIds, ...autoHiddenIds, ...categoryHiddenIds, ...searchHiddenIds],
         nextTagHidden,
       );
       set({
@@ -82,7 +101,7 @@ export function buildFilterMethods(
         hiddenIds: finalHidden,
         graphVersion: get().graphVersion + 1,
       });
-      // ponytail: no pushOp — this is a gate-driven reset, not user intent.
+      // ponytail: no pushOp: this is a gate-driven reset, not user intent.
     },
   };
 }

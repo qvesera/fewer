@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useMemo, useRef, useState, useEffect, useCallback } from "react";
+import type { DragEvent as ReactDragEvent } from "react";
 import { Handle, type NodeProps, NodeResizer } from "@xyflow/react";
 import { useGraphViewDirection, useGraphViewScope } from "@/hooks/use-graph-view-context";
 import {
@@ -11,6 +12,7 @@ import {
   FileArchive,
   FileSymlink,
   ChevronRight,
+  GripVertical,
 } from "lucide-react";
 import type { FewerNode, FileCategory, SymlinkInfo } from "@/lib/fewer/types";
 import { NODE_ITEM_HEIGHT } from "@/lib/fewer/types";
@@ -38,6 +40,7 @@ import { isGitHubUrl } from "@/lib/fewer/importFlow";
 import { isLocalClient } from "@/lib/fewer/isLocalClient";
 import { LOCAL_FS_FEATURES } from "@/lib/fewer/features";
 import { FEWER_ADD_NODE, FEWER_ADD_NODE_PARENT, menuShortcutHint, tryMenuShortcutHint } from "@/lib/fewer/keyboardShortcuts";
+import { hasNodeDrag, readNodeDrag, writeNodeDrag, dragIds } from "@/lib/fewer/dragPayload";
 import { TagRing, TagDots } from "./TagRing";
 import { TagMenu, SelectByTagSubmenu } from "./TagMenu";
 import { SymlinkBadge } from "./SymlinkBadge";
@@ -47,12 +50,100 @@ import { CATEGORY_ICON, getHandlePositions, formatSize, providerLabelFromSource,
 import { childRowsOf, childCountOf, nodeByIdOf, EMPTY_ROWS } from "@/lib/fewer/cardChildRows";
 import { nodeIndexOf } from "@/lib/fewer/graphIndex";
 import { nodeInfoRows, nodeMenuHeader, selectionCounts, selectionMenuHeader } from "@/lib/fewer/menuInfo";
+import { folderBytesOf } from "@/lib/fewer/diskUsage";
 import { isMac } from "@/lib/fewer/platform";
 import { MenuHeader, MenuInfoRows } from "./MenuChrome";
 import { beginResizeGesture, endResizeGesture } from "@/lib/fewer/resizeGesture";
 import { can } from "@/lib/fewer/tiers";
 
 export let draggedFolderHandle: FileSystemHandle | null = null;
+
+/**
+ * The handle that moves a card onto a folder (T-354, renamed in T-359).
+ *
+ * React Flow owns pointer drags inside one canvas, so a move onto a folder has
+ * to be an HTML5 drag, and it needs its own affordance: a `draggable` card body
+ * would fight RF for the same gesture. `nodrag` keeps RF from starting its own
+ * drag from here, and the handle only appears on hover so a card stays calm.
+ *
+ * The gesture is a move, not a cross-pane transfer: the drop works on a folder
+ * in the same pane, and on a folder in another pane when one is open, which the
+ * old "into another view" copy oversold since both panes paint the same graph.
+ *
+ * The accessible name is deliberately constant rather than naming the card: a
+ * name that embeds the label made every by-name query for that label match this
+ * button too (an e2e lookup for "Export" resolved to the grip of every card
+ * called Export). The card's name lives in the tooltip.
+ */
+function DragGrip({ nodeId, label }: { nodeId: string; label: string }) {
+  // The selection is read at gesture time, not subscribed: every card would
+  // otherwise re-render on every selection change. Dragging any selected card
+  // carries the whole selection (T-363); dragging an unselected one carries it
+  // alone.
+  const onDragStart = (e: React.DragEvent) => {
+    const selected = useGraphStore.getState().selectedNodeIds;
+    const ids = selected.length > 1 && selected.includes(nodeId)
+      ? [nodeId, ...selected.filter((id) => id !== nodeId)]
+      : [nodeId];
+    writeNodeDrag(e.dataTransfer, { id: nodeId, label, ids });
+  };
+  return (
+    <button
+      type="button"
+      draggable
+      onDragStart={onDragStart}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      className="nodrag flex h-6 w-4 shrink-0 cursor-grab items-center justify-center rounded text-fewer-folder-subtle-text/50 opacity-0 transition-opacity group-hover:opacity-100 active:cursor-grabbing"
+      title={`Drag ${label} onto a folder to move it, or onto empty canvas for the top level`}
+      aria-label="Drag to move"
+    >
+      <GripVertical className="h-3.5 w-3.5" />
+    </button>
+  );
+}
+
+/**
+ * A folder card accepts a card dragged out of any pane (T-354), and with a
+ * multi-selection it accepts the whole set (T-363): dropping a group moves
+ * every selected card into the folder, keeping the arrangement it had around
+ * the card that was dragged.
+ */
+type DropToast = (opts: { title: string; description?: string; variant?: "default" | "destructive" }) => void;
+
+function folderDropHandlers(nodeId: string, setOver: (over: boolean) => void, toast: DropToast) {
+  return {
+    onDragOver: (e: ReactDragEvent) => {
+      if (!hasNodeDrag(e.dataTransfer)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = "move";
+      setOver(true);
+    },
+    onDragLeave: () => setOver(false),
+    onDrop: (e: ReactDragEvent) => {
+      if (!hasNodeDrag(e.dataTransfer)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setOver(false);
+      const card = readNodeDrag(e.dataTransfer);
+      if (!card) return;
+      const ids = dragIds(card);
+      const result = useGraphStore.getState().reparentNodesToDrop(ids, nodeId);
+      if (!result?.ok) {
+        toast({ title: "Move rejected", description: result?.reason, variant: "destructive" });
+        return;
+      }
+      // Partial: some cards were already in there, or cannot legally travel.
+      if (result.moved < ids.length) {
+        toast({
+          title: `Moved ${result.moved} of ${ids.length}`,
+          description: "The rest were already in that folder or cannot go there.",
+        });
+      }
+    },
+  };
+}
 
 function NodeIcon({
   type,
@@ -72,7 +163,7 @@ function NodeIcon({
   if (type === "folder") {
     // A linked dir keeps its folder identity; the glyph swap is the always-on
     // link signal (see graphRenderer for the export twin). An expanded archive
-    // shows the archive glyph so it is not mistaken for a real directory —
+    // shows the archive glyph so it is not mistaken for a real directory, 
     // it holds a listing, not the bytes on disk. Precedence order, weakest
     // first: plain folder < root < symlink < archive.
     let FolderComp = Folder;
@@ -117,7 +208,7 @@ function RenameInput({
     input.setSelectionRange(selStart, selEnd);
   }, [selStart, selEnd]);
 
-  // Commit only when the user clicks outside the field. Blur alone is ignored —
+  // Commit only when the user clicks outside the field. Blur alone is ignored, 
   // it fires for unrelated reasons (the context menu closing / focus restore /
   // canvas re-renders), which previously auto-closed the editor right after
   // opening it. A genuine outside click always precedes blur, so we gate on it.
@@ -180,7 +271,7 @@ function RenameInput({
         (e.target as HTMLInputElement).select();
       }}
       onKeyDown={(e) => {
-        // Any key hands selection control back to the user — stop re-applying
+        // Any key hands selection control back to the user, stop re-applying
         // the initial selection.
         untouchedRef.current = false;
         if (e.key === "Enter") {
@@ -209,12 +300,14 @@ function FolderContextMenu({
   nodeLabel,
   nodePath,
   nodeWebUrl,
+  renameSource: menuRenameSource = "canvas",
   children,
 }: {
   nodeId: string;
   nodeLabel: string;
   nodePath: string;
   nodeWebUrl?: string;
+  renameSource?: "canvas" | "folder";
   children: React.ReactNode;
 }) {
   return (
@@ -226,6 +319,7 @@ function FolderContextMenu({
           nodeLabel={nodeLabel}
           nodePath={nodePath}
           nodeWebUrl={nodeWebUrl}
+          renameSource={menuRenameSource}
         />
       </ContextMenuContent>
     </ContextMenu>
@@ -234,9 +328,9 @@ function FolderContextMenu({
 
 /**
  * The folder menu's items. Radix mounts ContextMenuContent's children only
- * while the menu is open, so every graph read here — useGraphData, the
+ * while the menu is open, so every graph read here, useGraphData, the
  * edges.some parent/child checks, nodeByIdOf, the Visibility submenu's
- * descendant walk — is deferred to open time instead of running on every
+ * descendant walk: is deferred to open time instead of running on every
  * store write (T-240's menu-ceiling fix). The wrapper above holds no store
  * subscription, so it only re-renders when the card itself does.
  */
@@ -245,11 +339,13 @@ function FolderMenuContent({
   nodeLabel,
   nodePath,
   nodeWebUrl,
+  renameSource = "canvas",
 }: {
   nodeId: string;
   nodeLabel: string;
   nodePath: string;
   nodeWebUrl?: string;
+  renameSource?: "canvas" | "folder";
 }) {
   const scope = useGraphViewScope();
   const { nodes, edges } = useGraphData();
@@ -279,7 +375,7 @@ function FolderMenuContent({
   const node = nodeByIdOf(nodes, nodeId);
 
   // Identity first: the header says WHAT was right-clicked (name + path, or the
-  // selection size). Derived at open time — Radix mounts this subtree only while
+  // selection size). Derived at open time. Radix mounts this subtree only while
   // the menu is open (T-240), so none of it runs on store writes.
   const header = isBatchSelection
     ? selectionMenuHeader(selectionCounts(nodes, selectedNodeIds))
@@ -301,6 +397,9 @@ function FolderMenuContent({
     dataSource,
     folderCount,
     fileCount: childNodes.length - folderCount,
+    // T-291: a folder's Size row is its subtree rollup (`menuInfo` has always
+    // had the field; nothing passed it, so the row never appeared for folders).
+    totalSize: (node?.data.type ?? "folder") === "folder" ? folderBytesOf(nodeId, nodes, edges) : undefined,
     tagLabels: tags.filter((t) => (node?.data.tagIds ?? []).includes(t.id)).map((t) => t.label),
   });
 
@@ -320,7 +419,7 @@ function FolderMenuContent({
         <>
         <ContextMenuSeparator />
         <ContextMenuItem
-          onSelect={() => setRenamingId(nodeId)}
+          onSelect={() => setRenamingId(nodeId, renameSource)}
           className="cursor-pointer"
         >
           Rename
@@ -621,7 +720,7 @@ function FolderMenuContent({
   );
 }
 
-/** Keyboard hint for a batch action id — nothing when it has no binding in
+/** Keyboard hint for a batch action id: nothing when it has no binding in
  *  a MULTI-selection context (F2 renames one card, not a batch dialog). */
 function BatchHint({ id, mod }: { id: string; mod: string }) {
   const hint = tryMenuShortcutHint(id, mod, "batch");
@@ -632,8 +731,8 @@ function BatchHint({ id, mod }: { id: string; mod: string }) {
 /**
  * Batch action section at the top of both node context menus when the
  * right-clicked node is part of a multi-node selection. It draws the same
- * clusters the canvas selection menu draws from `groupBatchActions()` — Edit →
- * Structure → Visibility ▸ / Tags ▸ / Select ▸ → Delete — so the two menus
+ * clusters the canvas selection menu draws from `groupBatchActions()`. Edit →
+ * Structure → Visibility ▸ / Tags ▸ / Select ▸ → Delete, so the two menus
  * read as one menu (T-246 rework of the old top/more split).
  */
 function GroupedBatchSection({ nodeId }: { nodeId: string }) {
@@ -651,7 +750,7 @@ function GroupedBatchSection({ nodeId }: { nodeId: string }) {
 
   return (
     <>
-      {/* Edit — the data operations. */}
+      {/* Edit: the data operations. */}
       {edit.map((action) => (
         <ContextMenuItem
           key={action.id}
@@ -663,7 +762,7 @@ function GroupedBatchSection({ nodeId }: { nodeId: string }) {
         </ContextMenuItem>
       ))}
       <ContextMenuSeparator />
-      {/* Structure — reparenting and grouping, promoted out of the old
+      {/* Structure: reparenting and grouping, promoted out of the old
           "More Actions" drawer where Move to Folder… and Unparent hid. */}
       {structure.map((action) => (
         <ContextMenuItem
@@ -676,7 +775,7 @@ function GroupedBatchSection({ nodeId }: { nodeId: string }) {
         </ContextMenuItem>
       ))}
       <ContextMenuSeparator />
-      {/* View / Meta — the same submenu row as the single-card menu. */}
+      {/* View / Meta: the same submenu row as the single-card menu. */}
       <ContextMenuSub>
         <ContextMenuSubTrigger className="cursor-pointer">
           Visibility
@@ -763,7 +862,7 @@ function FileEntryContextMenu({
   );
 }
 
-/** The file menu's items — mounts only while the menu is open (see
+/** The file menu's items: mounts only while the menu is open (see
  *  FolderMenuContent); the wrapper holds no store subscription. */
 function FileMenuContent({
   nodeId,
@@ -772,6 +871,7 @@ function FileMenuContent({
   showOpenFile,
   nodeWebUrl,
   nodePath,
+  renameSource = "canvas",
 }: {
   nodeId: string;
   nodeLabel: string;
@@ -789,7 +889,7 @@ function FileMenuContent({
   const tier = useGraphStore((s) => s.tier);
   const tags = useGraphStore((s) => s.tags);
   const mod = isMac() ? "⌘" : "Ctrl";
-  // A file imported from a public file index (via crawl) — not a GitHub repo.
+  // A file imported from a public file index (via crawl), not a GitHub repo.
   // For these, "open" just downloads the raw file, so offer a Download action
   // instead of navigation. Folders and GitHub files keep "Open in <provider>".
   const isCrawledFile =
@@ -825,7 +925,7 @@ function FileMenuContent({
         <>
         <ContextMenuSeparator />
         <ContextMenuItem
-          onSelect={() => setRenamingId(nodeId)}
+          onSelect={() => setRenamingId(nodeId, renameSource)}
           className="cursor-pointer"
         >
           Rename
@@ -1055,7 +1155,7 @@ function useVirtualScroll(containerEl: HTMLDivElement | null, totalItems: number
 function ChildEntry({ child }: { child: FewerNode }) {
   const scope = useGraphViewScope();
   const deleteNodes = useGraphStore((s) => s.deleteNodes);
-  // T-240: a value selector (number), not the whole edges array — the row
+  // T-240: a value selector (number), not the whole edges array, the row
   // re-renders only when THIS child's own count changes.
   const folderChildCount = useGraphStore(
     (s) => (child.data.type === "folder" ? childCountOf(child.id, s.edges) : 0),
@@ -1068,10 +1168,10 @@ function ChildEntry({ child }: { child: FewerNode }) {
   const renameSource = useGraphStore((s) => s.renameSource);
   const renameNode = useGraphStore((s) => s.renameNode);
   const { toast } = useToast();
-  const isDimmed = false; // search dimming disabled — canvas visibility is the sole driver
+  const isDimmed = false; // search dimming disabled: canvas visibility is the sole driver
   const isHighlighted = child.data.highlighted;
   // Every ChildEntry row is an EXISTING node (rows come from the graph), so
-  // hidden ⇔ id in the scope's hidden set — exact parity with the old
+  // hidden ⇔ id in the scope's hidden set: exact parity with the old
   // `!visibleIds.has(id)`.
   const isHidden = scope.hiddenIds.has(child.id);
   const isHovered = scope.hoverIds.has(child.id);
@@ -1083,6 +1183,8 @@ function ChildEntry({ child }: { child: FewerNode }) {
 
   const childContent = (
     <div
+      draggable
+      onDragStart={(e) => writeNodeDrag(e.dataTransfer, { id: child.id, label: child.data.label })}
       className={cn(
         "flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-all duration-200 nodrag",
         "hover:bg-fewer-item-hover hover:pl-3",
@@ -1155,6 +1257,7 @@ function ChildEntry({ child }: { child: FewerNode }) {
         nodeLabel={child.data.label}
         nodePath={child.data.path}
         nodeWebUrl={child.data.webUrl}
+        renameSource="folder"
       >
         {childContent}
       </FolderContextMenu>
@@ -1171,6 +1274,7 @@ function ChildEntry({ child }: { child: FewerNode }) {
       }
       nodePath={child.data.path}
       nodeWebUrl={child.data.webUrl}
+      renameSource="folder"
     >
       {childContent}
     </FileEntryContextMenu>
@@ -1189,7 +1293,7 @@ function CustomNodeImpl({
   const { source, target } = getHandlePositions(layoutDirection);
   const isFolder = data.type === "folder";
   // LOD collapse (T-250): every folder renders the one-line pill while the view
-  // is collapsed — read from the scope, NOT from a per-card zoom subscription:
+  // is collapsed: read from the scope, NOT from a per-card zoom subscription:
   // GraphCanvas defers the flip past the zoom animation, so a card re-renders
   // only when the settled flip lands (never mid-animation).
   const lodCollapsed = !!scope.lodCollapsed;
@@ -1197,12 +1301,12 @@ function CustomNodeImpl({
   const isCollapsed = isFolder && (userCollapsed || lodCollapsed);
 
   // T-240: narrow, value-stable selectors. The card used to subscribe to the
-  // store's WHOLE `nodes` and `edges` arrays — any store write re-rendered and
+  // store's WHOLE `nodes` and `edges` arrays: any store write re-rendered and
   // re-sorted every mounted card. Now each selector returns either a primitive
   // or a referentially-stable derived array (cardChildRows), so a write
   // re-renders only the cards whose OWN children changed.
   // A pill (user- or LOD-collapsed) renders no rows: skip the child sort
-  // entirely — the per-card work that used to run even though the list is
+  // entirely: the per-card work that used to run even though the list is
   // thrown away (ported from desktop's zoom-lag pass, T-267).
   const childRows = useGraphStore(
     (s) => (isFolder && !isCollapsed ? childRowsOf(id, s.nodes, s.edges) : EMPTY_ROWS),
@@ -1218,12 +1322,22 @@ function CustomNodeImpl({
   const renameNode = useGraphStore((s) => s.renameNode);
   const nodeHeight = useGraphStore((s) => s.nodeHeight);
   // Read the user's manual resize value from our store (never RF's measurement).
-  // O(1) via graphIndex's cached map — was an O(N) `nodes.find` per card per
+  // O(1) via graphIndex's cached map: was an O(N) `nodes.find` per card per
   // store write.
   const manualHeight = useGraphStore(
     (s) => nodeByIdOf(s.nodes, id)?.style?.height as number | undefined,
   );
+  // Disk-usage overlay (T-291): the footer names the folder's subtree bytes
+  // while it is on. A number from an identity-memoised rollup, so the
+  // selector only fires when this folder's own bytes change.
+  const folderBytes = useGraphStore(
+    (s) => (isFolder && s.diskUsageSizing ? folderBytesOf(id, s.nodes, s.edges) : 0),
+  );
+  const cardHeight = manualHeight ?? nodeHeight;
   const { toast } = useToast();
+  // A folder card is a drop target for a card dragged out of any pane (T-354).
+  const [dropOver, setDropOver] = useState(false);
+  const dropProps = isFolder ? folderDropHandlers(id, setDropOver, toast) : null;
 
   const isHovered = scope.hoverIds.has(id);
   const tags = useGraphStore((s) => s.tags);
@@ -1251,12 +1365,12 @@ function CustomNodeImpl({
 
   const isRenaming = !!scope?.isActive && renamingId === id;
   const [childListEl, setChildListEl] = useState<HTMLDivElement | null>(null);
-  const fallbackChildListHeight = isFolder ? Math.max(60, nodeHeight - 72) : 0;
+  const fallbackChildListHeight = isFolder ? Math.max(60, cardHeight - 72) : 0;
   const virtual = useVirtualScroll(childListEl, children.length, fallbackChildListHeight);
 
   // ---------- FOLDER CARD ----------
   if (isFolder) {
-    const childListMaxHeight = Math.max(60, nodeHeight - 72);
+    const childListMaxHeight = Math.max(60, cardHeight - 72);
 if (isCollapsed) {
       return (
         <FolderContextMenu
@@ -1266,11 +1380,13 @@ if (isCollapsed) {
           nodeWebUrl={data.webUrl}
         >
           <div
+            {...(dropProps ?? {})}
             className={cn(
               "group relative flex items-center gap-3 w-full min-w-0 rounded-xl border backdrop-blur-xl gm-node-hover cursor-context-menu",
               "bg-fewer-folder-bg border-fewer-folder-border text-fewer-folder-text shadow-node-folder",
               data.highlighted && "gm-highlight-ring",
               isHovered && "gm-highlight-ring",
+              dropOver && "ring-2 ring-primary/70",
               data.dimmed && "opacity-40 saturate-50",
               selected && "gm-selected-ring",
               data.symlink?.broken && "ring-1 ring-amber-400/60",
@@ -1278,6 +1394,7 @@ if (isCollapsed) {
             style={{ width: width ?? 240 }}
           >
             <TagRing tags={tags} tagIds={nodeTagIds} selected={!!selected} width={width} height={height} />
+            <DragGrip nodeId={id} label={data.label} />
             <Handle
               type="target"
               position={target}
@@ -1320,7 +1437,7 @@ if (isCollapsed) {
               onClick={(e) => {
                 e.stopPropagation();
                 if (lodCollapsed && !userCollapsed) {
-                  // LOD pill: there is no user collapse to undo — "expand" means
+                  // LOD pill: there is no user collapse to undo, "expand" means
                   // zoom in past the threshold, where the rows come back.
                   useGraphStore.getState().setZoomToNodeIds([id]);
                   return;
@@ -1352,16 +1469,18 @@ if (isCollapsed) {
     }
     return (
       <div
+        {...(dropProps ?? {})}
         className={cn(
           "group relative flex flex-col w-full rounded-2xl border backdrop-blur-xl gm-node-hover",
           "bg-fewer-folder-bg border-fewer-folder-border text-fewer-text shadow-node-folder",
           data.highlighted && "gm-highlight-ring",
           isHovered && "gm-highlight-ring",
+          dropOver && "ring-2 ring-primary/70",
           data.dimmed && "opacity-40 saturate-50",
           selected && "gm-selected-ring",
           data.symlink?.broken && "ring-1 ring-amber-400/60",
         )}
-        style={{ height: manualHeight ?? nodeHeight, background: "var(--fewer-folder-bg-gradient, var(--fewer-folder-bg))" }}
+        style={{ height: cardHeight, background: "var(--fewer-folder-bg-gradient, var(--fewer-folder-bg))" }}
       >
         <TagRing tags={tags} tagIds={nodeTagIds} selected={!!selected} width={width} height={height} />
         {selected && (
@@ -1375,7 +1494,7 @@ if (isCollapsed) {
                handle drag may be recorded as an undoable resize. */
             onResizeStart={() => beginResizeGesture(id)}
             onResizeEnd={() => endResizeGesture()}
-            /* Line stays draggable but invisible — the themed select ring is
+            /* Line stays draggable but invisible: the themed select ring is
                the single visible ring on a selected folder card. */
             lineClassName="!border-transparent"
             handleClassName="!h-2 !w-2 !rounded-full gm-resizer-handle"
@@ -1413,6 +1532,7 @@ if (isCollapsed) {
                 "bg-fewer-folder-bg",
               )}
             >
+              <DragGrip nodeId={id} label={data.label} />
               <div
                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-fewer-folder-bg text-fewer-folder-icon"
               >
@@ -1491,8 +1611,16 @@ if (isCollapsed) {
 <div
               className="flex items-center justify-between rounded-b-xl border-t border-fewer-folder-border px-3 py-1.5 text-2xs text-fewer-folder-subtle-text bg-fewer-folder-bg"
             >
-              <span>
-                {plural(childCount, "item")}
+              <span className="flex items-center gap-1.5">
+                <span>{plural(childCount, "item")}</span>
+                {folderBytes > 0 && (
+                  <>
+                    <span className="opacity-50">·</span>
+                    <span data-testid="folder-bytes" className="tabular-nums">
+                      {formatSize(folderBytes)}
+                    </span>
+                  </>
+                )}
               </span>
               {hiddenChildCount > 0 && (
                 <span className="rounded bg-fewer-folder-subtle-text/15 px-1 py-px text-2xs text-fewer-folder-subtle-text">
@@ -1558,6 +1686,7 @@ if (isCollapsed) {
           className="!h-2 !w-2 !rounded-full !border-2 !border-white/60 !bg-fewer-handle"
         />
 
+        <DragGrip nodeId={id} label={data.label} />
         <div
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fewer-file-icon"
         >

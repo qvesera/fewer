@@ -6,7 +6,7 @@ import { useGraphStore } from "@/store/graphStore";
 const ids = ["a", "b", "c"];
 const build = () => groupBatchActions({ toast: () => {}, selectedIds: ids });
 
-/** Guest (the default) has no `nodeGroups`; `free` does — flip it back after. */
+/** Guest (the default) has no `nodeGroups`; `free` does: flip it back after. */
 function withTier<Tier extends string>(tier: Tier, run: () => void): void {
   const before = useGraphStore.getState().tier;
   useGraphStore.setState({ tier } as never);
@@ -20,7 +20,7 @@ function withTier<Tier extends string>(tier: Tier, run: () => void): void {
 afterEach(() => useGraphStore.setState({ tier: "guest" } as never));
 
 describe("groupBatchActions", () => {
-  test("partitions every batch action exactly once — no junk drawer, no loss", () => {
+  test("partitions every batch action exactly once: no junk drawer, no loss", () => {
     withTier("pro", () => {
       const g = build();
       const all = buildBatchActions({ toast: () => {}, selectedIds: ids });
@@ -55,7 +55,7 @@ describe("groupBatchActions", () => {
     ]);
   });
 
-  test("a guest tier simply has no group action — the cluster still aligns", () => {
+  test("a guest tier simply has no group action: the cluster still aligns", () => {
     expect(build().structure.map((a) => a.id)).toEqual(["move-to-folder", "unparent"]);
   });
 

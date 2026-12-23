@@ -2,7 +2,7 @@
 /**
  * Minimal safe drop source extraction. On portalized/sandboxed Chromium
  * (Flatpak, Snap, some Windows builds) ANY direct DataTransfer item
- * iteration — even `items.length` — can crash the renderer process.
+ * iteration (even `items.length`) can crash the renderer process.
  *
  * Therefore the ONLY safe thing to read from DataTransfer is the internal
  * `application/fewer-child` payload (for in-app node drops). For external
@@ -27,7 +27,7 @@ export function readFewerChildPayload(dataTransfer: DataTransfer): string {
 /**
  * Absolute path of the first OS-dropped file, or `null`.
  *
- * Touches `dataTransfer.files` — never `items`, whose item-level access
+ * Touches `dataTransfer.files`: never `items`, whose item-level access
  * (and even `items.length`) crashes the renderer on portalised/sandboxed
  * Chromium builds (Flatpak, Snap, some Windows). Callers only run this inside
  * the desktop shell, i.e. our own packaged Chromium, so the hazard does not

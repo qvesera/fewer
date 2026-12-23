@@ -83,7 +83,7 @@ describe("HiddenNodesPanel", () => {
   test("a root with hidden children shows a disclosure and expands on click", () => {
     seed(["sub", "deep", "a"]);
     render(<HiddenNodesPanel />);
-    // The chevron is an aria-labelled button — present only when the row HAS
+    // The chevron is an aria-labelled button: present only when the row HAS
     // hidden children, which is why the check cannot just read the built tree.
     const expand = screen.getByRole("button", { name: "Expand" });
     fireEvent.click(expand);
@@ -114,7 +114,7 @@ describe("HiddenNodesPanel", () => {
   });
 });
 
-describe("HiddenNodesPanel — row budget (T-237)", () => {
+describe("HiddenNodesPanel: row budget (T-237)", () => {
   test("caps rendered rows on a large hidden set and accounts for the rest", () => {
     // The big-graph wall: ~11.5k hidden roots, one row each, unbounded.
     // 600 is enough to blow the budget while staying fast in a DOM test.

@@ -27,7 +27,7 @@ export async function GET() {
 /**
  * POST /api/e2ee/passkeys
  * Enroll (or refresh) one credential's sealed ADK. The PRF secret and the ADK
- * never reach this route — only a blob the server cannot open.
+ * never reach this route: only a blob the server cannot open.
  */
 export async function POST(request: Request) {
   const authed = await getAuthedClient();

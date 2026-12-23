@@ -80,7 +80,7 @@ export function validateConnection(
  * The old form re-scanned the whole edge list at every node it visited, so a
  * connect attempt cost O(nodes × edges); this indexes the parents once and
  * keeps the same reachability. Unlike the other upward walks it must consider
- * EVERY parent of a node — `parentMapOf` keeps only one (last edge wins), which
+ * EVERY parent of a node: `parentMapOf` keeps only one (last edge wins), which
  * would miss an ancestor that is reachable through the other parent of an
  * imported multi-parent node.
  */
@@ -138,7 +138,7 @@ export function parentMapOf(edges: FewerEdge[]): Map<string, string> {
  * Every ancestor id of a node, walking up the parent map: parent, grandparent,
  * … up to the root. Never includes `id` itself.
  *
- * Cycle-safe — each id is emitted at most once, so an imported cycle ends the
+ * Cycle-safe: each id is emitted at most once, so an imported cycle ends the
  * walk instead of looping forever. That is reachable because `setGraph`
  * (saved-graph load, JSON/CSV import) stores edges verbatim, and
  * `validateConnection` is the only acyclicity guard, which only the connect UI
@@ -158,13 +158,28 @@ export function ancestorChainOf(id: string, parentMap: Map<string, string>): str
 }
 
 /**
+ * The top-most ids of a selection: a card whose ancestor is also selected
+ * travels with that ancestor, so it is not a separate root.
+ *
+ * Used wherever a batch acts on a selection (unparent, move to a folder, the
+ * group drop), so "select a folder and one of its children" means one move, not
+ * two that would fight each other.
+ */
+export function selectionRoots(ids: string[], edges: FewerEdge[]): string[] {
+  if (ids.length <= 1) return ids;
+  const idSet = new Set(ids);
+  const parentMap = parentMapOf(edges);
+  return ids.filter((id) => !ancestorChainOf(id, parentMap).some((a) => idSet.has(a)));
+}
+
+/**
  * Collect the descendant node ids of the given root, in BFS order: every
  * descendant listed exactly once, never including the root itself.
  *
  * Deduplication is part of the contract, not an optimisation. The edge list is
  * a DAG, so a node with several parents is reachable by more than one path and
  * a per-path push would list it once per path. Callers depend on one entry per
- * node — e.g. CustomNode's "Hide Children" toast reports `descendants.length`
+ * node: e.g. CustomNode's "Hide Children" toast reports `descendants.length`
  * straight to the user, and its sibling `countDescendants` dedupes for exactly
  * the same reason.
  *

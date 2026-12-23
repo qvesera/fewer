@@ -25,6 +25,8 @@ export type DialogsSliceCreator = StateCreator<
     shareOpen: boolean;
     authOpen: boolean;
     passkeyOnboardingOpen: boolean;
+    /** Ctrl/Cmd+K fuzzy launcher over the app's own actions (T-292). */
+    commandPaletteOpen: boolean;
 
     tutorialOpen: boolean;
     importFlowOpen: boolean;
@@ -34,6 +36,7 @@ export type DialogsSliceCreator = StateCreator<
     batchRenameOpen: boolean;
     parentPickerOpen: boolean;
     notificationOpen: boolean;
+    clearCanvasConfirmOpen: boolean;
 
     advancedModeEnabled: boolean;
     showFiles: boolean;
@@ -56,6 +59,7 @@ export type DialogsSliceCreator = StateCreator<
     setSettingsOpen: (open: boolean) => void;
     setShareOpen: (open: boolean) => void;
     setAuthOpen: (open: boolean) => void;
+    setCommandPaletteOpen: (open: boolean) => void;
 
     setTutorialOpen: (open: boolean) => void;
     setImportFlowOpen: (open: boolean) => void;
@@ -65,6 +69,7 @@ export type DialogsSliceCreator = StateCreator<
     setBatchRenameOpen: (open: boolean) => void;
     setParentPickerOpen: (open: boolean) => void;
     setNotificationOpen: (open: boolean) => void;
+    setClearCanvasConfirmOpen: (open: boolean) => void;
 
     setLoading: (loading: boolean) => void;
     setExportSettings: (settings: Partial<ExportSettings>) => void;
@@ -91,6 +96,7 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
   shareOpen: false,
   authOpen: false,
   passkeyOnboardingOpen: false,
+  commandPaletteOpen: false,
   tutorialOpen: false,
   importFlowOpen: false,
   addChildOpen: false,
@@ -99,6 +105,7 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
   batchRenameOpen: false,
   parentPickerOpen: false,
   notificationOpen: false,
+  clearCanvasConfirmOpen: false,
   advancedModeEnabled: false,
   showFiles: true,
   loading: false,
@@ -121,6 +128,7 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
   setSettingsOpen: (open) => set({ settingsOpen: open }),
   setShareOpen: (open) => set({ shareOpen: open }),
   setAuthOpen: (open) => set({ authOpen: open }),
+  setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
   setPasskeyOnboardingOpen: (open) => set({ passkeyOnboardingOpen: open }),
   setTutorialOpen: (open) => set({ tutorialOpen: open }),
   setImportFlowOpen: (open) => set({ importFlowOpen: open }),
@@ -130,6 +138,7 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
   setBatchRenameOpen: (open) => set({ batchRenameOpen: open }),
   setParentPickerOpen: (open) => set({ parentPickerOpen: open }),
   setNotificationOpen: (open) => set({ notificationOpen: open }),
+  setClearCanvasConfirmOpen: (open) => set({ clearCanvasConfirmOpen: open }),
   setLoading: (loading) => set({ loading }),
 
   setExportSettings: (settings) => set((s) => ({ exportSettings: { ...s.exportSettings, ...settings } })),
@@ -166,7 +175,7 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
 /**
  * Returns true when any blocking dialog/panel is currently on screen.
  * Search (slide-in panel) and sidebar (collapsible rail) are intentionally
- * excluded — they are transient UI chrome, not modal contexts, and should not
+ * excluded: they are transient UI chrome, not modal contexts, and should not
  * block keyboard shortcuts (PR #119).
  */
 export function isAnyDialogOpen(s: GraphState): boolean {
@@ -176,6 +185,7 @@ export function isAnyDialogOpen(s: GraphState): boolean {
     s.themeEditorOpen ||
     s.bugReportOpen ||
     s.shortcutsOpen ||
+    s.commandPaletteOpen ||
     s.settingsOpen ||
     s.shareOpen ||
     s.authOpen ||
@@ -187,6 +197,7 @@ export function isAnyDialogOpen(s: GraphState): boolean {
     s.addParentOpen ||
     s.batchRenameOpen ||
     s.parentPickerOpen ||
-    s.notificationOpen
+    s.notificationOpen ||
+    s.clearCanvasConfirmOpen
   );
 }

@@ -89,7 +89,7 @@ export interface ArchivePlan {
    * Entries to delete AFTER the renames, at the path they end up at.
    *
    * A deletion inside a renamed folder lives at the new path once the
-   * rename has been applied — deleting the old path would find nothing.
+   * rename has been applied: deleting the old path would find nothing.
    */
   deletes: string[];
   /** Entries to add to the archive. */
@@ -249,8 +249,8 @@ export function planChanges(
   // An archive import's root IS the archive (`backup.zip`); a folder import's
   // root is the directory. The graph can also change that shape: a folder
   // card can be COMPRESSED into an archive, and an archive card EXTRACTED
-  // into a folder. Both are transitions — of the root or of a card inside
-  // the folder — so the plan records ONE operation instead of pretending
+  // into a folder. Both are transitions: of the root or of a card inside
+  // the folder, so the plan records ONE operation instead of pretending
   // every child moved.
   const baselineRoot = baseline.find((entry) => entry.isRoot);
   const rootNode = nodes.find((node) => node.data?.isRoot);
@@ -362,7 +362,7 @@ export function planChanges(
   const boundaryOps: BoundaryOp[] = [];
 
   // An archive that is gone from the graph (the zip was deleted) is not worth
-  // editing — the file itself is on its way out.
+  // editing: the file itself is on its way out.
   const goneArchives = new Set(
     [...archives.values()]
       .filter((ref) => ref.baseArchive && ref.currentPath === null)
@@ -400,7 +400,7 @@ export function planChanges(
     ref.currentPath === null ? inside : `${ref.currentPath}/${inside}`;
 
   // The diff runs over everything, archive members included: a change to a
-  // member is a change the user made, and it has to be planned — as an edit of
+  // member is a change the user made, and it has to be planned, as an edit of
   // the archive, a transition, or a move across the archive's boundary.
   for (const entry of current) {
     const counterpart = baseById.get(entry.id);
@@ -409,7 +409,7 @@ export function planChanges(
       const self = archives.get(entry.id);
       if (self && self.baseArchive !== self.currentArchive) {
         // The card itself changed shape. Its path change IS the transition,
-        // recorded once below — a move of the card would be a second, wrong
+        // recorded once below: a move of the card would be a second, wrong
         // operation (there is no folder to move after it was archived).
         continue;
       }
@@ -562,8 +562,8 @@ export function planChanges(
   }
 
   // Each archive's renames are reduced and remapped on their own, so a
-  // rename of a parent inside an archive carries its children with it — one
-  // move of the folder instead of one per entry — and a deletion inside that
+  // rename of a parent inside an archive carries its children with it, one
+  // move of the folder instead of one per entry, and a deletion inside that
   // folder can be addressed at the path the entry ends up at.
   const archiveRemapById = new Map<string, (path: string) => string>();
   const archiveDestsById = new Map<string, Set<string>>();
@@ -640,7 +640,7 @@ export function planChanges(
         deletes.push(remap(path));
         continue;
       }
-      // In place — or inside a folder that was compressed first: the archive is
+      // In place, or inside a folder that was compressed first: the archive is
       // rewritten and the entry is deleted where the renames leave it. Like a
       // deletion in the folder, it is only replayed when deletions are on.
       if (includeDeletions) {
@@ -762,7 +762,7 @@ export function planChanges(
   // The fingerprint must only sample paths that really exist on disk: an
   // archive member never does, and sampling one would fail the folder check
   // on a folder that is perfectly fine. A root extraction runs BEFORE the
-  // folder exists, so it has no folder to sample at all — the script checks
+  // folder exists, so it has no folder to sample at all, the script checks
   // the archive file instead.
   const stable = base.filter(
     (entry) =>
@@ -814,7 +814,7 @@ function shq(value: string): string {
 
 /**
  * Single-quote a value for bash's `$'…'` form, where a tab and a newline can
- * be written as escapes — the archive plan rows are tab separated, and a raw
+ * be written as escapes: the archive plan rows are tab separated, and a raw
  * newline inside a quoted string would end the line.
  */
 function shqEscaped(value: string): string {
@@ -905,7 +905,7 @@ function renderPlan(plan: ChangesPlan): string {
  * The plan as the shell arrays the ARCHIVE template expects.
  *
  * A zip holds entries, not directories, so a new folder is added as an empty
- * directory entry and a new file as an empty file — and a copy is taken out
+ * directory entry and a new file as an empty file, and a copy is taken out
  * of the archive first, so it keeps its bytes.
  */
 function renderArchivePlan(plan: ChangesPlan): string {
@@ -917,7 +917,7 @@ function renderArchivePlan(plan: ChangesPlan): string {
   // `plan.moves` is in stage order (deepest source first) and `commitOrder`
   // holds the indices into it, in commit order (parents first). The script
   // stages each source to ".fewer-tmp-<index>" and then commits it, so it
-  // needs both lists — and the index that links them.
+  // needs both lists, and the index that links them.
   const stageFrom = plan.moves.map((move) => move.from);
   const moveTo = plan.moves.map((move) => move.to);
   const commitTo = plan.commitOrder.map((index) => plan.moves[index]?.to ?? "");
@@ -1171,7 +1171,7 @@ echo ""
  * The batch (.bat) renderer for the changes script export.
  *
  * Same ChangesPlan in, batch script out: the ops that the bash template
- * renders — moves, mkdirs, touches, copies, deletes and pre-deletes — become
+ * renders (moves, mkdirs, touches, copies, deletes and pre-deletes) become
  * cmd.exe statements, with CRLF line endings and a trailing `pause` so a
  * double-clicked script keeps the console open. Archive work is not edited:
  * when the plan still has archives the script prints a note with the
@@ -1183,7 +1183,7 @@ export interface ChangesBatchScriptResult {
   summary: ChangesSummary;
   /** Things the script could not express (skipped paths, conflicts). */
   warnings: string[];
-  /** Always "folder" — archives are skipped with a note rather than edited. */
+  /** Always "folder": archives are skipped with a note rather than edited. */
   target: "folder";
   /** Changes that live inside an archive and cannot be replayed onto a folder. */
   skippedInArchives: number;
@@ -1252,7 +1252,7 @@ export function buildChangesBatchScript(
   const rootName = quote(plan.rootName);
 
   // A batch script can replay onto a folder, not into an archive. Archives
-  // are one file on disk — they need 7-Zip or WSL/Git Bash instead. When the
+  // are one file on disk: they need 7-Zip or WSL/Git Bash instead. When the
   // plan targets an archive, emit a note-only script so the user isn't
   // handed folder ops that would silently do nothing (or worse, run against
   // a folder with the same name as the archive file).
@@ -1264,7 +1264,7 @@ export function buildChangesBatchScript(
     noteLines.push("REM");
     noteLines.push("REM This export targets an archive file: " + rootName + ".");
     noteLines.push("REM");
-    noteLines.push("REM Archives cannot be edited with a plain batch script — use");
+    noteLines.push("REM Archives cannot be edited with a plain batch script, use");
     noteLines.push("REM   bash fewer-changes.sh      (WSL / Git Bash)");
     noteLines.push("REM   7-Zip: open the archive and edit it in place");
     noteLines.push("REM");

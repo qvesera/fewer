@@ -3,7 +3,7 @@
  * DOM-free, unit-testable with bun test.
  *
  * The workspace is a tree of splits (horizontal or vertical) whose leaves are
- * PanelArea nodes. The main graph canvas is a leaf — it can be split into
+ * PanelArea nodes. The main graph canvas is a leaf: it can be split into
  * multiple side-by-side viewports of the same data.
  */
 // ─ Area primitives ─
@@ -18,8 +18,10 @@ export type AreaEditor =
   | "layout"
   | "edges"
   | "hidden"
+  | "deleted"
   | "tags"
-  | "analytics";
+  | "analytics"
+  | "usage";
 
 export interface PanelArea {
   id: string;
@@ -179,7 +181,7 @@ function replaceSplitNode(root: PanelNode, split: PanelSplit, replacement: Panel
 }
 
 /**
- * Remove a leaf — its sibling subtree takes over the parent split's space.
+ * Remove a leaf: its sibling subtree takes over the parent split's space.
  * Cannot remove the last leaf. Cannot remove a primary leaf unless another
  * primary exists elsewhere.
  */
@@ -198,7 +200,7 @@ export function joinLeaf(root: PanelNode, targetId: string): PanelNode {
     const siblingHasPrimary = isLeaf(sibling) ? !!sibling.primary : getPrimary(sibling) !== null;
     if (!siblingHasPrimary) return root;
   }
-  // Replace the parent split with the sibling — collapses the split
+  // Replace the parent split with the sibling, collapses the split
   return replaceSplitNode(root, parent, sibling);
 }
 
@@ -256,7 +258,7 @@ export function serializeTree(root: PanelNode): object {
   return { kind: "split", dir: root.dir, ratio: root.ratio, first: serializeTree(root.first), second: serializeTree(root.second) };
 }
 
-const VALID_EDITORS: Set<string> = new Set(["graph", "file", "directories", "layout", "edges", "hidden", "tags", "analytics"]);
+const VALID_EDITORS: Set<string> = new Set(["graph", "file", "directories", "layout", "edges", "hidden", "tags", "analytics", "usage"]);
 
 function parseNode(v: unknown): PanelNode | null {
   if (!v || typeof v !== "object") return null;
@@ -301,12 +303,12 @@ export function dedupeLeafIds(root: PanelNode): PanelNode {
     return f === n.first && s === n.second ? n : { ...n, first: f, second: s };
   };
   let out = walk(root);
-  // Ensure a primary leaf exists — promote the first graph leaf if missing
+  // Ensure a primary leaf exists: promote the first graph leaf if missing
   if (!getPrimary(out)) {
     const graphLeaf = leafList(out).find((l) => l.area.editor === "graph");
     if (graphLeaf) out = patchLeaf(out, graphLeaf.area.id, (l) => ({ ...l, primary: true }));
   }
-  // The primary leaf is always the main graph viewport — pin its editor to graph.
+  // The primary leaf is always the main graph viewport: pin its editor to graph.
   const primary = getPrimary(out);
   if (primary && primary.area.editor !== "graph") {
     out = patchLeaf(out, primary.area.id, (l) => ({ ...l, area: { ...l.area, editor: "graph" } }));
@@ -323,4 +325,12 @@ export function migrateV1ToTree(data: Record<string, unknown>): PanelNode {
   for (const a of leftAreas) tree = makeSplit("h", makeLeaf(a), tree, 0.25);
   for (const a of rightAreas) tree = makeSplit("h", tree, makeLeaf(a), 0.75);
   return tree;
+}
+
+/** The view a filter change should land on: the active leaf, if it is a real
+ *  pane (a stale activeLeafId from a closed pane falls back to the store). */
+export function activeLeafTarget(state: { activeLeafId?: string | null; panelTree?: unknown }): string | null {
+  const leafId = (state.activeLeafId ?? null) as string | null;
+  if (!leafId) return null;
+  return hasLeaf(state.panelTree as PanelNode, leafId) ? leafId : null;
 }

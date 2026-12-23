@@ -1,5 +1,5 @@
 /**
- * URL import action — step 3 of the unified 3-step import flow.
+ * URL import action: step 3 of the unified 3-step import flow.
  * Plain async function: no React, no toasts. Caller surfaces the result.
  * Ported from handleImport in ImportUrlDialog.tsx.
  */
@@ -30,7 +30,7 @@ export async function runUrlImport(
     }
 
     // The hook fetches, crawls, and builds the graph in one go, so there is no
-    // total to report here — an indeterminate bar plus this label is the honest
+    // total to report here: an indeterminate bar plus this label is the honest
     // answer until that pipeline grows a progress seam.
     onProgress?.({ phase: "Fetching URL" });
     const ok = await ctx.importUrl(url, options);

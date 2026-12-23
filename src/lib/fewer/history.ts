@@ -1,10 +1,47 @@
 import type { FewerNode, FewerEdge, HistoryOp, ViewState } from "./types";
+import { can, type Tier } from "./tiers";
 
 type Graph = { nodes: FewerNode[]; edges: FewerEdge[] };
 /* ponytail: dispatch tables replace two CCN-24 switches; flat per-op fns. */
 type AnyHandler = (nodes: FewerNode[], edges: FewerEdge[], op: never) => Graph;
 
 const passthrough: AnyHandler = (nodes, edges) => ({ nodes, edges });
+
+/**
+ * View-state keys copied verbatim whenever the snapshot carries them.
+ */
+const COPIED_VIEW_KEYS = [
+  "hiddenIds", "showFiles", "maxDisplayDepth", "autoHideThreshold", "autoHiddenIds",
+  "categoryFilter", "categoryHiddenIds", "independentlyHiddenIds", "tags",
+] as const satisfies readonly (keyof ViewState)[];
+
+/** Tag filters are Pro-gated: see the `can("tags")` branch below. */
+const PRO_VIEW_KEYS = ["tagFilter", "tagFilterHiddenIds"] as const satisfies readonly (keyof ViewState)[];
+
+/**
+ * Merge a partial view-state snapshot into a store-shaped patch. Only provided
+ * keys are applied; tag filters are Pro-gated so undo/redo (or a canvas restore,
+ * T-383) can never resurrect a filter with no UI to clear it.
+ */
+export function viewStatePatch(
+  state: { tier?: string },
+  view: Partial<ViewState> | null | undefined,
+): Record<string, unknown> {
+  if (!view) return {};
+  const patch: Record<string, unknown> = {};
+  for (const key of COPIED_VIEW_KEYS) {
+    if (view[key] !== undefined) patch[key] = view[key];
+  }
+  if (can("tags", (state.tier ?? "guest") as Tier)) {
+    for (const key of PRO_VIEW_KEYS) {
+      if (view[key] !== undefined) patch[key] = view[key];
+    }
+  }
+  // Canvas groups (T-124): same rule as tags: only the ops that change the
+  // list carry the key, so restoring an unrelated op never touches it.
+  if (view.groups !== undefined) patch.groups = view.groups;
+  return patch;
+}
 
 function excludeIds<T extends { id: string }>(items: T[], ids: Set<string>): T[] {
   return ids.size === 0 ? items : items.filter((it) => !ids.has(it.id));
@@ -141,7 +178,7 @@ const doMovePositions: AnyHandler = (nodes, edges, op) => {
   const o = op as unknown as Extract<HistoryOp, { type: "move-positions" }>;
   // Leaf-tagged drag: only that view's position map moved (GraphCanvas writes
   // `viewSettings[leafId].positions`, never shared positions), so redo must not
-  // plant this view's coordinates into the shared layout seed — every view
+  // plant this view's coordinates into the shared layout seed, every view
   // without a map of its own renders from there.
   return { nodes: o.leafId ? nodes : relocate(nodes, o.moves, "to"), edges };
 };
@@ -237,8 +274,8 @@ const undoArchiveToggle: AnyHandler = (nodes, edges, op) => {
   const o = op as unknown as Extract<HistoryOp, { type: "archive-toggle" }>;
   return applyArchiveToggle(nodes, edges, o, "from");
 };
-const applyTable: Record<HistoryOp["type"], AnyHandler> = { "add-node": doAddNode, "remove-node": doRemoveNode, "move-node": doMoveNode, rename: doRename, "bulk-import": doBulkImport, "toggle-collapse": doToggleCollapse, "remove-subtree": doRemoveSubtree, "refresh-subtree": doRefreshSubtree, connect: doConnect, "remove-edges": doRemoveEdges, "move-positions": doMovePositions, resize: doResize, "collapse-batch": doCollapseBatch, "set-node-tags": doSetNodeTags, "archive-toggle": doArchiveToggle, "view-state": passthrough, groups: passthrough };
-const undoTable: Record<HistoryOp["type"], AnyHandler> = { "add-node": undoAddNode, "remove-node": undoRemoveNode, "move-node": undoMoveNode, rename: undoRename, "bulk-import": undoBulkImport, "toggle-collapse": undoToggleCollapse, "remove-subtree": undoRemoveSubtree, "refresh-subtree": undoRefreshSubtree, connect: undoConnect, "remove-edges": undoRemoveEdges, "move-positions": undoMovePositions, resize: undoResize, "collapse-batch": undoCollapseBatch, "set-node-tags": undoSetNodeTags, "archive-toggle": undoArchiveToggle, "view-state": passthrough, groups: passthrough };
+const applyTable: Record<HistoryOp["type"], AnyHandler> = { "add-node": doAddNode, "remove-node": doRemoveNode, "move-node": doMoveNode, rename: doRename, "bulk-import": doBulkImport, "toggle-collapse": doToggleCollapse, "remove-subtree": doRemoveSubtree, "refresh-subtree": doRefreshSubtree, connect: doConnect, "remove-edges": doRemoveEdges, "move-positions": doMovePositions, resize: doResize, "collapse-batch": doCollapseBatch, "set-node-tags": doSetNodeTags, "archive-toggle": doArchiveToggle, "view-state": passthrough, groups: passthrough, "clear-canvas": passthrough };
+const undoTable: Record<HistoryOp["type"], AnyHandler> = { "add-node": undoAddNode, "remove-node": undoRemoveNode, "move-node": undoMoveNode, rename: undoRename, "bulk-import": undoBulkImport, "toggle-collapse": undoToggleCollapse, "remove-subtree": undoRemoveSubtree, "refresh-subtree": undoRefreshSubtree, connect: undoConnect, "remove-edges": undoRemoveEdges, "move-positions": undoMovePositions, resize: undoResize, "collapse-batch": undoCollapseBatch, "set-node-tags": undoSetNodeTags, "archive-toggle": undoArchiveToggle, "view-state": passthrough, groups: passthrough, "clear-canvas": passthrough };
 /** Apply a batch of ops in sequence (forward). */
 export function applyOps(nodes: FewerNode[], edges: FewerEdge[], ops: HistoryOp[]): Graph {
   let result = { nodes, edges };

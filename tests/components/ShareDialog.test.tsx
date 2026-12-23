@@ -130,7 +130,7 @@ describe("ShareDialog hash URL path", () => {
 /**
  * Build nodes with random paths so LZString can't compress below threshold.
  * Random 64-char suffixes per node ≈ 50 nodes × ~80 chars JSON ≈ 4000+ chars
- * even after compression — well above SHARE_HASH_THRESHOLD (2000).
+ * even after compression: well above SHARE_HASH_THRESHOLD (2000).
  */
 function makeBigNodes(count: number) {
   const rand = () => Math.random().toString(36).slice(2, 10);
@@ -218,8 +218,8 @@ describe("ShareDialog clipboard", () => {
   // readable message instead of surfacing as a 1 s waitFor timeout inside a copy
   // test (which is how this suite flaked: the stub was skipped silently).
   //
-  // Assert the CONTRACT this file relies on — that `navigator.clipboard` can be
-  // installed and then replaced — not the state a previous file happened to
+  // Assert the CONTRACT this file relies on, that `navigator.clipboard` can be
+  // installed and then replaced: not the state a previous file happened to
   // leave behind. The old version asserted presence, which is order- and
   // environment-dependent: the components suite shares one process, and CI
   // (different file order / globals) failed it while a local run passed, which

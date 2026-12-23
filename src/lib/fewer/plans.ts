@@ -1,9 +1,9 @@
 // Server-side plan entitlements. The plan lives on profiles.plan (service-role
-// only — see migrations 0022/0023) and every metered API route checks it here.
+// only: see migrations 0022/0023) and every metered API route checks it here.
 // Client-side checks would be cosmetic: the API routes are the enforcement.
 // Plans are assigned by the operator directly in the database (profiles.plan);
 // self-serve Stripe checkout exists but sits behind the BILLING_ENABLED flag.
-// "guest" is not a stored plan — it means signed out. Guests keep everything
+// "guest" is not a stored plan: it means signed out. Guests keep everything
 // local: local import, all exports (watermarked), hash sharing under 2,000
 // characters. Their limits live client-side; the server never had a session
 // to check anyway.
@@ -60,7 +60,7 @@ export const FREE_LIMITS: PlanLimits = {
 
 export const PRO_LIMITS: PlanLimits = {
   savedGraphs: Infinity,
-  // ponytail: 10 not Infinity — watch crawls have per-index marginal cost
+  // ponytail: 10 not Infinity: watch crawls have per-index marginal cost
   // (GH Actions minutes + digest email). Team raises this later.
   watchedIndexes: 10,
   historyDays: 365,
@@ -88,7 +88,7 @@ export function limitsFor(plan: Plan | null | undefined): PlanLimits {
  * `pro_until` is the referral grant's expiry (migration 0069); NULL means "no
  * expiry", which is what every Stripe subscription and every operator-granted
  * plan carries, so those rows are unchanged. A lapsed timestamp reads as free
- * without anyone rewriting the row — which is why expiry needs no cron.
+ * without anyone rewriting the row, which is why expiry needs no cron.
  */
 export function effectivePlan(
   plan: Plan | null | undefined,
@@ -116,7 +116,7 @@ export async function getUserPlan(supabase: SupabaseClient, userId: string): Pro
 
 /**
  * Count rows the user owns. Returns -1 on error.
- * (ponytail: fail-open — a counting outage shouldn't brick saves; RLS still
+ * (ponytail: fail-open: a counting outage shouldn't brick saves; RLS still
  * scopes every row, so the worst case is an extra row past the cap.)
  */
 export async function countOwned(
@@ -124,10 +124,13 @@ export async function countOwned(
   table: "saved_graphs" | "saved_themes" | "watched_indexes",
   userId: string,
 ): Promise<number> {
-  const { count, error } = await supabase
+  const owned = supabase
     .from(table)
     .select("id", { count: "exact", head: true })
     .eq("user_id", userId);
+  // Trashed saved graphs do not hold a plan slot (T-283): the trash is a
+  // recovery window, not storage the cap should count against.
+  const { count, error } = await (table === "saved_graphs" ? owned.is("deleted_at", null) : owned);
   if (error || count === null) return -1;
   return count;
 }

@@ -85,12 +85,14 @@ It also supports a `?XTransformPort=` query parameter for port forwarding during
 ## Local Filesystem Features (build-time flags)
 
 A few features reach outside the browser tab: **Open in File Explorer**
-(**Alt+O**), **Open File** (**Enter**), dragging a folder from your OS onto the
-canvas (import on an empty canvas, expand-from-disk otherwise), and the File
-System Access directory picker. They depend on server-side OS openers
-(`/api/open-folder`, `/api/open-file`, `/api/list-directory`: all restricted to
-localhost requests) or on browser APIs that do not exist in every webview, so
-they are **switched off by default** in `src/lib/fewer/features.ts`:
+(**Alt+O**), **Open File** (**Enter**), and dragging a folder from your OS onto
+the canvas (import on an empty canvas, expand-from-disk otherwise). They depend
+on server-side OS openers (`/api/open-folder`, `/api/open-file`,
+`/api/list-directory`: all restricted to localhost requests), so they are
+**switched off by default** in `src/lib/fewer/features.ts`. The File System
+Access directory picker is **on**: `pickDirectoryTree` uses it only when the
+browser exposes `showDirectoryPicker` and falls back to `webkitdirectory`
+otherwise:
 
 ```ts
 export const LOCAL_FS_FEATURES = {
@@ -98,7 +100,7 @@ export const LOCAL_FS_FEATURES = {
   openFileInOs: false, // "Open File" (file menu + Enter)
   dragDropImport: false, // OS folder drop on an empty canvas → import
   dropToExpand: false, // OS folder drop on a canvas → expand from disk
-  fsaDirectoryPicker: false, // showDirectoryPicker()
+  fsaDirectoryPicker: true, // showDirectoryPicker() when the browser has it
 } as const;
 ```
 
@@ -107,9 +109,10 @@ self-hosted instance you access over localhost, or a native/Tauri build that
 replaces the OS openers with native commands). These are **build-time constants,
 not environment variables**: nothing to add to `.env`.
 
-Folder import itself is never gated: it uses the legacy `webkitdirectory` picker,
-which works in every browser and webview. The same applies to file/URL/cloud
-imports and in-app card dragging.
+Folder import itself is never gated: the File System Access picker is used on
+Chromium (it can see empty directories) and the legacy `webkitdirectory` picker
+covers browsers without it. The same applies to file/URL/cloud imports and
+in-app card dragging.
 
 ## PWA & Static Assets
 
@@ -183,7 +186,7 @@ Watching file indexes and emailing daily change digests uses **Resend** for emai
 | Variable | Purpose |
 | -------- | ------- |
 | `RESEND_API_KEY` | Resend API key for sending digest emails |
-| `RESEND_FROM_EMAIL` | Sender for every Resend email (plan-change notices, invites, digests). Production: `fewer <updates@fewer.directory>` — only **verified** domains send; `fewer.directory` is verified, an unverified subdomain (e.g. `contact.fewer.directory`) is rejected with `domain is not verified`. Code fallback `fewer <onboarding@resend.dev>` only delivers to the Resend account's own address. Changing this value needs `bun scripts/env-sync.ts sync` (Netlify contexts + GitHub Actions var) |
+| `RESEND_FROM_EMAIL` | Sender for every Resend email (plan-change notices, invites, digests). Production: `fewer <updates@fewer.directory>`: only **verified** domains send; `fewer.directory` is verified, an unverified subdomain (e.g. `contact.fewer.directory`) is rejected with `domain is not verified`. Code fallback `fewer <onboarding@resend.dev>` only delivers to the Resend account's own address. Changing this value needs `bun scripts/env-sync.ts sync` (Netlify contexts + GitHub Actions var) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Service-role key (server-side only) so the nightly job can read every user's watchlist |
 | `CRON_SECRET` | Secret sent with the `x-cron-secret` header that authorizes the `/api/watch/run` route (manual/debug trigger) |
 
@@ -191,17 +194,17 @@ The nightly job runs in `.github/workflows/watch-digest.yml` (schedule `59 23 * 
 
 ### Plan change emails
 
-Every `profiles.plan` change (free/pro/team) writes a row to `plan_change_events` through the trigger in migration `0057_plan_change_events.sql`, and the account owner is emailed — whether the plan was moved by the Stripe webhook or by operator SQL in Studio. **Receipts use the same outbox**: `redeem_voucher()` (0076) writes one `kind = 'voucher'` row, and `redeem_referral()` (0077) writes two — `referral_referee` and `referral_referrer` — each naming the code, the months and the new expiry. Both suppress the plain plan-change row, so one action is one email per person (see `content/docs/plans.md`).
+Every `profiles.plan` change (free/pro/team) writes a row to `plan_change_events` through the trigger in migration `0057_plan_change_events.sql`, and the account owner is emailed: whether the plan was moved by the Stripe webhook or by operator SQL in Studio. **Receipts use the same outbox**: `redeem_voucher()` (0076) writes one `kind = 'voucher'` row, and `redeem_referral()` (0077) writes two: `referral_referee` and `referral_referrer`: each naming the code, the months and the new expiry. Both suppress the plain plan-change row, so one action is one email per person (see `content/docs/plans.md`).
 
-**Receipts are sent by the request that earned them.** The redemption routes call the notifier for their own code as soon as the grant commits, so an email never depends on the delivery below being configured — that dependency is exactly how a real redemption once ended up as a pending row on a project with no webhook. The paths underneath are the safety net for anything that fails or is queued by other means (operator SQL, the Stripe webhook). They share one job (`src/lib/fewer/planChangeNotify.ts`), which claims each row before sending, so overlapping runs cannot double-mail:
+**Receipts are sent by the request that earned them.** The redemption routes call the notifier for their own code as soon as the grant commits, so an email never depends on the delivery below being configured: that dependency is exactly how a real redemption once ended up as a pending row on a project with no webhook. The paths underneath are the safety net for anything that fails or is queued by other means (operator SQL, the Stripe webhook). They share one job (`src/lib/fewer/planChangeNotify.ts`), which claims each row before sending, so overlapping runs cannot double-mail:
 
-1. **Instant** — a Supabase **Database Webhook**: the page is no longer under Database (Supabase moved it to the marketplace-style integrations UI) — go to **Integrations → Database Webhooks** (direct: `https://supabase.com/dashboard/project/<ref>/integrations/webhooks`), create a hook on `INSERT` for `plan_change_events` (schema `public`), type `HTTP POST`, URL `https://<app origin>/api/plan/notify`, one custom header `x-cron-secret: <CRON_SECRET>`. It runs on `pg_net` (Dashboard → Database → Extensions); the integration page offers an **Enable database webhooks** button that installs it. Test it with:
+1. **Instant** (a Supabase **Database Webhook**: the page is no longer under Database (Supabase moved it to the marketplace-style integrations UI)) go to **Integrations → Database Webhooks** (direct: `https://supabase.com/dashboard/project/<ref>/integrations/webhooks`), create a hook on `INSERT` for `plan_change_events` (schema `public`), type `HTTP POST`, URL `https://<app origin>/api/plan/notify`, one custom header `x-cron-secret: <CRON_SECRET>`. It runs on `pg_net` (Dashboard → Database → Extensions); the integration page offers an **Enable database webhooks** button that installs it. Test it with:
    ```bash
    curl -X POST https://<app origin>/api/plan/notify \
      -H "x-cron-secret: $CRON_SECRET" -H 'content-type: application/json' \
      -d '{"record":{"id":1}}'
    ```
-2. **Safety net** — `.github/workflows/plan-change-notify.yml` (cron every 15 minutes, plus `workflow_dispatch`) runs `scripts/plan-change-notify.ts`, sweeping whatever the webhook missed. Same four variables as the digest job, already pushed by `bun scripts/env-sync.ts github`; no new env vars.
+2. **Safety net**: `.github/workflows/plan-change-notify.yml` (cron every 15 minutes, plus `workflow_dispatch`) runs `scripts/plan-change-notify.ts`, sweeping whatever the webhook missed. Same four variables as the digest job, already pushed by `bun scripts/env-sync.ts github`; no new env vars.
 
 Without `RESEND_API_KEY` the job warns and sends nothing (rows stay pending). A failed send is retried up to 3 times, then left with `last_error` set for inspection in `plan_change_events`; a user with no address on file is marked skipped rather than retried.
 

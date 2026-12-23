@@ -35,7 +35,18 @@ From the context menu, **Paste** on a folder pastes the clipboard contents into 
 - **Delete / Backspace**: removes selected card(s)
 - **Right-click → Delete**: removes a single card
 - Deleting a folder cascades: all descendants (children, grandchildren, connections) are removed too
-- **Clear Canvas** (trash icon in the sidebar) wipes the whole graph after a confirmation dialog
+- **Clear Canvas** (text button in the canvas toolbar, and in the **File & Actions** section of the sidebar / docked pane) wipes the whole graph after a confirmation dialog. The cleared canvas is kept on this device in **Recently Deleted**, and **Ctrl+Z** restores it in the same session. Nothing is uploaded.
+
+## Recently Deleted
+
+Every Clear Canvas keeps a copy of what it removed in the **Recently Deleted** section of the sidebar, on this device only (browser storage, never uploaded):
+
+- **Restore** puts the canvas back as it was: cards, connections, tags, groups, the import baseline, the source it came from and the view it was left in (hidden cards, depth, filters). The copy then leaves the list.
+- Restoring over a canvas that already has cards asks first, and moves those cards into Recently Deleted too, so nothing is lost.
+- **Delete forever** drops a copy from this device for good.
+- Five copies are kept, the oldest dropped first, and the section only shows up while something is kept.
+
+**Ctrl+Z** undoes a Clear Canvas in the same session, and leaves the copy listed until you restore or delete it there. After a reload, use **Recently Deleted**.
 
 ## Unparenting
 
@@ -43,7 +54,7 @@ Right-click a card that has a parent → **Unparent** to detach it from its pare
 
 ## Batch Actions
 
-Select multiple cards (Shift+click, Shift+arrows, or Ctrl+A), then right-click any selected card. The menu opens with the same header as a single-card menu — the count, plus its folder/file breakdown — and the actions are grouped the way the single-card menu groups its own: **Edit**, then **Structure**, then **Visibility ▸** next to **Tags ▸** and **Select ▸**, with **Delete** last behind its own separator. The canvas selection menu (right-click the background with a selection) draws the same groups.
+Select multiple cards (Shift+click, Shift+arrows, or Ctrl+A), then right-click any selected card. The menu opens with the same header as a single-card menu (the count, plus its folder/file breakdown) and the actions are grouped the way the single-card menu groups its own: **Edit**, then **Structure**, then **Visibility ▸** next to **Tags ▸** and **Select ▸**, with **Delete** last behind its own separator. The canvas selection menu (right-click the background with a selection) draws the same groups.
 
 | Cluster | Action          | Notes                                                                                                                                                                                |
 | ------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -53,14 +64,14 @@ Select multiple cards (Shift+click, Shift+arrows, or Ctrl+A), then right-click a
 | Edit    | Duplicate       | Duplicates each selected card under its same parent                                                                                                                                  |
 | Edit    | Copy Paths      | Desktop app only: copies each selected card's full path to the clipboard, one per line                                                                                                 |
 | Structure | Move to Folder… | Opens a folder picker and reparents all selected cards under the chosen folder in one step; each item keeps its sub-items                                                           |
-| Structure | Unparent        | Detaches the top-most selected cards from their parents (cards whose parent is also selected keep their in-selection connection) — `Alt+Shift+P`                                        |
+| Structure | Unparent        | Detaches the top-most selected cards from their parents (cards whose parent is also selected keep their in-selection connection): `Alt+Shift+P`                                        |
 | Structure | Group N Items   | Wraps the selection in a group frame (see [Groups](#groups))                                                                                                                        |
 | Visibility ▸ | Hide          | Hides the whole selection (and their descendant cards); `H` restores with Shift+H. Routes to the active leaf's hide layer when leaves are enabled                                     |
 | Visibility ▸ | Show          | Reveals selected cards that are currently hidden                                                                                                                                      |
 | Visibility ▸ | Collapse Folders | Collapses every selected folder                                                                                                                                                     |
 | Visibility ▸ | Expand Folders | Expands every selected folder                                                                                                                                                         |
 | Tags ▸   | Tags            | The same **Tags** submenu a single card's menu has: check/uncheck tags across the whole selection, or create one for all of them (Pro)                                                |
-| —        | Delete N Items  | Removes the whole selection; folder deletes cascade                                                                                                                                   |
+| none        | Delete N Items  | Removes the whole selection; folder deletes cascade                                                                                                                                   |
 
 Every batch action is one undoable history entry: Ctrl+Z reverts the whole batch at once.
 
@@ -103,7 +114,7 @@ In Power User mode, right-click a folder for:
 | Tags / Select by Tag  | Power User mode, Pro tier |
 | Add Child Card        | Power User mode        |
 | Add Parent Card       | Prompts for the new parent |
-| Details               | The folder's own facts (type, path, contents, source, tags, link) followed by Open in &lt;provider&gt;, Open in File Explorer, Refresh from Disk and the symlink actions — see below |
+| Details               | The folder's own facts (type, path, contents, source, tags, link) followed by Open in &lt;provider&gt;, Open in File Explorer, Refresh from Disk and the symlink actions: see below |
 | Delete                | Cascade                |
 
 ### Files
@@ -117,21 +128,21 @@ In Power User mode, right-click a folder for:
 | Add Parent Card        | Prompts for the new parent              |
 | Tags                   | Same submenu as folders                 |
 | Select → By Type / By Category / By Tag | Replaces the selection with matching files |
-| Details                | Type, path, size, source, tags, link — then Open in &lt;provider&gt; / Download, Open File, Copy Name and the symlink actions |
+| Details                | Type, path, size, source, tags, link: then Open in &lt;provider&gt; / Download, Open File, Copy Name and the symlink actions |
 | Delete                 | Single card                             |
 
 ### The menu header and Details
 
-Every card menu opens with a header naming what you right-clicked — the card's
-name, with its path underneath — so the first thing you read is *which* card the
+Every card menu opens with a header naming what you right-clicked, the card's
+name, with its path underneath, so the first thing you read is *which* card the
 actions apply to. Right-clicking one card of a multi-selection swaps it for the
 selection's own header: the count, then how it breaks down (`1 folder · 2
 files`).
 
 **Details** is the card's information panel, and it is the same submenu on folders
-and files. It always shows a row set — type, path, size or contents, source
+and files. It always shows a row set: type, path, size or contents, source
 (where the graph came from), tags, and the link target when the card is a symlink
-— followed by whatever actions can reach that card: **Open in &lt;provider&gt;** for
+followed by whatever actions can reach that card: **Open in &lt;provider&gt;** for
 cloud and URL imports (**Download** for a crawled file index), **Open in File
 Explorer** and **Refresh from Disk** for directory imports, and the symlink
 actions. Previously this lived under `Info` and held *only* those actions, so a
@@ -140,13 +151,13 @@ it is never empty now.
 
 ### Shortcut hints
 
-Every menu item that has a keyboard binding shows its key on the right —
+Every menu item that has a keyboard binding shows its key on the right, 
 Unparent → `Alt+Shift+P`, Add Child Card → `Alt+N`, Select All → `Ctrl+A`,
 Organize → `Alt+R`, Clear Canvas → `Alt+Shift+N`, Open in File Explorer → `Alt+O`,
 Open File → `Enter`, Hide → `H`, Show All → `Shift+H` (and the usual
 `F2` / `Ctrl+C` / `Ctrl+X` / `Ctrl+V` / `Ctrl+D` / `Delete` cluster). The hints are
-drawn from the same table that implements the keys — `MENU_SHORTCUT_HINTS` in
-`keyboardShortcuts.ts`, which a test fires back through the dispatcher — so a menu
+drawn from the same table that implements the keys, `MENU_SHORTCUT_HINTS` in
+`keyboardShortcuts.ts`, which a test fires back through the dispatcher, so a menu
 cannot advertise a key that stopped working. Items with no binding show no hint,
 and the connection menu deliberately shows none: `Delete` only removes a
 *selected* connection, and a right-click does not select one.
@@ -155,15 +166,16 @@ and the connection menu deliberately shows none: `Delete` only removes a
 > and "Open File" go through server-side OS openers (`/api/open-folder`,
 > `/api/open-file`) that only exist on a locally-running server, and those routes
 > are restricted to localhost requests. Both actions are gated by
-> `LOCAL_FS_FEATURES` in `src/lib/fewer/features.ts`, where every flag defaults to
-> `false`; a native build that replaces these paths with OS commands flips them.
-> Importing folders from disk is unaffected: it uses the `webkitdirectory`
-> fallback in every browser.
+> `LOCAL_FS_FEATURES` in `src/lib/fewer/features.ts`; a native build that
+> replaces these paths with OS commands flips them. Importing folders from disk
+> is unaffected: it uses the File System Access directory picker where the
+> browser exposes `showDirectoryPicker` and the `webkitdirectory` fallback
+> elsewhere.
 
 ## Groups
 
 Select two or more cards, right-click → **Group N Items** (in the Structure
-cluster — the label carries the selection count) to draw a gray frame around them. The same
+cluster: the label carries the selection count) to draw a gray frame around them. The same
 action lives in the card context menus' batch list, and it is identical in the
 web app and the desktop app. A group is an annotation layer, not a folder: it
 never changes the tree, and layout, search, export and undo treat the cards
@@ -180,27 +192,27 @@ exactly as they did before.
   graph, and one drag is a single undo step. **Done** or **Escape** closes it.
 - **Collapse**: the chevron hides the group's cards **in this view** and shrinks
   the frame to a pill; the layout treats that pill as a single card-sized
-  block — so the tree re-flows compactly around it in **every** direction
+  block, so the tree re-flows compactly around it in **every** direction
   (top-down, bottom-up, and both horizontal ones) instead of keeping the
   group's whole footprint empty. A group that holds **folder cards** (or cards
   from different branches) keeps every card's slot instead, so its contents
-  never jump a level — the pill simply sits on the group's own block — and the
+  never jump a level (the pill simply sits on the group's own block) and the
   pill **keeps the connections its hidden cards carried as ordinary edges**:
   each wire is drawn by the canvas itself, exactly like a folder→file edge, so
   your **connection style** (shape, dash and width) and the selection highlight
-  apply to it unchanged — and a group with a **colour** keeps its wires tinted
+  apply to it unchanged, and a group with a **colour** keeps its wires tinted
   with it. You can also **drag the pill** to move the collapsed
-  group — one gesture, one undo step. Expanding brings the cards back,
-  except any you hid yourself. Collapse is per-view state — other panel views
-  keep showing the frame — and, like a folded folder, it is not an undo step.
+  group: one gesture, one undo step. Expanding brings the cards back,
+  except any you hid yourself. Collapse is per-view state, other panel views
+  keep showing the frame, and, like a folded folder, it is not an undo step.
 - **The frame follows visibility**: the box hugs the cards the canvas actually
   shows, and its count reads **3 of 5 members** when some are hidden. Hide every
   member and the frame disappears with them (a collapsed group always keeps its
   pill); **Show All**, the Hidden Cards panel or **Shift+H** brings everything
-  back at once — and any reveal that returns a collapsed group's cards (the
+  back at once, and any reveal that returns a collapsed group's cards (the
   panel's eye, **Show Children**, a single card) expands that group in this
   view, so a pill never sits over live cards. A single-card reveal is scoped:
-  only the card you asked for comes back — the group's other members stay in
+  only the card you asked for comes back: the group's other members stay in
   the Hidden Cards panel (revealing them one by one) until you press the
   group's chevron, which reveals the whole cluster.
 - **Select & move**: click the title bar to select the frame (it rings, and
@@ -232,11 +244,11 @@ card beneath it: its children's frames disappear with it, so no orphan pills
 are left behind. Ungrouping a parent re-homes its children rather than deleting
 them.
 
-Every group action is a single undo step — rename, note, colour, membership,
+Every group action is a single undo step, rename, note, colour, membership,
 **Ungroup**, delete: **Ctrl+Z** reverses it. Collapse is the exception: it is
 per-view state, like a folded folder, so it is not recorded and not undone.
 
-**Groups vs tags** — they look alike but answer different questions, and both
+**Groups vs tags**: they look alike but answer different questions, and both
 are deliberate:
 
 - A **group** is a *spatial container*: one titled box, on this canvas, holding

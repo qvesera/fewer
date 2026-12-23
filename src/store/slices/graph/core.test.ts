@@ -3,7 +3,7 @@ import { useGraphStore } from "@/store/graphStore";
 import { childRowsOf, resetCardChildSlots } from "@/lib/fewer/cardChildRows";
 import type { FewerNode, FewerEdge } from "@/lib/fewer/types";
 
-/** Minimal React Flow shapes — see groupsSlice.test.ts for the same node shape. */
+/** Minimal React Flow shapes: see groupsSlice.test.ts for the same node shape. */
 function folder(id: string, label: string) {
   return { id, type: "folder", position: { x: 0, y: 0 }, style: { width: 120, height: 40 }, data: { label, path: `/${label}`, type: "folder" } };
 }

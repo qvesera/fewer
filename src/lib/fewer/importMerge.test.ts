@@ -96,7 +96,7 @@ describe("imported hide sets", () => {
     expect(idsToHide.sort()).toEqual(["f1", "f2"].sort()); // files hidden, big folder visible
   });
 
-    test("maxDepth=0 means unlimited — no depth hides", () => {
+    test("maxDepth=0 means unlimited: no depth hides", () => {
     const nodes: FewerNode[] = [
       { id: "root", type: "folder", position: { x: 0, y: 0 }, data: { label: "root", path: "root", type: "folder", depth: 0 } },
       { id: "l99", type: "file", position: { x: 0, y: 0 }, data: { label: "l99", path: "root/l99", type: "file", depth: 99, category: "text" } },
@@ -124,8 +124,8 @@ describe("paste integration", () => {
       useGraphStore.setState({ ...useGraphStore.getInitialState(), nodes: [parent, child], edges: [parentEdge], advancedModeEnabled: true, showFiles: true });
       const version = useGraphStore.getState().graphVersion;
 
-      // Copy the child subtree, then paste it back into its own parent ("child copy"
-      // — a sibling name clash forces the dedup label).
+      // Copy the child subtree, then paste it back into its own parent ("child copy":
+      // a sibling name clash forces the dedup label).
       useGraphStore.getState().setClipboard("copy", ["child"]);
       const clipBefore = JSON.stringify(useGraphStore.getState().clipboard);
       useGraphStore.getState().pasteFromClipboard("parent");

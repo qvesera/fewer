@@ -7,7 +7,7 @@ import { sortTreeFoldersFirst } from "./treeSort";
  * Instead of HTML-crawling an item's `archive.org/download/<id>/` listing
  * (which redirects to rate-limited file nodes and frequently 503s for bots),
  * we use the metadata API (`archive.org/metadata/<id>`). A single JSON request
- * returns the item's complete file/dir tree with real sizes — no crawling,
+ * returns the item's complete file/dir tree with real sizes, no crawling,
  * no page/depth budget, no `truncated` partial results.
  */
 const METADATA_TIMEOUT_MS = 8000;
@@ -150,7 +150,7 @@ export function buildTreeFromArchiveMetadata(
   // Sort: folders first, then alphabetical.
   sortTreeFoldersFirst(root);
 
-  // The metadata API returns the complete file list — never truncated.
+  // The metadata API returns the complete file list, never truncated.
   return { tree: root, truncated: false };
 }
 

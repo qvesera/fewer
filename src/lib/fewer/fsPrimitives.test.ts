@@ -3,7 +3,7 @@ import { entryExists, getUniqueName } from "./fsPrimitives";
 
 /**
  * entryExists + getUniqueName are the only fsPrimitives functions that don't
- * require DOM or writable FS handles — they issue read-only FS API calls
+ * require DOM or writable FS handles: they issue read-only FS API calls
  * (getFileHandle / getDirectoryHandle) that we can mock. These tests clear
  * the swallowed-catch biomarker in entryExists and the collision-loop logic
  * in getUniqueName.

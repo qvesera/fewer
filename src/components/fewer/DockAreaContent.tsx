@@ -4,16 +4,17 @@ import { useGraphStore } from "@/store/graphStore";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { RefreshCw, FolderOpen, Trash2, FilePlus, FolderPlus } from "lucide-react";
+import { FolderOpen, Trash2, FilePlus, FolderPlus } from "lucide-react";
 import { SlidingToggle } from "@/components/ui/sliding-toggle";
 import dynamic from "next/dynamic";
 import { type AreaEditor, type PanelArea, AREA_EDITOR_LABELS } from "@/lib/fewer/panelLayout";
 import { sectionMetaById } from "./sectionRegistry";
 import { HiddenNodesPanel } from "./HiddenNodesPanel";
-import { LayoutPicker } from "./LayoutPicker";
-import { StatsPanel, SavedGraphsPanel, TagsPanel } from ".";
+import { LayoutControls } from "./LayoutControls";
+import { DiskUsagePanel } from "./DiskUsagePanel";
+import { StatsPanel, SavedGraphsPanel, TagsPanel, RecentlyDeletedPanel } from ".";
+import { hasDiskSizes } from "@/lib/fewer/diskUsage";
 import type { EdgeStyle } from "@/lib/fewer/types";
-import { can } from "@/lib/fewer/tiers";
 import { useActiveLeaf } from "@/hooks/use-active-leaf";
 
 const GraphCanvasForArea = dynamic(
@@ -29,13 +30,18 @@ export function DockAreaContent({ area }: { area: PanelArea }) {
   const hiddenIds = useGraphStore((s) => s.hiddenIds);
   const nodes = useGraphStore((s) => s.nodes);
   const tier = useGraphStore((s) => s.tier);
+  const clearedSnapshots = useGraphStore((s) => (s.clearedSnapshots?.length ?? 0) as number);
   const activeLeaf = useActiveLeaf();
 
   const storeSnapshot = {
     hiddenIds,
     nodes,
     tier,
+    clearedSnapshots,
     activeLeafHiddenIds: activeLeaf?.resolved.hiddenIds.length ?? 0,
+    // T-291: the Disk Usage pane is only meaningful on a graph that carries
+    // file sizes; computed once here so the catalog's `available` stays cheap.
+    hasSizes: hasDiskSizes(nodes),
   };
   const meta = sectionMetaById(area.editor);
   const isAvailable = meta ? meta.available(storeSnapshot) : true;
@@ -83,10 +89,14 @@ function SectionContent({ editor }: { editor: AreaEditor }) {
       return <EdgesSection />;
     case "hidden":
       return <HiddenNodesPanel />;
+    case "deleted":
+      return <RecentlyDeletedPanel />;
     case "tags":
       return <TagsPanel />;
     case "analytics":
       return <StatsPanel />;
+    case "usage":
+      return <DiskUsagePanel />;
     default:
       return null;
   }
@@ -94,31 +104,13 @@ function SectionContent({ editor }: { editor: AreaEditor }) {
 
 function LayoutSection() {
   const activeLeaf = useActiveLeaf();
-  const updateViewSettings = useGraphStore((s) => s.updateViewSettings);
   const setShowFiles = useGraphStore((s) => s.setShowFiles);
-  const directionGlobal = useGraphStore((s) => s.direction);
-  const tier = useGraphStore((s) => s.tier);
 
   const showFiles = activeLeaf?.resolved.showFiles ?? true;
-  const direction = activeLeaf?.resolved.direction ?? directionGlobal;
 
   return (
     <div className="flex flex-col gap-3 w-full min-w-0">
-      <LayoutPicker
-        direction={direction}
-        onPick={(d) => { if (activeLeaf) updateViewSettings(activeLeaf.leafId, { direction: d }); else useGraphStore.getState().setDirection(d); }}
-        advancedModeEnabled={can("layoutOrientation", tier)}
-      />
-      <Button
-        size="sm"
-        className="w-full gap-2 border-border/60 text-xs font-semibold min-w-0"
-        onClick={() => {
-          useGraphStore.getState().organizeAll();
-        }}
-      >
-        <RefreshCw className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate">Organize</span>
-      </Button>
+      <LayoutControls />
       <div className="flex items-center justify-between rounded-lg border border-border/20 p-2.5 bg-card/5 w-full min-w-0">
         <Label className="text-xs font-medium cursor-pointer truncate">Show File Cards</Label>
         <Switch
@@ -159,7 +151,9 @@ function EdgesSection() {
 
 function FileSection() {
   const nodes = useGraphStore((s) => s.nodes);
-  const reset = useGraphStore((s) => s.reset);
+  const selectedNodeIds = useGraphStore((s) => s.selectedNodeIds);
+  const deleteNodes = useGraphStore((s) => s.deleteNodes);
+  const setClearCanvasConfirmOpen = useGraphStore((s) => s.setClearCanvasConfirmOpen);
 
   const handleAddNode = (type: "file" | "folder") => {
     const name = type === "file" ? "new-file.txt" : "New Folder";
@@ -187,14 +181,26 @@ function FileSection() {
           <span className="truncate">Folder</span>
         </Button>
         <Button
-          variant="ghost" size="icon"
+          variant="ghost"
+          size="icon"
+          aria-label="Delete selection"
+          title="Delete selection"
           className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0 ml-auto"
-          onClick={() => reset()}
-          disabled={nodes.length === 0}
+          onClick={() => deleteNodes(selectedNodeIds)}
+          disabled={selectedNodeIds.length === 0}
         >
           <Trash2 className="h-3.5 w-3.5 shrink-0" />
         </Button>
       </div>
+      <Button
+        variant="destructive"
+        size="sm"
+        className="w-full text-xs"
+        onClick={() => setClearCanvasConfirmOpen(true)}
+        disabled={nodes.length === 0}
+      >
+        Clear Canvas
+      </Button>
     </div>
   );
 }

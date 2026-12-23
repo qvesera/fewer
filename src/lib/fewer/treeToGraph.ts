@@ -128,7 +128,7 @@ function matchesExtension(name: string, extensions: string[], caseSensitive: boo
  * progress bar) responsive. For 10K+ node trees, this prevents blocking the
  * main thread.
  *
- * Output is identical to treeToGraph — same preorder, same ids shape — so this
+ * Output is identical to treeToGraph (same preorder, same ids shape) so this
  * is a drop-in for the import actions that want progress.
  */
 export async function chunkTreeToGraph(

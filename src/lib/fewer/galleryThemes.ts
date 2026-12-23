@@ -15,7 +15,7 @@ export function swatchColors(theme: CustomTheme): string[] {
   return chips.filter((c): c is string => typeof c === "string" && /^#?[0-9a-fA-F]{6}$/.test(c));
 }
 
-/** Display title for a gallery item — the gallery title wins over the theme name. */
+/** Display title for a gallery item: the gallery title wins over the theme name. */
 export function galleryDisplayTitle(title: string, name: string): string {
   return title.trim() || name;
 }

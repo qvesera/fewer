@@ -42,7 +42,7 @@ export interface NormalizedProfile extends ProfileFields {
 
 /**
  * Normalise the /api/profile response into dialog state. The API returns
- * unknown JSON; every field is coerced defensively — strings default to "",
+ * unknown JSON; every field is coerced defensively, strings default to "",
  * the plan to "free", and counts to -1 ("unknown"), matching what the meters
  * render for an unmeasured account. Returns null when the response carries no
  * profile (signed out); callers keep their current state then.
@@ -68,7 +68,7 @@ export function normalizeProfileResponse(json: unknown): NormalizedProfile | nul
 }
 
 /**
- * One line under the plan badge telling the account when Pro runs out — or that
+ * One line under the plan badge telling the account when Pro runs out, or that
  * it never does. `pro_until` is a referral grant's expiry (0069); a NULL means
  * permanent (Stripe subscription or an operator grant), so there is nothing to
  * renew and the line says so rather than inventing a date.
@@ -90,12 +90,12 @@ export function planRenewalLabel(
   const until = parsed && !Number.isNaN(parsed.getTime()) ? parsed : null;
 
   // A plan the server reports as free with an expiry in the row is a grant that
-  // lapsed — the row keeps the timestamp so the card can say when.
+  // lapsed: the row keeps the timestamp so the card can say when.
   if (plan === "free") {
     return until ? `Pro ended ${formatDate(until)}` : null;
   }
 
-  if (!until) return "No expiry — nothing to renew";
+  if (!until) return "No expiry: nothing to renew";
   return until > now ? `Pro ends ${formatDate(until)}` : `Pro ended ${formatDate(until)}`;
 }
 
@@ -114,7 +114,7 @@ export function buildProfileSaveBody(fields: {
 }
 
 /**
- * True when the edited profile differs from the persisted one — the Save
+ * True when the edited profile differs from the persisted one, the Save
  * button stays disabled while unchanged. Inputs are compared trimmed, the same
  * way the save path normalises them; the stored username is already lowercase,
  * so an un-normalised case edit counts as unsaved (it will rewrite on save).
@@ -134,7 +134,7 @@ export function profileIsDirty(
  * Validate the three editable profile fields together. Returns the first
  * failure so the dialog can show one message instead of running all three
  * validators when the first already failed. The checks mirror the dialog's
- * current inline validation (no `required` guard on names — empty names are
+ * current inline validation (no `required` guard on names, empty names are
  * allowed; usernames may not contain "@").
  */
 export function validateProfileFields(
@@ -151,7 +151,7 @@ export function validateProfileFields(
 /**
  * Decide whether a save is needed: the edited fields differ from the profile
  * the dialog loaded (`saved`), *and* they still differ from the server's
- * current profile (`fresh`) — the dialog re-fetches the live profile just
+ * current profile (`fresh`): the dialog re-fetches the live profile just
  * before saving so a concurrent change that already matches the edit can be
  * skipped.
  */
@@ -203,7 +203,7 @@ export function classifyProfileSave(
 
 /**
  * Classified result of the DELETE /api/account call so the dialog can show
- * one toast and decide whether to sign out and close. Pure decision logic —
+ * one toast and decide whether to sign out and close. Pure decision logic, 
  * the dialog owns the async fetch and the sign-out/close side effects. Takes
  * the already-parsed response body; falls back to a generic message when the
  * error body carries none.
@@ -239,11 +239,11 @@ export function classifyAccountDelete(
 
 
 export interface UsageMeter {
-  /** False for an unlimited quota (Infinity) — the bar is not rendered. */
+  /** False for an unlimited quota (Infinity): the bar is not rendered. */
   visible: boolean;
   /** Fill percentage, capped at 100. */
   pct: number;
-  /** The plan limit is reached — the bar turns destructive. */
+  /** The plan limit is reached: the bar turns destructive. */
   over: boolean;
 }
 
@@ -278,7 +278,7 @@ export function visibleTabs(opts: {
 export type EdgeStrokeOption = { value: "solid" | "dashed" | "dotted"; label: string };
 
 /** Stroke-pattern choices for edge styling. "Solid" only makes sense when at
- *  least some edges keep a solid base — not when ALL edges are animated. */
+ *  least some edges keep a solid base: not when ALL edges are animated. */
 export function strokeStyleOptions(edgeAnimated: boolean): EdgeStrokeOption[] {
   const list: EdgeStrokeOption[] = [];
   if (!edgeAnimated) list.push({ value: "solid", label: "Solid" });
@@ -297,12 +297,12 @@ export function themeModeOptions(advancedMode: boolean): ThemeMode[] {
 /* -------------------------------------------------------------------------- */
 
 /**
- * A multiplier on `--ui-scale`, which the root font-size multiplies through —
+ * A multiplier on `--ui-scale`, which the root font-size multiplies through, 
  * so type, spacing, icons and radii all move together. `null` means Auto:
  * nothing is written to `<html>` and the viewport media queries in globals.css
  * pick 100 / 112.5 / 125 % by window width. Steps are discrete (not a slider)
  * because layouts are laid out and eyeballed at them, and because the px-fixed
- * parts of the UI — node card sizes, panel widths, minimap — follow only as far
+ * parts of the UI (node card sizes, panel widths, minimap) follow only as far
  * as the text does.
  */
 export type UiScale = number | null;
@@ -388,7 +388,7 @@ export async function runProfileSave(opts: {
   try {
     data = await res.json();
   } catch {
-    /* non-JSON body — treated as an empty payload */
+    /* non-JSON body: treated as an empty payload */
   }
   const outcome = classifyProfileSave(res, data, savedProfile ?? body, fields);
 

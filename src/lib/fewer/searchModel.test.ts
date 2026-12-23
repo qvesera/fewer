@@ -6,15 +6,13 @@ import {
   labelMatchRank,
   matchesCategoryFilter,
   matchesQuery,
-  nextActiveIndex,
-  searchKeyAction,
+  searchHiddenNodeIds,
   searchNodes,
-  searchPanelView,
   visibleMatches,
 } from "./searchModel";
 
-// The search panel's pure decisions: match ranking, result ordering, the filter
-// predicates, the 50-result cap, the keyboard decision table and view choice.
+// The card search's pure decisions: match ranking, result ordering, the filter
+// predicates and the 50-result cap the filter mode renders.
 
 /** Minimal node fixture: label/path default to the id, files at the root. */
 function node(id: string, data: Partial<FewerNodeData> = {}): FewerNode {
@@ -98,7 +96,51 @@ describe("matchesQuery", () => {
     // Non-link nodes with a similar label still behave normally.
     expect(matchesQuery(node("latest", { label: "latest" }), "v012")).toBe(false);
   });
+
+  // T-329: a slash-delimited query is a RegExp over the same fields, and the
+  // invalid-pattern path must not swallow the whole result list.
+  it("treats /pattern/flags as a RegExp over label, path, extension and target", () => {
+    expect(matchesQuery(node("main", { label: "main.ts", path: "src/app/main.ts" }), "/^main/")).toBe(true);
+    expect(matchesQuery(node("main", { label: "main.ts", path: "src/app/main.ts" }), "/^app/")).toBe(false); // \b-free anchor hits the whole field
+    expect(matchesQuery(node("main", { label: "main.ts", path: "src/app/main.ts" }), "/app\\/main/")).toBe(true);
+    expect(matchesQuery(node("up", { label: "UP.TS", extension: "TS" }), "/^up\\.ts$/i")).toBe(true);
+    expect(matchesQuery(node("up", { label: "UP.TS", extension: "TS" }), "/^up\\.ts$/")).toBe(false);
+    expect(matchesQuery(node("l", { label: "latest", symlink: { target: "v012", insideTree: true } }), "/^v\\d+$/")).toBe(true);
+  });
+
+  it("an invalid pattern falls back to plain text instead of matching nothing", () => {
+    // Fuzzy still applies: `/(/` is not a regex, so it is searched as text.
+    expect(matchesQuery(node("a", { label: "a/(/b" }), "/(/")).toBe(true);
+    expect(matchesQuery(node("a", { label: "index.ts" }), "/(/")).toBe(false);
+  });
 });
+
+describe("searchHiddenNodeIds", () => {
+  const nodes = [
+    node("src", { label: "src", type: "folder", path: "src" }),
+    node("svg", { label: "logo.svg", path: "src/logo.svg", extension: "svg" }),
+    node("ts", { label: "main.ts", path: "src/main.ts", extension: "ts" }),
+    node("nested", { label: "deep.svg", path: "src/deep/deep.svg", extension: "svg" }),
+  ];
+
+  it("hides the files a glob does not match and keeps folders as anchors", () => {
+    expect(searchHiddenNodeIds(nodes, "*.svg")).toEqual(["ts"]);
+  });
+
+  it("a regex hides by the same rule", () => {
+    expect(searchHiddenNodeIds(nodes, "/^main/")).toEqual(["svg", "nested"]);
+  });
+
+  it("plain text still hides by substring, exactly like the dim", () => {
+    expect(searchHiddenNodeIds(nodes, "svg")).toEqual(["ts"]);
+  });
+
+  it("an empty query hides nothing (the filter is off)", () => {
+    expect(searchHiddenNodeIds(nodes, "")).toEqual([]);
+    expect(searchHiddenNodeIds(nodes, "   ")).toEqual([]);
+  });
+});
+
 
 describe("searchNodes", () => {
   const nodes = [
@@ -138,73 +180,5 @@ describe("visibleMatches", () => {
 
   it("leaves a short list alone", () => {
     expect(visibleMatches([1, 2, 3])).toEqual([1, 2, 3]);
-  });
-});
-
-describe("nextActiveIndex", () => {
-  it("walks down and clamps to the last result", () => {
-    expect(nextActiveIndex(-1, 3, "down")).toBe(0);
-    expect(nextActiveIndex(0, 3, "down")).toBe(1);
-    expect(nextActiveIndex(2, 3, "down")).toBe(2);
-  });
-
-  it("with no results the down-clamp floor is 0, not -1 (pre-existing quirk)", () => {
-    expect(nextActiveIndex(-1, 0, "down")).toBe(0);
-    expect(nextActiveIndex(5, 0, "down")).toBe(0);
-  });
-
-  it("up never goes below zero", () => {
-    expect(nextActiveIndex(3, 5, "up")).toBe(2);
-    expect(nextActiveIndex(0, 5, "up")).toBe(0);
-    expect(nextActiveIndex(-1, 5, "up")).toBe(0);
-  });
-});
-
-describe("searchKeyAction", () => {
-  const ctx = { activeIndex: -1, resultCount: 3, canCommit: false };
-
-  it("Escape closes", () => {
-    expect(searchKeyAction("Escape", ctx)).toEqual({ type: "close" });
-  });
-
-  it("the arrow keys move the active result", () => {
-    expect(searchKeyAction("ArrowDown", ctx)).toEqual({ type: "move", next: 0 });
-    expect(searchKeyAction("ArrowUp", { ...ctx, activeIndex: 2 })).toEqual({ type: "move", next: 1 });
-  });
-
-  it("Enter opens the active result, taking precedence over committing", () => {
-    expect(searchKeyAction("Enter", { ...ctx, activeIndex: 1, canCommit: true })).toEqual({
-      type: "open",
-      index: 1,
-    });
-  });
-
-  it("Enter commits only with no active result and a usable query", () => {
-    expect(searchKeyAction("Enter", { ...ctx, canCommit: true })).toEqual({ type: "commit" });
-    expect(searchKeyAction("Enter", { ...ctx, canCommit: false })).toEqual({ type: "none" });
-  });
-
-  it("ignores every other key", () => {
-    expect(searchKeyAction("a", ctx)).toEqual({ type: "none" });
-    expect(searchKeyAction("Tab", ctx)).toEqual({ type: "none" });
-  });
-});
-
-describe("searchPanelView", () => {
-  const base = { hasQuery: false, categoryFilterCount: 0, historyCount: 0, matchCount: 0 };
-
-  it("with nothing to search for: recent searches, else the start prompt", () => {
-    expect(searchPanelView({ ...base, historyCount: 2 })).toBe("history");
-    expect(searchPanelView(base)).toBe("prompt");
-  });
-
-  it("a query or an active category filter switches to results", () => {
-    expect(searchPanelView({ ...base, hasQuery: true, matchCount: 2 })).toBe("results");
-    expect(searchPanelView({ ...base, categoryFilterCount: 1, matchCount: 2 })).toBe("results");
-  });
-
-  it("no matches says so instead of showing a stale history", () => {
-    expect(searchPanelView({ ...base, hasQuery: true, historyCount: 3 })).toBe("empty");
-    expect(searchPanelView({ ...base, categoryFilterCount: 1, matchCount: 0 })).toBe("empty");
   });
 });

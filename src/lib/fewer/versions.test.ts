@@ -24,6 +24,11 @@ test("graphDataEqual catches missing/extra keys", () => {
   expect(graphDataEqual({ a: 1, b: 2 }, { a: 1 })).toBe(false);
   expect(graphDataEqual({ a: 1 }, { a: 1, b: 2 })).toBe(false);
 });
+
+test("graphDataEqual ignores undefined-valued keys (JSON drops them on save)", () => {
+  expect(graphDataEqual({ nodes: [], baseline: undefined }, { nodes: [] })).toBe(true);
+  expect(graphDataEqual({ nodes: [], baseline: undefined }, { nodes: [], baseline: null })).toBe(false);
+});
 test("retentionCutoffIso lands exactly `days` in the past", () => {
   const cutoff = new Date(retentionCutoffIso(30)).getTime();
   const now = Date.now();
@@ -35,7 +40,7 @@ test("retentionCutoffIso lands exactly `days` in the past", () => {
 // ── recordVersion / pruneVersions ──────────────────────────────────────────
 // Fake Supabase: one chainable builder serves both query shapes the code uses
 // (fetchLatestRow ends in maybeSingle(); pruneVersions awaits .order() itself).
-// Deliberately no mock.module — bun's registry is process-wide and this suite
+// Deliberately no mock.module: bun's registry is process-wide and this suite
 // must not shadow anything for other files.
 
 type VersionRow = { id: string; created_at: string; data?: unknown };

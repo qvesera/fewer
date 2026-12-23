@@ -13,7 +13,7 @@ import type { FewerEdge, FewerNode } from "./types";
 //
 // Hiding with a view active routes to hideForLeaf, whose seed-on-write copies the
 // entire global hidden list into that view's `individual` layer. Import mints
-// fresh node ids, so that list becomes dead references — which still fed
+// fresh node ids, so that list becomes dead references, which still fed
 // computeEffectiveHidden, and therefore the Hidden Cards badge, the dock section
 // meta and the canvas chip, while the panel itself (which filters to live nodes)
 // had no rows left to show. Reveal All papered over it: the only action that

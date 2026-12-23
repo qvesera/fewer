@@ -1,5 +1,5 @@
 /**
- * Referral code helpers (T-280) — pure and client-safe: the settings card, the
+ * Referral code helpers (T-280): pure and client-safe: the settings card, the
  * signup field and the API routes all share them.
  *
  * The rules live in the database (referral_codes / referral_usages and
@@ -17,7 +17,7 @@ export const REFERRAL_CODE_LENGTH = 8;
 /**
  * 32 characters, none of them confusable when read aloud or retyped:
  * no 0/O and no 1/I. 32 divides 256 exactly, so mapping a random byte onto this
- * alphabet is uniform — no modulo bias, no rejection loop.
+ * alphabet is uniform: no modulo bias, no rejection loop.
  *
  * Exported so voucher codes (src/lib/fewer/voucher.ts) mint from the same
  * alphabet instead of a second copy.
@@ -39,14 +39,14 @@ export function generateReferralCode(
   return code;
 }
 
-/** Uppercase alphanumerics only — what a paste from an email or chat yields. */
+/** Uppercase alphanumerics only: what a paste from an email or chat yields. */
 export function normalizeReferralCode(value: unknown): string {
   return String(value ?? "")
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, "");
 }
 
-/** True when the value is a complete code (length only — the DB decides validity). */
+/** True when the value is a complete code (length only: the DB decides validity). */
 export function isValidReferralCode(value: unknown): boolean {
   return normalizeReferralCode(value).length === REFERRAL_CODE_LENGTH;
 }
@@ -74,7 +74,7 @@ export function addMonths(date: Date, months: number): Date {
 
 /**
  * New expiry after a grant, mirroring redeem_referral():
- * `greatest(now, coalesce(pro_until, now())) + months` — an existing future
+ * `greatest(now, coalesce(pro_until, now())) + months`, an existing future
  * expiry stacks, a lapsed or missing one starts from now.
  */
 export function extendProUntil(
@@ -106,7 +106,7 @@ export function writePendingReferral(code: string): void {
   try {
     window.localStorage.setItem(PENDING_REFERRAL_KEY, normalizeReferralCode(code));
   } catch {
-    /* private mode / storage full — the code is a nice-to-have, not state */
+    /* private mode / storage full: the code is a nice-to-have, not state */
   }
 }
 

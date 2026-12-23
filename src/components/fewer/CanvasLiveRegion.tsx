@@ -25,7 +25,7 @@ function depthOf(id: string, edges: FewerEdge[]): number {
 /**
  * The canvas's voice (T-215 / #514): an sr-only polite region that speaks
  * whenever the selection moves, so arrow-key navigation is usable without
- * eyes. Polite, not assertive — it queues behind whatever is being read, which
+ * eyes. Polite, not assertive: it queues behind whatever is being read, which
  * is right for navigation that can fire several times a second. Multi-select
  * announces a count instead of one card, because only one is true.
  */

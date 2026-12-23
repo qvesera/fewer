@@ -2,18 +2,78 @@ import { describe, expect, it } from "bun:test";
 import {
   buildGraphSaveBody,
   buildShareRequestBody,
+  copyName,
+  defaultSaveName,
   graphSaveError,
   graphSaveUnchanged,
   noChangesToast,
   parseEmailList,
+  saveCopyToast,
   saveGraphName,
+  saveIntent,
   saveSuccessToast,
   shareCreateError,
   shareCreatedToast,
+  trashDeleteToast,
+  trashRestoredToast,
 } from "./savedGraphsModel";
 
 // The saved-graphs panel's pure decisions: save naming, the update-noop rule,
 // request bodies, response-error rules and every toast the panel shows.
+
+describe("saveIntent", () => {
+  const base = { tier: "free", nodeCount: 3, locked: false, current: null };
+
+  it("signed out opens auth before anything else", () => {
+    expect(saveIntent({ ...base, tier: "guest", nodeCount: 0 })).toBe("auth");
+  });
+
+  it("an empty canvas has nothing to save", () => {
+    expect(saveIntent({ ...base, nodeCount: 0 })).toBe("nothing");
+  });
+
+  it("a locked encrypted account must unlock first", () => {
+    expect(saveIntent({ ...base, locked: true, current: { id: "g1", name: "G", role: "owner" } })).toBe("locked");
+  });
+
+  it("no current directory asks for a name", () => {
+    expect(saveIntent(base)).toBe("new");
+  });
+
+  it("owner and editor save in place", () => {
+    expect(saveIntent({ ...base, current: { id: "g1", name: "G", role: "owner" } })).toBe("update");
+    expect(saveIntent({ ...base, current: { id: "g2", name: "S", role: "editor" } })).toBe("update");
+  });
+
+  it("a viewer saves a copy instead of writing back", () => {
+    expect(saveIntent({ ...base, current: { id: "g3", name: "S", role: "viewer" } })).toBe("copy");
+  });
+});
+
+describe("defaultSaveName", () => {
+  it("uses the root folder's basename", () => {
+    expect(defaultSaveName("/home/me/projects/fewer")).toBe("fewer");
+    expect(defaultSaveName("/home/me/projects/fewer/")).toBe("fewer");
+    expect(defaultSaveName("C:\\Users\\me\\proj")).toBe("proj");
+  });
+
+  it("falls back to Untitled without a usable path", () => {
+    expect(defaultSaveName(null)).toBe("Untitled");
+    expect(defaultSaveName("")).toBe("Untitled");
+    expect(defaultSaveName("/")).toBe("Untitled");
+  });
+});
+
+describe("copyName", () => {
+  it("appends the copy suffix", () => {
+    expect(copyName("Project")).toBe("Project (copy)");
+  });
+
+  it("sanitises the source name and never grows past 200 chars", () => {
+    expect(copyName("null")).toBe("Untitled (copy)");
+    expect(copyName("x".repeat(300))).toHaveLength(200);
+  });
+});
 
 describe("saveGraphName", () => {
   it("trims the input and sanitises dangerous tokens", () => {
@@ -35,7 +95,7 @@ describe("saveGraphName", () => {
 describe("graphSaveUnchanged", () => {
   const data = { nodes: [{ id: "n1", data: { label: "x" } }] };
 
-  it("only an update can be unchanged — a new save always writes", () => {
+  it("only an update can be unchanged: a new save always writes", () => {
     expect(graphSaveUnchanged(true, data, { nodes: [{ id: "n1", data: { label: "x" } }] })).toBe(true);
     expect(graphSaveUnchanged(false, data, { nodes: [{ id: "n1", data: { label: "x" } }] })).toBe(false);
   });
@@ -97,6 +157,26 @@ describe("save toasts", () => {
     expect(noChangesToast("G")).toEqual({
       title: "No changes",
       description: '"G" is already up to date: no new version was added.',
+    });
+  });
+
+  it("a copy confirms the original is untouched", () => {
+    expect(saveCopyToast("G (copy)")).toEqual({
+      title: "Saved a copy",
+      description: '"G (copy)" is a new directory. The original is unchanged.',
+    });
+  });
+});
+
+describe("trash toasts (T-283)", () => {
+  it("delete says the graph is recoverable, restore says it is back", () => {
+    expect(trashDeleteToast("G")).toEqual({
+      title: "Moved to trash",
+      description: '"G" can be restored from Trash for 30 days.',
+    });
+    expect(trashRestoredToast("G")).toEqual({
+      title: "Restored",
+      description: '"G" is back in your list.',
     });
   });
 });

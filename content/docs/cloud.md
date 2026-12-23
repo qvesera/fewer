@@ -50,7 +50,7 @@ This removes the connection and its stored tokens. It does not affect your provi
 
 - **GitHub**: browse private (and public) repositories.
 - **OneDrive**: browse your personal OneDrive.
-- **Google Drive**: adapter in place but **not currently offered for linking** — Google's annual CASA
+- **Google Drive**: adapter in place but **not currently offered for linking**. Google's annual CASA
   security assessment for restricted scopes isn't justified by revenue yet; existing links keep working.
 - **SharePoint**, **Azure DevOps**, **Azure Blob**: adapters in place, not currently offered for linking.
 

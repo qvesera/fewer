@@ -10,7 +10,7 @@
  *
  * That is what makes one gesture possible: because *we* call
  * `navigator.credentials.create()` / `get()`, we attach `extensions.prf`, read
- * the PRF output, and hand the same credential to Supabase — so the passkey the
+ * the PRF output, and hand the same credential to Supabase, so the passkey the
  * server knows about is the same one whose PRF secret seals the account key.
  *
  * Crypto stays in `e2ee.ts`; this module is browser I/O plus the pure
@@ -101,7 +101,7 @@ export interface PasskeyAuth {
  * The passkeys this account can sign in with.
  *
  * Deliberately only a list: `PasskeyListItem` carries no WebAuthn credential id,
- * so these cannot be matched against the sealed blobs in `e2ee_passkey_keys` —
+ * so these cannot be matched against the sealed blobs in `e2ee_passkey_keys`, 
  * the UI compares counts ("signs in" vs "signs in · unlocks"). Best effort:
  * an error returns an empty list rather than breaking the panel.
  */
@@ -138,7 +138,7 @@ export type PasskeyEnrollOutcome =
       ok: true;
       credentialId: string;
       /** Null when the authenticator stored the passkey but cannot derive a
-       *  key (no PRF). The credential still signs in — only unwrap needs it. */
+       *  key (no PRF). The credential still signs in: only unwrap needs it. */
       prfSecret: Uint8Array<ArrayBuffer> | null;
       /** The authenticator's create-time claim: false = it says it cannot,
        *  true = it says it can, undefined = it said nothing. */
@@ -299,7 +299,7 @@ export function rpIdProblem(rpId: string | undefined, expected: string): string 
  * Remove one passkey from the account, so it can no longer sign in.
  *
  * Note: this does not remove a sealed unlock blob (`e2ee_passkey_keys`), because
- * Supabase's list carries no WebAuthn credential id to match it against — the
+ * Supabase's list carries no WebAuthn credential id to match it against, the
  * blob list in the encryption section removes those. The credential also stays
  * in the password manager; the user deletes that there.
  */
@@ -320,8 +320,8 @@ function failed(err: unknown): { ok: false; reason: PasskeyFailure; message: str
 }
 
 /**
- * Enrol a passkey that both signs in and — when the authenticator can derive a
- * key — unwraps the account key. The caller seals the ADK with `prfSecret`.
+ * Enrol a passkey that both signs in and: when the authenticator can derive a
+ * key: unwraps the account key. The caller seals the ADK with `prfSecret`.
  *
  * A missing PRF is **not** a failure here: the credential is a working login
  * credential, so it must not be signalled to the manager as unusable. Only the
@@ -347,7 +347,7 @@ export async function registerLoginPasskey(
   try {
     const publicKey = withPrfExtension(deserializeCreationOptions(issued.options), evalSalt);
     // PRF output is gated on user verification, at the same level the unlock
-    // path uses — some providers pick a different hmac-secret per UV state.
+    // path uses: some providers pick a different hmac-secret per UV state.
     publicKey.authenticatorSelection = {
       ...publicKey.authenticatorSelection,
       userVerification: PRF_USER_VERIFICATION,
@@ -429,7 +429,7 @@ export async function loginWithPasskey(
     if (error || !data) {
       // The browser was happy with the credential but the server was not: the
       // usual cause is a credential that was never registered (the old
-      // decrypt-only enrol path), which needs re-adding — not "try again".
+      // decrypt-only enrol path), which needs re-adding, not "try again".
       if (error) return { ok: false, reason: "not-registered", message: failed(error).message };
       return { ok: false, reason: "not-registered", message: passkeyFailureMessage("not-registered") };
     }

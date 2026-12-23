@@ -1,5 +1,5 @@
 // Node rename (single + batch).
-// Split from nodes.ts — verbatim method bodies.
+// Split from nodes.ts: verbatim method bodies.
 import { categorizeByExtension, getFileExtension } from "@/lib/fewer/categorize";
 import { getDescendants } from "@/lib/fewer/validation";
 import { applySearchHighlight } from "../../searchHighlight";

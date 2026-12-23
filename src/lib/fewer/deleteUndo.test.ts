@@ -23,7 +23,7 @@ const baseView: ViewState = { hiddenIds: [], showFiles: true, maxDisplayDepth: 6
 
 /**
  * Build the same remove-subtree op graphSlice.deleteNodes records, using the
- * shared getDescendants helper the store uses — so the test can't drift from
+ * shared getDescendants helper the store uses, so the test can't drift from
  * production behaviour the way a hand-rolled BFS copy did.
  */
 function buildDeleteOp(nodes: FewerNode[], edges: FewerEdge[], ids: string[]) {
@@ -177,7 +177,7 @@ test("auto-hide does not reveal manually-hidden nodes when threshold rises", () 
 });
 
 test("setShowFiles(true) reveal re-applies the auto-hide limit (files under over-threshold folders stay hidden)", () => {
-  // One folder with 12 file children, auto-hide threshold 10 — mirrors the
+  // One folder with 12 file children, auto-hide threshold 10, mirrors the
   // reveal-then-reconcile composition uiSlice.setShowFiles(true) now uses.
   // Zero-padded ids keep the sort order unambiguous (f00 < f01 < … < f11).
   const folder = makeNode("folder", "folder", null, { isRoot: true });
@@ -187,7 +187,7 @@ test("setShowFiles(true) reveal re-applies the auto-hide limit (files under over
   const nodes = [folder, ...files];
   const edges = files.map((f) => makeEdge(`e-${f.id}`, "folder", f.id));
 
-  // Naive reveal removed every file from hiddenIds — the cap re-hides the two
+  // Naive reveal removed every file from hiddenIds: the cap re-hides the two
   // past the limit (the first 10 sort-first) and tags them auto-hidden.
   const { hiddenIds, autoHiddenIds } = reconcileAutoHide(nodes, edges, [], [], [], 10);
   expect(new Set(hiddenIds)).toEqual(new Set(["f10", "f11"]));
@@ -202,7 +202,7 @@ test("setShowFiles(true) reveal re-applies the auto-hide limit (files under over
 test("showSubtree skips independentlyHiddenIds and their descendants", () => {
   // Tree: root -> a -> [a1, a2], root -> b -> [b1, b2]
   // All nodes hidden (hideSelected on root). 'a' was independently hidden
-  // before the root hide — showSubtree("root") must reveal root, b, b1, b2
+  // before the root hide: showSubtree("root") must reveal root, b, b1, b2
   // but skip a and its children a1, a2.
   const a = makeNode("a", "a", "root");
   const a1 = makeNode("a1", "a1", "a");
@@ -216,7 +216,7 @@ test("showSubtree skips independentlyHiddenIds and their descendants", () => {
     makeEdge("e4", "root", "b"), makeEdge("e5", "b", "b1"), makeEdge("e6", "b", "b2"),
   ];
 
-  // Drive the real store action — the batched equivalent (collectShowSubtrees)
+  // Drive the real store action, the batched equivalent (collectShowSubtrees)
   // is covered in showSubtrees.test.ts, so this is the only real coverage of
   // the singular showSubtree path.
   useGraphStore.setState({
@@ -237,7 +237,7 @@ test("showSubtree skips independentlyHiddenIds and their descendants", () => {
 
 test("showSubtree from an already-visible root still reveals its hidden descendants", () => {
   // root is visible (revealSubtree shows the ancestors first, then calls
-  // showSubtree on the now-visible folder) — its hidden children must surface.
+  // showSubtree on the now-visible folder): its hidden children must surface.
   const root = makeNode("root", "root", null, { isRoot: true });
   const a = makeNode("a", "a", "root");
   const a1 = makeNode("a1", "a1", "a");

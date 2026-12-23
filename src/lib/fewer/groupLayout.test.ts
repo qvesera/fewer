@@ -62,6 +62,10 @@ function resolved(direction: "TB" | "LR" | "BT" | "RL" = "TB"): ResolvedViewSett
     direction,
     hiddenIds: [],
     collapsedFolderIds: [],
+    sortKey: "name",
+    sortDir: "asc",
+    shynessScale: 1,
+    categoryFilter: [], tagFilter: [], maxDisplayDepth: 0,
   };
 }
 
@@ -150,7 +154,7 @@ describe("pill nodes (T-180)", () => {
   const edges = [edge("root", "a"), edge("root", "b")];
   const groups = [group("g", ["a", "b"])];
 
-  test("pillRectsFromNodes reads the painted pill node — after every overlay", () => {
+  test("pillRectsFromNodes reads the painted pill node: after every overlay", () => {
     const blocks = collapseToLayoutBlocks(nodes, edges, groups, ["g"]);
     const laid = blocks.nodes.map((n) => ({ ...n, position: { x: 42, y: 7 } }));
     expect(pillRectsFromNodes(laid, groups, ["g"]).get("g")).toEqual({
@@ -212,7 +216,7 @@ describe("pill nodes (T-180)", () => {
 
 describe("deriveViewLayout reserves a pill slot for a collapsed group (T-179)", () => {
   // root → parent → [a b c d], with [a b] grouped and collapsed. The canvas
-  // hands the layout the FULL set (members included — see GraphCanvas
+  // hands the layout the FULL set (members included, see GraphCanvas
   // layoutInput) and deriveViewLayout drops the members again before painting.
   const nodes = [
     folder("root", 0, 0), folder("parent", 0, 200),
@@ -235,7 +239,7 @@ describe("deriveViewLayout reserves a pill slot for a collapsed group (T-179)", 
     expect(rect.width).toBe(COLLAPSED_PILL_WIDTH);
     expect(rect.height).toBe(COLLAPSED_PILL_HEIGHT);
     // LR: a node's x is its depth layer, so the pill sits in the SAME column as
-    // the siblings it replaced — never a stray store coordinate far away.
+    // the siblings it replaced: never a stray store coordinate far away.
     const c = out.nodes.find((n) => n.id === "c")!;
     expect(rect.x).toBe(c.position.x);
     // …and it is placed by the layout, not at an arbitrary corner.
@@ -263,7 +267,7 @@ describe("isCompactLeafRun (T-180)", () => {
   test("root members (no parent at all) still compact", () => {
     expect(isCompactLeafRun(["a", "b"], [])).toBe(true);
   });
-  test("members under TWO parents anchor — the block would have two owners", () => {
+  test("members under TWO parents anchor: the block would have two owners", () => {
     expect(isCompactLeafRun(["a", "c"], [e("p1", "a"), e("p2", "c")])).toBe(false);
   });
   test("a member with children outside the group anchors", () => {
@@ -300,7 +304,7 @@ describe("anchor mode in deriveViewLayout (T-180)", () => {
     const laidF = run({ direction: "LR" }).nodes.find((n) => n.id === "f")!;
     const collapsedOut = run(collapsedRaw);
     // The member hides by derivation, so the injection reads it from the LAID
-    // set the derivation hands back — same coordinates the visible cards use.
+    // set the derivation hands back: same coordinates the visible cards use.
     const withPill = injectGroupPillNodes(collapsedOut.nodes, collapsedOut.members ?? [], groups, ["g"], "LR");
     expect(pillRectsFromNodes(withPill, groups, ["g"]).get("g")).toEqual(
       groupPill(groupBounds([laidF], ["f"])!, "LR"),
@@ -322,7 +326,7 @@ describe("anchor mode in deriveViewLayout (T-180)", () => {
 
   test("an anchor-only collapse never forces a layout pass (no card jump)", () => {
     // The folder member already occupies its slot in the shared layout: with no
-    // other divergence the view paints the store's positions untouched — and
+    // other divergence the view paints the store's positions untouched, and
     // the pill + its wires still derive from that paint, no pass required.
     const out = deriveViewLayout(nodes, edges, { collapsedGroupIds: ["g"] }, resolved(), GLOBAL, {}, groups);
     expect(out).toBeNull();

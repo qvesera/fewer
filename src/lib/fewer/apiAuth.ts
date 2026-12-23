@@ -26,7 +26,7 @@ export async function getAuthedClient() {
             cookieStore.set(name, value, options),
           );
         } catch {
-          /* ignore — next/headers throws in read-only contexts (e.g. Route Handlers without response) */
+          /* ignore: next/headers throws in read-only contexts (e.g. Route Handlers without response) */
         }
       },
     },

@@ -1,5 +1,5 @@
 /**
- * Voucher helpers (T-313) — pure and client-safe: the Settings card, the redeem
+ * Voucher helpers (T-313): pure and client-safe: the Settings card, the redeem
  * route and scripts/vouchers.ts all share them.
  *
  * The rules live in the database (vouchers / voucher_redemptions and
@@ -15,7 +15,7 @@ import { CODE_ALPHABET, extendProUntil, normalizeReferralCode } from "./referral
 /**
  * Shortest accepted voucher code. Referral codes are machine-made; vouchers are
  * operator-chosen labels ("LAUNCH2027"), so the floor is what keeps a promo
- * code from being guessable — 8 characters is the point below which a rebound
+ * code from being guessable: 8 characters is the point below which a rebound
  * dictionary starts to work. scripts/vouchers.ts refuses shorter codes.
  */
 export const VOUCHER_CODE_MIN_LENGTH = 8;
@@ -28,12 +28,12 @@ export const VOUCHER_CODE_PREFIX = "VCHR";
 /** Random characters appended to the prefix (12 characters in total). */
 const VOUCHER_CODE_RANDOM_LENGTH = 8;
 
-/** Uppercase alphanumerics only — the same normalisation referral codes use. */
+/** Uppercase alphanumerics only: the same normalisation referral codes use. */
 export function normalizeVoucherCode(value: unknown): string {
   return normalizeReferralCode(value);
 }
 
-/** True when the value is a complete code (length only — the DB decides validity). */
+/** True when the value is a complete code (length only: the DB decides validity). */
 export function isValidVoucherCode(value: unknown): boolean {
   const code = normalizeVoucherCode(value);
   return code.length >= VOUCHER_CODE_MIN_LENGTH && code.length <= VOUCHER_CODE_MAX_LENGTH;
@@ -72,8 +72,8 @@ export function voucherGrant(
 /**
  * Why this service-role key must not be used, or null when it is safe.
  *
- * Only the operator tooling mints vouchers, and it is the key — not the code
- * path — that makes that possible. So the tooling refuses to run with a key
+ * Only the operator tooling mints vouchers, and it is the key, not the code
+ * path: that makes that possible. So the tooling refuses to run with a key
  * that cannot write, instead of failing later with a confusing RLS error or,
  * worse, appearing to work. Accepts both key shapes Supabase issues:
  *   - a legacy JWT whose payload carries `"role":"service_role"`,
@@ -84,7 +84,7 @@ export function adminKeyProblem(key: string | null | undefined): string | null {
   const value = String(key ?? "").trim();
   if (!value) return "SUPABASE_SERVICE_ROLE_KEY is not set";
   if (value.startsWith("sb_publishable_")) {
-    return "SUPABASE_SERVICE_ROLE_KEY holds a publishable key — that one is public and cannot write";
+    return "SUPABASE_SERVICE_ROLE_KEY holds a publishable key: that one is public and cannot write";
   }
   if (value.startsWith("sb_secret_")) return null;
 

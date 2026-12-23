@@ -12,7 +12,7 @@ import { getHandlePositions } from "./nodeDisplay";
  * is unset (`forceInitialRender = !handleBounds`), and a node with no
  * `measured`/`width` has zero area, which also reads as "visible" (`0 >= 0`).
  * On a fresh document no node has either, so the first pass mounted all 5 001
- * cards of the 5k fixture — each running the context menu's O(edges) scans —
+ * cards of the 5k fixture (each running the context menu's O(edges) scans)
  * which profiled as ~13.5 s of script, ~146k DOM nodes and a renderer crash at
  * 25k (`.agents/doc/2026-10-26-open-profile.md`, corrected by the T-225 A/B).
  *
@@ -21,14 +21,14 @@ import { getHandlePositions } from "./nodeDisplay";
  * first render culls to the viewport. The seed is *self-correcting*: the moment
  * RF reports real dimensions, `applyDimensionChanges` writes `measured` to the
  * store node, the seed drops, and `parseHandles` preserves the DOM-measured
- * `handleBounds` — so seeded geometry only ever serves nodes that have never
+ * `handleBounds`, so seeded geometry only ever serves nodes that have never
  * been in the viewport, whose handle anchors sit outside the screen anyway.
  *
  * Excluded from seeding:
  * - nodes with store `measured` (DOM path owns them from here),
  * - collapsed folders (`applyDimensionChanges` never writes their `measured`,
  *   so a seed would stick forever against pill geometry it does not model),
- * - `groupPill` nodes (one per collapsed group — cheap to force-render, and
+ * - `groupPill` nodes (one per collapsed group, cheap to force-render, and
  *   their card/handle geometry differs from folder/file cards).
  */
 
@@ -110,7 +110,7 @@ function seedNode(node: FewerNode, opts: SeedOptions): FewerNode {
  * Identity cache: the stamped array is rebuilt on every selection/position
  * re-stamp (drag frames included), so re-seeding on each pass would mint fresh
  * objects per call and defeat RF's `checkEquality` adoption + `stampSelection`
- * copy-on-write. Keyed by the store node (WeakMap — a node replaced by a
+ * copy-on-write. Keyed by the store node (WeakMap: a node replaced by a
  * store update is collectable) with handles per layout direction, since a
  * direction switch moves source/target to the other axes and the cached
  * geometry must not be reused across it.
@@ -121,7 +121,7 @@ const seedCache = new WeakMap<FewerNode, Map<LayoutDirection, FewerNode>>();
  * Stamp first-paint `measured` + `handles` onto card nodes. Pure and
  * identity-stable: seeded outputs are cached per store node + direction (see
  * `seedCache` below), untouched nodes keep their identity, and inputs are never
- * mutated — so RF's `checkEquality` adoption and `stampSelection`'s
+ * mutated, so RF's `checkEquality` adoption and `stampSelection`'s
  * copy-on-write economics survive untouched (a drag re-stamps the whole array
  * every frame; without stable identities it would hand RF 5001 fresh objects
  * per frame and #281 would come back).
@@ -147,7 +147,7 @@ export function seedRfInternals(
     byDirection.set(opts.direction, seeded);
     return seeded;
   });
-  // "Changed" = any element differs from the input — cache hits are still
+  // "Changed" = any element differs from the input, cache hits are still
   // seeds (a fresh object the input did not have), so the flag cannot be
   // decided at seed time alone.
   return out.some((s, i) => s !== nodes[i]) ? out : (nodes as FewerNode[]);

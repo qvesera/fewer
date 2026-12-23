@@ -45,7 +45,7 @@ interface AuthDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Pre-fills the signup referral field (a `?ref=` link or a pasted code). */
   initialReferralCode?: string;
-  /** Mode the dialog opens in — a `?ref=` landing opens straight on signup. */
+  /** Mode the dialog opens in: a `?ref=` landing opens straight on signup. */
   initialMode?: AuthMode;
 }
 
@@ -94,7 +94,7 @@ export function AuthDialog({ open, onOpenChange, initialReferralCode, initialMod
         options: { redirectTo: `${window.location.origin}/auth/callback` },
       });
       if (error) throw error;
-      // No local cleanup — the page navigates away to the provider.
+      // No local cleanup: the page navigates away to the provider.
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not start sign-in";
       toast({ title: "Error", description: msg, variant: "destructive" });
@@ -150,7 +150,7 @@ export function AuthDialog({ open, onOpenChange, initialReferralCode, initialMod
 
   /**
    * Spend the referral code the moment the account exists, or park it when the
-   * signup has no session yet (email confirmation) — usePendingReferral picks it
+   * signup has no session yet (email confirmation), usePendingReferral picks it
    * up on the first signed-in load. OAuth signups never reach here, so the
    * parked copy is what covers them.
    */
@@ -217,7 +217,7 @@ export function AuthDialog({ open, onOpenChange, initialReferralCode, initialMod
       }
       await redeemOrPark(Boolean(data.session));
       // The passkey ceremony needs a live session, so park the intent when the
-      // signup ends in "check your email" — usePendingPasskey shows the
+      // signup ends in "check your email", usePendingPasskey shows the
       // onboarding dialog on the first signed-in load. OAuth and instant
       // sessions skip this; Settings → Account → Passkeys covers them.
       if (!data.session) writePendingPasskey();
@@ -248,7 +248,7 @@ export function AuthDialog({ open, onOpenChange, initialReferralCode, initialMod
       close();
     }, "Authentication failed");
 
-  /** Passkey sign-in — the primary path: one gesture signs in and unlocks. */
+  /** Passkey sign-in: the primary path: one gesture signs in and unlocks. */
   const submitPasskey = () =>
     run(async () => {
       const auth = passkeyAuthOf(getBrowserSupabase());
@@ -256,7 +256,7 @@ export function AuthDialog({ open, onOpenChange, initialReferralCode, initialMod
         toast({
           title: "Passkey sign-in is unavailable",
           description:
-            "This build's auth client has no passkey API. Sign in with your password — passkeys may need a newer deployment.",
+            "This build's auth client has no passkey API. Sign in with your password: passkeys may need a newer deployment.",
           variant: "destructive",
         });
         return;

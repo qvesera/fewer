@@ -21,7 +21,7 @@ export function encryptToken(plaintext: string): string {
   const cipher = createCipheriv(ALGO, getKey(), iv);
   const enc = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
-  // iv:tag:data — all base64
+  // iv:tag:data: all base64
   return [iv.toString("base64"), tag.toString("base64"), enc.toString("base64")].join(":");
 }
 

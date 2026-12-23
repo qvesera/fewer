@@ -2,7 +2,7 @@
  * List the folder structure inside a local archive so it can be drawn on the
  * canvas like any other import.
  *
- * Only the LISTING is read — never the file contents. That is what keeps this
+ * Only the LISTING is read: never the file contents. That is what keeps this
  * dependency-free:
  *  - zip stores its full directory listing uncompressed in the central
  *    directory, so the archive body never has to be read. We fetch the last
@@ -88,7 +88,7 @@ export async function listArchive(file: Blob): Promise<ArchiveListing> {
   }
 
   // 7z / RAR / xz / bzip2 / zstd need a full decompressor, which the browser
-  // does not provide — hand those to the lazily-loaded wasm engine.
+  // does not provide: hand those to the lazily-loaded wasm engine.
   for (const { magic } of ENGINE_FORMATS) {
     if (startsWith(head, magic)) {
       const { listWithEngine } = await import("./archiveEngine");
@@ -219,7 +219,7 @@ function zip64UncompressedSize(cd: Uint8Array, start: number, extraLen: number):
     const id = dv.getUint16(p, true);
     const size = dv.getUint16(p + 2, true);
     if (id === ZIP64_EXTRA) {
-      // usize, csize, offset — each present only when its 32-bit field
+      // usize, csize, offset: each present only when its 32-bit field
       // saturated, in that fixed order. The first is the uncompressed size.
       return Number(dv.getBigUint64(p + 4, true));
     }
@@ -246,7 +246,7 @@ function blobSource(blob: Blob): ByteSource {
       return chunk;
     },
     async skip(n) {
-      // A Blob is randomly addressable, so a skip is just arithmetic — this is
+      // A Blob is randomly addressable, so a skip is just arithmetic, this is
       // what lets a multi-GB tar walk without reading its payload.
       pos += n;
     },
@@ -301,7 +301,7 @@ const TAR_BLOCK = 512;
 
 function tarSize(header: Uint8Array): number {
   // Sizes are octal ASCII ("00000000123\0"), except GNU's base-256 encoding for
-  // values that do not fit — the high bit of the first byte flags that.
+  // values that do not fit: the high bit of the first byte flags that.
   if (header[124] & 0x80) {
     let value = header[124] & 0x7f;
     for (let i = 125; i < 136; i++) value = value * 256 + header[i];
@@ -333,7 +333,7 @@ async function fromTar(source: ByteSource, rootName: string): Promise<BaseListin
     if (type === 0x4c /* 'L' GNU long name */) {
       longName = trimNul(utf8.decode(new Uint8Array(await source.read(size))));
     } else if (type === 0x78 /* 'x' pax header */ || type === 0x67 /* 'g' pax global */) {
-      // Metadata only — the member it describes follows with its own header.
+      // Metadata only: the member it describes follows with its own header.
       await source.skip(size);
     } else {
       const name = longName ?? trimNul(utf8.decode(header.subarray(0, 100)));

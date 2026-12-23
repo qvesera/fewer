@@ -1,5 +1,5 @@
 /**
- * Characterization suite for AddNodeDialog — written BEFORE refactoring.
+ * Characterization suite for AddNodeDialog: written BEFORE refactoring.
  * Tests all three modes (child/standalone/parent), duplicate warning,
  * keyboard handling, and exact toast strings.
  */

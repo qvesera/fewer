@@ -64,7 +64,7 @@ describe("guessCsvMapping", () => {
   });
 
   test("each column maps to at most one role", () => {
-    // "file" is an alias for both name and path — the earlier role wins it.
+    // "file" is an alias for both name and path: the earlier role wins it.
     const map = guessCsvMapping(["file"]);
     expect(map.name).toBe(0);
     expect(map.path).toBe(-1);

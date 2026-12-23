@@ -37,7 +37,7 @@ function prettyDate(iso: string) {
 export function GraphGallerySection() {
   // State, not a ref: the memos below must recompute when the fetch lands, and
   // reading ref.current in render (or in deps) is exactly what the refreshed
-  // react-hooks/refs rule rejects — the old `length > 0 ? "x" : "y"` dep hack
+  // react-hooks/refs rule rejects: the old `length > 0 ? "x" : "y"` dep hack
   // existed only to paper over the ref.
   const [allItems, setAllItems] = useState<GraphGalleryItem[]>([]);
   const [category, setCategory] = useState("");
@@ -46,7 +46,7 @@ export function GraphGallerySection() {
   const [error, setError] = useState<string | null>(null);
   const { user } = useAuth();
 
-  // Single fetch on mount — gets everything
+  // Single fetch on mount: gets everything
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -66,7 +66,7 @@ export function GraphGallerySection() {
     return () => { cancelled = true; };
   }, []);
 
-  // Client-side filter — no API call
+  // Client-side filter: no API call
   const filtered = useMemo(() => {
     if (!category) return allItems;
     return allItems.filter((i) => i.gallery_category === category);

@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import type { DragEvent } from "react";
 import { readFewerChildPayload } from "@/lib/fewer/dropImport";
+import { readNodeDrag, dragIds } from "@/lib/fewer/dragPayload";
 import { LOCAL_FS_FEATURES } from "@/lib/fewer/features";
 import { useGraphStore } from "@/store/graphStore";
 import type { FewerNode } from "@/lib/fewer/types";
@@ -12,6 +13,8 @@ interface DropDeps {
   screenToFlowPosition: (p: ScreenPosition) => ScreenPosition;
   addStandaloneNode: (label: string, type: "folder" | "file", position: ScreenPosition) => void;
   toast: ToastFn;
+  /** This canvas's view: the drop point is measured in ITS flow space (T-346). */
+  leafId?: string;
 }
 
 /**
@@ -31,16 +34,27 @@ interface DropDeps {
  *  item-level access can crash the renderer process. Path 2 reads `files`
  *  instead, and only ever runs inside the shell's own packaged Chromium.
  */
-export function useCanvasDrop({ screenToFlowPosition, addStandaloneNode, toast }: DropDeps) {
+export function useCanvasDrop({ screenToFlowPosition, addStandaloneNode, toast, leafId }: DropDeps) {
   const onDrop = useCallback(
     async (event: DragEvent) => {
       const payload = readFewerChildPayload(event.dataTransfer);
+      const card = readNodeDrag(event.dataTransfer);
       event.preventDefault();
+
+      // A card (or a whole multi-selection, T-363) dragged out of its own pane:
+      // an empty canvas means the top level, around the drop point, in the pane
+      // it was dropped into.
+      if (card) {
+        const position = { ...screenToFlowPosition({ x: event.clientX, y: event.clientY }), viewId: leafId };
+        const result = useGraphStore.getState().reparentNodesToDrop(dragIds(card), null, position);
+        if (!result?.ok) toast({ title: "Move rejected", description: result?.reason, variant: "destructive" });
+        return;
+      }
 
       if (payload) {
         try {
           const { label, type, parentId } = JSON.parse(payload);
-          const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+          const position = { ...screenToFlowPosition({ x: event.clientX, y: event.clientY }), viewId: leafId };
                     const { draggedFolderHandle } = await import("../components/fewer/CustomNode");
           const handle = draggedFolderHandle as FileSystemDirectoryHandle | null;
           const { expandFolderNode } = await import("@/lib/fewer/fileOps");
@@ -51,12 +65,12 @@ export function useCanvasDrop({ screenToFlowPosition, addStandaloneNode, toast }
             addStandaloneNode(label, type, position);
             toast({ title: "Node created", description: `"${label}" dropped onto canvas` });
           }
-        } catch { /* internal drop parse failure — ignore */ }
+        } catch { /* internal drop parse failure, ignore */ }
         return;
       }
 
       // External native drop on the empty canvas → open the system folder picker
-      // (safe on every platform — no DataTransfer item access that could crash).
+      // (safe on every platform: no DataTransfer item access that could crash).
       // Shell builds never reach this: path 2 resolves above. It stays as the
       // degraded path when a host exposes no filePath helper.
       if (useGraphStore.getState().nodes.length > 0 || !LOCAL_FS_FEATURES.dragDropImport) return;

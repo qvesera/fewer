@@ -3,6 +3,7 @@ import { create } from "zustand";
 import type { GraphState } from "./slices/types";
 import { createHistorySlice } from "./slices/historySlice";
 import { createGraphSlice } from "./slices/graphSlice";
+import { createClearedSlice } from "./slices/clearedSlice";
 import { createUiSlice } from "./slices/uiSlice";
 import { createLayoutSlice } from "./slices/layoutSlice";
 import { createThemeSlice } from "./slices/themeSlice";
@@ -12,6 +13,7 @@ import { createGroupsSlice } from "./slices/groupsSlice";
 export const useGraphStore = create<GraphState>()((set, get, api) => ({
   ...createHistorySlice(set, get, api),
   ...createGraphSlice(set, get, api),
+  ...createClearedSlice(set, get, api),
   ...createUiSlice(set, get, api),
   ...createLayoutSlice(set, get, api),
   ...createThemeSlice(set, get, api),
@@ -20,7 +22,7 @@ export const useGraphStore = create<GraphState>()((set, get, api) => ({
   /**
    * Record a completed drag operation so undo restores original positions.
    * Called by GraphCanvas on drag stop (single node or multi-selection).
-   * `leafId` tags the op with the canvas that recorded it — a drag in a
+   * `leafId` tags the op with the canvas that recorded it, a drag in a
    * non-active split viewport belongs to that leaf's history, and its per-view
    * position map (not the shared one) is what undo has to restore. The tag also
    * rides on the op itself so the history layer knows not to relocate the

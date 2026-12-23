@@ -83,7 +83,7 @@ describe("RELEVANT_OPTIONS", () => {
   });
 });
 
-describe("scopeOptionsToOrigin — a file import cannot be rewritten by saved scan defaults", () => {
+describe("scopeOptionsToOrigin: a file import cannot be rewritten by saved scan defaults", () => {
   test("the values a folder import leaves behind are neutralised for a file import", () => {
     // Exactly the settings a folder import produces and persists.
     const leaked: ImportOptions = {
@@ -142,7 +142,7 @@ describe("scopeOptionsToOrigin — a file import cannot be rewritten by saved sc
   });
 });
 
-describe("scopeOptionsToOrigin — a pasted export arrives intact", () => {
+describe("scopeOptionsToOrigin: a pasted export arrives intact", () => {
   /** Eight levels deep, plus a dotfile folder and an empty folder. */
   const deepExport = (): TreeEntry => {
     const node = (name: string, type: "folder" | "file", children?: TreeEntry[]): TreeEntry => ({

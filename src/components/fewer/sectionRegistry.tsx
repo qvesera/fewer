@@ -1,7 +1,7 @@
 /**
  * Single source of truth for sidebar section metadata.
  * Used by Sidebar (docked in sidebar) and DockArea (docked as column) so both
- * render from the same catalog. Availability is checked at render time —
+ * render from the same catalog. Availability is checked at render time, 
  * columns show an "unavailable" empty state instead of vanishing.
  */
 "use client";
@@ -12,8 +12,10 @@ import {
   SlidersHorizontal,
   Spline,
   EyeOff,
+  History,
   Tag as TagIcon,
   Layers,
+  Database,
 } from "lucide-react";
 import type { AreaEditor } from "@/lib/fewer/panelLayout";
 
@@ -57,6 +59,14 @@ export const SECTION_CATALOG: SectionMeta[] = [
     available: (s) => s.hiddenIds.length > 0 || (s.activeLeafHiddenIds ?? 0) > 0,
   },
   {
+    // T-383: canvases Clear Canvas removed, kept on this device (IndexedDB)
+    // and never uploaded. Only offered while something is actually kept.
+    id: "deleted",
+    title: "Recently Deleted",
+    icon: History,
+    available: (s) => (s.clearedSnapshots?.length ?? 0) > 0,
+  },
+  {
     id: "tags",
     title: "Tags",
     icon: TagIcon,
@@ -68,9 +78,17 @@ export const SECTION_CATALOG: SectionMeta[] = [
     icon: Layers,
     available: (s) => s.tier === "pro" && s.nodes.length > 0,
   },
+  {
+    // T-291: ranked folder/file bytes plus the card-sizing switch. Free in the
+    // sidebar like File/Hidden; docking it follows the panel workspace tier.
+    id: "usage",
+    title: "Disk Usage",
+    icon: Database,
+    available: (s) => s.nodes.length > 0 && !!s.hasSizes,
+  },
 ];
 
-/** Section ids that are always "in sidebar" — too core to dock. */
+/** Section ids that are always "in sidebar": too core to dock. */
 export const NON_DOCKABLE_SECTIONS: Set<string> = new Set();
 
 export function sectionMetaById(id: AreaEditor): SectionMeta | undefined {

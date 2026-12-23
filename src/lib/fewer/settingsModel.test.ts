@@ -97,8 +97,8 @@ describe("planRenewalLabel", () => {
   });
 
   it("a permanent plan has no date to show", () => {
-    expect(planRenewalLabel("pro", null, fmt, now)).toBe("No expiry — nothing to renew");
-    expect(planRenewalLabel("pro", "not-a-date", fmt, now)).toBe("No expiry — nothing to renew");
+    expect(planRenewalLabel("pro", null, fmt, now)).toBe("No expiry: nothing to renew");
+    expect(planRenewalLabel("pro", "not-a-date", fmt, now)).toBe("No expiry: nothing to renew");
     // Team is set by an organization: no renewal line at all.
     expect(planRenewalLabel("team", "2026-12-30T12:00:00Z", fmt, now)).toBeNull();
     // Free that never had a grant has nothing to report.
@@ -144,13 +144,13 @@ describe("validateProfileFields", () => {
     ).toEqual({ ok: false, message: "Username can't contain \"@\"." });
   });
 
-  it("stops at the first failure — a dangerous first name short-circuits the rest", () => {
+  it("stops at the first failure: a dangerous first name short-circuits the rest", () => {
     expect(
       validateProfileFields({ firstName: "null", lastName: "Lovelace", username: "bad@name" }),
     ).toEqual({ ok: false, message: "First name has an invalid value and can't be saved." });
   });
 
-  it("does not enforce required names — empty is allowed, mirroring the dialog", () => {
+  it("does not enforce required names: empty is allowed, mirroring the dialog", () => {
     expect(validateProfileFields({ firstName: "", lastName: "", username: "" })).toEqual({ ok: true });
   });
 
@@ -160,7 +160,7 @@ describe("validateProfileFields", () => {
     ).toEqual({ ok: false, message: "First name must be 100 characters or fewer." });
   });
 
-  it("accepts a username with surrounding spaces — trim happens only in buildProfileSaveBody", () => {
+  it("accepts a username with surrounding spaces: trim happens only in buildProfileSaveBody", () => {
     expect(validateProfileFields({ firstName: "Ada", lastName: "Lovelace", username: "  ada  " })).toEqual({ ok: true });
   });
 });
@@ -282,7 +282,7 @@ describe("visibleTabs", () => {
     ]);
   });
 
-  it("hides advanced for a guest mobile user — the tab would be empty", () => {
+  it("hides advanced for a guest mobile user: the tab would be empty", () => {
     expect(visibleTabs({ tier: "guest", isMobile: true, advancedMode: false })).toEqual([
       "account",
       "about",
@@ -305,7 +305,7 @@ describe("visibleTabs", () => {
     ]);
   });
 
-  it("the accessibility tab is never gated — no tier, mode or viewport takes it away", () => {
+  it("the accessibility tab is never gated: no tier, mode or viewport takes it away", () => {
     for (const opts of [
       { tier: "guest", isMobile: true, advancedMode: false },
       { tier: "free", isMobile: false, advancedMode: false },
@@ -383,7 +383,7 @@ describe("interface scale", () => {
       expect(uiScaleValue(opt.scale)).toBe(opt.value);
       expect(uiScaleFromValue(opt.value)).toBe(opt.scale);
     }
-    // An unknown control value reads as Auto — never a silent 100%.
+    // An unknown control value reads as Auto, never a silent 100%.
     expect(uiScaleFromValue("200")).toBeNull();
   });
 

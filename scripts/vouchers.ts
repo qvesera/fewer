@@ -1,11 +1,11 @@
 #!/usr/bin/env bun
 /**
- * vouchers.ts — mint and inspect voucher codes (T-313).
+ * vouchers.ts: mint and inspect voucher codes (T-313).
  *
  * A voucher is an operator-issued promo code that grants a fixed number of Pro
  * months to whoever redeems it in Settings → Account. This script is the ONLY
  * way to create one, and it needs SUPABASE_SERVICE_ROLE_KEY (never in this
- * repo, never in the client bundle) — that is the whole reason the feature is
+ * repo, never in the client bundle): that is the whole reason the feature is
  * safe to develop in the open: the public code has no mint path, the operator's
  * key does. The script refuses to run with anything but a service-role key.
  *
@@ -143,7 +143,7 @@ async function mint(): Promise<void> {
   );
 }
 
-/** `2027-01-31 09:12` — compact, sorts by eye, no locale surprises. */
+/** `2027-01-31 09:12`: compact, sorts by eye, no locale surprises. */
 function stamp(value: string | null): string {
   if (!value) return "-";
   const d = new Date(value);

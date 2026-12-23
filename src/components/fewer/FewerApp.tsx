@@ -4,11 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   Sidebar,
-  SearchPanel,
   ErrorBoundary,
   GraphCanvas,
 } from ".";
 import { CanvasLiveRegion } from "./CanvasLiveRegion";
+import { ClearCanvasConfirmDialog } from "./ClearCanvasConfirmDialog";
 import { useGraphStore } from "@/store/graphStore";
 import { useDialogState, useViewState } from "@/store/hooks";
 import { treeToGraph } from "@/lib/fewer/treeToGraph";
@@ -28,9 +28,11 @@ import { loadLayoutFromStorage, defaultLayout } from "@/lib/fewer/panelLayout";
 import { tierOf, can } from "@/lib/fewer/tiers";
 import { cloudFeature } from "@/lib/fewer/features";
 import { devTierOverride } from "@/lib/fewer/devTier";
+import { installE2EStoreHook } from "@/lib/fewer/e2eStoreHook";
 import { SEARCH_HISTORY_KEY } from "@/lib/fewer/searchHistory";
 import { TUTORIAL_STORAGE_KEY, TUTORIAL_BEGINNER_DONE_KEY } from "@/lib/fewer/tutorial";
 import { applySnapshot, loadGraphLocal, saveGraphLocal, pruneNodeForSave } from "@/lib/fewer/snapshot";
+import { listClearedSnapshots } from "@/lib/fewer/clearedCanvas";
 import { saveHistoryLocal, loadHistoryLocal, clearHistoryLocal } from "@/lib/fewer/historyStorage";
 import { onStorageKey } from "@/lib/fewer/storageSync";
 import { cn } from "@/lib/utils";
@@ -88,7 +90,7 @@ export function FewerApp() {
   const [referralCode, setReferralCode] = useState("");
   const resizingRef = useRef(false);
 
-  const { importFlowOpen, setImportFlowOpen, addChildOpen, setAddChildOpen, addStandaloneOpen, setAddStandaloneOpen, addParentOpen, setAddParentOpen, notificationOpen, setNotificationOpen, authOpen, setAuthOpen, passkeyOnboardingOpen, setPasskeyOnboardingOpen, sidebarSide } = useDialogState();
+  const { importFlowOpen, setImportFlowOpen, addChildOpen, setAddChildOpen, addStandaloneOpen, setAddStandaloneOpen, addParentOpen, setAddParentOpen, notificationOpen, setNotificationOpen, clearCanvasConfirmOpen, setClearCanvasConfirmOpen, authOpen, setAuthOpen, passkeyOnboardingOpen, setPasskeyOnboardingOpen, sidebarSide } = useDialogState();
   const { panelTree } = useViewState();
 
   // Offers a passkey right after a new account is created (email confirmation
@@ -101,6 +103,12 @@ export function FewerApp() {
       setSidebarOpen(false);
     }
   }, [device.isMobile, setSidebarOpen]);
+
+  // E2E-only store handle (T-352): a no-op unless the build set
+  // NEXT_PUBLIC_E2E_STORE_HOOK, so split-pane specs can assert per-view state.
+  useEffect(() => {
+    installE2EStoreHook();
+  }, []);
 
   // Hydrate browser-only state once on mount (search history, tutorial flags).
   // Panel layout hydrates separately below, gated on the user's tier.
@@ -133,12 +141,12 @@ export function FewerApp() {
   }, [setAuthOpen]);
 
   // Tier: who is the visitor? Derived from auth + profile, never persisted.
-  // Panel layout hydration is keyed on tier — Pro gets their stored workspace,
+  // Panel layout hydration is keyed on tier. Pro gets their stored workspace,
   // guests/free get the default single canvas.
   useEffect(() => {
     const apply = async () => {
       // `?tier=` (dev builds only) forces the tier so the Pro surface is testable
-      // without a Pro account — see devTier.ts. The server still enforces the real
+      // without a Pro account: see devTier.ts. The server still enforces the real
       // plan; production builds ignore it.
       const tier = devTierOverride() ?? tierOf(user, profile.plan);
     const prev = useGraphStore.getState().tier;
@@ -153,7 +161,7 @@ export function FewerApp() {
     // render when prev is still the default "guest".
     if (tier === prev && prev !== "guest") return;
 
-    // Drop the tag filter when downgrading — a non-Pro user must not have
+    // Drop the tag filter when downgrading: a non-Pro user must not have
     // hidden cards with no chip to clear them.
     if (prev === "pro" && tier !== "pro") {
       useGraphStore.getState().dropTagFilter();
@@ -231,13 +239,13 @@ export function FewerApp() {
           if (parsed.viewSettings) {
             useGraphStore.setState({ viewSettings: parsed.viewSettings });
           }
-        } catch { /* corrupt — skip */ }
+        } catch { /* corrupt: skip */ }
       }),
     ];
     return () => { unsubs.forEach((u) => u()); };
   }, []);
 
-  // Sidebar drag-resize handler — adapts to left/right side
+  // Sidebar drag-resize handler: adapts to left/right side
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
       if (!resizingRef.current) return;
@@ -271,7 +279,7 @@ export function FewerApp() {
   const pendingAuthHashRef = useRef("");
 
   /**
-   * Core hash-link handler — called on mount and on `hashchange`.
+   * Core hash-link handler: called on mount and on `hashchange`.
    * Reads the hash from `rawHash` or `window.location.hash`.
    */
   const handleHashLink = useCallback(
@@ -292,10 +300,10 @@ export function FewerApp() {
         try {
           sessionStorage.setItem(PENDING_AUTH_HASH_KEY, hash);
         } catch {
-          /* quota — the ref still holds it for this page's lifetime */
+          /* quota: the ref still holds it for this page's lifetime */
         }
         setAuthOpen(true);
-        // Strip only the query param — keep the hash so the sessionStorage
+        // Strip only the query param: keep the hash so the sessionStorage
         // restore effect still sees it (and defers), and so the post-login
         // replay reads the same value.
         window.history.replaceState(null, "", window.location.pathname + window.location.hash);
@@ -344,6 +352,56 @@ export function FewerApp() {
           return;
         }
 
+        if (kind === "member") {
+          const { parseMemberInvite, GRAPHS_CHANGED_EVENT } = await import("@/lib/fewer/memberModel");
+          const invite = parseMemberInvite(hash);
+          if (!invite) { toast({ title: "Invalid invite link", description: "Could not read the invite.", variant: "destructive" }); return; }
+          try {
+            const previewRes = await fetch(`/api/graphs/invite/${encodeURIComponent(invite.token)}`);
+            const preview = await previewRes.json().catch(() => ({}));
+            const acceptRes = await fetch(`/api/graphs/invite/${encodeURIComponent(invite.token)}`, { method: "POST" });
+            const accepted = await acceptRes.json().catch(() => ({}));
+            if (!acceptRes.ok) {
+              toast({
+                title: "Could not accept the invite",
+                description: accepted.error || preview.error || "The invite may have expired.",
+                variant: "destructive",
+              });
+              return;
+            }
+            // An encrypted graph's invite carries the graph key (T-371): keep it,
+            // wrapped under this account's key when there is one.
+            if (invite.key && accepted.graph_id) {
+              try {
+                const [{ storeAcceptedGraphKey }, { e2eeState }] = await Promise.all([
+                  import("@/lib/fewer/e2eeGraphKeys"),
+                  import("@/lib/fewer/e2eeKeys"),
+                ]);
+                const s = e2eeState();
+                await storeAcceptedGraphKey(accepted.graph_id, invite.key, { adk: s.adk, userId: s.userId });
+              } catch {
+                toast({
+                  title: "Graph key not saved",
+                  description: "The invite was accepted, but its key could not be stored on this device.",
+                  variant: "destructive",
+                });
+              }
+            }
+            window.history.replaceState(null, "", window.location.pathname);
+            window.dispatchEvent(new Event(GRAPHS_CHANGED_EVENT));
+            const graphName = preview?.invite?.graph_name;
+            toast({
+              title: "Invite accepted",
+              description: graphName
+                ? `“${graphName}” is now in your Shared with you list.`
+                : "The graph is now in your Shared with you list.",
+            });
+          } catch {
+            toast({ title: "Invite error", description: "Could not reach the server.", variant: "destructive" });
+          }
+          return;
+        }
+
         if (kind === "theme") {
           const themeId = hash.slice(2);
           if (!themeId) { toast({ title: "Invalid theme link", description: "Could not load the theme from the URL.", variant: "destructive" }); return; }
@@ -378,7 +436,7 @@ export function FewerApp() {
             if (opened == null) {
               toast({
                 title: "Encrypted share",
-                description: "This link is missing its key — encrypted links only open with the full URL (including everything after the last colon).",
+                description: "This link is missing its key: encrypted links only open with the full URL (including everything after the last colon).",
                 variant: "destructive",
               });
               return;
@@ -395,14 +453,14 @@ export function FewerApp() {
           return;
         }
 
-        // Unknown prefix — build can't handle this link.
+        // Unknown prefix: build can't handle this link.
         toast({ title: "Unsupported link", description: UNSUPPORTED_LINK_MESSAGE, variant: "destructive" });
       });
     },
     [hashLoaded, toast, setHashLoaded, setAuthOpen, user, authLoading],
   );
 
-  // Load shared graph from URL hash on mount — and again when the auth session
+  // Load shared graph from URL hash on mount, and again when the auth session
   // resolves, since a hash parked on "wait" was never claimed (T-274).
   useEffect(() => { handleHashLink(); }, [handleHashLink]);
 
@@ -416,7 +474,7 @@ export function FewerApp() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, [handleHashLink]);
 
-  // Restore the last graph from sessionStorage on mount — unless a share/saved
+  // Restore the last graph from sessionStorage on mount, unless a share/saved
   // link hash is present, which loads its own graph and wins over the generic
   // local cache. Settings are applied separately (useSettingsSync); a graph
   // load never touches settings, so there's no ordering hazard.
@@ -428,16 +486,30 @@ export function FewerApp() {
     if (!local) { clearHistoryLocal(); return; }
     try {
       applySnapshot(local.data, { source: local.dataSource ?? "local" });
+      useGraphStore.setState({ currentDirectory: local.currentDirectory ?? null });
       const hist = loadHistoryLocal();
       if (hist) useGraphStore.setState({ past: hist.past, future: hist.future });
     } catch {
-      /* corrupt/incompatible cache — start fresh */
+      /* corrupt/incompatible cache: start fresh */
       clearHistoryLocal();
     }
   }, [hashLoaded]);
 
+  // Recently Deleted (T-383) lives in IndexedDB on this device: seed the store
+  // with its metadata once on mount so the sidebar section can advertise
+  // itself (the section registry reads store state only).
+  useEffect(() => {
+    let cancelled = false;
+    void listClearedSnapshots().then((list) => {
+      if (!cancelled) useGraphStore.getState().setClearedSnapshots(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Persist the current graph (nodes/edges/dataSource/localRootPath) to
-  // sessionStorage so a reload restores the canvas. Per-tab isolation —
+  // sessionStorage so a reload restores the canvas. Per-tab isolation, 
   // each tab caches its own graph independently. Debounced: dragging nodes
   // commits a store update per frame, so writes are batched. Empty graph →
   // saveGraphLocal removes the key (covers Clear canvas).
@@ -449,14 +521,15 @@ export function FewerApp() {
         state.edges === prev.edges &&
         state.groups === prev.groups &&
         state.dataSource === prev.dataSource &&
-        state.localRootPath === prev.localRootPath
+        state.localRootPath === prev.localRootPath &&
+        state.currentDirectory === prev.currentDirectory
       ) {
         return;
       }
       if (graphTimerRef.current) clearTimeout(graphTimerRef.current);
       graphTimerRef.current = setTimeout(() => {
         const s = useGraphStore.getState();
-        saveGraphLocal({ nodes: s.nodes.map(pruneNodeForSave), edges: s.edges, tags: s.tags, groups: s.groups ?? [], dataSource: s.dataSource, localRootPath: s.localRootPath, baseline: s.baseline ?? undefined });
+        saveGraphLocal({ nodes: s.nodes.map(pruneNodeForSave), edges: s.edges, tags: s.tags, groups: s.groups ?? [], dataSource: s.dataSource, localRootPath: s.localRootPath, currentDirectory: s.currentDirectory ?? null, baseline: s.baseline ?? undefined });
       }, 500);
     });
     return () => {
@@ -481,7 +554,7 @@ export function FewerApp() {
 
 
   // Handle OAuth callback query params (?cloud=connected|error). The
-  // ?auth=open gate lives inside handleHashLink — single source of truth.
+  // ?auth=open gate lives inside handleHashLink, single source of truth.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const cloud = params.get("cloud");
@@ -496,7 +569,7 @@ export function FewerApp() {
   }, [toast]);
 
   // After sign-in succeeds, replay any hash held by the ?auth=open gate.
-  // Reads the ref first, then sessionStorage — GitHub/Google sign-in is a
+  // Reads the ref first, then sessionStorage. GitHub/Google sign-in is a
   // full-page OAuth redirect, so only the stored copy survives that trip.
   useEffect(() => {
     if (!user) return;
@@ -564,7 +637,7 @@ export function FewerApp() {
       {/* The skip link in layout.tsx targets this landmark: tabindex -1 so
           focus lands inside the workspace, not back at the document top. */}
       <main id="main-content" tabIndex={-1} className="flex min-h-0 flex-1">
-        {/* Sidebar wrapper — positioned by sidebarSide */}
+        {/* Sidebar wrapper: positioned by sidebarSide */}
         <div
           className="relative hidden sm:block shrink-0 min-h-0 overflow-hidden"
           style={{
@@ -628,8 +701,8 @@ export function FewerApp() {
       <SectionDragLayer />
 
       <ExportPanel />
-      <SearchPanel />
       <CanvasLiveRegion />
+      <ClearCanvasConfirmDialog open={clearCanvasConfirmOpen} onOpenChange={setClearCanvasConfirmOpen} />
       <BatchRenameDialog />
       <ParentPickerDialog />
       <NotificationPanel open={notificationOpen} onClose={() => setNotificationOpen(false)} />

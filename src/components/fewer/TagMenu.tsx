@@ -16,7 +16,7 @@ import { TAG_PALETTE, tagSelectionState } from "@/lib/fewer/tags";
 import { selectByTag } from "@/lib/fewer/batchSelect";
 
 /**
- * "Tags" submenu inside a node's context menu — the ONE tag-assignment UI,
+ * "Tags" submenu inside a node's context menu, the ONE tag-assignment UI,
  * whether it serves a single card or a multi-selection. Lists every tag as a
  * checkbox (checked = all target nodes carry it, indeterminate = only some) and
  * a "+ New tag" row that creates one and immediately assigns it. Clicking a

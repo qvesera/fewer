@@ -148,7 +148,7 @@ describe("applyViewState undo guard for tag filters", () => {
     expect(pastBefore).toBeGreaterThan(0);
     s().dropTagFilter(); // clears without undo
 
-    // Downgrade to free — the undo should now be suppressed for tag fields.
+    // Downgrade to free: the undo should now be suppressed for tag fields.
     useGraphStore.setState({ tier: "free" });
     s().undo();
     expect(s().tagFilter).toEqual([]);

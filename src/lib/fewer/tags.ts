@@ -22,7 +22,7 @@ export const TAG_FALLBACK_COLOR = "#94a3b8";
 
 /**
  * Colour-blind-safe variant of TAG_PALETTE (T-215 / #514): the Okabe-Ito
- * hues — the reference set for dichromacy — ordered so neighbouring tags also
+ * hues (the reference set for dichromacy) ordered so neighbouring tags also
  * differ in luminance, which is the channel every colour vision deficiency
  * keeps. The default rainbow collapses for that reader (its first five entries
  * are red/orange/amber/lime/emerald: one yellowish band under deuteranopia).
@@ -52,10 +52,10 @@ export function safeTagColor(color: string): string {
   return i === undefined ? color : TAG_PALETTE_CB[i];
 }
 
-/** Tag colors shown on a ring — anything beyond this is counted as "+N" overflow. */
+/** Tag colors shown on a ring: anything beyond this is counted as "+N" overflow. */
 export const TAG_RING_CAP = 5;
 
-/** Width of the ring band in px — the single number behind the band in BOTH
+/** Width of the ring band in px: the single number behind the band in BOTH
  *  renderers: `TagRing` insets/pads `.gm-tag-ring` by it inline, and the
  *  exporter strokes its ring path at the band's centreline
  *  (`cardRadius + TAG_RING_WIDTH / 2`). */
@@ -89,8 +89,8 @@ function perimeterPointAngle(s: number, w: number, h: number): number {
 
 /**
  * Ring geometry for `n` equal shares of the outline: the angle the gradient
- * starts from (the seam, bottom-left corner) and the percent offset — clockwise
- * from that seam — of the k-th color boundary.
+ * starts from (the seam, bottom-left corner) and the percent offset, clockwise
+ * from that seam: of the k-th color boundary.
  *
  * With usable `dims` the boundaries sit at equal OUTLINE LENGTH; otherwise they
  * fall back to equal angle, which is what a square card wants anyway.
@@ -129,7 +129,7 @@ function ringGeometry(
  * Colors follow TAG ORDER clockwise around the ring, starting at the left:
  * the seam sits at the bottom-left corner, so reading the ring clockwise from
  * the left (up the left edge, across the top) meets the first tag, then the
- * second, and so on — first color left, next across the top, last wrapping the
+ * second, and so on: first color left, next across the top, last wrapping the
  * right/bottom to the seam. This matches the TagDots row and keeps odd tag
  * counts from reading backwards (an un-reversed list starting at the top reads
  * g1 → gN, which looks anti-clockwise).
@@ -138,7 +138,7 @@ function ringGeometry(
  * a conic-gradient divides by angle from the center, so equal-angle wedges
  * paint visibly unequal bands on a rectangular card (worse for odd counts).
  * Falls back to equal-angle (square) stops when no dims are given (or they are
- * non-positive) — e.g. before React Flow has measured the node.
+ * non-positive): e.g. before React Flow has measured the node.
  *
  * @example
  * buildTagRingGradient(["#f00", "#00f"]) // "conic-gradient(from 225deg, #f00 0%, #f00 50%, #00f 50%, #00f 100%)"
@@ -147,7 +147,7 @@ function ringGeometry(
  *   // top edge reads red → green left-to-right, blue wraps the bottom
  */
 export function buildTagRingGradient(colors: string[], dims?: TagRingDims): string {
-  // Display order — the FIRST tag is the ring's starting color at the left.
+  // Display order: the FIRST tag is the ring's starting color at the left.
   const capped = colors.slice(0, TAG_RING_CAP);
   if (capped.length === 0) return "";
   if (capped.length === 1) return capped[0];
@@ -174,7 +174,7 @@ export function firstTagId(node: FewerNode): string | null {
 }
 
 /**
- * Tag state across a selection of node ids — what the Tags submenu renders as a
+ * Tag state across a selection of node ids: what the Tags submenu renders as a
  * checkbox: "all" (every present node carries it → checked), "some" (mixed →
  * indeterminate), "none" (unchecked). Ids that resolve to no node are ignored,
  * so a stale selection can neither pin a mixed state nor block the checked
@@ -207,7 +207,7 @@ export function makeTagLabelLookup(tags: Tag[]): (id: string) => string {
 
 /** Resolve a tag's color from the registry, falling back to a neutral color.
  *  With `colorBlindSafe` the palette index is remapped through
- *  TAG_PALETTE_CB — a paint-time decision, so the stored colour is untouched. */
+ *  TAG_PALETTE_CB: a paint-time decision, so the stored colour is untouched. */
 export function colorForTag(tags: Tag[], id: string, colorBlindSafe = false): string {
   const found = tags.find((t) => t.id === id);
   const color = found ? found.color : TAG_FALLBACK_COLOR;
@@ -215,7 +215,7 @@ export function colorForTag(tags: Tag[], id: string, colorBlindSafe = false): st
 }
 
 /**
- * The colors a tag ring paints for a node, in display order — the single
+ * The colors a tag ring paints for a node, in display order, the single
  * contract shared by the canvas ring and the SVG/PNG exporter, so both always
  * paint the SAME tags in the SAME order around the outline.
  *

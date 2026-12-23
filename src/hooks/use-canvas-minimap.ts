@@ -36,7 +36,7 @@ export function useCanvasMinimap({ isDark, leafId }: UseCanvasMinimapDeps): UseC
       width: miniMapSize, height: miniMapSize,
       // Frosted glass like .gm-float: flat 60% alpha lets canvas nodes bleed
       // through; 80% background + blur keeps the minimap legible. The shell's
-      // WebKit lacks color-mix() — plain var() keeps it legible there (T-091).
+      // WebKit lacks color-mix(): plain var() keeps it legible there (T-091).
       background: CSS.supports?.("background", "color-mix(in srgb, red 50%, transparent)")
         ? "color-mix(in srgb, var(--background) 80%, transparent)"
         : "var(--background)",

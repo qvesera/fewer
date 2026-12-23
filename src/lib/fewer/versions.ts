@@ -1,5 +1,5 @@
 // Version-history helpers. `recordVersion` is the single place that writes a
-// snapshot for a saved graph — called from the save flow (/api/graphs POST)
+// snapshot for a saved graph: called from the save flow (/api/graphs POST)
 // and the explicit version endpoint. It dedupes identical consecutive saves
 // and prunes to a bounded window so history doesn't grow unbounded.
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -16,7 +16,7 @@ export function envelopeHashOf(data: unknown): string | null {
   return isEnvelope(data) ? data.h : null;
 }
 
-/** ISO timestamp `days` before now — the plan retention cutoff. */
+/** ISO timestamp `days` before now: the plan retention cutoff. */
 export function retentionCutoffIso(days: number): string {
   return new Date(Date.now() - days * DAY_MS).toISOString();
 }
@@ -25,7 +25,10 @@ export function retentionCutoffIso(days: number): string {
  * Order-independent deep equality for graph snapshots. Compares object keys by
  * name (not insertion order) and arrays index-wise. Needed because the server
  * stores `data` as Postgres `jsonb`, which does not preserve object key order,
- * so `JSON.stringify` comparisons would mismatch identical snapshots.
+ * so `JSON.stringify` comparisons would mismatch identical snapshots. Keys
+ * whose value is `undefined` are ignored: JSON drops them on the way to the
+ * server, so a fresh snapshot (`baseline: undefined`) must equal the stored row
+ * that never had the key.
  */
 export function graphDataEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true;
@@ -38,8 +41,9 @@ export function graphDataEqual(a: unknown, b: unknown): boolean {
   }
   const objA = a as Record<string, unknown>;
   const objB = b as Record<string, unknown>;
-  const aKeys = Object.keys(objA);
-  if (aKeys.length !== Object.keys(objB).length) return false;
+  const definedKeys = (o: Record<string, unknown>) => Object.keys(o).filter((k) => o[k] !== undefined);
+  const aKeys = definedKeys(objA);
+  if (aKeys.length !== definedKeys(objB).length) return false;
   for (const k of aKeys) {
     if (!Object.prototype.hasOwnProperty.call(objB, k)) return false;
     if (!graphDataEqual(objA[k], objB[k])) return false;
@@ -118,7 +122,7 @@ async function pruneVersions(
  * snapshot is byte-identical (re-saving without changes shouldn't spam
  * history), then prunes: at most {@link MAX_VERSIONS_PER_GRAPH} snapshots
  * per graph, and nothing older than the plan's `retentionDays` window
- * (free = 30, pro/team = 365 — see plans.ts).
+ * (free = 30, pro/team = 365, see plans.ts).
  */
 export async function recordVersion(
   supabase: SupabaseClient,
@@ -131,7 +135,7 @@ export async function recordVersion(
   const nodeCount = nodeCountOf(data, explicitNodeCount);
 
   // Dedup: if the latest recorded version matches, skip. Encrypted payloads
-  // compare by content hash — the ciphertext differs on every save.
+  // compare by content hash: the ciphertext differs on every save.
   const latestRow = await fetchLatestRow(supabase, saved_graph_id);
   if (latestRow && sameSnapshot(latestRow.data, data)) {
     return { recorded: false };

@@ -2,7 +2,7 @@ import type { FewerNode } from "./types";
 
 /**
  * The sentence a screen reader hears when the canvas selection moves
- * (T-215 / #514). Name first — that is what a non-visual reader scans — then
+ * (T-215 / #514). Name first (that is what a non-visual reader scans) then
  * the kind, position in the tree, size, tags, and the flags that change what
  * the next keystroke will do. Kept pure: the component that owns the live
  * region resolves child counts, depth and tag names from the store and passes

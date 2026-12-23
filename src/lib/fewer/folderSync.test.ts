@@ -1,11 +1,12 @@
 import { describe, test, expect, mock, afterEach } from "bun:test";
-import { refreshViaPathWalk } from "./folderSync";
+import { refreshFolderFromDisk, refreshViaPathWalk } from "./folderSync";
 import { DEFAULT_IMPORT_OPTIONS } from "./importOptions";
 import type { FewerNode, FewerEdge, TreeEntry } from "./types";
+import { useGraphStore } from "@/store/graphStore";
 
 /**
  * refreshViaPathWalk is the only folderSync function that doesn't need the
- * live FS Access API — it resolves an absolute path, fetches from the dev
+ * live FS Access API: it resolves an absolute path, fetches from the dev
  * server, and hands the result to treeToGraph. We mock fetch + treeToGraph to
  * exercise all three return channels (ok / no-handle / error).
  */
@@ -92,6 +93,42 @@ describe("refreshViaPathWalk", () => {
     if (result.status === "error") {
       expect(result.error).toBe("boom");
     }
+  });
+});
+
+describe("refreshFolderFromDisk import options", () => {
+  test("forwards the saved import options under the depth cap", async () => {
+    useGraphStore.setState({
+      ...useGraphStore.getInitialState(),
+      nodes: [
+        { id: "root", type: "folder", position: { x: 0, y: 0 },
+          data: { label: "root", path: "root", type: "folder", isRoot: true } },
+        { id: "sub", type: "folder", position: { x: 0, y: 0 },
+          data: { label: "sub", path: "root/sub", type: "folder" } },
+      ] as FewerNode[],
+      edges: [],
+      localRootPath: "/abs/root",
+      importOptions: { ...DEFAULT_IMPORT_OPTIONS, skipEmptyFolders: false, includeHidden: true },
+    });
+    const captured: { path?: string; options?: { skipEmptyFolders: boolean; includeHidden: boolean; maxDepth: number } } = {};
+    (globalThis as any).fetch = mock(async (_url: string, init: { body: string }) => {
+      const parsed = JSON.parse(init.body);
+      captured.path = parsed.path;
+      captured.options = parsed.options;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ tree: { name: "sub", type: "folder", children: [] } }),
+      };
+    });
+
+    const result = await refreshFolderFromDisk("sub");
+    expect(result.status).toBe("ok");
+    expect(captured.path).toBe("/abs/root/sub");
+    expect(captured.options?.skipEmptyFolders).toBe(false);
+    expect(captured.options?.includeHidden).toBe(true);
+    expect(captured.options?.maxDepth).toBe(3);
+    useGraphStore.setState(useGraphStore.getInitialState(), true);
   });
 });
 

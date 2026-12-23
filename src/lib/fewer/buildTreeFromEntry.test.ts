@@ -82,7 +82,7 @@ describe("buildTreeFromEntry (legacy drop entries)", () => {
       opts({ maxDepth: 2, skipEmptyFolders: false }),
     );
     // `inner` (depth 2) is at the cap: it is scanned for presence but its own
-    // children are never read — `deep.ts` (depth 3) stays out of the tree.
+    // children are never read: `deep.ts` (depth 3) stays out of the tree.
     expect(tree.children!.map((c) => c.name)).toEqual(["src"]);
     expect(tree.children![0]!.children!.map((c) => c.name)).toEqual(["inner"]);
     expect(tree.children![0]!.children![0]!.children).toEqual([]);

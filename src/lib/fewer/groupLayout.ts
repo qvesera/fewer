@@ -2,20 +2,20 @@
  * Collapsed groups as real layout blocks (T-179/T-180, issues #437/#439).
  *
  * A collapsed group is drawn as a pill, so the layout must reserve exactly one
- * pill-sized slot for it — otherwise the tree either keeps the whole expanded
+ * pill-sized slot for it: otherwise the tree either keeps the whole expanded
  * member block (a multi-card hole in TB) or compacts over it and strands the
  * pill at coordinates from another layout (any view that derives its own,
  * e.g. every non-TB direction).
  *
  * Two shapes of group, two modes (T-180):
  *
- * - COMPACT — a run of LEAF cards under at most one visible parent: the
+ * - COMPACT: a run of LEAF cards under at most one visible parent: the
  *   members are replaced by ONE synthetic node sized
  *   `COLLAPSED_PILL_WIDTH × COLLAPSED_PILL_HEIGHT`, carrying the first
  *   member's `data` (so sibling sort order does not jump) with the members'
  *   edges redirected onto it. The engine places it in the view's own
  *   coordinates and the resolved position IS the pill rect.
- * - ANCHOR — anything else (members with visible children outside the group,
+ * - ANCHOR: anything else (members with visible children outside the group,
  *   members under several parents, an ancestor and its descendant in the same
  *   group): nothing is re-parented. The members stay in the layout as
  *   invisible geometry, so their subtrees keep their depth and position, and
@@ -24,7 +24,7 @@
  *   and promoted a depth level (#439).
  *
  * The pill is a REAL node (`type: "groupPill"`), so its inherited connections
- * are ordinary React Flow edges re-pointed at it (`pillsForViewEdges`) — the
+ * are ordinary React Flow edges re-pointed at it (`pillsForViewEdges`), the
  * same renderer, style, dash and width as every folder→file edge, no drawn
  * stub layer.
  *
@@ -42,7 +42,7 @@ import {
   type GroupBounds,
 } from "./groups";
 
-/** Prefix of a synthetic pill node's id — never in the store, only painted. */
+/** Prefix of a synthetic pill node's id: never in the store, only painted. */
 const PILL_ID_PREFIX = "__group_pill__:";
 
 /** Id of the synthetic layout node standing in for a collapsed group. */
@@ -169,14 +169,14 @@ export function collapseToLayoutBlocks(
   }
   if (pills.length === 0) {
     // Anchors only: the layout input is untouched (the members were never in it
-    // twice) — the pill rects come from their laid-out block instead.
+    // twice): the pill rects come from their laid-out block instead.
     return { nodes: [...nodes], edges: [...edges], pillNodes, anchored };
   }
 
   const nextNodes = [...nodes.filter((n) => !replace.has(n.id)), ...pills];
 
   // Re-point edges at the pills. Several members share one parent, so the
-  // redirect can produce the same edge several times — a duplicate would lay
+  // redirect can produce the same edge several times, a duplicate would lay
   // the pill out once per copy; a member→member edge inside the group becomes
   // a self-loop and disappears.
   const seen = new Set<string>();
@@ -226,7 +226,7 @@ export function makePillNode(
 /**
  * Anchor groups' pills, injected AFTER positions are applied (T-180): a
  * compact group's pill arrives from the layout, but an anchor group never runs
- * a pass — its members stay invisible geometry — so its pill is placed on their
+ * a pass (its members stay invisible geometry) so its pill is placed on their
  * block (`groupPill`, the invariant #439 was about) with no re-flow.
  *
  * `members` is where to FIND the hidden members (the store list with the
@@ -284,7 +284,7 @@ export function viewMemberNodes(
  * hidden member is re-pointed at that member's pill, deduped (several members
  * share one parent) with member→member self-loops dropped, and only when the
  * far end is painted. Same `id: source->target` convention as the compact
- * layout rewrite, so the two never collide. Derived from the edge list alone —
+ * layout rewrite, so the two never collide. Derived from the edge list alone, 
  * nothing enters the snapshot, the exporter, undo or the store.
  */
 export function pillsForViewEdges(
@@ -327,7 +327,7 @@ export function pillsForViewEdges(
 }
 
 /**
- * The pill rects, read from the PAINTED pill nodes — compact and anchor alike,
+ * The pill rects, read from the PAINTED pill nodes, compact and anchor alike,
  * after every overlay (per-view position overrides included), so the rect, the
  * node and its handles can never disagree. Feeds the frame shell and the
  * zoom-to-selection targets from one source.

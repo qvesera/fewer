@@ -1,5 +1,5 @@
 /**
- * Characterization suite for GraphCanvas — the repo's highest-dependency
+ * Characterization suite for GraphCanvas: the repo's highest-dependency
  * untested file (94 dependents). Covers CanvasOverlays, CanvasContextMenu,
  * and a GraphCanvas smoke render.
  */
@@ -34,6 +34,8 @@ const VS = {
   edgeAnimated: false, edgeAnimatedSelectedOnly: false,
   edgeStrokeStyle: "solid" as const, edgeWidth: 1,
   direction: "TB" as const, hiddenIds: [] as string[], collapsedFolderIds: [] as string[],
+  sortKey: "name" as const, sortDir: "asc" as const, shynessScale: 1,
+  categoryFilter: [] as never[], tagFilter: [] as string[], maxDisplayDepth: 0,
 };
 
 // ── CanvasOverlays ───────────────────────────────────────────────────────
@@ -114,7 +116,7 @@ describe("CanvasContextMenu", () => {
     expect(screen.getByText("Delete Connection")).toBeDefined();
   });
 
-  test("Clear Canvas resets store nodes", () => {
+  test("Clear Canvas opens the confirm dialog instead of resetting directly", () => {
     seedStore({ nodes: [{ id: "n1" }] });
     render(
       <CanvasContextMenu
@@ -125,7 +127,10 @@ describe("CanvasContextMenu", () => {
       />,
     );
     fireEvent.click(screen.getByText("Clear Canvas"));
-    expect(useGraphStore.getState().nodes).toEqual([]);
+    // Clearing now requires confirmation; the graph is not reset until the user
+    // confirms (the action cannot be undone).
+    expect(useGraphStore.getState().clearCanvasConfirmOpen).toBe(true);
+    expect(useGraphStore.getState().nodes).toEqual([{ id: "n1" }]);
   });
 });
 
@@ -155,7 +160,7 @@ describe("GraphCanvas smoke", () => {
 
   test("a leaf with no selection of its own neither claims nor rebuilds on mount (#285)", () => {
     // leafB is the canvas a split just created: another view owns the shared
-    // selection. Mounting it must not write to the store at all — no version
+    // selection. Mounting it must not write to the store at all, no version
     // bump (that re-pushes edges in every mounted view) and no stolen
     // activation, which is what looped two canvases into a crash.
     seedStore({

@@ -1,4 +1,4 @@
-# fewer task ledger — owned by scripts/tasks.py. Never edit by hand:
+# fewer task ledger: owned by scripts/tasks.py. Never edit by hand:
 # run a verb (python3 scripts/tasks.py -h) and `validate` to check.
 version: 1
 tasks:
@@ -7515,7 +7515,7 @@ tasks:
   session_count: 2
 - id: "T-260"
   title: "Export Changes for archives: replay graph edits inside a zip with 7z"
-  status: "triaged"
+  status: "done"
   type: "feat"
   area: "export"
   tier: 1
@@ -7649,7 +7649,7 @@ tasks:
   session_count: 1
 - id: "T-264"
   title: "Archive to folder transitions and Compress folder action"
-  status: "triaged"
+  status: "done"
   type: "feat"
   area: "export"
   tier: 1
@@ -7662,14 +7662,20 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "none"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-23T12:58:06Z"
   notes: []
-  sessions: []
+  sessions:
+  - start: "2026-12-20T20:26:23Z"
+    end: "2026-12-20T20:26:23Z"
+    measured: true
+    note: "Umbrella closure: no direct work on the umbrella; effort lives on the children T-265 (7m, #616), T-266 (5m, #616), T-267 (6m, #617) and T-268 (3m, #620). All four children are done, so the archive transitions umbrella closes."
+    proof: ["#616", "#617", "#620"]
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-265"
   title: "Changes plan: archive-folder transitions and cross-boundary moves"
   status: "done"
@@ -7846,7 +7852,7 @@ tasks:
   session_count: 0
 - id: "T-271"
   title: "Size display stops at MB - 2 GB renders as 2000.0 MB; scale formatter to PB across cards, export, stats and auto-index parsing"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "ux"
   tier: 0
@@ -7892,7 +7898,7 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:41:59Z"
-  notes: ["2026-11-24T08:42:39Z · Gmail-filter/IFTTT shape: triggers -> conditions -> actions, so a rule set is {when[], if[], then[]}. Store it account-scoped in user_settings.settings (free-form jsonb, already synced by /api/settings, owner-only RLS) - not in graph snapshots, which is why rules must match tags by LABEL: snapshot.ts prunes tag ids per graph, so ids are not portable. Share/import of rule sets = one JSON document, same shape as .fwr. Distinct from T-012 (#192), which is connection validation. Decompose at pickup (>=2400 min): model+engine, UI, share/import."]
+  notes: ["2026-11-24T08:42:39Z · Gmail-filter/IFTTT shape: triggers -> conditions -> actions, so a rule set is {when[], if[], then[]}. Store it account-scoped in user_settings.settings (free-form jsonb, already synced by /api/settings, owner-only RLS) - not in graph snapshots, which is why rules must match tags by LABEL: snapshot.ts prunes tag ids per graph, so ids are not portable. Share/import of rule sets = one JSON document, same shape as .fwr. Distinct from T-012 (#192), which is connection validation. Decompose at pickup (>=2400 min): model+engine, UI, share/import.", "2026-12-22T21:02:37Z · User ask (tag rules, 2026-12-23): auto-tagging rules plus tag profiles, share and import them, account-scoped rather than per-project, with Gmail labels/filters as inspiration. Confirms the existing shape: rule sets {when[], if[], then[]} stored account-scoped in user_settings.settings, matched by tag LABEL because tag ids are pruned per graph (tags are per-graph today: store tags in snapshot.ts), share/import as one JSON document like .fwr. Tag profiles = named bundles of tag definitions (label + colour) plus their rules, applicable across graphs; profiles and rules together are the shareable unit. No new issue raised for this ask."]
   sessions: []
   spent_min: 0
   session_count: 0
@@ -7915,13 +7921,13 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:42:00Z"
-  notes: ["2026-11-24T08:42:39Z · Builds on moveNode(id, newParentId) in src/store/slices/graph/nodes/creation.ts:202, already undoable as the move-node history op. One-shot action: group selected (or all) leaves by tag label or by FileCategory, create folders, batch-move, and register the whole thing as one history entry. Standalone - does not need the T-272 rules engine; if the rules engine lands first this becomes a built-in preset over it."]
+  notes: ["2026-11-24T08:42:39Z · Builds on moveNode(id, newParentId) in src/store/slices/graph/nodes/creation.ts:202, already undoable as the move-node history op. One-shot action: group selected (or all) leaves by tag label or by FileCategory, create folders, batch-move, and register the whole thing as one history entry. Standalone - does not need the T-272 rules engine; if the rules engine lands first this becomes a built-in preset over it.", "2026-12-22T21:02:37Z · User ask (organize, 2026-12-23): organize into folders by tags and organize into folders by type. Already covered by this row (tag labels and FileCategory). No new issue raised."]
   sessions: []
   spent_min: 0
   session_count: 0
 - id: "T-274"
   title: "Gallery deep links mint ?auth=open while the auth session is still loading"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "auth"
   tier: 0
@@ -7967,13 +7973,13 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:42:24Z"
-  notes: []
+  notes: ["2026-12-22T21:02:38Z · User ask (site search, 2026-12-23): search docs, blogs and gallery, and replace the duplicated docs/blog title with search. This row stays the docs piece (wire DocsSearch into /docs, search page bodies). Blog and gallery search plus the duplicated heading across docs/blog listings and slug pages are filed as T-381 (#838); keep both on the same DocsLayout header slot so the search field lands where the duplicate title was."]
   sessions: []
   spent_min: 0
   session_count: 0
 - id: "T-276"
   title: "Connection and resize handles: 8px hit area is untouchable - enlarge hitbox, keep the dot"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "ux"
   tier: 0
@@ -8002,7 +8008,7 @@ tasks:
   session_count: 1
 - id: "T-277"
   title: "Import flow Upload file button reads as background - use accent styling"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "ux"
   tier: 0
@@ -8124,34 +8130,40 @@ tasks:
   session_count: 3
 - id: "T-281"
   title: "Ruling: fewer does not store user file bytes — ADR rejecting the FMS/storage-engine plan; blobs stay local or with the provider"
-  status: "triaged"
+  status: "done"
   type: "research"
   area: "other"
   tier: 0
   estimate_min: 60
   estimate_basis: "cli"
   issue: 633
-  pr: null
+  pr: 738
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: "plan-review"
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-25T13:43:33Z"
   notes: ["2026-11-25T13:48:50Z · Rejects FMS storage-engine plan server-backed blobs search OCR RBAC. Findings README cloud privacy promise contradicts blob upload Netlify serverless cannot run BullMQ workers ltree cannot hold filenames with spaces canvas_meta on nodes contradicts commit 4408122 settings stay with viewer middleware-only authz bypasses Supabase RLS presigned URL bearer bypass no migration story saved_graphs graph_versions shared_graphs overlap weeks 1-3 infeasible solo deletes T-259 T-260 export-script moat T-184 FTS5 closed wontfix T-040 collab and T-279 E2EE already exist blobs stay local-or-provider Mirrors repowise decisions.yaml ruling."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-15T18:31:21Z"
+    end: "2026-12-15T18:33:58Z"
+    measured: true
+    note: "Ruled and recorded: ADR 63ae471d in .repowise/decisions.yaml (no user file bytes stored, blobs stay local or provider-backed, #636 stays conditional). Privacy page now states a saved graph is the tree, never file contents, and 0079_content_pages_reseed.sql re-seeds content_pages so the served copy matches. decisions validate 20 entries pass, migrations verify OK, changelog validate OK, no-em-dash OK. Issue #633 closed."
+    proof: ["1536f4f7"]
+    effort: {commits: 1, files: 4, insertions: 3511, deletions: 1}
+  spent_min: 3
+  session_count: 1
 - id: "T-282"
   title: "Workspace-lite: membership + roles over saved_graphs and graph_versions, share a graph with another account (no CRDT, no blobs)"
-  status: "triaged"
+  status: "done"
   type: "feat"
   area: "security"
   tier: 1
-  estimate_min: 1920
+  estimate_min: 2760
   estimate_basis: "cli"
   issue: 634
   pr: null
@@ -8160,37 +8172,49 @@ tasks:
   blocked_by: []
   parent: null
   source: "plan-review"
-  time_source: null
+  time_source: "none"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-25T13:53:26Z"
-  notes: ["2026-11-25T14:07:38Z · Workspace-lite: membership and roles viewer/editor over saved_graphs plus graph_versions, both already RLS-gated (0017_graph_versions.sql) and versioned. Invite by email, no CRDT, no file blobs. Narrows T-040 (collab WebSocket) rather than duplicating it; if T-279 E2EE lands first, membership rows must stay payload-blind. This is the cheap 80 percent team path."]
-  sessions: []
+  notes: ["2026-11-25T14:07:38Z · Workspace-lite: membership and roles viewer/editor over saved_graphs plus graph_versions, both already RLS-gated (0017_graph_versions.sql) and versioned. Invite by email, no CRDT, no file blobs. Narrows T-040 (collab WebSocket) rather than duplicating it; if T-279 E2EE lands first, membership rows must stay payload-blind. This is the cheap 80 percent team path.", "2026-12-21T20:42:51Z · Decomposed into five children (T-368..T-372, 2760m). The E2EE decision added the per-graph key layer: membership on encrypted graphs cannot reuse the account data key. Children ship in order T-368, T-369, T-370, T-371, T-372; rekey follow-up is its own row."]
+  sessions:
+  - start: "2026-12-22T17:00:12Z"
+    end: "2026-12-22T17:00:12Z"
+    measured: true
+    note: "Umbrella closure: no direct work on the umbrella; effort lives on the five children (schema #813, API #820, client #823, E2EE per-graph keys #825, hardening and docs #827). All five are done, so workspace-lite closes."
+    proof: ["#813", "#820", "#823", "#825", "#827"]
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-283"
   title: "Server-side trash for saved graphs: deleted_at column, restore route, pg_cron purge"
-  status: "triaged"
+  status: "done"
   type: "feat"
   area: "infra"
   tier: 0
   estimate_min: 360
   estimate_basis: "cli"
   issue: 635
-  pr: null
+  pr: 798
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: "plan-review"
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-25T13:58:17Z"
   notes: ["2026-11-25T14:08:51Z · Server-side trash for saved graphs: deleted_at column, restore route, and a pg_cron purge after retention. Reuses the deleteUndo UX. This is the FMS plan Phase 2 only genuine gap: version history and restore already ship for graphs (0017_graph_versions.sql plus VersionHistoryDialog.tsx), trash does not. Migration must be idempotent and numbered above 0068."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-21T05:57:40Z"
+    end: "2026-12-21T10:27:52Z"
+    measured: true
+    note: "Server-side trash shipped: deleted_at column, restore route with plan-cap check, live/trash list split, Trash section in the saved graphs panel, guarded pg_cron purge function and schedule, docs, README, changelog and the content reseed migration. Gates: lint 0, tsc 0, 2442+314 tests pass, build OK, migrations verify OK, changelog OK, no-em-dash clean. PR #798."
+    proof: ["73adee47"]
+    effort: {commits: 1, files: 18, insertions: 4000, deletions: 26}
+  spent_min: 270
+  session_count: 1
 - id: "T-284"
   title: "Conditional opt-in blob workspace: Supabase Storage plus Postgres-only, RLS-first (only when a customer demands bytes)"
   status: "blocked"
@@ -8216,50 +8240,62 @@ tasks:
   session_count: 0
 - id: "T-285"
   title: "Port cardSize: one card-geometry contract shared by canvas, export renderer and selection bounds"
-  status: "triaged"
+  status: "done"
   type: "refactor"
   area: "layout"
   tier: 0
   estimate_min: 240
   estimate_basis: "cli"
   issue: 637
-  pr: null
+  pr: 739
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: "plan-review"
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-26T16:43:15Z"
   notes: ["2026-11-26T16:53:41Z · Port cardSize.ts (84 lines, pure) from fewer-desktop. One geometry contract for the export renderer, the canvas and selection bounds. Today web has two chains: layout.ts DEFAULT_FOLDER 240x200 / file 220x58, and graphRenderer.nodeSize style -> measured -> DEFAULT_NODE_WIDTH/HEIGHT with its own PILL_HEIGHT/FILE_HEIGHT. An unmeasured graph (loaded from share/.fwr, or exported straight from the store) therefore exports at sizes the canvas never drew. Prerequisite for T-287 surface ghost geometry. No host dependency, one test."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-15T19:06:40Z"
+    end: "2026-12-15T19:15:47Z"
+    measured: true
+    note: "Ported cardSize as the one card-geometry contract (src/lib/fewer/cardSize.ts): CARD_SIZE defaults (folder 240x200, file 220x58), style-then-measured width, measured-then-style height except a collapsed pill whose 38px style height wins over its stale measurement, and the collapsed option for the export renderer. layout.getNodeDimensions, graphRenderer.nodeSize, groups.nodeRenderedSize and perfFixtures all resolve through it, so no chain keeps a private fallback. Regression fixed: an unmeasured graph (share link, saved .fwr, export from the store) exported at 220x60-ish per chain while the canvas drew 240x200, and a selected unmeasured card contributed 0x0 to zoom-to-selection. 10 new tests in cardSize.test.ts pin the contract and assert layout/group/contract agreement per node. Fixtures corrected where they stamped a folder height onto a file card. Gates: bun run test 2343+292 pass 0 fail, tsc 0, lint 0 errors, build exit 0, no-em-dash clean."
+    proof: ["fd79bd38"]
+    effort: {commits: 1, files: 8, insertions: 203, deletions: 59}
+  spent_min: 9
+  session_count: 1
 - id: "T-286"
   title: "Port the browser perf harness: Playwright perf spec and budget table, skip the Electron host rows"
-  status: "triaged"
+  status: "done"
   type: "task"
   area: "devtools"
   tier: 0
   estimate_min: 480
   estimate_basis: "cli"
   issue: 639
-  pr: null
+  pr: 804
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: "plan-review"
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-26T16:43:20Z"
   notes: ["2026-11-26T16:58:10Z · Port the browser half of fewer-desktop perf harness v2: e2e/perf.spec.ts plus playwright.perf.config.ts and the budget table from docs/perf-baseline.md. Playwright is already a dep here and e2e/app.spec.ts exists. Skip the Electron-only rows (cold start via electron.launch, PSS from /proc, --user-data-dir, installer size) and skip scripts/perf-host-gate.ts. Purpose: make the T-285/T-287 verdicts measurable instead of argued; keep the doc discipline where every row states what it is NOT measuring."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-21T17:53:59Z"
+    end: "2026-12-21T18:09:21Z"
+    measured: true
+    note: "Browser perf harness ported: e2e/perf.spec.ts (open-5k, open-25k, relayout-25k, mounted-cards-25k, heap-25k), playwright.perf.config.ts on the base webServer, base config ignores perf.spec.ts so CI e2e is untouched, window.__fewer.loadPerfGraph builds the deterministic perfTree in-page (dynamic import), budget table in perfBrowserBudgets.ts mirrored by docs/perf-baseline.md with a drift test. Calibrated locally: 66/160/74ms, 8 mounted cards, 78MB heap; budgets 500/900/600/400/500; perf:e2e 5/5 pass twice. Electron host rows and perf-host-gate stay in the desktop repo and the doc says so. Gates: lint 0, tsc 0, 2478+325 tests pass, build OK, no-em-dash clean. PR #804."
+    proof: ["fc315059"]
+    effort: {commits: 1, files: 9, insertions: 346, deletions: 4}
+  spent_min: 15
+  session_count: 1
 - id: "T-287"
   title: "Port the WebGL2 surface renderer: renderer choice by graph size, surface stack, hit testing"
   status: "blocked"
@@ -8314,7 +8350,7 @@ tasks:
   session_count: 1
 - id: "T-289"
   title: "Dual-pane view: per-pane graph state + cross-pane drag"
-  status: "triaged"
+  status: "done"
   type: "feat"
   area: "layout"
   tier: null
@@ -8327,83 +8363,107 @@ tasks:
   blocked_by: []
   parent: null
   source: "gh#645"
-  time_source: null
+  time_source: "none"
   reporter: "qvesera"
   assignee: "qvesera"
   created_at: "2026-11-27T10:50:05Z"
   notes: ["2026-11-30T15:53:39Z · adopted at intake from GitHub (open)"]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-19T13:30:00Z"
+    end: "2026-12-19T13:31:00Z"
+    measured: true
+    note: "umbrella row: per-pane graph state shipped as T-353 (#765), T-354 (#766) and T-355 (#769); no time of its own"
+    proof: []
+    effort: null
+  spent_min: 1
+  session_count: 1
 - id: "T-290"
   title: "Directory compare: 8-state CompareState model in treeDiff"
-  status: "triaged"
+  status: "done"
   type: "feat"
   area: "import"
   tier: null
   estimate_min: 480
   estimate_basis: "type-default"
   issue: 644
-  pr: null
+  pr: 800
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: "gh#644"
-  time_source: null
+  time_source: "measured"
   reporter: "qvesera"
   assignee: "qvesera"
   created_at: "2026-11-27T10:45:06Z"
   notes: ["2026-11-30T15:53:42Z · adopted at intake from GitHub (open)"]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-21T12:20:28Z"
+    end: "2026-12-21T12:44:56Z"
+    measured: true
+    note: "8-state CompareState model in treeDiff: the 8 states are the (prev kind, next kind) grid over file/folder/absent with the file-file cell refined by size, exposed as states Map plus modified list; added/removed keep path-set semantics so the watch digest is unchanged; COMPARE_STATES legend order; treeDiff.test.ts pins all 8 states, exhaustive coverage, null baseline and one-sided sizes. Gates: lint 0, tsc 0, 2449+314 tests pass, build OK, no-em-dash clean. PR #800."
+    proof: ["881fac2a"]
+    effort: {commits: 1, files: 3, insertions: 232, deletions: 19}
+  spent_min: 24
+  session_count: 1
 - id: "T-291"
   title: "Disk usage overlay: per-folder size rollup + proportional card sizing"
-  status: "triaged"
+  status: "done"
   type: "feat"
   area: "layout"
   tier: null
   estimate_min: 480
   estimate_basis: "type-default"
   issue: 643
-  pr: null
+  pr: 802
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: "gh#643"
-  time_source: null
+  time_source: "measured"
   reporter: "qvesera"
   assignee: "qvesera"
   created_at: "2026-11-27T10:40:13Z"
   notes: ["2026-11-30T15:53:44Z · adopted at intake from GitHub (open)"]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-21T16:26:36Z"
+    end: "2026-12-21T16:44:05Z"
+    measured: true
+    note: "Disk usage overlay + dockable Disk Usage pane. src/lib/fewer/diskUsage.ts: rollupBytes (post-order, cycle-cut, memoised on nodes+edges identity), folderBytesOf, hasDiskSizes, usageScale (0.75x-1.75x area-proportional), applyDiskUsage (stamps folder style width/height, clears measured, files untouched). Store: diskUsageSizing flag + setDiskUsageSizing in layoutSlice (restamp + organize), relayout and import restamp, setNodeDimensions keeps the scale, persisted in UserSettings. Card: footer bytes label + per-card height math; folder context menu finally passes totalSize to menuInfo; SVG/PNG export paints the same footer. Dockable: AreaEditor usage in both VALID_EDITORS sets, AREA_EDITOR_LABELS, DEFAULT_SIDEBAR_ORDER, SECTION_CATALOG (available with sizes), DockAreaContent case, Sidebar section, DiskUsagePanel (Folders/Files scopes, ranked rows, click selects + zooms, sizing switch). Settings Advanced Card Metrics switch. Tests: diskUsage 15, diskUsageStore 7, graphRenderer footer, panelLayout round-trip, CustomNode footer + menu, SettingsDialog switch, DiskUsagePanel 4, DockArea leaf, Sidebar section. Gates: bun run test 2474+325 pass, tsc 0, lint 0 errors, build OK, changelog validate OK, no-em-dash clean."
+    proof: ["ff10ec5c"]
+    effort: {commits: 1, files: 29, insertions: 1057, deletions: 25}
+  spent_min: 17
+  session_count: 1
 - id: "T-292"
   title: "Command palette (Ctrl+K): fuzzy launcher over existing action registries"
-  status: "triaged"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: null
   estimate_min: 480
   estimate_basis: "type-default"
   issue: 642
-  pr: null
+  pr: 740
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: "gh#642"
-  time_source: null
+  time_source: "measured"
   reporter: "qvesera"
   assignee: "qvesera"
   created_at: "2026-11-27T10:35:49Z"
   notes: ["2026-11-30T15:53:47Z · adopted at intake from GitHub (open)"]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-15T19:42:48Z"
+    end: "2026-12-15T20:01:40Z"
+    measured: true
+    note: "Command palette on Ctrl+K: src/lib/fewer/commandPalette.ts (pure catalog of 30 commands over the app's own actions, grouped History/Panels/Import and save/Cards/View/Layout, each with keywords, keycap hint and an enabled flag), src/components/fewer/CommandPalette.tsx (cmdk 1.1.1, already a dependency, inside the repo Dialog so chrome matches; fuzzy filter, arrow keys, Enter runs, Escape or Ctrl+K again closes), mounted in the primary canvas so it drives that pane's React Flow. Store gains commandPaletteOpen + setCommandPaletteOpen and joins isAnyDialogOpen, so shortcuts do not fire behind it. Ctrl/Cmd+K added to the rule table, ctx, ShortcutsDialog, README and content/docs/shortcuts.md, with 0080 reseed so the served docs copy matches. Fit-to-selection extracted to selectionViewport in fitBounds.ts (one implementation for the hook and the palette). 9 catalog tests (wiring, gating, event dispatch, guest save goes to auth) plus 2 Playwright cases (opens focused, fuzzy narrows to one row, Enter opens the export panel; a selection-only row is aria-disabled). Gates: bun run test 2352+292 pass, tsc 0, lint 0 errors, build OK under the playwright webServer, e2e 2/2 pass on PORT=3100, migrations verify OK, changelog validate OK, no-em-dash clean."
+    proof: ["54750379"]
+    effort: {commits: 1, files: 16, insertions: 4102, deletions: 1}
+  spent_min: 19
+  session_count: 1
 - id: "T-293"
   title: "Free plan: 3 saved themes, Watched indexes tab Pro-only"
   status: "done"
@@ -9272,7 +9332,7 @@ tasks:
   session_count: 1
 - id: "T-321"
   title: "Google sign-up returns to /app?code=<uuid> and stays signed out until the user signs in a second time"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "auth"
   tier: null
@@ -9307,7 +9367,7 @@ tasks:
   session_count: 2
 - id: "T-322"
   title: "Flaky components CI: the ShareDialog clipboard guard asserts a starting state it does not control"
-  status: "backlog"
+  status: "wontfix"
   type: "fix"
   area: "other"
   tier: null
@@ -9324,13 +9384,13 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-10T19:09:55Z"
-  notes: []
+  notes: ["2026-12-15T12:35:07Z · Duplicate of T-324, shipped in PR #705 (merged 2026-12-10T19:47Z, milestone v0.10.1): the clipboard guard now asserts the replaceable-clipboard contract instead of the state a previous file left. Issues #703/#704 were filed from the same TO-DO line minutes after the fix landed. Closing #703 as duplicate."]
   sessions: []
   spent_min: 0
   session_count: 0
 - id: "T-323"
   title: "Flaky components CI: the ShareDialog clipboard guard asserts a starting state it does not control"
-  status: "backlog"
+  status: "wontfix"
   type: "fix"
   area: "other"
   tier: null
@@ -9347,13 +9407,13 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-10T19:12:03Z"
-  notes: []
+  notes: ["2026-12-15T12:35:08Z · Duplicate of T-324 (PR #705) and of T-322: rows T-322/T-323 and issues #703/#704 were created two minutes apart from one TO-DO line, after the fix had already merged. Closing #704 as duplicate."]
   sessions: []
   spent_min: 0
   session_count: 0
 - id: "T-324"
   title: "Flaky components CI: the ShareDialog clipboard guard asserts a starting state it does not control"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "test"
   tier: 0
@@ -9392,3 +9452,1813 @@ tasks:
     effort: {commits: 1, files: 1, insertions: 10, deletions: 0}
   spent_min: 3
   session_count: 3
+- id: "T-325"
+  title: "The Link-issue + metadata check cannot run in CI: pr-metadata have_gh() runs `gh auth status`, which exits non-zero with only a GH_TOKEN in the environment"
+  status: "done"
+  type: "fix"
+  area: "infra"
+  tier: null
+  estimate_min: 120
+  estimate_basis: "cli"
+  issue: null
+  pr: 735
+  internal: true
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-11T06:39:46Z"
+  notes: ["2026-12-11T06:39:52Z · Evidence: the \"Link issue + metadata\" job failed on PR #709 three times (19:58:15Z, 20:03:35Z, and again on re-run at 20:08Z) with: ERROR: pr-metadata needs an authenticated gh.\n\nCause: have_gh() in scripts/tasks.py runs \"gh auth status\" and requires exit 0. The job environment carries GH_TOKEN (logged as ***), and gh auth status exits non-zero in that arrangement (no hosts.yml entry / scope validation), even though gh api and gh pr work fine with GH_TOKEN.\n\nWhy it matters here and not elsewhere: the same check passes on dev PRs (#700, #705) and passed on #701, so what differs needs pinning down - base branch (release/prod), the promote branch being a merge commit, or token scopes at that moment. Do not assume transience: it reproduced on a clean re-run.\n\nAlso recorded: GET /repos/qvesera/fewer/branches/release/prod/protection returns 404, so release/prod has no branch protection and this check gates nothing on prod today. #709 was merged with it red.\n\nFix direction: make have_gh() not depend on gh auth status (presence of GH_TOKEN/GITHUB_TOKEN, or fall back to \"gh api user\"), or authenticate the workflow in the shape gh auth status accepts; then add \"Link issue + metadata\" to the release/prod ruleset required checks so a red one actually blocks a promotion.", "2026-12-11T06:42:54Z · Correction after reading the repository rulesets (the classic /branches/{branch}/protection endpoint returns 404 here and misled the first note).\n\ndev (ruleset 20718656) and main (20718438) both REQUIRE six status checks: lint, typecheck, test, build, verify and \"Link issue + metadata\". release/prod (20860360) enforces deletion, non_fast_forward and pull_request with code-owner review, but has NO required_status_checks - which is why #709 merged with the check red.\n\nSo this is not cosmetic: the check that CI cannot run is a required gate on dev and main. A recurrence blocks every merge into those branches; it simply cannot block a prod promotion today. It reproduced on all three runs of #709 (19:58:15Z, 20:03:35Z, and 20:08Z after a clean re-run), so treat it as reproducible in that context rather than flaky - and note it passed on the dev/main PRs (#700, #702, #705), so the difference is real and worth pinning down before it blocks a release.\n\nTwo possible fixes, and they are independent: (a) make have_gh() not depend on \"gh auth status\" (use GH_TOKEN/GITHUB_TOKEN presence, or fall back to \"gh api user\"), and (b) add the six checks to the release/prod ruleset so prod promotions are gated the same way dev and main are.", "2026-12-15T12:35:08Z · Triaged while cleaning the open bug queue: real, reproducible on #709, small (have_gh() in scripts/tasks.py + the release/prod ruleset gap). No issue by design (internal infra, no user-facing surface)."]
+  sessions:
+  - start: "2026-12-15T14:45:51Z"
+    end: "2026-12-15T14:56:20Z"
+    measured: true
+    note: "one session for T-325 (a git reset --hard while moving the commit off dev dropped the first open-session record, so it was back-filled twice): have_gh rewrite, six selftest checks, board-step warning annotation, AGENTS.md ruleset note, release/prod ruleset applied, PR #735 squash 3cb9b5fa."
+    proof: ["3cb9b5fa"]
+    effort: {commits: 1, files: 5, insertions: 124, deletions: 15}
+  spent_min: 10
+  session_count: 1
+- id: "T-326"
+  title: "Version-history restore silently fails under E2EE (AAD surface mismatch)"
+  status: "done"
+  type: "fix"
+  area: "security"
+  tier: 0
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 713
+  pr: 717
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-11T10:45:21Z"
+  notes: ["2026-12-11T11:12:13Z · AAD surface mismatch: rows are sealed for saved_graphs but restore asks graph_versions (regression from T-296 / d2b98624). Fix: openEnvelopeWithSurfaces + openVersionData trying graph_versions then saved_graphs; refreshE2ee guard; real-crypto test."]
+  sessions:
+  - start: "2026-12-11T15:46:07Z"
+    end: "2026-12-11T15:49:21Z"
+    measured: true
+    note: "openEnvelopeWithSurfaces + openVersionData (graph_versions then saved_graphs), dialog restore rewired, real-crypto + locked-path tests"
+    proof: ["d77f4e77"]
+    effort: {commits: 1, files: 6, insertions: 71, deletions: 3}
+  spent_min: 3
+  session_count: 1
+- id: "T-327"
+  title: "Breadcrumb crumb click should zoom to that folder/card"
+  status: "done"
+  type: "feat"
+  area: "ux"
+  tier: 0
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 714
+  pr: 717
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-11T10:50:17Z"
+  notes: ["2026-12-11T11:12:13Z · Crumb click calls setFocusedNodeId only; add setZoomToNode(crumb.id) so the active pane frames the card (SearchPanel already does this). Test asserts store.zoomToNode."]
+  sessions:
+  - start: "2026-12-11T15:49:25Z"
+    end: "2026-12-11T15:51:12Z"
+    measured: true
+    note: "crumb click also calls setZoomToNode; e2e asserts viewport moves; docs + changelog"
+    proof: ["6bcf865e"]
+    effort: {commits: 1, files: 4, insertions: 14, deletions: 1}
+  spent_min: 2
+  session_count: 1
+- id: "T-328"
+  title: "Tutorial dialog cannot be moved and blocks small viewports"
+  status: "done"
+  type: "fix"
+  area: "ux"
+  tier: 0
+  estimate_min: 120
+  estimate_basis: "cli"
+  issue: 715
+  pr: 717
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-11T11:00:07Z"
+  notes: ["2026-12-11T11:12:13Z · Welcome screen has no drag/grip/minimize and no height cap; checklist grip is invisible and both cards lack max-h; useDialogDrag clamps once at drag start so a resize leaves the card off-screen. Plan: clampDialogOffset pure helper, resize re-clamp, grip on both cards, max-h/scroll."]
+  sessions:
+  - start: "2026-12-11T15:53:40Z"
+    end: "2026-12-11T15:55:46Z"
+    measured: true
+    note: "welcome card gets grip+minimize, both cards max-h+scroll, clampDialogOffset helper + resize re-clamp, tests"
+    proof: ["a5cd2457"]
+    effort: {commits: 1, files: 7, insertions: 150, deletions: 6}
+  spent_min: 2
+  session_count: 1
+- id: "T-329"
+  title: "Keyword filter with regex support for canvas cards"
+  status: "done"
+  type: "feat"
+  area: "ux"
+  tier: 0
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 716
+  pr: 717
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-11T11:05:41Z"
+  notes: ["2026-12-11T11:12:13Z · Reuse the existing search box: auto-detect /pattern/flags (JS RegExp), non-matching cards dim. New pure keywordMatch.ts (label/path/extension/symlink, invalid pattern falls back to text, never throws), rewires searchHighlight + searchModel.matchesQuery. No new UI surface, no new store state."]
+  sessions:
+  - start: "2026-12-11T15:55:50Z"
+    end: "2026-12-11T16:00:02Z"
+    measured: true
+    note: "keywordMatch (regex + text fallback), searchModel.matchesQuery and searchHighlight rewired, docs + changelog"
+    proof: ["b2a4d0fe"]
+    effort: {commits: 1, files: 8, insertions: 200, deletions: 7}
+  - start: "2026-12-11T17:48:39Z"
+    end: "2026-12-11T17:55:13Z"
+    measured: true
+    note: "glob queries (*.svg, ?) + Filter toggle with derived hiddenIds layer, panel mode badge, tests, docs"
+    proof: ["1251fd0a"]
+    effort: {commits: 1, files: 11, insertions: 298, deletions: 18}
+  spent_min: 11
+  session_count: 2
+- id: "T-330"
+  title: "probe"
+  status: "wontfix"
+  type: "task"
+  area: "other"
+  tier: null
+  estimate_min: 120
+  estimate_basis: "type-default"
+  issue: 683
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#683"
+  time_source: "none"
+  reporter: "qvesera"
+  assignee: "qvesera"
+  created_at: "2026-12-08T20:29:42Z"
+  notes: ["2026-12-12T09:01:56Z · adopted at intake from GitHub (closed)", "2026-12-12T09:02:31Z · Closed test issue filed from the in-app bug-report flow ('probe'); nothing to build, so it is recorded as wontfix instead of claiming shipped work."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-331"
+  title: "Port cardSize: one card-geometry contract shared by canvas, export renderer and selection bounds"
+  status: "wontfix"
+  type: "task"
+  area: "layout"
+  tier: null
+  estimate_min: 120
+  estimate_basis: "type-default"
+  issue: 638
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#638"
+  time_source: "none"
+  reporter: "qvesera"
+  assignee: "qvesera"
+  created_at: "2026-11-26T16:43:17Z"
+  notes: ["2026-12-12T09:01:59Z · adopted at intake from GitHub (closed)", "2026-12-12T09:02:31Z · Duplicate of #637, which is the live issue for T-285 (cardSize contract, open for v0.9.0). Closed out here so doctor stops reporting it as untracked; the work stays tracked on T-285."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-332"
+  title: "Bold encryption warning in Settings: what stays readable, and a lost passphrase means unrecoverable graphs"
+  status: "done"
+  type: "feat"
+  area: "security"
+  tier: 0
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 720
+  pr: 721
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-12T09:55:25Z"
+  notes: ["2026-12-12T10:00:02Z · UI copy only, no logic: a bold two-sentence warning in Settings → Account → End-to-end encryption (all states) saying the graphs are sealed on-device before upload, only IDs/timestamps stay readable, the passphrase is entered once per device, and losing it plus every device means the synced graphs cannot be recovered.", "2026-12-12T10:00:46Z · UI copy only, no logic: a bold two-sentence warning in Settings -> Account -> End-to-end encryption (all states) saying the graphs are sealed on-device before upload, only IDs/timestamps stay readable, the passphrase is entered once per device, and losing it plus every device means the synced graphs cannot be recovered."]
+  sessions:
+  - start: "2026-12-12T10:05:24Z"
+    end: "2026-12-12T10:08:19Z"
+    measured: true
+    note: "bold warning block in E2eePanel (all states, tense-aware), duplicate muted copy removed, two component tests"
+    proof: ["9867f951"]
+    effort: {commits: 1, files: 4, insertions: 70, deletions: 6}
+  spent_min: 3
+  session_count: 1
+- id: "T-333"
+  title: "Encryption panel: action-first layout, compressed limits strip with disclosure, passkey jargon demoted"
+  status: "done"
+  type: "refactor"
+  area: "ux"
+  tier: 0
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 723
+  pr: 724
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-12T19:06:42Z"
+  notes: ["2026-12-12T19:12:37Z · Restructure only, no logic: locked state leads with passphrase+Unlock, grey duplicate sentence removed, two bold limit one-liners + native <details> for the full text, passkey PRF wall cut to one line (full text in the disclosure), unlocked grouped by intent with Separator, meta text text-2xs."]
+  sessions:
+  - start: "2026-12-12T19:17:08Z"
+    end: "2026-12-12T19:21:11Z"
+    measured: true
+    note: "locked leads with passphrase+Unlock, duplicate sentence deleted, two bold limit one-liners + native details, passkey wall to one line, unlocked grouped with Separator, meta text-2xs, 4 component tests"
+    proof: ["5a4046ed"]
+    effort: {commits: 1, files: 5, insertions: 139, deletions: 49}
+  spent_min: 4
+  session_count: 1
+- id: "T-334"
+  title: "Writing style rule: never write em dashes in docs or any text"
+  status: "done"
+  type: "docs"
+  area: "docs"
+  tier: 0
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 726
+  pr: 728
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-12T19:34:37Z"
+  notes: ["2026-12-12T19:43:04Z · New rule file .clinerules/writing-style.md plus a pointer in AGENTS.md: no em dash (U+2014) anywhere we write, with the replacements spelled out (comma, colon, parentheses, two sentences). Forward looking; the existing backlog is tracked in T-335."]
+  sessions:
+  - start: "2026-12-12T19:43:09Z"
+    end: "2026-12-12T19:44:36Z"
+    measured: true
+    note: "rule file (no em dash, replacements listed), AGENTS.md pointer, CONTRIBUTING line, force added past the .clinerules ignore"
+    proof: ["55a7f6b2"]
+    effort: {commits: 1, files: 3, insertions: 43, deletions: 0}
+  spent_min: 1
+  session_count: 1
+- id: "T-335"
+  title: "Sweep existing em dashes out of docs, README, AGENTS.md and rule files"
+  status: "done"
+  type: "docs"
+  area: "docs"
+  tier: 0
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 727
+  pr: 730
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-12T19:38:56Z"
+  notes: ["2026-12-13T08:02:38Z · Repo-wide sweep: 2900 occurrences (src 1639 across 373 files, .agents 603, scripts 195, content 150, CHANGELOG 147, e2e 78, tests 77, .clinerules 48, AGENTS 27, TO-DO 23, .github 13, README 11, CLA 4). Scripted with a context rule (paired dashes to parentheses, short lead-ins to a colon, else comma or full stop), then a manual review of docs, README and every em dash inside a UI string literal. TASKS.yaml is excluded because it is tool-owned."]
+  sessions:
+  - start: "2026-12-13T08:02:44Z"
+    end: "2026-12-13T08:11:41Z"
+    measured: true
+    note: "scripted sweep (scripts/no_em_dash.py, 3152 occurrences in 501 files), vendor skills excluded, hand fixes for continuation lines and fences, CI check in the lint job, rule file updated"
+    proof: []
+    effort: {commits: 0, files: 0, insertions: 0, deletions: 0}
+  - start: "2026-12-13T08:12:07Z"
+    end: "2026-12-13T08:12:48Z"
+    measured: true
+    note: "sweep commit 7fcbc6a6 (467 files), no_em_dash.py, CI gate, continuation fixes"
+    proof: ["7fcbc6a6"]
+    effort: {commits: 1, files: 467, insertions: 2780, deletions: 2506}
+  spent_min: 10
+  session_count: 2
+- id: "T-336"
+  title: "CI: a broken PROJECTS_TOKEN must not block the required Link issue + metadata check"
+  status: "done"
+  type: "infra"
+  area: "infra"
+  tier: 0
+  estimate_min: 20
+  estimate_basis: "cli"
+  issue: null
+  pr: 728
+  internal: true
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-12T19:53:54Z"
+  notes: ["2026-12-12T19:53:58Z · The board step of pr-metadata.yml dies on 'pr-metadata needs an authenticated gh' when PROJECTS_TOKEN is stale, and that job IS the required Link issue + metadata check, so every PR is blocked until the secret is rotated. Mark that one step continue-on-error: the board is a projection and board-reconcile heals it nightly, while step 1 (labels + link gate) keeps hard failing."]
+  sessions:
+  - start: "2026-12-12T19:53:59Z"
+    end: "2026-12-12T19:56:02Z"
+    measured: true
+    note: "continue-on-error on the board step of pr-metadata.yml, with the reasoning in the comment"
+    proof: ["9c8ba562"]
+    effort: {commits: 1, files: 1, insertions: 10, deletions: 0}
+  spent_min: 2
+  session_count: 1
+- id: "T-337"
+  title: "Passkey panel copy wrongly promises that a sign-in passkey learns the encryption key later"
+  status: "done"
+  type: "fix"
+  area: "security"
+  tier: 0
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: null
+  pr: 732
+  internal: true
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-13T10:49:58Z"
+  notes: ["2026-12-13T10:50:02Z · The copy said 'If you turn encryption on later, they can unlock it too'. Sealing is opportunistic at enrollment: the ADK is wrapped with the passkey's PRF secret only when it is in memory during the same ceremony (see the component's own doc comment and the add flow). A sign-in passkey never learns the key later. Fix also covers the neighbouring locked-state line that told a user with unlockable blobs to add another one, plus the docs sentence that omitted the 'added while unlocked' precondition."]
+  sessions:
+  - start: "2026-12-13T10:50:08Z"
+    end: "2026-12-13T10:54:18Z"
+    measured: true
+    note: "passkeyStatusLine (one branch per state), panel wired to it, docs precondition, pendingPasskey test isolation, 5 unit tests"
+    proof: ["856ab715"]
+    effort: {commits: 1, files: 6, insertions: 101, deletions: 12}
+  spent_min: 4
+  session_count: 1
+- id: "T-338"
+  title: "next_milestone() falls back to the oldest open release train, so an internal row (no issue, no milestone) lands its PR on v0.7.2, a train that shipped months ago"
+  status: "done"
+  type: "fix"
+  area: "infra"
+  tier: null
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: null
+  pr: 738
+  internal: true
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-15T15:03:11Z"
+  notes: ["2026-12-15T15:07:55Z · Found while closing T-325: pr-metadata on PR #735 derived milestone v0.7.2 (0 open issues, 137 closed) because next_milestone() takes the first entry of `gh api milestones?state=open`, which is oldest-created, whenever no train carries a due_on. Every internal row hits this (a row with no issue has no milestone to inherit). Fix: newest open train when none is dated, which is the train just cut (v0.10.1 today)."]
+  sessions:
+  - start: "2026-12-15T18:26:41Z"
+    end: "2026-12-15T18:30:34Z"
+    measured: true
+    note: "Split next_milestone into a pure pick_train_milestone(trains) plus the gh fetch; undated boards now take the newest created train instead of trains[0] (the oldest), so internal rows stop landing on v0.7.2. Added three selftest checks (dated train wins, undated newest, empty board None) and closed the three shipped-and-empty trains v0.7.2, v0.8.0, v0.10.0. Live check: next_milestone() now returns v0.10.1. Gates: selftest all pass, py_compile, no_em_dash, lint 0 errors, tsc 0, bun run test 292 pass, build exit 0."
+    proof: ["e447122e"]
+    effort: {commits: 1, files: 1, insertions: 35, deletions: 7}
+  spent_min: 4
+  session_count: 1
+- id: "T-339"
+  title: "Release v0.10.1: finalize the Unreleased section and bump package.json so the train is cut before the next feature PRs"
+  status: "done"
+  type: "infra"
+  area: "infra"
+  tier: null
+  estimate_min: 20
+  estimate_basis: "cli"
+  issue: 737
+  pr: 738
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-15T18:19:39Z"
+  notes: []
+  sessions:
+  - start: "2026-12-15T18:25:46Z"
+    end: "2026-12-15T18:26:35Z"
+    measured: true
+    note: "Cut v0.10.1: finalized the Unreleased section into [0.10.1] - 2026-12-15, opened a fresh Unreleased, bumped package.json to 0.10.1. changelog.py validate exit 0 (2 pre-existing warnings)."
+    proof: ["7e86db86"]
+    effort: {commits: 1, files: 2, insertions: 3, deletions: 1}
+  spent_min: 1
+  session_count: 1
+- id: "T-340"
+  title: "Command palette, Spotlight-grade: chrome that stops colliding with the dialog controls, ranked search with matched-letter marking, recents, command arguments and jump-to-card"
+  status: "done"
+  type: "feat"
+  area: "ux"
+  tier: null
+  estimate_min: 780
+  estimate_basis: "cli"
+  issue: 741
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "none"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-15T20:17:33Z"
+  notes: ["2026-12-15T20:22:52Z · Umbrella for the palette redesign. Three children ship in order: T-341 (chrome + ranked search + recents), T-342 (arguments), T-343 (jump to card). Never start this row: start the child."]
+  sessions:
+  - start: "2026-12-20T20:26:23Z"
+    end: "2026-12-20T20:26:23Z"
+    measured: true
+    note: "Umbrella closure: no direct work on the umbrella; effort lives on the children T-341 (11m, #745), T-342 (24m, #747), T-343 (19m, #748) and T-344 (18m, PR #789, merged). All four children are done, so the palette umbrella closes."
+    proof: ["#745", "#747", "#748", "#789"]
+    effort: null
+  spent_min: 0
+  session_count: 1
+- id: "T-341"
+  title: "Palette chrome and ranked search: stop the corner controls and scrollbar colliding with the list, content-sized layout, own scorer with matched-letter marking, recent commands"
+  status: "done"
+  type: "feat"
+  area: "ux"
+  tier: null
+  estimate_min: 300
+  estimate_basis: "cli"
+  issue: 742
+  pr: 745
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-340"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-15T20:22:46Z"
+  notes: ["2026-12-15T20:22:51Z · P1 of T-340. Diagnosis: DialogContent always renders an absolute top-4 right-4 cluster (drag handle + minimize), the palette has no header reserving that corner, the list is a bare overflow-y-auto so the native 15px scrollbar runs into the rounded corner, and the list is max-h-[60vh] whatever the result count. Plan: movable={false} + minimizable={false} on this dialog only, top-anchored 15% via twMerge, header row with search glyph and esc chip, gm-scroll + scrollbar-gutter stable, inset rounded rows, dim keycaps, disabled rows annotated with their reason, footer legend with the result count, own scorer (title > keywords > group) with shouldFilter=false so matched letters can be marked, recents in fewer-command-palette-recent (last 8 ids) feeding a Recent group plus 6 core actions on an empty query."]
+  sessions:
+  - start: "2026-12-15T20:30:28Z"
+    end: "2026-12-15T20:41:02Z"
+    measured: true
+    note: "Palette chrome + ranked search. dialog.tsx: new movable (default true) so a launcher can drop the drag handle, and the corner cluster renders only when it has something in it. CommandPalette: movable/minimizable false, top-anchored at 15% via twMerge, p-0, header with a search glyph and esc chip, list is gm-scroll with scrollbar-gutter stable and max-h min(52vh,380px), inset rounded rows, dim keycaps, disabled rows show their reason instead of fading, footer legend with the result count. Ranking moved off cmdk (shouldFilter=false): scoreText/scoreCommand/rankCommands in commandPalette.ts with word-start and adjacency weighting, matched indices marked in the title, and suggestedCommands shows last-run commands (paletteRecents, localStorage, capped 8) plus six core actions on an empty query. Empty state and unavailable rows annotated. Tests: 12 new lib cases (scorer ordering, indices, rank determinism, suggestions cap and dedupe, recents round-trip and hostile storage) plus 4 component cases (short suggested list, letters marked, Enter reaches the store, reason text) and the two Playwright cases rebuilt for the new chrome (no drag handle, no scrollbar at rest, reason text). Gates: bun run test 2367+296 pass, tsc 0, lint 0 errors, build exit 0, e2e 2/2 on PORT=3100, migrations verify OK, changelog validate OK, no-em-dash clean."
+    proof: ["5366681d"]
+    effort: {commits: 1, files: 11, insertions: 4037, deletions: 62}
+  spent_min: 11
+  session_count: 1
+- id: "T-342"
+  title: "Palette command arguments: inline zoom 150, export png and layout lr with number and enum validation"
+  status: "done"
+  type: "feat"
+  area: "ux"
+  tier: null
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 743
+  pr: 747
+  internal: false
+  milestone: null
+  blocked_by: ["T-341"]
+  parent: "T-340"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-15T20:22:46Z"
+  notes: ["2026-12-15T20:22:51Z · P2 of T-340. Inline argument grammar parsed from the query: zoom <number 25-400>, export <svg|png|json|csv|dot|script|changes|tree|fwr> (setExportSettings then the existing open action, no new export path), layout <TB|LR|BT|RL> (collapses four catalog rows into one). Selecting an argument command with no argument shows its options so the grammar is discoverable. card.rename only if the store already exposes a rename-with-name action, otherwise Enter keeps opening the canvas rename input."]
+  sessions:
+  - start: "2026-12-16T10:19:24Z"
+    end: "2026-12-16T10:42:58Z"
+    measured: true
+    note: "Palette inline arguments. Catalog: PaletteArgument on PaletteCommand (trigger, kind number|enum, options, min/max, label, optionLabel), run(arg?). Three commands take a value: view.zoomTo (25-400, clamps and says so), panel.export (the 9 ExportSettings formats, then setExportSettings + the existing open action, no new export path), layout.direction (one command replacing four rows, options labelled with their titles). parseArgumentQuery/resolveArgument are pure and tested: trigger word opens the form, numbers clamp with a clamped flag, enums take exact or unique-prefix matches, ambiguity lists the candidates, gibberish is a hint rather than a silent 0. Component switches the same field into the form (placeholder names the value), a bare trigger lists the options, selecting an argument command sets the query to '<trigger> ' instead of guessing a default, and a resolved row shows the preview label. Found and fixed a matching bug on the way: keywords were scored as one blob, so 'expo' hit Layout direction via orientation/axis/top/bottom; bestWordScore now scores per keyword word with a regression test. Tests: 25 lib cases (5 new argument cases + the keyword scatter regression), 6 component cases, 3 Playwright cases (the palette run flow now goes Enter -> format list -> export png -> panel). Gates: bun run test 2373+298 pass, tsc 0, lint 0 errors, build exit 0, e2e 3/3 on PORT=3100, migrations verify OK, changelog validate OK, no-em-dash clean."
+    proof: ["754b0021"]
+    effort: {commits: 1, files: 8, insertions: 3867, deletions: 42}
+  spent_min: 24
+  session_count: 1
+- id: "T-343"
+  title: "Palette jump-to-card: rank the visible cards through searchNodes, then select and center the picked one"
+  status: "done"
+  type: "feat"
+  area: "ux"
+  tier: null
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 744
+  pr: 748
+  internal: false
+  milestone: null
+  blocked_by: ["T-341"]
+  parent: "T-340"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-15T20:22:46Z"
+  notes: ["2026-12-15T20:22:52Z · P3 of T-340. Reuse searchNodes (src/lib/fewer/searchModel.ts) over the active leaf's visible nodes (useActiveLeaf().resolved.hiddenIds), cap 5 results under a Cards group with the path as subtitle, no letter marking (matchesQuery exposes no indices). Enter selects plus centers through selectionViewport, falling back to setCenter. Docs state the split: Ctrl+F filters the canvas, the palette takes you to one card."]
+  sessions:
+  - start: "2026-12-16T10:52:09Z"
+    end: "2026-12-16T11:10:46Z"
+    measured: true
+    note: "Palette jump-to-card. New paletteCards.ts: cardRows wraps the search panel's own searchNodes (no second matcher), keeps visible cards only and caps at 5; cardJumpReveal returns the hidden chain to reveal (card plus hidden ancestors) so a jump never lands on an orphaned card. The palette renders a Cards group above the command groups when a query matches card names, each row with its folder/file glyph and path, and Enter selects the card, reveals the chain through revealInView, mirrors selected into the nodes and posts zoomToNode, the same handoff a search hit uses. Two behaviour fixes found by the tests: cards rank above commands so a card query lands on the card, and an argument trigger can no longer hijack the field, isArgumentPending keeps the form only while the value is empty, resolves, or is a prefix, so 'export graph' still finds the command by name. Tests: 8 lib cases (cardRows empty/visible/cap/folder, cardJumpReveal none/card/ancestor chain, isArgumentPending), 7 component cases (card row select + zoomToNode handoff, argument form, reason text), 4 Playwright cases (the card jump included). Gates: bun run test 2381+299 pass, tsc 0, lint 0 errors, build exit 0, e2e 4/4 on PORT=3100, migrations verify OK, changelog validate OK, no-em-dash clean."
+    proof: ["35e8cdf6"]
+    effort: {commits: 1, files: 10, insertions: 3764, deletions: 7}
+  spent_min: 19
+  session_count: 1
+- id: "T-344"
+  title: "Merge the search panel into the launcher: one Ctrl+K surface with a launch mode and a card-filter mode, Ctrl+F as an alias, SearchPanel retired"
+  status: "done"
+  type: "feat"
+  area: "ux"
+  tier: null
+  estimate_min: 600
+  estimate_basis: "cli"
+  issue: 746
+  pr: 789
+  internal: false
+  milestone: null
+  blocked_by: ["T-343"]
+  parent: "T-340"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-16T10:11:24Z"
+  notes: ["2026-12-16T10:11:29Z · Shape A from the palette plan. One launcher, two modes: Ctrl+K opens it, Ctrl+F opens the same surface with card-filter mode pre-armed (alias, not a second panel). Rule that keeps it honest: a query that matches a command never touches the canvas, so launching cannot churn the graph. Rules: card matches dim the non-matching cards live through the existing searchQuery path (Filter chip escalates to hiding), category and tag chips plus Text/Glob/Regex detection move into a secondary row, Enter runs the highlighted command or selects and centers the highlighted card, filter:/glob/regex queries go straight to card mode. Requires the palette to become non-modal (Radix modal={false}, no overlay) so dimming is readable and the canvas stays interactive, which means Escape, outside click and focus handling become explicit tests. Delete SearchPanel.tsx (366 lines); searchModel.ts stays as the card source and keeps its tests. Docs, shortcuts dialog, README and the search e2e cases rewritten."]
+  sessions:
+  - start: "2026-12-16T11:16:34Z"
+    end: "2026-12-16T11:17:07Z"
+    measured: true
+    note: "Not started: this session closed after P1-P3 shipped. Scope confirmed from the code before starting: the duplication is three surfaces (GlobalNavbar's data-search-input field that writes searchQuery and opens the results panel, SearchPanel itself, and the palette), so shape A also has to turn the navbar field into a trigger, delete SearchPanel.tsx (366 lines), move the Filter toggle plus category and tag chips into the palette, mirror card-only queries into setSearchQuery for live dimming (gated by the rule that a command match never touches the canvas), make the palette non-modal (Radix modal false, no overlay, explicit Escape/outside-click/focus tests), add the history group, and rewrite the search e2e and SearchPanel component suite. Plan recorded in the triage note; blocked-by T-343 is done, so this row is ready to start next session."
+    proof: []
+    effort: {commits: 0, files: 0, insertions: 0, deletions: 0}
+  - start: "2026-12-20T14:36:37Z"
+    end: "2026-12-20T14:53:01Z"
+    measured: true
+    note: "One launcher, two modes: Ctrl+K launches, Ctrl+F (or the navbar trigger) filters the canvas, and SearchPanel.tsx (366 lines) is retired. Filter mode leads with card rows (hidden cards listed with their badge, up to SEARCH_RESULT_LIMIT) and a secondary row for the Text/Glob/Regex badge, the Filter chip and the file-type and tag chips. A query that matches a command never touches the canvas; a card query dims it through searchQuery and the Filter chip escalates to hiding; filter:, *.glob and /regex/ are card mode by construction. The dialog is non-modal with no backdrop in filter mode (dialog.tsx gained an overlay opt-out), and the navbar field is a trigger. Tests: 11 filter-mode component cases, 1 paletteCards case, shortcuts-dialog expectation, 2 rewritten e2e cases; searchModel lost the keyboard table and view chooser. Gates: test 2425+302 pass, tsc 0, lint 0 errors, build exit 0, e2e 6/6, changelog/no-em-dash/migrations OK. PR #789."
+    proof: ["f1f97131", "#789"]
+    effort: {commits: 1, files: 25, insertions: 528, deletions: 917}
+  - start: "2026-12-20T15:17:01Z"
+    end: "2026-12-20T15:18:19Z"
+    measured: true
+    note: "Follow-up on the same PR: CI e2e found that a click inside the portalled launcher bubbled through the primary pane's onPointerDownCapture and re-armed it, so a category chip clicked in pane 2 filtered pane 1. GraphCanvas's capture now ignores dialog surfaces, and the non-modal dialog closes on an outside pointerdown itself (Radix non-modal only records it). The panes e2e sets the category through the filter row; outside-click is covered in component and e2e. Gates: tsc 0, lint 0 errors, test 2425+303 pass, affected e2e 8/8."
+    proof: ["3b675a7c"]
+    effort: {commits: 1, files: 6, insertions: 54, deletions: 10}
+  spent_min: 18
+  session_count: 3
+- id: "T-345"
+  title: "Card created in one pane lands at the main-graph coordinate in other panes"
+  status: "done"
+  type: "fix"
+  area: "layout"
+  tier: null
+  estimate_min: 120
+  estimate_basis: "type-default"
+  issue: 750
+  pr: 751
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#750"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-16T17:14:51Z"
+  notes: []
+  sessions:
+  - start: "2026-12-16T17:15:43Z"
+    end: "2026-12-16T17:19:42Z"
+    measured: true
+    note: "root cause: a leaf's positions map is a dense snapshot (first drag seeds it), so a card the map lacks was painted by applyViewPositions at the shared store position, i.e. the primary pane's coordinate; creation only wrote the new card's entry into the active leaf's map, and pinned the store coordinate even into a leaf that derives its own layout (#205 leftover). Fix: newCardPositionsForViews() writes a translated, collision-nudged entry into every pane that owns a positions map and does not derive, anchored to the parent (or the wrapped card for a new parent folder), in the same store write. 6 new tests (5 fail on the old code)."
+    proof: ["daa7e438"]
+    effort: {commits: 1, files: 6, insertions: 307, deletions: 12}
+  spent_min: 4
+  session_count: 1
+- id: "T-346"
+  title: "Drop, handle-drag and paste coordinates are read as store space in a docked pane"
+  status: "done"
+  type: "fix"
+  area: "layout"
+  tier: null
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 752
+  pr: 751
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-16T20:15:01Z"
+  notes: []
+  sessions:
+  - start: "2026-12-16T20:36:59Z"
+    end: "2026-12-16T20:39:10Z"
+    measured: true
+    note: "root cause: every position the store received from a canvas (drop, handle-drag pointer, mouse position feeding paste, expandFolderNode drop point) was treated as store space, but screenToFlowPosition answers in THAT canvas's space and a pane with its own positions paints elsewhere. Fix: positions carry viewId; one store helper _resolveViewPoint converts via storePositionFromView (inverse of offsetForNewCard's mean offset); creation, paste and expandFolderNode route through it. 2 new tests (viewState helper, tagged cursor drop landing on the cursor)."
+    proof: ["a66ae213"]
+    effort: {commits: 1, files: 13, insertions: 122, deletions: 25}
+  spent_min: 2
+  session_count: 1
+- id: "T-347"
+  title: "Pasting, duplicating or expanding from disk skips the docked panes' own card positions"
+  status: "done"
+  type: "fix"
+  area: "layout"
+  tier: null
+  estimate_min: 150
+  estimate_basis: "cli"
+  issue: 753
+  pr: 751
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-16T20:20:47Z"
+  notes: []
+  sessions:
+  - start: "2026-12-16T20:39:27Z"
+    end: "2026-12-16T20:42:37Z"
+    measured: true
+    note: "root cause: only the creation actions wrote per-pane positions; pasteFromClipboard, pasteNode, duplicateNodeUnderParent and expandFolderNode append rule-built subtrees straight into nodes, so panes with their own positions map painted them at the store coordinate. Fix: newNodesPositionsForViews generalized to an inserted block (one translation for the whole subtree, one nudge, one store write), wired into the three clipboard paths and expandFolderNode via the new placeNewNodesInViews action; duplicates opt out of the nudge (they sit over their source by design). 3 new tests, 2 of them fail on the previous clipboard.ts."
+    proof: ["0e996141"]
+    effort: {commits: 1, files: 6, insertions: 149, deletions: 35}
+  spent_min: 3
+  session_count: 1
+- id: "T-348"
+  title: "Pasting, duplicating or expanding from disk skips the docked panes' own card positions"
+  status: "wontfix"
+  type: "fix"
+  area: "layout"
+  tier: null
+  estimate_min: 150
+  estimate_basis: "cli"
+  issue: 754
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-16T20:24:40Z"
+  notes: ["2026-12-20T12:21:28Z · Duplicate of T-347 (issue #753, identical title): pasteFromClipboard, pasteNode, duplicateNodeUnderParent and expandFolderNode placement shipped in PR #751 and was hardened by T-349. Issue #754 closed as not planned, row wontfix so it stops surfacing as a startable 150m ticket."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-349"
+  title: "New card can land on a card you dragged in a pane with its own layout"
+  status: "done"
+  type: "fix"
+  area: "layout"
+  tier: null
+  estimate_min: 150
+  estimate_basis: "cli"
+  issue: 755
+  pr: 751
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "reconstructed"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-16T20:25:36Z"
+  notes: []
+  sessions:
+  - start: "2026-12-16T20:42:57Z"
+    end: "2026-12-16T21:32:00Z"
+    measured: false
+    note: "wall clock spanned an overnight pause; recorded the working window"
+    proof: ["4080db67"]
+    effort: {commits: 1, files: 8, insertions: 218, deletions: 50}
+  spent_min: 49
+  session_count: 1
+- id: "T-350"
+  title: "Reseed content_pages so the pane copy matches the repo markdown"
+  status: "done"
+  type: "docs"
+  area: "docs"
+  tier: null
+  estimate_min: 15
+  estimate_basis: "cli"
+  issue: 756
+  pr: 757
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-17T20:49:44Z"
+  notes: []
+  sessions:
+  - start: "2026-12-17T20:56:10Z"
+    end: "2026-12-17T20:57:42Z"
+    measured: true
+    note: "Regenerated the content_pages reseed (0084) so the pane paragraph from PR #751 reaches users; diff against 0083 is exactly that one line."
+    proof: ["4e1f69ec"]
+    effort: {commits: 1, files: 2, insertions: 3522, deletions: 0}
+  spent_min: 2
+  session_count: 1
+- id: "T-351"
+  title: "PR size label should band the total estimate, not union every task's band"
+  status: "done"
+  type: "fix"
+  area: "tooling"
+  tier: null
+  estimate_min: 20
+  estimate_basis: "cli"
+  issue: 758
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-17T21:06:52Z"
+  notes: []
+  sessions:
+  - start: "2026-12-17T21:24:02Z"
+    end: "2026-12-17T21:29:17Z"
+    measured: true
+    note: "root cause: derived_labels added size_label(row estimate) per row into one set, so a multi-task PR got the union (and could carry two size:* labels at once). Fix: band the summed estimate, one label; single-row PRs unchanged; selftest case replaced and a 120+90+150+150 -> size:m case added."
+    proof: ["9c51b888"]
+    effort: {commits: 1, files: 1, insertions: 21, deletions: 5}
+  spent_min: 5
+  session_count: 1
+- id: "T-352"
+  title: "E2E guard: a card created in one pane lands in the other pane's own arrangement"
+  status: "done"
+  type: "task"
+  area: "testing"
+  tier: null
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 760
+  pr: 773
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-17T21:39:54Z"
+  notes: ["2026-12-17T22:04:51Z · Attempted the split-pane e2e guard: split via the corner grip (Pro), drag a card in pane 2 to seed its positions map, create a child in pane 1, compare each pane's child-to-parent offset normalised by its own zoom. Blocked, not shipped: (1) after the split only ONE pane mounts the new card in the DOM while both paint the parent's child list and the edge to it, so the per-pane comparison cannot read both boxes (culling and/or the pane-to-[data-leaf-id] order is not what the existing #285/T-245 cases assume); (2) each verify run rebuilds the app, ~3 min, and the terminal loses most of playwright's stdout, so instrumenting costs more than the guard is worth today. The behaviour itself is pinned by 13 unit cases (leafPositions.test.ts, viewState.test.ts). Unblock options: add a small window.__fewerStore test hook so the assertion can read viewStates/positions directly instead of geometry, or assert per-pane node counts with onlyRenderVisibleElements forced off. Reverted the draft spec; the suite is green."]
+  sessions:
+  - start: "2026-12-19T17:51:41Z"
+    end: "2026-12-19T18:41:34Z"
+    measured: true
+    note: "Un-parked and shipped the split-pane guard: e2eStoreHook (NEXT_PUBLIC_E2E_STORE_HOOK) plus e2e/panes.spec.ts covering per-view sort, per-view filters + Reveal All, cross-pane drag + undo and per-view placement of a created card; found and fixed the Shift+H guard so a pane-only filter arms Reveal All. PR #773."
+    proof: ["389f83b8", "48aa7434", "62b1da87", "#773"]
+    effort: {commits: 3, files: 15, insertions: 642, deletions: 123}
+  spent_min: 50
+  session_count: 1
+- id: "T-353"
+  title: "Per-pane layout options: sort key/direction and Crown Shyness per view"
+  status: "done"
+  type: "task"
+  area: "layout"
+  tier: null
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 762
+  pr: 765
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-289"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-17T22:30:41Z"
+  notes: []
+  sessions:
+  - start: "2026-12-17T22:48:35Z"
+    end: "2026-12-17T22:58:53Z"
+    measured: true
+    note: "root cause: sortKey/sortDir/shynessScale were store-wide and every canvas fed the store's values into its layout pass, so a per-pane sort could not exist. Fix: the three fields join ViewSettings (leaf-over-global), needsLayoutDerivation treats a differing value as a layout of its own (a leaf that re-declares the global still paints the shared nodes by identity), the canvas + image exporter use the resolved values, and the docked Layout panel routes to the active view with organize(leaf) dropping only that view's positions. 4 new tests (predicate, resolution/persistence, per-view re-order, organize scoping); 4 fail without the predicate change."
+    proof: ["2bc198fa"]
+    effort: {commits: 1, files: 14, insertions: 258, deletions: 20}
+  spent_min: 10
+  session_count: 1
+- id: "T-354"
+  title: "Cross-pane drag: re-parent a card by dropping it on a folder in another pane"
+  status: "done"
+  type: "task"
+  area: "layout"
+  tier: null
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 763
+  pr: 766
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-289"
+  source: null
+  time_source: "reconstructed"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-17T22:36:09Z"
+  notes: []
+  sessions:
+  - start: "2026-12-17T23:19:27Z"
+    end: "2026-12-18T00:50:00Z"
+    measured: false
+    note: "wall clock spanned an overnight pause; recorded the working window"
+    proof: ["c86e0306"]
+    effort: {commits: 1, files: 8, insertions: 344, deletions: 1}
+  - start: "2026-12-18T11:45:48Z"
+    end: "2026-12-18T11:47:00Z"
+    measured: true
+    note: "e2e caught the grip's aria-label embedding the card name: getByRole(name 'Export') matched the grip of every card called Export (strict-mode violation). Fixed to a constant name with the card name in the tooltip; tsc + lint clean."
+    proof: ["acff899a", "#766"]
+    effort: {commits: 1, files: 1, insertions: 7, deletions: 2}
+  spent_min: 92
+  session_count: 2
+- id: "T-355"
+  title: "Per-pane filters: category, tag and display depth as leaf-derived hides"
+  status: "done"
+  type: "task"
+  area: "layout"
+  tier: null
+  estimate_min: 360
+  estimate_basis: "cli"
+  issue: 764
+  pr: 769
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-289"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-17T22:41:47Z"
+  notes: []
+  sessions:
+  - start: "2026-12-18T12:18:05Z"
+    end: "2026-12-18T12:19:11Z"
+    measured: true
+    note: "Started and stopped before code: the slice needs a state-model decision first. Today category/tag/depth filters compute their hide set and WRITE it into the global hiddenIds (searchSlice.setCategoryFilter, tags/filter.setTagFilter, computeDisplayDepthHiddenIds at import), so a per-leaf override would be additive: switching one pane from images to code would leave images hidden because the global layer still owns those ids. Doing it right means filters stop writing hiddenIds at all and become derived per view (resolved.hiddenIds unions them), which touches the layer-merge helpers, setGraph/import hide state, showAll, the Hidden panel counts and roughly 40 tests that seed categoryHiddenIds/tagFilterHiddenIds. That is a 360m migration of its own, so it should start fresh rather than as the tail of this session. Design sketch recorded here: ViewSettings gains categoryFilter/tagFilter/maxDisplayDepth; a pure viewFilterHiddenIds(nodes, edges, filters) unions them into resolveViewSettings; leaf-tagged view-state ops restore them (leafViewStatePatch next to leafPositionPatch); globals remain the no-leaf fallback."
+    proof: []
+    effort: {commits: 0, files: 0, insertions: 0, deletions: 0}
+  - start: "2026-12-19T12:32:21Z"
+    end: "2026-12-19T12:59:29Z"
+    measured: true
+    note: "root cause: category/tag/depth filters computed ids and merged them into the store's single hiddenIds, so a view could only add hides; replacing the global layer was impossible. Fix: viewFilters.replaceFilterLayers rebuilds the set from layer provenance (replaced layers dropped, ids any surviving layer owns kept, the view's own layers added); ViewSettings gains categoryFilter/tagFilter/maxDisplayDepth and resolveViewSettings applies the replacement before the view's own hide layers; the setters write a real active pane (activeLeafTarget = leaf present in the panel tree), leaf-tagged undo restores only that pane (leafViewStateOp + leafViewStatePatch), showAll clears the pane's filters, and the Layout panel gained per-view depth. 10 new tests (5 pure layer cases, 5 store-level including undo scoping and showAll), plus the uiSlices leak pinned."
+    proof: ["4ae6ff5e"]
+    effort: {commits: 1, files: 25, insertions: 661, deletions: 65}
+  - start: "2026-12-19T13:26:01Z"
+    end: "2026-12-19T13:26:08Z"
+    measured: true
+    note: "the CI components phase failed on the folder-import case with a 0-call mock assertion (default 1s waitFor under load); raised that file's async waits to 5s. Local suite: 299 pass."
+    proof: ["bce3dcbc", "#769"]
+    effort: {commits: 1, files: 1, insertions: 6, deletions: 6}
+  spent_min: 28
+  session_count: 3
+- id: "T-356"
+  title: "ImportFlowDialog progress test races the phase text and floods the CI log"
+  status: "done"
+  type: "fix"
+  area: "testing"
+  tier: null
+  estimate_min: 20
+  estimate_basis: "cli"
+  issue: 767
+  pr: 766
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-18T12:01:10Z"
+  notes: []
+  sessions:
+  - start: "2026-12-18T12:07:04Z"
+    end: "2026-12-18T12:08:16Z"
+    measured: true
+    note: "raced assertion: the test waited for the progressbar then asserted the phase text/percentage synchronously; they land in a later render. Both assertions now waitFor. 70MB DOM dump on failure was the reason the job looked hung."
+    proof: ["74310f9b", "#766"]
+    effort: {commits: 1, files: 1, insertions: 8, deletions: 2}
+  spent_min: 1
+  session_count: 1
+- id: "T-357"
+  title: "Per-view layout controls reachable from the default sidebar: extract LayoutControls out of the dock-only panel"
+  status: "done"
+  type: "feat"
+  area: "layout"
+  tier: null
+  estimate_min: 75
+  estimate_basis: "cli"
+  issue: 771
+  pr: 772
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-19T17:28:11Z"
+  notes: []
+  sessions:
+  - start: "2026-12-19T17:35:10Z"
+    end: "2026-12-19T17:50:19Z"
+    measured: true
+    note: "Extracted LayoutControls and rendered it from the sidebar Layout section, so sort/shyness/depth are no longer dock-and-Pro gated; 7 component cases (6 new + 1 sidebar reachability) plus docs and changelog. PR #772."
+    proof: ["2fc5c2dd", "#772"]
+    effort: {commits: 1, files: 8, insertions: 318, deletions: 121}
+  spent_min: 15
+  session_count: 1
+- id: "T-358"
+  title: "Regenerate the content_pages reseed so the served docs carry the per-pane layout and filter copy"
+  status: "done"
+  type: "infra"
+  area: "docs"
+  tier: null
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 774
+  pr: 787
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-19T18:49:05Z"
+  notes: ["2026-12-19T18:54:47Z · Docs edited by T-353/T-354/T-355 and T-357 (content/docs/graph-features.md: per-view sort/shyness/depth, cross-pane drag, per-pane filters, where the Layout controls live, and the Shift+H correction) are ahead of the last content_pages reseed. Run scripts/gen-seed-content.py, add the NNNN_reseed_content_pages.sql migration, and apply it via the Migrations workflow."]
+  sessions:
+  - start: "2026-12-20T12:17:43Z"
+    end: "2026-12-20T12:24:26Z"
+    measured: true
+    note: "Regenerated the content_pages seed with scripts/gen-seed-content.py into 0085_content_pages_reseed.sql, so the served /docs copy carries the per-pane layout, cross-pane drag, per-pane filters and Shift+H correction that were only in the markdown. Also closed duplicate issue #754 (identical title to #753, fix shipped as T-347/T-349 in PR #751) and set T-348 wontfix with the evidence noted. PR #787."
+    proof: ["17629839", "#787"]
+    effort: {commits: 1, files: 2, insertions: 3528, deletions: 0}
+  spent_min: 7
+  session_count: 1
+- id: "T-359"
+  title: "Say what the card drag grip does: it moves a card onto a folder, not only into another view"
+  status: "done"
+  type: "fix"
+  area: "ui"
+  tier: null
+  estimate_min: 20
+  estimate_basis: "cli"
+  issue: 777
+  pr: 778
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-20T07:16:37Z"
+  notes: []
+  sessions:
+  - start: "2026-12-20T07:17:21Z"
+    end: "2026-12-20T07:42:22Z"
+    measured: true
+    note: "Renamed the drag grip to Drag to move (the drop is a move onto a folder, in this pane or another one), rewrote the docs sentence, pinned the constant accessible name in a component case, and fixed the userSettings test leak that was failing leafPositions. PR #778."
+    proof: ["d2db92d3", "4d0af75d"]
+    effort: {commits: 2, files: 7, insertions: 39, deletions: 8}
+  spent_min: 25
+  session_count: 1
+- id: "T-360"
+  title: "Per-pane documents, step B: pin a saved graph to a pane (read-only)"
+  status: "parked"
+  type: "feat"
+  area: "ui"
+  tier: null
+  estimate_min: 750
+  estimate_basis: "cli"
+  issue: 779
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-20T07:34:12Z"
+  notes: ["2026-12-20T07:37:00Z · Plan (step B, read-only pin). Model: add leafDoc: Record<leafId, docId> beside panelTree. The store keeps its single working copy as today; a pinned leaf points at a saved graph (saved_graphs row, .fwr file or a share payload) held as an immutable SavedGraphData. Render: useGraphData(leafId) returns the pinned snapshot's nodes and edges for that leaf, and GraphCanvas, overlays and minimap read per leaf; per-leaf view settings keep applying, so a pinned pane still sorts, filters and zooms on its own. Writes: any mutating action while the focused leaf is pinned is refused with a toast, plus a Detach into a copy action that clones the snapshot into a working document and points the leaf at it. Settle first: what Organize and Alt+R do with a pinned focused pane (refuse, or re-flow only that pane's derived layout), and that a pinned document's coordinates come from the snapshot's own saved positions, never from the live graph. Export and share act on the focused leaf's document. Persistence: the panel layout snapshot gains leafDoc plus saved-graph references, version bump and migrate-on-load; pinned panes stay Pro like the rest of the panel workspace. Subtasks: leafDoc plus render seam (~180), pinned data source from saved graphs and files (~180), refusal/detach UX (~120), export and share scoping (~120), persistence and migration (~120), tests including one e2e that opens a saved graph into pane 2 (~120). Why this is a third of step A: it touches the render seam and none of the 25 write sites."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-361"
+  title: "Per-pane documents, step A: two editable documents with cross-pane transfer"
+  status: "parked"
+  type: "feat"
+  area: "ui"
+  tier: null
+  estimate_min: 3000
+  estimate_basis: "cli"
+  issue: 780
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: ["T-360"]
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-20T07:34:58Z"
+  notes: ["2026-12-20T07:37:04Z · Plan (step A, two editable documents). Model: docs: Record<docId, GraphDoc> with GraphDoc = nodes, edges, tags, groups, dataSource, localRootPath, baseline; leafDoc defaults every leaf to the one existing document, so today's behaviour is the degenerate case, and activeDocId follows the focused leaf. Compatibility: keep nodes, edges, tags and groups as the active document's mirror written through one withActiveDoc() helper, so the 44 files that read selectors keep working; route the 25 explicit write sites and the 6 get().nodes sites through it. Render: useGraphData(leafId) resolves docs[leafDoc[leafId]], so each pane paints its own document. History: key the stacks by (leaf, doc), and undo must never replay an op into another document. Cross-document drop: the existing grip becomes a transfer, and the product call is copy vs move; moving a subtree between documents needs new ids plus remapped edges, tags and groups and one undo entry for the pair. Persistence: workspace snapshot v2 in sessionStorage {docs, leafDoc, panelTree} with migrate-on-load; saved graphs map to documents; share links and E2EE envelopes must name the document they carry. Import, crawl and Export Changes target the focused document, and the export panels plus the docs language (full graph) need a document-scoped rewrite. Open questions before starting: whether documents share global settings (direction, card size, theme) or each keep their own; what Organize and Reveal All mean with two documents; whether a workspace is capped at two documents; whether the URL or hash carries the workspace. Subtasks: document model plus mirror (~600), render seam (~300), history keying (~300), persistence v2 plus migration (~300), import/export/share/crawl scoping (~300), cross-document transfer with id remapping (~600), docs and tests (~300). Measurements: 44 files, 82 and 47 selector lines, 25 write sites, 6 get().nodes, one session snapshot, one saved-graph table, share links and E2EE envelopes that all assume one graph. Blocked by T-360, which builds leafDoc and the render seam."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-362"
+  title: "Document the per-pane document options: decision record plus the two parked plans"
+  status: "done"
+  type: "docs"
+  area: "docs"
+  tier: null
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 781
+  pr: 782
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-20T07:44:42Z"
+  notes: []
+  sessions:
+  - start: "2026-12-20T07:50:54Z"
+    end: "2026-12-20T07:56:43Z"
+    measured: true
+    note: "Recorded the per-pane document decision in .repowise/decisions.yaml and parked the two plans as T-360 (read-only pin, issue #779) and T-361 (editable documents, issue #780) with subtasks, estimates and open questions. PR #782."
+    proof: ["0d934702"]
+    effort: {commits: 1, files: 2, insertions: 123, deletions: 0}
+  spent_min: 6
+  session_count: 1
+- id: "T-363"
+  title: "Dragging a multi-selection onto a folder moves the whole selection, not just the card you grabbed"
+  status: "done"
+  type: "fix"
+  area: "ui"
+  tier: null
+  estimate_min: 200
+  estimate_basis: "cli"
+  issue: 784
+  pr: 785
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-20T10:06:50Z"
+  notes: []
+  sessions:
+  - start: "2026-12-20T10:07:59Z"
+    end: "2026-12-20T11:02:17Z"
+    measured: true
+    note: "Multi-selection drag onto a folder now moves the whole set in one undo step, anchored on the dragged card (option A). Payload ids, grip reads the selection at dragstart, new reparentNodesToDrop routing to parentNodesTo/unparentNodes, block position translate, partial-move toast; selectionRoots extracted. 12 unit/component cases plus an e2e case in a single pane. PR #785."
+    proof: ["663e7329", "a1353313"]
+    effort: {commits: 2, files: 12, insertions: 454, deletions: 31}
+  spent_min: 54
+  session_count: 1
+- id: "T-364"
+  title: "Launcher right margin: dialog padding, grid blowout and the one-sided scrollbar gutter"
+  status: "done"
+  type: "fix"
+  area: "ux"
+  tier: null
+  estimate_min: 60
+  estimate_basis: "cli"
+  issue: 790
+  pr: 791
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-20T17:24:05Z"
+  notes: []
+  sessions:
+  - start: "2026-12-20T17:35:24Z"
+    end: "2026-12-20T17:39:28Z"
+    measured: true
+    note: "Launcher right margin fixed: p-0 sm:p-0 on the dialog content (sm:p-6 was surviving tailwind-merge), the card row text block is min-w-0 flex-1 overflow-hidden with the label capped and the path truncating, and the list reserves the scrollbar gutter on both edges. Measured at 1280/700/600/420 before and after: content padding 0 everywhere, list scrollWidth equals clientWidth, insets symmetric at 12px, keycap 10px inside the row. New e2e case pins the geometry at 420px. Gates: tsc 0, lint 0 errors, test 2425+303 pass, affected e2e 8/8. PR #791."
+    proof: ["0f4b429c", "#791"]
+    effort: {commits: 1, files: 3, insertions: 51, deletions: 10}
+  spent_min: 4
+  session_count: 1
+- id: "T-365"
+  title: "Command palette: live setting controls (slider/toggle) for the matched setting"
+  status: "done"
+  type: "feat"
+  area: "ui"
+  tier: 0
+  estimate_min: 200
+  estimate_basis: "cli"
+  issue: 792
+  pr: 794
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-20T19:01:48Z"
+  notes: ["2026-12-20T19:04:39Z · Live setting controls in the palette: highlight-driven strip under the field with Slider / SlidingToggle bound to the highlighted setting row (Crown Shyness, Max Depth, Sort key, Sort direction, Layout direction). Shared leaf-over-global setters extracted from LayoutControls so palette and sidebar edit the same target. Strip only in launch mode, commit on release, Enter focuses control, Escape unchanged."]
+  sessions:
+  - start: "2026-12-20T19:09:50Z"
+    end: "2026-12-20T19:44:51Z"
+    measured: true
+    note: "Palette setting strip shipped: crown shyness, max depth, sort key, sort dir and layout direction render a live slider or toggle under the field for the highlighted row; useLayoutSettings shared with LayoutControls; slider thumb now carries the aria-label. Gates: tsc 0, lint 0 errors, test 2431+311 pass, build OK, palette e2e 5/5, migrations verify OK, changelog validate OK, no-em-dash clean."
+    proof: ["0c0e35b9"]
+    effort: {commits: 1, files: 15, insertions: 4155, deletions: 57}
+  spent_min: 35
+  session_count: 1
+- id: "T-366"
+  title: "Command palette: live setting controls (slider/toggle) for the matched setting"
+  status: "wontfix"
+  type: "feat"
+  area: "ui"
+  tier: null
+  estimate_min: 480
+  estimate_basis: "type-default"
+  issue: 793
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-20T19:02:24Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-367"
+  title: "Theme editor: editing while in light or dark mode does nothing until Custom is selected"
+  status: "done"
+  type: "fix"
+  area: "theme"
+  tier: 0
+  estimate_min: 60
+  estimate_basis: "cli"
+  issue: 795
+  pr: 796
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "cli"
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-20T20:17:32Z"
+  notes: ["2026-12-20T20:17:36Z · Root cause: setCustomTheme only applies to the DOM when themeMode is custom, so from light/dark the theme editor (preset pick, saved theme, colour edit, undo, reset) writes the stored theme silently. Fix: editor edits enter custom mode; sidebar/settings entry and row already switch to custom on edit."]
+  sessions:
+  - start: "2026-12-20T19:52:34Z"
+    end: "2026-12-20T19:58:19Z"
+    measured: true
+    note: "Theme editor edits now enter custom mode (preset pick, saved theme, colour change, undo and reset) so opening it from the command palette while Light or Dark is active applies immediately. Reset button got a title. Gates: tsc 0, lint 0 errors, test 2425+305 pass, build OK, migrations verify OK, changelog validate OK, no-em-dash clean."
+    proof: ["033a66cc"]
+    effort: {commits: 1, files: 5, insertions: 3594, deletions: 7}
+  spent_min: 6
+  session_count: 1
+- id: "T-368"
+  title: "Schema: graph membership and invites over saved_graphs, member RLS, membership RPCs"
+  status: "done"
+  type: "feat"
+  area: "security"
+  tier: 0
+  estimate_min: 600
+  estimate_basis: "cli"
+  issue: 806
+  pr: 813
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-282"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-21T20:42:42Z"
+  notes: ["2026-12-21T20:42:50Z · Additive schema + RLS only: graph_members + graph_invites (cascade both ways, one pending invite per graph and lower(email)), member select plus editor-only update on saved_graphs, member select on graph_versions, and add_graph_member / accept_graph_invite as SECURITY DEFINER with search_path pinned and EXECUTE revoked. Trash: a trashed graph vanishes from member lists and membership survives restore."]
+  sessions:
+  - start: "2026-12-21T21:06:55Z"
+    end: "2026-12-22T04:52:05Z"
+    measured: true
+    note: "Membership schema landed: graph_members + graph_invites, graph_role/owns_graph SECURITY DEFINER helpers (flat policies, no RLS recursion), member select and editor update on saved_graphs with a column-gate trigger (owner, deleted_at and is_favorite are owner-only), graph_versions select widened and insert tightened, accept_graph_invite + preview_graph_invite RPCs. Pre-flighted on fewer-dev in a rolled-back txn before push; after apply-dev verified objects plus RLS behaviour on fewer-dev in rolled-back txns: editor reads and renames, editor owner-steal and trash refused (42501), viewer update is a no-op, stranger sees 0 rows and owns nothing, accept works case-insensitively and rejects a wrong email, second accept returns null. Gates: migrations verify OK, lint 0, tsc 0, no-em-dash clean. PR #813."
+    proof: ["bab252f9"]
+    effort: {commits: 1, files: 2, insertions: 282, deletions: 4}
+  spent_min: 465
+  session_count: 1
+- id: "T-369"
+  title: "API: membership invite, accept, roles and the shared graph list"
+  status: "done"
+  type: "feat"
+  area: "security"
+  tier: 0
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 807
+  pr: 820
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-282"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-21T20:42:43Z"
+  notes: ["2026-12-21T20:42:50Z · Owner-only management routes (invite, accept, list, role change, remove) and a shared array added beside graphs in GET /api/graphs so the owner list, trash list and panel contract stay untouched. Pro gate reuses the existing inviteSharing flag. Invite email reuses the shareModel helpers. Until T-371 lands, an envelope payload gets a documented 409 encrypted_membership_pending."]
+  sessions:
+  - start: "2026-12-22T14:23:06Z"
+    end: "2026-12-22T14:43:27Z"
+    measured: true
+    note: "Membership API landed: GET/POST /api/graphs/[id]/members (role/member/pending listing by RLS; owner invite with email+role validation, self-invite, non-owner 403, trashed 409, encrypted 409 encrypted_membership_pending, Pro gate via inviteSharing, re-invite reuses the pending token, Resend email with #gm: link), PATCH/DELETE /api/graphs/[id]/members/[userId], GET/POST /api/graphs/invite/[token] over the 0090 RPCs, and GET /api/graphs now returns shared with role and owner_name (trashed dropped). Migration 0091_shared_graph_owners.sql adds a SECURITY DEFINER owner-name helper scoped to the caller's memberships. memberModel.ts carries the shared pure rules (role vocabulary, email normalisation, gm: hash parse, email copy). Gates: lint 0, tsc 0, 2510+328 tests pass (21 new route cases, 8 memberModel cases), build OK, migrations verify OK, no-em-dash clean, apply-dev succeeded on 76b0ec1b. PR #820."
+    proof: ["76b0ec1b"]
+    effort: {commits: 1, files: 9, insertions: 830, deletions: 7}
+  spent_min: 20
+  session_count: 1
+- id: "T-370"
+  title: "Client: shared-with-you list, role-aware read-only UI, invite and manage dialog"
+  status: "done"
+  type: "feat"
+  area: "ux"
+  tier: 0
+  estimate_min: 600
+  estimate_basis: "cli"
+  issue: 808
+  pr: 823
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-282"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-21T20:42:43Z"
+  notes: ["2026-12-21T20:42:50Z · Shared-with-you section with a role badge; viewer affordances absent, not cosmetic (no rename, pin, delete, share or version restore); editor saves normally. graphsData gains listShared, inviteMember, listMembers, setMemberRole, removeMember, leave. Manager dialog for the owner: invite, pending invites with revoke, role change, remove.", "2026-12-22T15:43:59Z · PR #823 also carried small API follow-ons the UI needed: members GET returns me; invite listing carries token; DELETE /api/graphs/[id]/invites/[token]. Documented for T-372."]
+  sessions:
+  - start: "2026-12-22T15:08:41Z"
+    end: "2026-12-22T15:23:32Z"
+    measured: true
+    note: "Member UI landed: Shared with you list in SavedGraphsPanel (owner name, role badge, leave), People with access dialog (invite by email and role, role change, remove, revoke pending invite), save destination picker lists only shared graphs the caller edits (canSaveShared), panel reloads on fewer-graphs-changed, gm: invite links hold for signed-out visitors and accept after sign-in via /api/graphs/invite/[token]. API follow-ons: members GET returns me and invite tokens, new DELETE /api/graphs/[id]/invites/[token]. Changelog Added entry. Gates: lint 0, tsc 0, 2519+330 tests pass, build OK, no-em-dash clean. PR #823."
+    proof: ["8a6d88b7"]
+    effort: {commits: 1, files: 17, insertions: 650, deletions: 15}
+  spent_min: 15
+  session_count: 1
+- id: "T-371"
+  title: "E2EE per-graph keys: v2 envelope, GCK wrapping, encrypted graphs join membership"
+  status: "done"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 720
+  estimate_basis: "cli"
+  issue: 809
+  pr: 825
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-282"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-21T20:42:43Z"
+  notes: ["2026-12-21T20:42:50Z · Requirements: envelope v2 with graph AAD (v2|surface|gid), graph_keys per reader wrapped under their own ADK (opaque blobs, shape-gated), lazy re-seal on the owner's first membership share (no bulk migration), legacy v1 ADK envelopes keep opening, version rows under the GCK, sealSharePayload and rewrapAllGraphs compatible, non-E2EE member keeps the GCK as a non-extractable CryptoKey in the existing IndexedDB store. Two-account round trip test. Deletes T-369's encrypted refusal."]
+  sessions:
+  - start: "2026-12-22T15:44:42Z"
+    end: "2026-12-22T15:56:47Z"
+    measured: true
+    note: "E2EE per-graph keys landed: v2 GraphEnvelope with AAD v2|surface|gid, wrap/unwrap graph key under a reader ADK with AAD gk|v1|user|gid, isWrappedGraphKey shape gate; e2eeGraphKeys module (read wrapped copy, prepare shared key with lazy re-seal, store accepted key wrapped or device-only); sealGraphData/openGraphData/openVersionData/rewrapAllGraphs honor the graph key; sealSharePayload re-seals v2 for share links; migration 0092_graph_keys with own-row RLS and a member-delete trigger dropping the wrapped copy; GET/PUT /api/graphs/[id]/keys; members POST takes graph_key and puts it in the #gm:token:key invite link, dialog prepares the key when unlocked, FewerApp stores it on accept. Gates: lint 0, tsc 0, 2528+330 tests pass, build OK, migrations verify OK, no-em-dash clean, apply-dev succeeded on 8dc232bb. PR #825."
+    proof: ["8dc232bb"]
+    effort: {commits: 1, files: 16, insertions: 824, deletions: 52}
+  spent_min: 12
+  session_count: 1
+- id: "T-372"
+  title: "Hardening, docs and cross-surface sweep for graph membership"
+  status: "done"
+  type: "feat"
+  area: "docs"
+  tier: 0
+  estimate_min: 360
+  estimate_basis: "cli"
+  issue: 810
+  pr: 827
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-282"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-21T20:42:43Z"
+  notes: ["2026-12-21T20:42:50Z · Authorization sweep (delete, restore, versions insert and delete, PATCH explicit owner-or-editor checks; versions route comment corrected), account-deletion cascade and countOwned verified, docs for the key-in-invite trust model, device-only keys for non-E2EE members, forward-looking revocation and legacy versions owner-only, README + changelog + reseed migration.", "2026-12-22T15:43:59Z · Docs pass must cover the membership UI landed in T-370 plus the small API follow-ons that rode in PR #823: members GET returns me (caller id) and the owner pending-invite listing includes the invite token; DELETE /api/graphs/[id]/invites/[token] revokes a pending invite (owner-only, 404 when RLS hides the row); gm:<token> invite links hold for signed-out visitors and accept after sign-in; the Changelog Added entry under Unreleased is already in, so T-372 writes the content/docs pages (accounts, sharing, encryption, plans), README and the content_pages reseed."]
+  sessions:
+  - start: "2026-12-22T16:51:31Z"
+    end: "2026-12-22T17:00:05Z"
+    measured: true
+    note: "Membership hardening + docs: graphAccess helper (owner/editor/viewer/none); explicit owner-only guards on PATCH pin, DELETE trash and restore; owner-or-editor guards on versions POST and DELETE; versions GET comment corrected; accountDeletion docstring notes the membership cascade. Docs: accounts (Share with People), sharing (three doors + share with people), encryption (per-graph key model, key in invite link, device-only non-E2EE members, forward-looking revocation, versions under the graph key), plans (membership is Pro), README bullet, regenerated 0093_content_pages_reseed. Tests: authorization sweep cases plus trash/restore queue updates. Gates: lint 0, tsc 0, 2531+330 tests pass, build OK, migrations verify OK, no-em-dash clean, apply-dev succeeded on 65cc9ee5. PR #827."
+    proof: ["65cc9ee5"]
+    effort: {commits: 1, files: 14, insertions: 3859, deletions: 15}
+  spent_min: 9
+  session_count: 1
+- id: "T-373"
+  title: "Rekey the per-graph content key when a member is removed (identity-key wrapping)"
+  status: "blocked"
+  type: "feat"
+  area: "security"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 811
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: ["T-371"]
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-21T20:43:26Z"
+  notes: ["2026-12-21T20:43:30Z · Design A upgrade path for T-371: account identity keypair (public key published, private half wrapped under the ADK), GCK wrapped to each member's public key instead of a key in the invite email, and a real rekey when a member is removed. v1 revocation is forward-looking; T-371 docs point here."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-374"
+  title: "Move Clear Canvas to canvas toolbar; add clear-cannot-be-undone confirmation"
+  status: "done"
+  type: "feat"
+  area: "ui"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 815
+  pr: 816
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T07:38:36Z"
+  notes: []
+  sessions:
+  - start: "2026-12-22T07:51:49Z"
+    end: "2026-12-22T10:47:40Z"
+    measured: true
+    note: "Moved Clear Canvas to canvas toolbar; added ClearCanvasConfirmDialog with cannot-be-undone warning for toolbar/sidebar/dock/shortcut/context-menu/palette; Delete selection relocated to sidebar + docked pane"
+    proof: ["b0e2bbde", "#816"]
+    effort: {commits: 1, files: 17, insertions: 154, deletions: 105}
+  - start: "2026-12-22T11:00:30Z"
+    end: "2026-12-22T11:09:00Z"
+    measured: true
+    note: "Layout cleanup: Clear Canvas on its own full-width line in sidebar and docked pane, Delete selection as trash icon button, toolbar Clear Canvas compact ghost style"
+    proof: ["d5614fc8", "#816"]
+    effort: {commits: 1, files: 5, insertions: 34, deletions: 34}
+  spent_min: 184
+  session_count: 2
+- id: "T-375"
+  title: "Rename does not refresh child names inside folder cards"
+  status: "done"
+  type: "fix"
+  area: "ux"
+  tier: null
+  estimate_min: 60
+  estimate_basis: "cli"
+  issue: 817
+  pr: 819
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T13:35:36Z"
+  notes: ["2026-12-22T13:41:19Z · Root cause: cardChildRows slot keyed on edges identity only, so nodes-only writes (renameNode/renameNodes) return stale rows; plus renameSource is never set to folder so row inline rename editor is unreachable."]
+  sessions:
+  - start: "2026-12-22T14:02:26Z"
+    end: "2026-12-22T14:03:53Z"
+    measured: true
+    note: "childRowsOf now keys the slot on nodes and edges; renameSource threaded through folder/file row menus to setRenamingId; tests added."
+    proof: ["97ba866d"]
+    effort: {commits: 1, files: 5, insertions: 61, deletions: 10}
+  spent_min: 1
+  session_count: 1
+- id: "T-376"
+  title: "Skip Empty Folders ignored by web folder import and refresh"
+  status: "done"
+  type: "fix"
+  area: "import"
+  tier: null
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 818
+  pr: 819
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T13:47:57Z"
+  notes: ["2026-12-22T13:55:11Z · Root cause: web build disabled fsaDirectoryPicker so folder import always used the webkitdirectory fallback (files only, empty dirs invisible); fallback built the tree from filtered files so skipEmptyFolders had nothing to prune; expand/refresh hardcoded DEFAULT_IMPORT_OPTIONS. Fix: enable FSA picker where showDirectoryPicker exists, build the fallback folder skeleton from all paths before filtering, sync expand/refresh with saved importOptions."]
+  sessions:
+  - start: "2026-12-22T14:04:02Z"
+    end: "2026-12-22T14:05:29Z"
+    measured: true
+    note: "FSA picker enabled on web when available; webkitdirectory fallback builds folder skeleton before file filtering; expand/refresh read saved importOptions under depth cap; docs/tests updated."
+    proof: ["29d4da7c"]
+    effort: {commits: 1, files: 14, insertions: 220, deletions: 55}
+  spent_min: 1
+  session_count: 1
+- id: "T-377"
+  title: "Members dialog shows Could not load members (Not found) for a saved graph that has no members"
+  status: "done"
+  type: "fix"
+  area: "ux"
+  tier: null
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 829
+  pr: 830
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#829"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T17:49:53Z"
+  notes: ["2026-12-22T17:49:59Z · GET /api/graphs/[id]/members answers 404 when the caller has no visible membership rows, which is also true for the owner of a graph nobody was invited to: the dialog then toasts Could not load members / Not found. Fix: decide access first (graphAccess) and 404 only for a caller who cannot see the graph; an owner or member with no members gets an empty 200."]
+  sessions:
+  - start: "2026-12-22T17:53:53Z"
+    end: "2026-12-22T18:06:14Z"
+    measured: true
+    note: "Root cause: GET /api/graphs/[id]/members answered 404 whenever it saw no member rows and no pending invites, which is also true for the owner of a graph nobody was invited to, so the People dialog toasted Could not load members / Not found. Fix: decide access first with graphAccess(); a caller who cannot see the graph still gets 404, an owner or member with an empty graph gets 200 with empty members and invites. Tests: owner with an empty graph returns 200, stranger hits the access lookup. Gates: lint 0, tsc 0, 2532+330 tests pass, build OK, no-em-dash clean. PR #830."
+    proof: ["c7608f83"]
+    effort: {commits: 1, files: 4, insertions: 52, deletions: 8}
+  spent_min: 12
+  session_count: 1
+- id: "T-378"
+  title: "Saved directories: save in place, Save as copy, current-directory tracking"
+  status: "done"
+  type: "feat"
+  area: "ux"
+  tier: 2
+  estimate_min: 300
+  estimate_basis: "cli"
+  issue: 832
+  pr: 833
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T18:39:47Z"
+  notes: []
+  sessions:
+  - start: "2026-12-22T18:50:10Z"
+    end: "2026-12-22T19:00:00Z"
+    measured: true
+    note: "Reworked the save flow: current-directory tracking in the store and session cache, no-dialog in-place Save (Alt+S), Save as copy (Alt+Shift+S), dirty indicator and load guard, viewer/locked handling, GraphsBackend.save returns the stored row. Model + snapshot + component tests, docs, changelog. Gates: lint 0 errors, tsc 0, 332 component + src suites pass, build OK, no-em-dash clean."
+    proof: ["acbd7ff3"]
+    effort: {commits: 1, files: 23, insertions: 685, deletions: 148}
+  - start: "2026-12-22T19:23:32Z"
+    end: "2026-12-22T19:46:20Z"
+    measured: true
+    note: "Follow-up on PR #833: dirty flag now compares save-relevant content via graphSaveUnchanged (debounced) instead of node-array identity, so React Flow re-measure after a load no longer shows 'Unsaved changes'; load guard uses the exact check at click time; graphDataEqual ignores undefined-valued keys so fresh snapshots equal JSON-stored rows; pending-load dialog footer no longer wraps. Tests: component dirty/guard cases, versions undefined-key case. Gates: tsc 0, lint 0 errors, component suite pass, build verified earlier."
+    proof: ["10570dd9", "#833"]
+    effort: {commits: 1, files: 4, insertions: 119, deletions: 16}
+  spent_min: 33
+  session_count: 2
+- id: "T-379"
+  title: "E2EE: stay unlocked across a refresh and add an Unlock button in Your Directories"
+  status: "done"
+  type: "fix"
+  area: "security"
+  tier: 2
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 834
+  pr: 835
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T19:47:05Z"
+  notes: []
+  sessions:
+  - start: "2026-12-22T19:49:06Z"
+    end: "2026-12-22T19:57:45Z"
+    measured: true
+    note: "E2EE stays unlocked across refresh: unlock paths (passphrase, recovery code, passkey, enable) remember the ADK in IndexedDB; rememberAdk reports false without IndexedDB. Your Directories shows one Unlock saved graphs button while locked, opening E2eeUnlockDialog (passphrase, passkey, recovery code) and decrypting in place; locked row/save/share actions open it. Docs + changelog. Gates: tsc 0, lint 0 errors, full test 338 component + src pass, build OK, no-em-dash clean. PR #835 (stacked on #833)."
+    proof: ["452170e7", "#835"]
+    effort: {commits: 1, files: 8, insertions: 422, deletions: 64}
+  spent_min: 9
+  session_count: 1
+- id: "T-380"
+  title: "Saved directories: show row details without hover"
+  status: "done"
+  type: "fix"
+  area: "ux"
+  tier: 2
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 836
+  pr: 843
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T20:02:54Z"
+  notes: []
+  sessions:
+  - start: "2026-12-22T20:04:43Z"
+    end: "2026-12-22T20:06:00Z"
+    measured: true
+    note: "Saved-directories rows keep name, card count/encrypted state and updated time visible in narrow sidebars: two-line detail block plus role on shared rows; hover/focus actions overlay instead of reserving width. Test for always-visible details. Gates: tsc 0, lint 0 errors, full test 339 component + src pass, build OK, no-em-dash clean. PR #837 (stacked on #835)."
+    proof: ["14b04e07", "#837"]
+    effort: {commits: 1, files: 3, insertions: 72, deletions: 45}
+  spent_min: 1
+  session_count: 1
+- id: "T-381"
+  title: "Public site search for docs, blog and gallery; replace the duplicated page heading with the search field"
+  status: "backlog"
+  type: "feat"
+  area: "docs"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 838
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T20:45:49Z"
+  notes: ["2026-12-22T21:02:36Z · Extends the site search beyond #627/T-275 (docs: mount DocsSearch, search page bodies). Covers /blog (filter loaded posts by title, description, author, tags, date; the index rail stays) and /gallery (ThemeGallerySection already has a debounced search input; GraphGallerySection has category chips only and needs text search over name, description, kind). Fixes the duplicated heading: DocsLayout renders a context row with title while /docs, /docs/[slug], /blog and /blog/[slug] each render their own h1 with the same string, so the page name or title shows twice; fold the single h1 into the context row and put the search field in that row. Gallery already has one h1. DocsSearch is exported from src/components/fewer/DocsSearch.tsx but mounted nowhere. Distinct from #630 (in-app dock gallery browser). No server search API needed: listings load client-side; docs body search needs body text. See also #627."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-382"
+  title: "Landing page features section does not work on mobile: reflow the feature playground for narrow screens"
+  status: "done"
+  type: "fix"
+  area: "marketing"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 839
+  pr: 845
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "reconstructed"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T20:54:16Z"
+  notes: ["2026-12-22T21:02:36Z · #features (FeaturePlayground.tsx) is desktop-first. PreviewGraph draws in fixed design space (folders 240x200, files 220x44 in marketingPreview.ts) and useFitZoom clamps at PREVIEW_MIN_WIDTH 520 / designWidth, so below about 520px the canvas keeps a 520px box inside overflow-x-auto with hidden scrollbars: on a 390px phone the reader gets a cropped tree and one 240px folder card fills most of the screen. The inspector stacks copy over FeatureProof (fixed 150px band, sm:h-[112px]), the chip rail collapses to one column, and the chassis bar packs the View toggle and 5 accent swatches. Fix options: scale further or switch to a narrow-screen preview, let swatches wrap, keep 40px+ touch targets, adaptive proof height. Add an e2e guard (marketing.spec.ts has no narrow-viewport case for #features): set 390x844, assert no horizontal page scroll and inspector, proof and rail inside the viewport."]
+  sessions:
+  - start: "2026-12-23T10:42:17Z"
+    end: "2026-12-23T10:48:28Z"
+    measured: true
+    note: "Follow-up from review: accent swatches are hidden below sm so the phone title bar is the View toggle alone; e2e phone case asserts the swatch group is hidden and keeps the 40px check on the toggle and chips; CHANGELOG entry updated. Gates: tsc 0, lint 0 errors, bun run test 339 component + src suites pass, marketing e2e 29 pass, changelog validate OK, no_em_dash clean."
+    proof: ["844b42c5", "1851e5ee", "#845"]
+    effort: {commits: 2, files: 4, insertions: 25, deletions: 23}
+  - start: "2026-12-23T10:49:31Z"
+    end: "2026-12-23T11:01:22Z"
+    measured: true
+    note: "Follow-up from review: the demo is now scaled for HD as well. fitPreviewZoom takes a height budget, and the demo takes at most 58% of the viewport height, so a 1280x720 window shows the heading, the window bar and the whole tree on the first screen of the section (measured: canvas 524x418, section top to canvas bottom 630px against 663 available under the 57px sticky header). The fit hook also listens to window resize. Unit cases for the budget, an HD e2e guard, changelog entry extended. Gates: tsc 0, lint 0 errors, bun run test 339 component + src suites pass, changelog validate OK, no_em_dash clean."
+    proof: ["7b2e78eb", "05de4eb9", "#845"]
+    effort: {commits: 2, files: 6, insertions: 116, deletions: 20}
+  - start: "2026-12-22T21:52:34Z"
+    end: "2026-12-22T22:20:00Z"
+    measured: false
+    note: "First working window: baseline measurements, the fitPreviewZoom change, the swatch/toggle/proof reflow, the builds and the first e2e run. Replaces the original measured session, which spanned a 12h environment pause between 22:20Z and 10:25Z."
+    proof: ["68db9c37", "8e51f849", "2cc927d6", "#845"]
+    effort: {commits: 3, files: 8, insertions: 148, deletions: 22}
+  - start: "2026-12-23T10:25:00Z"
+    end: "2026-12-23T10:40:21Z"
+    measured: false
+    note: "Second working window after the environment resumed: finished the phone e2e guard, unit tests, commit, PR body and CI polling."
+    proof: ["8e51f849", "2cc927d6", "#845"]
+    effort: {commits: 2, files: 8, insertions: 139, deletions: 19}
+  spent_min: 60
+  session_count: 4
+- id: "T-383"
+  title: "Clear Canvas: keep a local Recently Deleted snapshot so the clear is undoable and never uploaded"
+  status: "done"
+  type: "feat"
+  area: "ui"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 840
+  pr: 847
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T20:54:16Z"
+  notes: ["2026-12-22T21:02:36Z · Scope is the canvas graph removed by Clear Canvas, not saved-graph Trash (#635/T-283 stays server-side and separate). ClearCanvasConfirmDialog calls reset() in src/store/slices/graph/structure.ts:173, which wipes nodes, edges, tags and baseline and clears past, future and leafHistories, so Ctrl+Z cannot undo it; the dialog copy says This action cannot be undone. The clear also kills the reload cache: the persistence effect in FewerApp.tsx feeds the empty graph to saveGraphLocal, and saveGraphLocal removes the sessionStorage key when nodes is empty; persisted history is cleared too. Nothing is uploaded on clear (canvas persistence is sessionStorage only) and this must stay true: keep the cleared snapshot on the device and never send it to the server without explicit consent. Fix: before reset, snapshot the full canvas locally (nodes, edges, tags, groups, dataSource, localRootPath, currentDirectory, baseline, plus a label and timestamp) into a local store, IndexedDB preferred because snapshots can be large, with a count/size cap and oldest-first eviction. Make clearing undoable two ways: push a history entry so Ctrl+Z restores in-session, and add a Recently deleted segment in the sidebar/dock following the section pattern in sectionRegistry.tsx (Hidden Cards is the closest model; the Trash section in SavedGraphsPanel is the other), listing cleared snapshots with Restore and Delete forever, persisted across reloads. Restore through applySnapshot like the session reload does: reset does not clear groups, viewSettings, dataSource or customTheme, so restoring nodes and edges alone is not enough, and graphVersion plus the session cache must stay coherent. Update the confirm copy since cannot be undone stops being true. Tests: store round-trip for snapshot/restore, plus e2e clear canvas then undo, and clear canvas then Recently deleted then restore."]
+  sessions:
+  - start: "2026-12-23T12:33:11Z"
+    end: "2026-12-23T13:16:45Z"
+    measured: true
+    note: "Clear Canvas is recoverable: clearedCanvas.ts captures the canvas (pruned cards, connections, tags, groups, baseline, source labels, view state), saves it to device-local IndexedDB (5 entries / 25 MB, oldest evicted first, never uploaded) plus an in-process registry, and the wipe became one undo step (clear-canvas op + reset() keeps the history stacks, clears groups/dataSource, prunes viewSettings, bumps graphVersion). New Recently Deleted section (AreaEditor deleted, registered in panelTree/panelLayout/sidebarOrder/sectionRegistry/Sidebar/DockAreaContent, hydrated in FewerApp) with Restore (asks and stashes the live canvas first), Delete forever and the device-only note. Dialog copy rewritten; historyStorage drops clear-canvas steps on load. Docs (editing, graph-features) + reseeded content_pages migration 0094; changelog Added + Changed. Tests: clearedCanvas unit (snapshot/label/eviction/restore patch/registry or null-IDB fallback), clearCanvasUndo store round trip, historyStorage filter, dialog + panel component suites (no module mock, per the isolation rule), e2e recentlyDeleted (clear -> Ctrl+Z, reload persistence, restore/delete forever). Gates: tsc 0, lint 0 errors, bun run test 2562 + 345 suites pass, build OK, marketing/app/groups/panes + new e2e green, migrations verify, changelog validate, no_em_dash clean. PR #847."
+    proof: ["ea2cc948"]
+    effort: {commits: 1, files: 34, insertions: 5228, deletions: 93}
+  spent_min: 44
+  session_count: 1
+- id: "T-384"
+  title: "Research: direct Notion and Obsidian integrations (import/export scope, auth and effort)"
+  status: "backlog"
+  type: "research"
+  area: "import"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 841
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T20:54:17Z"
+  notes: ["2026-12-22T21:02:37Z · Nothing tracked today for either integration. Two different shapes. Obsidian: a vault is a local markdown folder (frontmatter tags, wikilinks, attachments, .obsidian/ config); folder import already reads it, so the gap is a vault-aware profile mapping frontmatter tags to tags, wikilinks to links/edges, skipping .obsidian/, and exporting back. Notion: remote, needs OAuth or a user integration token, pages/databases/blocks, rate limits, and a credential model question (client-side or account-scoped). Related: #185 studio-aware import profiles, #194 plugin system, #201 CSV/DOT import, #413 .fwr tags/groups. Deliverable: a short decision record, effort estimate and recommendation (likely Obsidian via folder import plus profile first, Notion as a separate integration), and the credential model if Notion proceeds. Check AGPL and no bundled proprietary SDKs."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-385"
+  title: "Per-tier card colors: user-chosen colors for main folders, subfolders, files and deeper hierarchy levels"
+  status: "backlog"
+  type: "feat"
+  area: "theme"
+  tier: 1
+  estimate_min: 960
+  estimate_basis: "cli"
+  issue: 842
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-22T20:54:17Z"
+  notes: ["2026-12-22T21:02:37Z · #207/T-032 (automatic depth gradient by hierarchy) was closed wontfix; this is the explicit ask: user-chosen colors per hierarchy tier (main folders, subfolders, files, deeper nested levels) instead of one folderBg/fileBg pair. Today CustomTheme in src/lib/fewer/types.ts carries single folder*/file* slots applied as --fewer-* CSS vars; CustomNode paints from them and graphRenderer.ts reads the same vars for SVG/PNG export (around line 940), so per-node colors must reach the export renderer. Two traps: (1) nodes carry data.depth from treeToGraph/addNode, but moveNode in src/store/slices/graph/nodes/creation.ts:438 does not recompute depth for a moved subtree, so colors go stale after a reparent: derive level from the edge tree at render or recompute on move; (2) reuse the themeEditor.ts slotContrast check against each tier color and keep light/dark/custom modes working. UI: a Card colors by level section in ThemeEditorDialog (folder/file per depth with a depth+ overflow slot), defaulting to the current flat colors so existing themes and snapshots are unchanged; the new optional field must round-trip through saved/shared themes and .fwr. Keep tag rings and group frames intact. Reuse the #373 group color picker pattern."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-386"
+  title: "Release 0.11.0: cut the changelog, bump the version and promote dev to main"
+  status: "done"
+  type: "infra"
+  area: "infra"
+  tier: 0
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 849
+  pr: 850
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-23T13:49:32Z"
+  notes: []
+  sessions:
+  - start: "2026-12-23T14:00:31Z"
+    end: "2026-12-23T14:07:11Z"
+    measured: true
+    note: "Cut 0.11.0 from dev: changelog.py release 0.11.0 turned Unreleased into [0.11.0] - 2026-12-23 (12 Added, 15 Fixed, 11 Changed) with a fresh Unreleased above it, package.json bumped to 0.11.0, changelog validate / lint / build / no-em-dash clean. Opened the v0.11.0 milestone for the next train. PR #850 merged into dev. Promotion to main and release/prod follows."
+    proof: ["7cbe4d6d"]
+    effort: {commits: 1, files: 3, insertions: 32, deletions: 1}
+  spent_min: 7
+  session_count: 1

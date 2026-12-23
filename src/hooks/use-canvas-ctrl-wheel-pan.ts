@@ -34,7 +34,7 @@ export function useCanvasCtrlWheelPan(
 
     const onWheel = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return; // plain wheel = native zoom
-      if (!modifierHeld.current) return; // pinch gesture — let d3 zoom handle it
+      if (!modifierHeld.current) return; // pinch gesture: let d3 zoom handle it
       e.preventDefault();
       e.stopPropagation();
       const { x, y, zoom } = getViewport();

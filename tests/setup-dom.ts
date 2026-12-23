@@ -8,7 +8,7 @@ GlobalRegistrator.register({ url: "http://localhost:3000" });
 // A clipboard every component test can rely on. happy-dom exposes
 // `navigator.clipboard` as a getter on the prototype, and a file that replaced
 // the whole global (BugReportDialog does) left a *non-writable* own property
-// behind for the rest of the run — so a copy test's `navigator.clipboard.writeText
+// behind for the rest of the run, so a copy test's `navigator.clipboard.writeText
 // = spy` could silently do nothing and die at the 1 s `waitFor`, depending on
 // which file ran first. One writable, configurable stub makes the starting state
 // the same for every file, whatever the order.

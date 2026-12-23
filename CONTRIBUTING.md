@@ -69,6 +69,7 @@ All graph logic is in `src/lib/fewer/`: custom tree layout, export/import parser
 - **Functional components** with hooks, no class components
 - **Zustand** for global state, React state for local UI
 - **CSS**: Tailwind CSS 4 utility classes + shadcn/ui component patterns
+- **Prose**: no em dashes (U+2014) in docs, comments, commits or PR text; use a comma, a colon, parentheses or two sentences. See `.clinerules/writing-style.md`.
 
 ### Commit Conventions
 

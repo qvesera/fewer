@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-// Mock boundaries — auth, profile, toast, and fetch.
+// Mock boundaries: auth, profile, toast, and fetch.
 let signedIn = false;
 let profileData = { first_name: "", last_name: "", username: "", plan: "free" as const };
 const toast = mock(() => {});
@@ -59,6 +59,10 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   globalThis.fetch = originalFetch;
+  // setThemeMode writes theme classes and CSS variables onto <html>; the DOM is
+  // shared across component suites, so put it back.
+  document.documentElement.className = "";
+  document.documentElement.style.cssText = "";
 });
 
 describe("ThemeEditorDialog", () => {
@@ -179,5 +183,41 @@ describe("ThemeEditorDialog", () => {
     await waitFor(() => {
       expect(screen.getByText("Catppuccin Mocha")).toBeDefined();
     });
+  });
+
+  test("picking a preset while in light mode applies it: theme switches to custom", async () => {
+    act(() => useGraphStore.getState().setThemeMode("light"));
+    expect(document.documentElement.classList.contains("light")).toBe(true);
+    openDialog();
+    render(<ThemeEditorDialog />);
+    const user = userEvent.setup();
+    await user.click(screen.getByText("Select a theme preset..."));
+    await waitFor(() => {
+      expect(screen.getByText("Catppuccin Mocha")).toBeDefined();
+    });
+    await user.click(screen.getByText("Catppuccin Mocha"));
+
+    const s = useGraphStore.getState();
+    expect(s.themeMode).toBe("custom");
+    expect(s.customTheme.background.color).not.toBe(initial.customTheme.background.color);
+    expect(document.documentElement.classList.contains("light")).toBe(false);
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    expect(document.documentElement.style.getPropertyValue("--background")).not.toBe("");
+  });
+
+  test("reset while in dark mode applies the default custom theme", async () => {
+    act(() => useGraphStore.getState().setThemeMode("dark"));
+    useGraphStore.setState({
+      customTheme: { ...initial.customTheme, background: { color: "#123456", opacity: 1 } },
+    });
+    openDialog();
+    render(<ThemeEditorDialog />);
+    await userEvent.setup().click(screen.getByTitle("Reset to the default custom theme"));
+
+    const s = useGraphStore.getState();
+    expect(s.themeMode).toBe("custom");
+    expect(s.customTheme.background.color).toBe(initial.customTheme.background.color);
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    expect(document.documentElement.style.getPropertyValue("--background")).not.toBe("");
   });
 });

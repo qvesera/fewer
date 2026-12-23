@@ -2,7 +2,7 @@
  * The archive engine, shared by both scripts.
  *
  * A folder can hold archives, and an archive is a real file: an edit to
- * `Logos.zip/Logos/Logo.eps` is `7z rn Logos.zip 'Logos/Logo.eps' …` — the
+ * `Logos.zip/Logos/Logo.eps` is `7z rn Logos.zip 'Logos/Logo.eps' …`, the
  * zip is edited in place, next to the folder's other changes.
  *
  * The plan for one archive is a tab-separated file, the same format the
@@ -80,7 +80,7 @@ archive_engine() {
   done
 
   if [ -z "$SEVENZIP" ] && [ "$ASSUME_YES" = 0 ] && [ -t 0 ]; then
-    # Offer the install, but only to someone who is there to answer — and only
+    # Offer the install, but only to someone who is there to answer, and only
     # when they can see the command that is about to run.
     printf '\\n7-Zip is not installed. Install it now? [y/N]: '
     read -r reply || reply=''
@@ -103,7 +103,7 @@ archive_engine() {
   fi
   if [ -n "$PYTHON" ]; then
     ARCHIVE_ENGINE=python
-    say "7-Zip is not installed — using Python 3 instead."
+    say "7-Zip is not installed: using Python 3 instead."
     cat > "$ARCHIVE_WORK/fewer_zip.py" <<'FEWER_ZIP_PY_EOF'
 __PYTHON__
 FEWER_ZIP_PY_EOF
@@ -148,7 +148,7 @@ apply_archive_plan() {
       return 0
     fi
     "$PYTHON" "$ARCHIVE_WORK/fewer_zip.py" --apply "$abs" "$effective" ||
-      die "Python could not rewrite '$archive' — it is unchanged"
+      die "Python could not rewrite '$archive', it is unchanged"
     return 0
   fi
 
@@ -161,7 +161,7 @@ apply_archive_plan() {
     else
       say "· inside $archive: delete $path"
       "$SEVENZIP" d -bso0 -bsp0 "$abs" "$path" ||
-        die "7-Zip could not delete '$path' inside '$archive' — it is unchanged"
+        die "7-Zip could not delete '$path' inside '$archive', it is unchanged"
     fi
   done < "$plan"
 
@@ -174,7 +174,7 @@ apply_archive_plan() {
     fi
     say "· inside $archive: rename $from"
     "$SEVENZIP" rn -bso0 -bsp0 "$abs" "$from" "$temp" ||
-      die "7-Zip could not set '$from' aside inside '$archive' — it is unchanged"
+      die "7-Zip could not set '$from' aside inside '$archive', it is unchanged"
   done < "$plan"
 
   # Phase 2: each temporary name goes to its real destination.
@@ -183,7 +183,7 @@ apply_archive_plan() {
     if [ "$DRY_RUN" = 1 ]; then continue; fi
     say "· inside $archive: rename $to"
     "$SEVENZIP" rn -bso0 -bsp0 "$abs" "$temp" "$to" ||
-      die "7-Zip could not place '$to' inside '$archive' — it holds the entries as '.fewer-tmp-N'"
+      die "7-Zip could not place '$to' inside '$archive': it holds the entries as '.fewer-tmp-N'"
   done < "$plan"
 
   while IFS="	" read -r kind path _; do
@@ -273,7 +273,7 @@ apply_archive_plan() {
 
 # Apply only the IMPORT rows. This runs after every archive's mutations and
 # exports, so a transfer's exported temp exists before its destination reads
-# it — and A→B / B→A both work without any ordering between archives.
+# it, and A→B / B→A both work without any ordering between archives.
 apply_archive_imports() {
   local archive="$1" plan="$2" abs effective
   abs="$(cd "$(dirname -- "$archive")" && pwd)/$(basename -- "$archive")"

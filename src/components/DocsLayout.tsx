@@ -15,7 +15,7 @@ interface DocsLayoutProps {
 /**
  * Shell for docs + blog pages. Renders the site's MarketingLayout header/footer
  * (same nav as the main page) and keeps only the prose styling + a slim
- * context row above the content — its own navbar/footer are gone so every
+ * context row above the content: its own navbar/footer are gone so every
  * non-app page shares one header.
  */
 export function DocsLayout({ children, type, title, backHref, backLabel }: DocsLayoutProps) {

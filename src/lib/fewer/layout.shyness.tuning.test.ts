@@ -9,10 +9,10 @@ import type { FewerEdge, FewerNode, TreeEntry } from "./types";
  *
  * The coefficients in layout.ts (SHYNESS_DEPTH_K / SHYNESS_SIZE_K) are full
  * strength values, and effectiveShynessScale maps the slider value onto a
- * fraction of them with a cubic response that tops out at SHYNESS_TOP (8/9 —
+ * fraction of them with a cubic response that tops out at SHYNESS_TOP (8/9, 
  * the strength 2x produced before the top of the dial was capped). They were
  * raised from 8/2 (cap 3x) to 40/70 (cap 20x) because the old pair moved a wide
- * flat project by ~2% end to end — below the threshold of noticing, which is the
+ * flat project by ~2% end to end: below the threshold of noticing, which is the
  * "0 and 3 look the same" report.
  *
  * Re-run this before changing those constants: it prints the full sweep and
@@ -22,8 +22,8 @@ import type { FewerEdge, FewerNode, TreeEntry } from "./types";
  *   large   TB: 0->1  +1%, 0->2 +11%, 0->3  +36%
  *   large   LR: 0->1  +4%, 0->2 +30%, 0->3 +100%
  * Thresholds are deliberately slack so unrelated layout tweaks don't trip them;
- * they exist to catch a coefficient regression back to "invisible", and — for
- * the default — a regression back to a layout that no longer fits the canvas.
+ * they exist to catch a coefficient regression back to "invisible", and, for
+ * the default: a regression back to a layout that no longer fits the canvas.
  */
 
 const NW = 240;
@@ -81,7 +81,7 @@ test("shyness sweep: every step widens the sample tree, default 1x stays modest"
     expect(grow3).toBeGreaterThan(dir === "TB" ? 0.2 : 0.5);
     // ...while the default (1x) stays modest. It must differ from "off", but the
     // initial fit clamps at zoom 0.35, so a fat default pushes the far side of
-    // the tree outside the viewport, where onlyRenderVisibleElements culls it —
+    // the tree outside the viewport, where onlyRenderVisibleElements culls it, 
     // that is what a linear response did (1x went to +80% LR and the e2e suite
     // lost nodes on the initial view). The slider's range lives at the top end.
     const grow1 = spans[1] / spans[0] - 1;

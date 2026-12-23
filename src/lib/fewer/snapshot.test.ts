@@ -47,7 +47,7 @@ function resetStore() {
 }
 
 // ─── buildSnapshot ────────────────────────────────────────────
-test("buildSnapshot contains graph data only — no settings", () => {
+test("buildSnapshot contains graph data only: no settings", () => {
   resetStore();
   useGraphStore.setState({
     nodes: [folder("a", "A", 10, 20)],
@@ -65,7 +65,7 @@ test("buildSnapshot contains graph data only — no settings", () => {
   expect(snap.nodes).toHaveLength(1);
   expect(snap.edges).toEqual([]);
   expect(snap.localRootPath).toBe("/tmp/root");
-  // Groups are graph data (T-124), so they save — unlike the settings below.
+  // Groups are graph data (T-124), so they save, unlike the settings below.
   expect(snap.groups).toEqual([{ id: "g-1", title: "Assets", note: "", memberIds: ["a"] }]);
   // Settings must not ride along with the saved graph.
   expect(Object.keys(snap).sort()).toEqual([
@@ -174,6 +174,53 @@ test("local save/load round-trips the graph, its dataSource and its groups", () 
   expect(loaded!.data.groups![0].id).toBe("grp-1");
   expect(loaded!.data.groups![0].memberIds).toEqual(["a", "b"]);
   expect(loaded!.dataSource).toBe("sample");
+});
+
+test("applySnapshot clears the current directory unless preserved (T-378)", () => {
+  resetStore();
+  const current = { id: "g1", name: "G", role: "owner" as const };
+  useGraphStore.setState({ currentDirectory: current });
+  applySnapshot({ nodes: [folder("a", "A")], edges: [] });
+  expect(useGraphStore.getState().currentDirectory).toBeNull();
+
+  useGraphStore.setState({ currentDirectory: current });
+  applySnapshot({ nodes: [folder("a", "A")], edges: [] }, { preserveCurrent: true });
+  expect(useGraphStore.getState().currentDirectory).toEqual(current);
+});
+
+test("the current saved directory rides the reload cache (T-378)", () => {
+  resetStore();
+  saveGraphLocal({
+    nodes: [folder("a", "A")],
+    edges: [],
+    tags: [],
+    dataSource: "saved",
+    localRootPath: null,
+    currentDirectory: { id: "g1", name: "Project", role: "owner", ownerName: null },
+  });
+  expect(loadGraphLocal()!.currentDirectory).toEqual({
+    id: "g1",
+    name: "Project",
+    role: "owner",
+    ownerName: null,
+  });
+});
+
+test("a cache written before current-directory tracking loads with none", () => {
+  resetStore();
+  sessionStorage.setItem(
+    "fewer-graph",
+    JSON.stringify({
+      version: 1,
+      dataVersion: 2,
+      nodes: [folder("a", "A")],
+      edges: [],
+      tags: [],
+      dataSource: "saved",
+      localRootPath: null,
+    }),
+  );
+  expect(loadGraphLocal()!.currentDirectory).toBeNull();
 });
 
 test("a cache written before groups existed (T-144) still loads, groups normalize to []", () => {

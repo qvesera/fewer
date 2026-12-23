@@ -21,6 +21,8 @@ const DEFAULT_RESOLVED: ResolvedViewSettings = {
   showFiles: true, minimapHidden: false, edgeStyle: "curved",
   edgeAnimated: true, edgeAnimatedSelectedOnly: false, edgeStrokeStyle: "solid",
   edgeWidth: 1.5, direction: "TB", hiddenIds: [], collapsedFolderIds: [],
+  sortKey: "name", sortDir: "asc", shynessScale: 1,
+  categoryFilter: [], tagFilter: [], maxDisplayDepth: 0,
 };
 
 describe("panelTree", () => {
@@ -191,7 +193,7 @@ describe("accessibleLayout", () => {
 
 describe("saveLayoutToStorage keepStoredTree", () => {
   it("keepStoredTree preserves previously stored panelTree", () => {
-    if (typeof window === "undefined") return; // SSR guard — no localStorage
+    if (typeof window === "undefined") return; // SSR guard, no localStorage
     clearLayoutStorage();
     // Seed a stored tree (split with layout leaf).
     const stored = defaultTree();
@@ -241,6 +243,26 @@ describe("insertLeafAtEdge", () => {
     const list = leafList(tree);
     expect(list.length).toBe(2);
     expect(list[1].area.editor).toBe("analytics");
+  });
+});
+
+describe("T-291: the disk-usage editor is dockable", () => {
+  it("a saved layout with a Disk Usage pane survives parseTree", () => {
+    const saved = {
+      kind: "split",
+      dir: "h",
+      ratio: 0.75,
+      first: { kind: "leaf", area: { id: "primary", width: 480, editor: "graph" }, primary: true },
+      second: { kind: "leaf", area: { id: "usage-1", width: 280, editor: "usage" } },
+    };
+    const tree = parseTree(saved as never)!;
+    expect(tree).not.toBeNull();
+    expect(leafList(tree).map((l) => l.area.editor)).toEqual(["graph", "usage"]);
+  });
+
+  it("insertLeafAtEdge accepts it like any other section", () => {
+    const tree = insertLeafAtEdge(defaultTree(), "right", "usage");
+    expect(leafList(tree)[1].area.editor).toBe("usage");
   });
 });
 

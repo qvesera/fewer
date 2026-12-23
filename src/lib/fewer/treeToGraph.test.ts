@@ -83,7 +83,7 @@ describe("treeToGraph symlink propagation", () => {
     expect(seen.length).toBeGreaterThan(1); // more than the start/end pair
     expect(seen[0]).toMatchObject({ processed: 0, total: 1201 });
     expect(seen[seen.length - 1]).toMatchObject({ processed: 1201, total: 1201 });
-    // Monotonic — a bar must never run backwards.
+    // Monotonic: a bar must never run backwards.
     const processed = seen.map((p) => p.processed);
     expect([...processed].sort((a, b) => a - b)).toEqual(processed);
 

@@ -1,6 +1,6 @@
 ---
 title: Accounts & Saved Graphs
-description: Sign in to save your directories, access them across devices, and share them. Covers sign in, save, load, rename, delete, and theme/settings sync.
+description: Sign in to save your directories, access them across devices, and share them. Covers sign in, save, load, rename, delete, trash and restore, and theme/settings sync.
 ---
 
 Fewer works fully without an account. Signing in is optional and unlocks saving your directories to your account, accessing them from any device, and sharing them with more control.
@@ -30,7 +30,7 @@ In **Settings → Account**, use the **Email** card to enter a new address and c
 
 ## Your Plan and Renewal Date
 
-**Settings → Account** shows your current plan and, when it has an end date, when Pro runs out. A referral grant reads **“Pro ends 30 Dec 2026”**; once it lapses the same line reads **“Pro ended 30 Dec 2026”** and the plan badge is Free again. A plan with no end date — a subscription, or one granted by the operator — shows **“No expiry — nothing to renew”**, so a missing date always means "this does not expire", never "unknown". Team accounts show no renewal line: your organization manages the plan.
+**Settings → Account** shows your current plan and, when it has an end date, when Pro runs out. A referral grant reads **“Pro ends 30 Dec 2026”**; once it lapses the same line reads **“Pro ended 30 Dec 2026”** and the plan badge is Free again. A plan with no end date (a subscription, or one granted by the operator) shows **“No expiry: nothing to renew”**, so a missing date always means "this does not expire", never "unknown". Team accounts show no renewal line: your organization manages the plan.
 
 ## Referral Codes
 
@@ -38,11 +38,11 @@ In **Settings → Account**, use the **Email** card to enter a new address and c
 
 ## Redeem a Voucher
 
-**Settings → Account → Redeem a voucher** takes a code fewer gave you — a launch offer, a conference, a sale — and adds Pro time to your account straight away. One account can redeem each voucher once, and different vouchers stack on top of each other. The plan row above the card shows the new end date, and a receipt email names the code, the months added and the date Pro now runs until. See [Plans](/docs/plans#vouchers) for the rules.
+**Settings → Account → Redeem a voucher** takes a code fewer gave you (a launch offer, a conference, a sale) and adds Pro time to your account straight away. One account can redeem each voucher once, and different vouchers stack on top of each other. The plan row above the card shows the new end date, and a receipt email names the code, the months added and the date Pro now runs until. See [Plans](/docs/plans#vouchers) for the rules.
 
 ## Plan Change Emails
 
-Whenever your account's plan changes — an upgrade, a downgrade, or a change made by an operator — fewer emails your account address with what changed from and to, and a reminder that plan limits apply immediately. Review your current tier and its usage anytime in **Settings → Account**.
+Whenever your account's plan changes (an upgrade, a downgrade, or a change made by an operator) fewer emails your account address with what changed from and to, and a reminder that plan limits apply immediately. Review your current tier and its usage anytime in **Settings → Account**.
 
 ## Delete Your Account
 
@@ -51,8 +51,25 @@ In **Settings → Account**, the **Delete account** action schedules your accoun
 ## Save a Graph
 
 1. Sign in
-2. Click **Save Current Graph** in the **Your Directories** sidebar section
-3. Name the graph and click **Save**
+2. Click **Save** in the **Your Directories** sidebar section
+3. Name the directory and click **Save**
+
+The first save asks for a name and remembers that directory: from then on
+**Save changes** writes back to it in place, with no dialog and no duplicate.
+The panel names the open directory under the button, shows a dot while the
+canvas has unsaved changes, and marks its row **current** in the list.
+
+- **Alt+S** saves: it updates the open directory, or asks for a name on the
+  first save.
+- **Save as copy** (the copy button next to Save, or **Alt+Shift+S**) saves the
+  canvas as a new directory and leaves the original unchanged. The copy becomes
+  the open directory. Rename a directory with the pencil icon in the list.
+- A directory shared with you as an **Editor** saves in place; a **Viewer** can
+  only **Save a copy**.
+- Opening another directory while the canvas has unsaved changes asks first:
+  **Save and open**, **Discard and open**, or **Cancel**.
+- If your account uses end-to-end encryption and is locked, Save is disabled
+  until you unlock it in **Settings → Account**.
 
 Saving is always user-initiated. Fewer never auto-uploads your graph.
 
@@ -71,7 +88,24 @@ The **Your Directories** section lists your saved graphs. Each row lets you:
 - **Load** the graph: click the graph name
 - **Rename**: click the pencil icon, type a new name, press Enter
 - **Share**: click the link icon (see [Sharing](/docs/sharing))
-- **Delete**: click the trash icon
+- **Delete**: click the trash icon; the graph moves to **Trash** and can be restored for 30 days
+
+When end-to-end encryption is on and the account is locked, one **Unlock saved
+graphs** button appears in **Your Directories**: enter the passphrase (or use a
+passkey or recovery code) to decrypt the list in place. Unlocking also remembers
+the key on this device, so a page refresh stays unlocked.
+
+## Trash
+
+Deleting a saved graph does not remove it straight away. The row moves to
+**Trash**, the collapsed list under **Your Directories**, and stays there for 30
+days.
+
+- Click the **Trash (n)** toggle to see what you deleted; each row shows its name and when it was deleted.
+- Click the restore icon on a row to bring the graph back into **Your Directories** unchanged, with its version history intact.
+- Trashed graphs do not count toward your saved graph limit, so deleting one frees the slot right away.
+- A trashed graph cannot be loaded, renamed, shared or updated until it is restored; saving to a trashed graph's id is refused.
+- After 30 days a trashed graph is permanently removed, together with its version history.
 
 ## Version History
 
@@ -93,23 +127,44 @@ Saved graphs can be shared as:
 
 - **Anyone with the link**: anyone can open the graph
 - **Invite only**: only the email addresses you list can open it (recipients must sign in with an invited email)
+- **With people (members)**: add another account as a **Viewer** or an **Editor** and the graph shows up in their own **Shared with you** list (Pro)
 
 See [Sharing Graphs](/docs/sharing) for details.
+
+## Share with People
+
+Membership keeps the graph live instead of sending a snapshot: the row stays
+yours, and the people you add open the same graph from their sidebar.
+
+- Click the **people** icon on a saved graph to open **People with access**
+- **Invite by email** with a role: a **Viewer** can open and read the graph, an
+  **Editor** can save changes back to it
+- Pending invites are listed until they are accepted; you can revoke one, change
+  a member's role, or remove a member at any time
+- The invite link signs the recipient in first if needed, then adds the graph to
+  their **Shared with you** list
+- A member can **leave** a shared graph from their own **Shared with you** list
+- Trashing a graph hides it from members too; restoring it brings it back
+- Shared graphs never count toward the member's own saved graph limit, and the
+  owner's pin, trash and restore stay owner-only
+- Sharing with people needs a Pro plan (the same gate as invite-only links);
+  removing a member drops their access for future saves. What they already
+  opened stays on their device
 
 ## End-to-End Encryption
 
 Saved graphs can be encrypted in your browser before they are stored, so the
-graph contents are unreadable to everyone but you — including this server and
+graph contents are unreadable to everyone but you, including this server and
 its database administrators.
 
 Settings → Account → **End-to-end encryption** gives you:
 
-- a passphrase (12+ characters) plus a **one-time recovery code** — there is no
+- a passphrase (12+ characters) plus a **one-time recovery code**, there is no
   reset, so store the code somewhere safe
 - **Remember on this device** so you are not asked again; **Lock now** ends the
   session and **Forget this device** removes the remembered copy
 - **Add passkey** to sign in and unlock with Touch ID, Windows Hello or a
-  security key instead of the passphrase — one credential does both
+  security key instead of the passphrase, one credential does both
 - **Encrypt existing graphs** to convert what you already saved
 
 Graph **names**, timestamps and card counts stay readable by the service; only

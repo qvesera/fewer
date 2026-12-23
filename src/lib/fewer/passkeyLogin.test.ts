@@ -347,7 +347,7 @@ test("a credential the server does not know is 'not-registered', not a shrug", a
 
 test("passkeyAuthOf reads auth.passkey, because auth.startAuthentication is undefined", () => {
   // The bug this pins: `auth.startAuthentication()` is undefined in
-  // supabase-js 2.118 — the API is namespaced. Calling the missing property
+  // supabase-js 2.118: the API is namespaced. Calling the missing property
   // throws synchronously, so sign-in failed with no network request at all.
   const passkey = {
     startRegistration: async () => ({ data: null, error: null }),
@@ -365,7 +365,7 @@ test("passkeyAuthOf reads auth.passkey, because auth.startAuthentication is unde
 });
 
 test("a manager that says it cannot derive a key is reported as such", async () => {
-  // It answered the assertion (so nobody dismissed anything) — the response
+  // It answered the assertion (so nobody dismissed anything), the response
   // simply carries no PRF, which is what "this authenticator cannot" means.
   const answered = {
     id: b64u(credId),
@@ -378,7 +378,7 @@ test("a manager that says it cannot derive a key is reported as such", async () 
   expect(outcome.ok).toBe(true);
   if (!outcome.ok) return;
   expect(outcome.prfSecret).toBeNull();
-  // attestation() without a PRF reports { prf: {} } — no claim, no dismissal.
+  // attestation() without a PRF reports { prf: {} }, no claim, no dismissal.
   expect(outcome.prfSupported).toBeUndefined();
   expect(outcome.prfDismissed).toBe(false);
 });

@@ -52,7 +52,7 @@ jobs:
           # Nothing to sync when dev already contains everything on main.
           git fetch origin dev
           if git merge-base --is-ancestor origin/main origin/dev; then
-            echo "dev is already up to date with main — no sync PR needed."
+            echo "dev is already up to date with main, no sync PR needed."
             exit 0
           fi
 
@@ -74,7 +74,7 @@ jobs:
               --base dev \
               --head main \
               --title "Sync: main → dev" \
-              --body "Automated: \`main\` was updated (release flow), so this PR syncs \`main\` back into \`dev\` to keep the integration branch current. If this PR shows conflicts, \`dev\` and \`main\` diverged — merge \`main\` into \`dev\` locally and push." \
+              --body "Automated: \`main\` was updated (release flow), so this PR syncs \`main\` back into \`dev\` to keep the integration branch current. If this PR shows conflicts, \`dev\` and \`main\` diverged: merge \`main\` into \`dev\` locally and push." \
               || echo "WARN: could not open main -> dev PR (likely conflicts); sync manually."
           fi
         env:

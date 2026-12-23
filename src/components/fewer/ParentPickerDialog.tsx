@@ -31,7 +31,7 @@ export function ParentPickerDialog() {
     return () => window.removeEventListener("fewer-batch-parent", trigger);
   }, []);
 
-  // Capture the ids at open time — the menu selection is what the user moves.
+  // Capture the ids at open time: the menu selection is what the user moves.
   const [ids, setIds] = useState<string[]>([]);
   useEffect(() => {
     if (open) {
@@ -50,7 +50,7 @@ export function ParentPickerDialog() {
   const eligibleFolders = useMemo(() => {
     if (!open) return [];
     // Shared walk (see deleteNodes): selection plus every descendant, one entry
-    // per node — the subtree can never be its own parent.
+    // per node: the subtree can never be its own parent.
     const blocked = new Set([...ids, ...ids.flatMap((id) => getDescendants(id, edges))]);
     const q = query.trim().toLowerCase();
     return nodes.filter(

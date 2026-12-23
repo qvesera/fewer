@@ -5,7 +5,7 @@
  * The passkey ceremony needs a live Supabase session (the credential is
  * registered against the signed-in user), so a signup that ends in "check your
  * email" parks the intent here. usePendingPasskey picks it up on the first
- * signed-in load and shows the onboarding dialog once — mirroring
+ * signed-in load and shows the onboarding dialog once, mirroring
  * writePendingReferral / readPendingReferral for referral codes.
  *
  * "Not now" clears the intent forever on this device; a ceremony that fails
@@ -27,7 +27,7 @@ export function writePendingPasskey(): void {
   try {
     window.localStorage.setItem(PENDING_PASSKEY_KEY, "1");
   } catch {
-    /* private mode / storage full — the onboarding is a nice-to-have */
+    /* private mode / storage full: the onboarding is a nice-to-have */
   }
 }
 

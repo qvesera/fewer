@@ -16,8 +16,8 @@ const items = (n: number) => `${n} item${n === 1 ? "" : "s"}`;
 
 /**
  * Single source of truth for multi-selection ("batch") actions. Every menu
- * that operates on a multi-node selection — the node context menus'
- * BatchActionsSection and the canvas selection-rect menu — builds its items
+ * that operates on a multi-node selection, the node context menus'
+ * BatchActionsSection and the canvas selection-rect menu, builds its items
  * from here so they can never drift apart again.
  *
  * Handlers read live state via useGraphStore.getState() inside run(), so a
@@ -154,7 +154,7 @@ export function buildBatchActions(opts: {
     // Tag assignment is NOT a flat batch action: it is a checkbox submenu
     // rendered by the same `TagMenu` the single-card menus use, so batch and
     // individual tagging share one UI (a flat `run()` cannot host checkboxes).
-    // Grouping is organization, like tags — and because it lives in this shared
+    // Grouping is organization, like tags, and because it lives in this shared
     // list it reaches EVERY multi-select menu (canvas selection menu and the
     // node context menus' batch section) on both the web app and the desktop
     // shell, with no per-platform check. Tier-gated through a feature key so

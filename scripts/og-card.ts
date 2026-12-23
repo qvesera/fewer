@@ -1,13 +1,13 @@
 #!/usr/bin/env bun
 /**
- * Regenerate `public/og.png` — the 1200×630 Open Graph card shared links
+ * Regenerate `public/og.png`: the 1200×630 Open Graph card shared links
  * unfurl with (T-173). Committed asset, like `public/demo.png`: the card
  * should not age every time the landing page layout moves, and the build
  * needs no image service.
  *
  * Standalone HTML + the mark inlined from public/logo.svg (the asset stays
- * the source of record) — Geist loads from Google Fonts at
- * regeneration time only — the committed PNG carries the pixels. Offline,
+ * the source of record). Geist loads from Google Fonts at
+ * regeneration time only: the committed PNG carries the pixels. Offline,
  * the card falls back to system-ui; the script still writes a valid PNG.
  *
  *   bun scripts/og-card.ts [outfile]
@@ -52,7 +52,7 @@ const html = `<!doctype html>
   <div class="brand">${logoSvg}<span>fewer</span></div>
   <div>
     <h1>See everything inside any folder, at once.</h1>
-    <p class="sub">Open a folder and everything inside appears on one screen — search it, tidy it up, take what you need.</p>
+    <p class="sub">Open a folder and everything inside appears on one screen: search it, tidy it up, take what you need.</p>
   </div>
   <div class="foot"><span class="dot"></span><span class="host">fewer.directory</span><span class="sep">·</span><span class="extra">open source · runs in your browser</span></div>
 </body></html>`;

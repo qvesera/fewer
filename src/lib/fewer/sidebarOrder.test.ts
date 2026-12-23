@@ -30,7 +30,7 @@ describe("sidebarOrder", () => {
 
     it("appends missing ids at their default position", () => {
       const result = normalizeSidebarOrder(["hidden", "edges"]);
-      // User placed hidden before edges — that order is preserved
+      // User placed hidden before edges, that order is preserved
       expect(result.indexOf("hidden")).toBe(0);
       expect(result.indexOf("edges")).toBe(1);
       // Missing ids (file, directories, layout, tags, analytics) appended
@@ -84,7 +84,7 @@ describe("sidebarOrder", () => {
     });
 
     it("returns insertion index between sections", () => {
-      expect(insertIndexForY(rects, 140)).toBe(1); // below layout midpoint (150? no — rect[1] mid=150, y=140 < 150 → return 1)
+      expect(insertIndexForY(rects, 140)).toBe(1); // below layout midpoint (150? no: rect[1] mid=150, y=140 < 150 → return 1)
     });
 
     it("returns rects.length when below last midpoint", () => {

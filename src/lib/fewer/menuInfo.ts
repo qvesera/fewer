@@ -6,7 +6,7 @@ import { symlinkBadgeText } from "./symlinkDisplay";
 /**
  * Content model for every context menu the canvas opens (card, edge, canvas).
  *
- * Pure by design — no React, no store, no @xyflow/react — so the *content* of a
+ * Pure by design (no React, no store, no @xyflow/react) so the *content* of a
  * menu (its title, subtitle and the Details rows) is unit-testable without
  * mounting a canvas, the same split `batchActions.ts` / `batchSelect.ts` use for
  * menu *actions*. The components only render what these functions return.
@@ -26,7 +26,7 @@ export interface InfoRow {
 
 type NodeLike = Pick<FewerNode, "data">;
 
-/** `label` excludes the extension for files (see TreeEntry) — reassemble it. */
+/** `label` excludes the extension for files (see TreeEntry), reassemble it. */
 export function fullNodeLabel(node: NodeLike): string {
   const { label, extension } = node.data;
   return extension ? `${label}.${extension}` : label;
@@ -73,7 +73,7 @@ export function selectionCounts(
   return { selected: ids.length, folders, files };
 }
 
-/** Header for a multi-selection menu — the count, then what it is made of. */
+/** Header for a multi-selection menu: the count, then what it is made of. */
 export function selectionMenuHeader(counts: {
   selected: number;
   folders: number;
@@ -112,7 +112,7 @@ export function canvasMenuHeader(opts: { nodeCount: number; hiddenCount?: number
 }
 
 /**
- * The Details rows for one card — the READ-ONLY half of the old "Info" submenu,
+ * The Details rows for one card: the READ-ONLY half of the old "Info" submenu,
  * which had nothing to show whenever none of its actions applied (a folder from
  * a repo or URL import has no web URL and no disk path, so the submenu opened
  * empty). Type and Path always exist, so the submenu is never blank again.
@@ -129,7 +129,7 @@ export function nodeInfoRows(opts: {
   const { data } = opts.node;
   const rows: InfoRow[] = [
     { id: "type", label: "Type", value: typeValue(data.type, data) },
-    { id: "path", label: "Path", value: data.path || "—" },
+    { id: "path", label: "Path", value: data.path || ", " },
   ];
 
   if (data.type === "folder") {
@@ -144,7 +144,7 @@ export function nodeInfoRows(opts: {
     }
   }
 
-  // formatSize returns "" for 0 — an unknown/empty size is simply not a row.
+  // formatSize returns "" for 0: an unknown/empty size is simply not a row.
   const size = formatSize(data.type === "folder" ? opts.totalSize ?? 0 : data.size ?? 0);
   if (size) rows.push({ id: "size", label: "Size", value: size });
 

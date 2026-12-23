@@ -18,11 +18,11 @@ export type EntryType = "folder" | "file";
  * `data.symlink` carries everything that makes it a link.
  */
 export interface SymlinkInfo {
-  /** Raw readlink() value — may be relative ("../v012") or absolute. */
+  /** Raw readlink() value: may be relative ("../v012") or absolute. */
   target: string;
   /** Resolved absolute path of the target, when computable at walk time. */
   resolvedPath?: string;
-  /** True when the resolved target lies inside the imported root — enables "Go to target". */
+  /** True when the resolved target lies inside the imported root: enables "Go to target". */
   insideTree?: boolean;
   /** Dangling link: the target does not exist on disk. */
   broken?: boolean;
@@ -100,7 +100,7 @@ export type LayoutDirection = "TB" | "LR" | "RL" | "BT";
 export type EdgeStyle = "curved" | "angled" | "straight";
 export type EdgeStrokeStyle = "solid" | "dashed" | "dotted";
 
-/** Height a collapsed folder card renders at — one-line pill (canvas + export). */
+/** Height a collapsed folder card renders at: one-line pill (canvas + export). */
 export const COLLAPSED_PILL_HEIGHT = 38;
 
 /** Row height for virtual-scrolling child lists inside folder cards. */
@@ -109,7 +109,7 @@ export const NODE_ITEM_HEIGHT = 28;
 /**
  * SVG `stroke-dasharray` for a stroke style. Used for BOTH the plain edges and
  * the animated edges (which need an explicit pattern so the shared dash clock's
- * wrap distance is a common multiple of every period in play — see dashClock).
+ * wrap distance is a common multiple of every period in play, see dashClock).
  */
 export function edgeDashPattern(style: EdgeStrokeStyle): string | undefined {
   switch (style) {
@@ -122,7 +122,7 @@ export function edgeDashPattern(style: EdgeStrokeStyle): string | undefined {
 
 /**
  * The stroke style that stays readable against a view whose global edge style
- * is `style` — used for symlink edges so they never match their siblings.
+ * is `style`: used for symlink edges so they never match their siblings.
  * Two dot-family styles (dashed vs dotted) are near-indistinguishable at
  * canvas zoom levels, so the mapping collapses to the solid↔dashed axis:
  * solid → dashed, dashed → solid, dotted → solid.
@@ -165,7 +165,7 @@ export interface ExportSettings {
   transparentBackground: boolean;
   includeStats: boolean;
   includeBranding: boolean; // append "Created with fewer" credit / watermark
-  /** "Export Changes": replay the edits as a script — include the deletions? */
+  /** "Export Changes": replay the edits as a script, include the deletions? */
   includeDeletions?: boolean;
 }
 
@@ -222,7 +222,7 @@ export interface CustomThemeColor {
 }
 
 /**
- * Custom theme — structured color overrides with per-color opacity.
+ * Custom theme: structured color overrides with per-color opacity.
  * When themeMode === "custom", these values are injected as inline CSS variables
  * on document.documentElement.
  */
@@ -364,7 +364,7 @@ export interface ViewState {
   categoryFilter: FileCategory[];
   /** Ids that the category filter added to hiddenIds in this view state. */
   categoryHiddenIds: string[];
-  /** Ids the user hid directly (toggleHidden / hideSelected roots) —
+  /** Ids the user hid directly (toggleHidden / hideSelected roots), 
    *  showSubtree must not reveal them or their descendants. */
   independentlyHiddenIds: string[];
   /** Active tag filter (tag ids) and the ids it added to hiddenIds, so undo
@@ -387,7 +387,7 @@ export interface ViewState {
 /** Any group mutation (create / rename / note / membership / collapse / delete).
  *  Undo restores `before`, redo re-applies `after`. Groups carry their own
  *  before/after (like `view-state`), so the node tables treat the op as a
- *  passthrough — collapsing also toggles `hiddenIds`, which the same snapshot
+ *  passthrough: collapsing also toggles `hiddenIds`, which the same snapshot
  *  restores. */
 export interface GroupsOp {
   type: "groups";
@@ -429,12 +429,12 @@ export interface MovePositionsOp {
   /**
    * Canvas that recorded the drag. A leaf canvas keeps per-view positions
    * (`viewSettings[leafId].positions`) and never writes shared `nodes[].position`,
-   * so undo/redo of a tagged op must leave the shared positions alone — they are
+   * so undo/redo of a tagged op must leave the shared positions alone, they are
    * the layout seed every view without a map of its own renders from, and
    * relocating them smuggles this view's private coordinates into those views.
    *
    * Untagged ops (legacy history, drags on a canvas without a leaf) keep
-   * relocating shared nodes — those drags really did move them.
+   * relocating shared nodes: those drags really did move them.
    */
   leafId?: string;
 }
@@ -462,6 +462,22 @@ export interface ViewStateOp {
   type: "view-state";
   before: ViewState;
   after: ViewState;
+  /** When set, the patch lands on THAT view's settings instead of the store's
+   *  global fields (T-355: a per-view filter change undoes in its own pane). */
+  leafId?: string;
+}
+
+/**
+ * Clear Canvas (T-383). Wiping the whole canvas is ONE undo step, but the graph
+ * it removed is far too big to ride inside a history entry (the stacks are
+ * persisted to sessionStorage and capped at 50 steps). The op therefore carries
+ * only the id of the local snapshot the clear saved; the store's history slice
+ * resolves it from the in-process snapshot registry and applies the whole-state
+ * restore itself. The node/edge tables treat it as a passthrough.
+ */
+export interface ClearCanvasOp {
+  type: "clear-canvas";
+  snapshotId: string;
 }
 
 /** Replace a folder's on-disk subtree after a re-scan.
@@ -483,7 +499,7 @@ export interface RefreshSubtreeOp {
 /**
  * A card that changed shape: a folder COMPRESSED into an archive, or an
  * archive EXTRACTED into a folder. The whole subtree travels with it, so
- * every changed path is recorded once — undo restores the paths and the flag.
+ * every changed path is recorded once: undo restores the paths and the flag.
  */
 export interface ArchiveToggleOp {
   type: "archive-toggle";
@@ -512,10 +528,11 @@ export type HistoryOp =
   | RefreshSubtreeOp
   | ArchiveToggleOp
   | GroupsOp
-  | ViewStateOp;
+  | ViewStateOp
+  | ClearCanvasOp;
 
 /**
- * Separate store for FileSystem handles — these are live browser API objects
+ * Separate store for FileSystem handles: these are live browser API objects
  * that are not serializable and bloat memory when stored on every node.
  * Using a WeakMap-like Map keyed by nodeId keeps them out of the main store.
  */

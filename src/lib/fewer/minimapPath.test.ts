@@ -100,7 +100,7 @@ describe("viewportMaskPath", () => {
     expect(d.match(/Z/g)?.length).toBe(2);
   });
 
-  test("a viewport covering the frame dims nothing — the fit-zoom case", () => {
+  test("a viewport covering the frame dims nothing: the fit-zoom case", () => {
     // Exact cover, and the clamped near-cover a fit view produces: either would
     // outline the panel, which is what made the old map look like a border.
     expect(viewportMaskPath(frame, { x: -10, y: -20, width: 400, height: 300 })).toBe("");

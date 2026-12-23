@@ -2,7 +2,7 @@
  * Low-level File System Access API primitives.
  *
  * Each function performs exactly one disk operation and has NO dependency on
- * the graph store, fetch, or DOM beyond the FS API itself — keeping this module
+ * the graph store, fetch, or DOM beyond the FS API itself, keeping this module
  * free of the shotgun-surgery co-change pattern that the old monolithic
  * fileOps.ts suffered from (25 co-change partners, 5 fixes in 6 months).
  *
@@ -29,7 +29,7 @@ export async function copyFile(
  * Move a file to a different directory (copy + delete source).
  * If target is the same directory, uses handle.move() when available.
  *
- * Flattened control flow — early returns instead of nested conditionals.
+ * Flattened control flow: early returns instead of nested conditionals.
  */
 export async function moveFile(
   sourceHandle: FileSystemFileHandle,
@@ -110,7 +110,7 @@ export async function createDirectory(
 
 /**
  * Rename a file or folder on disk via handle.move() when available.
- * Throws when the browser lacks move() — caller handles the fallback.
+ * Throws when the browser lacks move(), caller handles the fallback.
  */
 export async function renameEntry(
   handle: FileSystemHandle,
