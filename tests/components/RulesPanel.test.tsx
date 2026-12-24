@@ -42,11 +42,11 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("RulesPanel", () => {
-  test("below Pro it explains the gate and offers no editor", () => {
+  test("below Pro the section does not exist: the panel renders nothing", () => {
     useGraphStore.setState({ tier: "free" });
-    render(<RulesPanel />);
-    expect(screen.getByText(/part of Fewer Pro/i)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Add rule set/i })).toBeNull();
+    const { container } = render(<RulesPanel />);
+    expect(container.querySelector("[data-rules-panel]")).toBeNull();
+    expect(container.textContent).toBe("");
   });
 
   test("adds, edits, disables and deletes a rule set and its rule, and the store holds the sanitized shape", () => {

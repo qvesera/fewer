@@ -20,7 +20,10 @@ describe("sidebarOrder", () => {
 
     it("drops unknown ids", () => {
       const result = normalizeSidebarOrder(["file", "nope", "layout"]);
-      expect(result).toEqual(["file", "layout", ...DEFAULT_SIDEBAR_ORDER.filter((id) => id !== "file" && id !== "layout")]);
+      // Every missing id lands after its default predecessor, so the result
+      // comes back in full default order with the unknown id gone.
+      expect(result).toEqual(DEFAULT_SIDEBAR_ORDER);
+      expect(result).not.toContain("nope");
     });
 
     it("collapses duplicates", () => {
@@ -28,15 +31,40 @@ describe("sidebarOrder", () => {
       expect(result.filter((id) => id === "file")).toHaveLength(1);
     });
 
-    it("appends missing ids at their default position", () => {
+    it("keeps the user's relative order and adds the missing ids", () => {
       const result = normalizeSidebarOrder(["hidden", "edges"]);
-      // User placed hidden before edges, that order is preserved
-      expect(result.indexOf("hidden")).toBe(0);
-      expect(result.indexOf("edges")).toBe(1);
-      // Missing ids (file, directories, layout, tags, analytics) appended
+      // User placed hidden before edges, that order is preserved.
+      expect(result.indexOf("hidden")).toBeLessThan(result.indexOf("edges"));
+      // Missing ids all appear.
       expect(result).toContain("file");
       expect(result).toContain("layout");
       expect(result.length).toBe(DEFAULT_SIDEBAR_ORDER.length);
+    });
+
+    it("places a newly introduced section next to its default neighbour (rules after tags)", () => {
+      const legacy: AreaEditor[] = [
+        "file",
+        "directories",
+        "layout",
+        "edges",
+        "tags",
+        "analytics",
+        "usage",
+        "hidden",
+        "deleted",
+      ];
+      expect(normalizeSidebarOrder(legacy)).toEqual([
+        "file",
+        "directories",
+        "layout",
+        "edges",
+        "tags",
+        "rules",
+        "analytics",
+        "usage",
+        "hidden",
+        "deleted",
+      ]);
     });
   });
 

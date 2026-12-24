@@ -1,5 +1,6 @@
 import type { ExportSettings, LayoutDirection } from "./types";
 import type { SortDir, SortKey } from "./sorting";
+import { can, type Tier } from "./tiers";
 import {
   FEWER_ADD_NODE,
   FEWER_ADD_NODE_PARENT,
@@ -274,9 +275,9 @@ export function buildPaletteCommands(s: PaletteStore, view: PaletteViewActions):
 
     // ── Rules (T-272, Pro) ───────────────────────────────────────────────
     { id: "rules.run", title: "Run rules on this graph", group: "Rules", keywords: "automation if then tag folder apply",
-      enabled: s.tier === "pro", disabledReason: "needs Pro", run: () => dispatchFewerEvent("fewer-rules-run") },
+      enabled: can("rules", s.tier as Tier), disabledReason: "needs Pro", run: () => dispatchFewerEvent("fewer-rules-run") },
     { id: "rules.manage", title: "Manage rules", group: "Rules", keywords: "automation if then edit rules panel",
-      enabled: s.tier === "pro", disabledReason: "needs Pro",
+      enabled: can("rules", s.tier as Tier), disabledReason: "needs Pro",
       run: () => { s.setSidebarOpen(true); s.triggerRulesPanelExpand(); } },
     { id: "layout.cycle", title: "Cycle the layout direction", group: "Layout", shortcut: ["⌘", "L"], keywords: "rotate axis",
       enabled: s.nodes.length > 0, disabledReason: "no cards",

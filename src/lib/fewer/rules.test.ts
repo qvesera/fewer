@@ -328,6 +328,48 @@ describe("ruleRunToast", () => {
       description: "1 rule is missing a condition or an action; nothing was changed.",
     });
   });
+
+  test("names the empty, folder-only, blocked and mixed cases", () => {
+    // No enabled rule at all: there is nothing to say "no match" about.
+    expect(ruleRunToast(emptyRulePlan())).toEqual({
+      title: "No rules to run",
+      description: "No enabled rule is in your rule sets; nothing was changed.",
+    });
+    // Below Pro the run is refused.
+    expect(ruleRunToast({ ...emptyRulePlan(), blocked: "tier" })).toEqual({
+      title: "Rules need Pro",
+      description: "Automation rules are part of Fewer Pro; nothing was changed.",
+    });
+    // A rule that matched only a folder did match; folders are never moved.
+    const folder = node("renders", "folder", { label: "renders" });
+    const mover = rule({
+      if: [cond("label", "glob", "*")],
+      then: [{ type: "move-to-folder", label: "Media" }],
+    });
+    const folderOnly = evaluateRules([folder], [], [], [setOf([mover])]);
+    expect(ruleRunToast(folderOnly)).toEqual({
+      title: "Nothing changed",
+      description: "1 folder matched, but folders are never moved by a rule; nothing was changed.",
+    });
+    // A real run reports what it did, plus new folders and skipped rules.
+    const mixed = evaluateRules([png], [], [], [
+      setOf([
+        rule({
+          id: "a",
+          if: [cond("extension", "glob", "*.png")],
+          then: [
+            { type: "add-tag", label: "Images" },
+            { type: "move-to-folder", label: "Shots" },
+          ],
+        }),
+        rule({ id: "b", if: [], then: [{ type: "add-tag", label: "Never" }] }),
+      ]),
+    ]);
+    expect(ruleRunToast(mixed)).toEqual({
+      title: "Rules applied",
+      description: "1 card tagged, 1 card moved into folders, 1 new folder, 1 rule skipped: Ctrl+Z undoes the whole run",
+    });
+  });
 });
 
 describe("sanitizeRuleSets (T-272 persistence guard)", () => {

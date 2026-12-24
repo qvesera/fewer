@@ -99,12 +99,9 @@ export function RulesPanel() {
   }, [ruleSets]);
 
   if (!can("rules", tier)) {
-    return (
-      <p className="text-xs text-muted-foreground">
-        Automation rules are part of Fewer Pro: tag and organize cards from a saved
-        list of if/then rules.
-      </p>
-    );
+    // Below Pro the Rules section does not exist anywhere (sidebar, docked
+    // column, palette rows), so the panel renders nothing.
+    return null;
   }
 
   const commit = (next: RuleSet[]) => {
@@ -206,7 +203,7 @@ export function RulesPanel() {
   };
 
   return (
-    <div className="w-full min-w-0 space-y-3">
+    <div data-rules-panel className="w-full min-w-0 space-y-3">
       <div className="flex items-start justify-between gap-2">
         <p className="text-2xs text-muted-foreground leading-normal">
           Rules run on the cards you have open, when you ask. Ctrl+Z undoes a run.

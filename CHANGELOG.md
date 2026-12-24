@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rule imports refuse a document that carries too many or too-large rule sets instead of reporting sets as imported and then dropping them
 - A rule-set edit that would not fit the settings budget is refused with a message instead of silently dropping trailing rules
 - Organize into folders and move-to-folder rules reuse an existing folder regardless of letter case, and two rules moving a card leave it in the last rule's folder
+- Rule run toasts name the real reason nothing changed: no enabled rules, a rule that matched only folders (folders are never moved), or a run refused below Pro, and a real run adds how many folders were created and rules skipped
+- The Rules section is hidden everywhere below Pro (sidebar, docked column, palette rows) through one tier check, and running rules is refused in the store too
+- A saved sidebar order places the Rules section next to Tags instead of at the end, and Manage rules brings a docked Rules column into view
 
 ### Performance
 

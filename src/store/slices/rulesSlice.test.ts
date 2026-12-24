@@ -32,6 +32,7 @@ function reset() {
     edges: [],
     tags: [],
     ruleSets: [],
+    tier: "pro",
     selectedNodeIds: [],
     past: [],
     future: [],
@@ -269,6 +270,36 @@ describe("runRules (manual run)", () => {
     s().runRules();
     expect(s().nodes.find((n) => n.id === "shot")!.data.tagIds).toEqual(["t-upper"]);
   });
+
+  test("below Pro a run is refused: blocked plan, nothing changed, no history", () => {
+    useGraphStore.setState({
+      tier: "free",
+      nodes: [file("shot", "png")],
+      edges: [],
+      tags: [],
+      ruleSets: sanitizeRuleSets(
+        [
+          {
+            name: "S",
+            rules: [
+              {
+                name: "Tag PNGs",
+                if: [{ field: "extension", op: "glob", value: "*.png" }],
+                then: [{ type: "add-tag", label: "Images" }],
+              },
+            ],
+          },
+        ],
+        { makeId: () => "fixed" },
+      ),
+    });
+    const plan = s().runRules();
+    expect(plan.blocked).toBe("tier");
+    expect(plan.touched).toBe(0);
+    expect(s().nodes.find((n) => n.id === "shot")!.data.tagIds).toBeUndefined();
+    expect(s().tags).toEqual([]);
+    expect(s().past).toHaveLength(0);
+  });
 });
 
 describe("applyRuleProfile (share import, T-272 child 4)", () => {
@@ -431,5 +462,30 @@ describe("applyRuleProfile (share import, T-272 child 4)", () => {
     expect(s().ruleSets.some((x) => x.name === "Fits")).toBe(true);
     expect(res.plan.touched).toBe(1);
     expect(s().past).toHaveLength(1);
+  });
+
+  test("below Pro importing a profile is refused and writes nothing", () => {
+    useGraphStore.setState({ tier: "free", nodes: [file("shot", "png")] });
+    const incoming = sanitizeRuleSets(
+      [
+        {
+          name: "S",
+          rules: [
+            {
+              name: "Tag PNGs",
+              if: [{ field: "extension", op: "glob", value: "*.png" }],
+              then: [{ type: "add-tag", label: "Images" }],
+            },
+          ],
+        },
+      ],
+      { makeId: () => "fixed" },
+    );
+    const res = s().applyRuleProfile({ name: "P", ruleSets: incoming });
+    expect(res.added).toBe(0);
+    expect(res.plan.blocked).toBe("tier");
+    expect(s().ruleSets).toEqual([]);
+    expect(s().tags).toEqual([]);
+    expect(s().past).toHaveLength(0);
   });
 });
