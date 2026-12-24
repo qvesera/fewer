@@ -20,6 +20,7 @@ import {
   type RuleTrigger,
 } from "@/lib/fewer/rules";
 import { sortEdges } from "@/lib/fewer/importMerge";
+import { can } from "@/lib/fewer/tiers";
 import { applySearchHighlight } from "./searchHighlight";
 import { captureViewState, viewStateOp } from "./historySlice";
 import { applyFolderPlan } from "./graph/nodes/organize";
@@ -94,6 +95,11 @@ export const createRulesSlice: RulesSliceCreator = (set, get) => ({
    */
   runRules: (opts) => {
     const state = get();
+    // Pro only: the engine is gated here too, so a future trigger (import, tag)
+    // or a downgraded account's synced rule sets cannot run for free.
+    if (!can("rules", state.tier)) {
+      return { ...emptyRulePlan(opts?.trigger ?? "manual"), blocked: "tier" };
+    }
     const plan = evaluateRules(state.nodes, state.edges, state.tags, state.ruleSets, {
       trigger: opts?.trigger ?? "manual",
     });
@@ -201,6 +207,14 @@ export const createRulesSlice: RulesSliceCreator = (set, get) => ({
    */
   applyRuleProfile: (profile, opts) => {
     const state = get();
+    if (!can("rules", state.tier)) {
+      return {
+        added: 0,
+        replaced: false,
+        rejected: null,
+        plan: { ...emptyRulePlan(), blocked: "tier" },
+      };
+    }
     const replace = opts?.replace === true;
     const incoming = sanitizeRuleSets(profile.ruleSets, { enforceBudget: false });
     let next: RuleSet[] = state.ruleSets;

@@ -599,6 +599,15 @@ export function FewerApp() {
     setImportFlowOpen(true);
   }, []);
 
+  // "Manage rules" from the palette: when the Rules section is docked in a
+  // panel column the sidebar cannot open it, so bring the panel into view.
+  const rulesPanelExpandTrigger = useGraphStore((s) => s.rulesPanelExpandTrigger);
+  useEffect(() => {
+    if (!rulesPanelExpandTrigger) return;
+    const el = document.querySelector<HTMLElement>("[data-rules-panel]");
+    el?.scrollIntoView?.({ block: "nearest" });
+  }, [rulesPanelExpandTrigger]);
+
   // Listen for keyboard shortcuts and sidebar button clicks to open dialogs
   useEffect(() => {
     const openChild = () => setAddChildOpen(true);

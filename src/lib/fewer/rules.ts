@@ -311,6 +311,8 @@ export interface RuleRunPlan {
   touched: number;
   /** Matched cards a move-to-folder action could not move because they are folders. */
   foldersNotMoved: number;
+  /** Set when the run was refused: `tier` means the account is below Pro. */
+  blocked?: "tier";
 }
 
 /**
@@ -476,8 +478,29 @@ export function evaluateRules(
 
 /** Toast copy for a finished rule run (child 3 calls this after applying a plan). */
 export function ruleRunToast(plan: RuleRunPlan): { title: string; description: string } {
+  if (plan.blocked === "tier") {
+    return {
+      title: "Rules need Pro",
+      description: "Automation rules are part of Fewer Pro; nothing was changed.",
+    };
+  }
   const skipped = plan.summaries.filter((s) => s.skipped).length;
+  if (plan.summaries.length === 0) {
+    return {
+      title: "No rules to run",
+      description: "No enabled rule is in your rule sets; nothing was changed.",
+    };
+  }
   if (plan.touched === 0) {
+    // A rule that matched only folders did match: say so instead of claiming
+    // nothing matched, because folders are never moved by a rule.
+    if (plan.foldersNotMoved > 0 && skipped === 0) {
+      const n = plan.foldersNotMoved;
+      return {
+        title: "Nothing changed",
+        description: `${n} ${n === 1 ? "folder" : "folders"} matched, but folders are never moved by a rule; nothing was changed.`,
+      };
+    }
     return {
       title: "No rule matched",
       description:
@@ -493,6 +516,9 @@ export function ruleRunToast(plan: RuleRunPlan): { title: string; description: s
   if (plan.moves.length > 0) {
     parts.push(`${plan.moves.length} ${plan.moves.length === 1 ? "card" : "cards"} moved into folders`);
   }
+  const created = plan.folders.filter((f) => !f.existingId).length;
+  if (created > 0) parts.push(`${created} new ${created === 1 ? "folder" : "folders"}`);
+  if (skipped > 0) parts.push(`${skipped} ${skipped === 1 ? "rule" : "rules"} skipped`);
   return { title: "Rules applied", description: `${parts.join(", ")}: Ctrl+Z undoes the whole run` };
 }
 
