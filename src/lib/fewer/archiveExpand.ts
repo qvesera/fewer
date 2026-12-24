@@ -18,7 +18,7 @@
  * instead of failing the whole import.
  */
 import type { TreeEntry } from "./types";
-import type { ImportOptions } from "./importOptions";
+import { clampArchiveReadLimitMb, type ImportOptions } from "./importOptions";
 import { listArchive } from "./archiveList";
 import { sortTreeFoldersFirst } from "./treeSort";
 
@@ -42,11 +42,16 @@ const ARCHIVE_EXTS = new Set([
  * Formats whose listing is a cheap seek (zip's central directory, tar's
  * headers), so we always try them. Everything else must read the whole
  * archive: gzip has to inflate every byte, and the wasm engine copies the
- * file into its heap, which is why those are size-capped. A native core
- * (T-063) removes the reason for the cap.
+ * file into its heap, which is why those are size-capped. The cap itself is a
+ * user setting now (`archiveReadLimitMb`, T-270): 64 MB by default. A native
+ * core (T-063) removes the reason for the cap.
  */
 const SEEKABLE_EXTS = new Set(["zip", "tar"]);
-const WHOLE_READ_LIMIT_BYTES = 64 * 1024 * 1024;
+
+/** The whole-read cap in bytes for one run: `archiveReadLimitMb`, clamped. */
+function readLimitBytes(options: ImportOptions): number {
+  return clampArchiveReadLimitMb(options.archiveReadLimitMb) * 1048576;
+}
 
 /** Per-import ceilings, so a folder of huge archives cannot blow up the graph. */
 export const MAX_EXPANDED_ARCHIVES = 200;
@@ -174,10 +179,11 @@ async function expandOne(
     return false;
   }
   const size = entry.size ?? 0;
-  if (!SEEKABLE_EXTS.has(ext) && size > WHOLE_READ_LIMIT_BYTES) {
+  const limitBytes = readLimitBytes(options);
+  if (!SEEKABLE_EXTS.has(ext) && size > limitBytes) {
     const mb = Math.round(size / 1048576);
     result.skipped.push(
-      `${entry.name} (${mb} MB, over the ${WHOLE_READ_LIMIT_BYTES / 1048576} MB limit)`,
+      `${entry.name} (${mb} MB, over the ${Math.round(limitBytes / 1048576)} MB limit)`,
     );
     return false;
   }

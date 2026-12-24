@@ -9,6 +9,7 @@ import { buildDeletionMethods } from "./nodes/deletion";
 import { buildRenameMethods } from "./nodes/rename";
 import { buildArchiveToggleMethods } from "./nodes/archiveToggle";
 import { buildCreationMethods } from "./nodes/creation";
+import { buildOrganizeMethods } from "./nodes/organize";
 
 export type NodesSliceCreator = StateCreator<GraphState, [], [], {
   clipboard: any;
@@ -20,6 +21,7 @@ export type NodesSliceCreator = StateCreator<GraphState, [], [], {
   pasteNode: GraphState["pasteNode"];
   pasteFromClipboard: GraphState["pasteFromClipboard"];
   moveNode: GraphState["moveNode"];
+  autoOrganizeGraph: GraphState["autoOrganizeGraph"];
   _findFreePositionForBounds: GraphState["_findFreePositionForBounds"];
   _findCreationPosition: GraphState["_findCreationPosition"];
   deleteNodes: GraphState["deleteNodes"];
@@ -39,4 +41,5 @@ export const createNodesSlice: NodesSliceCreator = (set, get) => ({
   ...buildRenameMethods(set, get),
   ...buildArchiveToggleMethods(set, get),
   ...buildCreationMethods(set, get),
+  ...buildOrganizeMethods(set, get),
 });

@@ -40,6 +40,23 @@ export interface ImportOptions {
    * count, so it is an explicit opt-in (advanced options only).
    */
   expandArchives: boolean;
+  /**
+   * Size cap, in megabytes, for archives that must be read WHOLE to be listed
+   * (.gz, .tgz, .7z, .rar, .xz, .bz2, .zst): the wasm engine copies the file
+   * into its heap, so a large one is refused instead of risking the tab
+   * (T-270). `.zip` and `.tar` seek and stay uncapped. Default 64; lives on
+   * the import options so the dialog and the saved account defaults carry it.
+   */
+  archiveReadLimitMb: number;
+}
+
+/** Bounds and default of `archiveReadLimitMb`: 64 MB, adjustable from 8 to 512. */
+export const ARCHIVE_READ_LIMIT_MB = { min: 8, max: 512, step: 8, default: 64 } as const;
+
+/** Clamp a typed or stored read limit to the allowed range (NaN → default). */
+export function clampArchiveReadLimitMb(mb: number): number {
+  if (!Number.isFinite(mb)) return ARCHIVE_READ_LIMIT_MB.default;
+  return Math.min(ARCHIVE_READ_LIMIT_MB.max, Math.max(ARCHIVE_READ_LIMIT_MB.min, Math.round(mb)));
 }
 
 export const DEFAULT_IMPORT_OPTIONS: ImportOptions = {
@@ -53,6 +70,7 @@ export const DEFAULT_IMPORT_OPTIONS: ImportOptions = {
   displayMaxDepth: 6,
   symlinks: "leaf",
   expandArchives: false,
+  archiveReadLimitMb: ARCHIVE_READ_LIMIT_MB.default,
 };
 
 /** Directories that are typically vendored/generated and skipped by default. */
@@ -133,6 +151,7 @@ export const RELEVANT_OPTIONS: Record<OptionScope, readonly OptionKey[]> = {
     "caseSensitiveExtensions",
     "symlinks",
     "expandArchives",
+    "archiveReadLimitMb",
     "includeFiles",
     "displayMaxDepth",
   ],
@@ -192,6 +211,7 @@ const NO_OP_OPTIONS: Record<OptionKey, ImportOptions[OptionKey]> = {
   displayMaxDepth: 0,
   symlinks: "leaf",
   expandArchives: false,
+  archiveReadLimitMb: ARCHIVE_READ_LIMIT_MB.default,
 };
 
 /**

@@ -992,3 +992,78 @@ test("the landing page answers the FAQ, and the schema describes those answers",
     (await first.locator("summary span").textContent())?.trim(),
   );
 });
+
+/**
+ * Site search (T-381): the gallery graphs tab filters the loaded cards from a
+ * field beside the category chips, and the docs + blog pages show their title
+ * once (the DocsLayout heading row is the page's only h1) with the search field
+ * in that row. The gallery fetch is intercepted: the e2e stack has no Supabase,
+ * so the live gallery is empty.
+ */
+test("the gallery graphs tab filters on its search field", async ({ page }) => {
+  await page.route("**/api/gallery?*", (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: "g1",
+            title: "React workspace",
+            description: "A component tree",
+            node_count: 12,
+            created_at: "2026-12-01T00:00:00Z",
+            author_name: "Yash",
+            author_username: "qvesera",
+            gallery_category: "code",
+            gallery_categories: { code: 12 },
+            gallery_preview: null,
+          },
+          {
+            id: "g2",
+            title: "Render farm",
+            description: "Shared VFX folder",
+            node_count: 8,
+            created_at: "2026-11-20T00:00:00Z",
+            author_name: "Yash",
+            author_username: "qvesera",
+            gallery_category: "media",
+            gallery_categories: null,
+            gallery_preview: null,
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/gallery");
+
+  // One h1 on the page, and both graphs loaded.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(page.getByRole("heading", { level: 3, name: "React workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: "Render farm" })).toBeVisible();
+
+  const field = page.getByLabel("Search graphs");
+  await expect(field).toBeVisible();
+  await field.fill("vfx");
+  await expect(page.getByRole("heading", { level: 3, name: "Render farm" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: "React workspace" })).toHaveCount(0);
+
+  // A query with no hits says so; the field stays, so the query can be cleared.
+  await field.fill("no such graph");
+  await expect(page.getByText(/No graphs match/)).toBeVisible();
+  await page.getByLabel("Clear search").click();
+  await expect(page.getByRole("heading", { level: 3, name: "React workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: "Render farm" })).toBeVisible();
+});
+
+test("docs and blog show their title once, with the search field in the row", async ({ page }) => {
+  for (const [path, title, field] of [
+    ["/docs", "Docs", "Search docs"],
+    ["/blog", "Blog", "Search posts"],
+  ] as const) {
+    await page.goto(path);
+    // The title used to render twice: the context row AND a 4xl h1 under it.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    await expect(page.getByLabel(field)).toBeVisible();
+  }
+});
+

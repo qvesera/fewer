@@ -50,7 +50,9 @@ afterEach(cleanup);
 describe("Sidebar rendering", () => {
   test("renders the Import button (file section always visible)", () => {
     renderSidebar();
-    expect(screen.getByText("Import")).toBeDefined();
+    // By role: with Pro the Rules section also carries an "Import" control, so
+    // a bare text query is ambiguous. The File & Actions Import is a button.
+    expect(screen.getByRole("button", { name: /^Import$/ })).toBeDefined();
   });
 
   test("Connections & Style section renders", () => {

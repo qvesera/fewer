@@ -64,6 +64,8 @@ Select multiple cards (Shift+click, Shift+arrows, or Ctrl+A), then right-click a
 | Edit    | Duplicate       | Duplicates each selected card under its same parent                                                                                                                                  |
 | Edit    | Copy Paths      | Desktop app only: copies each selected card's full path to the clipboard, one per line                                                                                                 |
 | Structure | Move to Folder… | Opens a folder picker and reparents all selected cards under the chosen folder in one step; each item keeps its sub-items                                                           |
+| Structure | Organize into folders by tag | Groups the selected file cards into folders named after their tag (see [Organize into Folders](#organize-into-folders))                                               |
+| Structure | Organize into folders by type | Groups the selected file cards into folders named after their file category (Code, Images, Docs, …)                                                                    |
 | Structure | Unparent        | Detaches the top-most selected cards from their parents (cards whose parent is also selected keep their in-selection connection): `Alt+Shift+P`                                        |
 | Structure | Group N Items   | Wraps the selection in a group frame (see [Groups](#groups))                                                                                                                        |
 | Visibility ▸ | Hide          | Hides the whole selection (and their descendant cards); `H` restores with Shift+H. Routes to the active leaf's hide layer when leaves are enabled                                     |
@@ -82,6 +84,19 @@ The canvas selection menu also offers **selection helpers** (under a "Select" he
 | Select Descendants | Expands the selection to include every descendant of every selected folder |
 | Select Same Extension | Selects every visible card sharing a file extension with any selected card |
 | Select Same Category | Selects every visible card in a category (code, data, media, …) present in the selection |
+
+## Organize into Folders
+
+Two one-shot actions tidy a flat canvas into folders: **Organize into folders by tag** and **Organize into folders by type**. Both live in the canvas context menu (right-click the background → **Organize into folders**) and in the command palette (`Ctrl+K`, type "organize into folders").
+
+- **Scope** is the selection when there is a selection, otherwise every file card on the canvas.
+- **By type** makes one folder per file category and names it the way the category filter does: Code, Config, Images, Docs, Archives, Data, Media, Binary, Text.
+- **By tag** makes one folder per tag label. A card with several tags goes under its alphabetically first tag; a card with no tag is left where it is.
+- **Only file cards move.** Folders stay where they are, so an organize never nests a folder inside its own contents.
+- **Where the folders go**: inside the folder the group's cards share (the same parent), or at the top level when the cards come from different places. A folder that already has the group's name under that parent is reused instead of duplicated, and a card already sitting in a folder with its group's name stays put, so running the action twice changes nothing.
+- The whole run is **one undo step**: `Ctrl+Z` puts every folder and card back at once. The toast says how many cards moved and how many were left alone.
+
+Cards that moved can still be tidied up with **Organize** (`Alt+R`), which re-flows the layout around the new folders.
 
 ## Connecting Cards
 

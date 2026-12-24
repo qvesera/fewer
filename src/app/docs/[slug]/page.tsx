@@ -52,9 +52,6 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
   return (
     <DocsLayout type="docs" title={doc.meta.title} backHref="/docs" backLabel="Docs">
       <article>
-        <h1 className="text-4xl font-bold tracking-tight text-foreground">
-          {doc.meta.title}
-        </h1>
         {doc.meta.description && (
           <p className="mt-4 text-lg text-muted-foreground">{doc.meta.description}</p>
         )}

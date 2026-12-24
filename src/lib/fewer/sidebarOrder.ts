@@ -13,6 +13,7 @@ export const DEFAULT_SIDEBAR_ORDER: AreaEditor[] = [
   "layout",
   "edges",
   "tags",
+  "rules",
   "analytics",
   "usage",
   "hidden",
@@ -35,9 +36,21 @@ export function normalizeSidebarOrder(saved: unknown): AreaEditor[] {
     seen.add(id);
     ordered.push(id as AreaEditor);
   }
-  // ponytail: append missing ids at their default position. O(n*m) but n=7.
+  // ponytail: place a missing id right after its nearest present default
+  // predecessor ("rules" lands next to "tags"); with none present, append.
   for (const id of DEFAULT_SIDEBAR_ORDER) {
-    if (!seen.has(id)) ordered.push(id);
+    if (seen.has(id)) continue;
+    const target = DEFAULT_SIDEBAR_ORDER.indexOf(id);
+    let insertAt = ordered.length;
+    for (let i = target - 1; i >= 0; i--) {
+      const idx = ordered.indexOf(DEFAULT_SIDEBAR_ORDER[i]);
+      if (idx !== -1) {
+        insertAt = idx + 1;
+        break;
+      }
+    }
+    ordered.splice(insertAt, 0, id);
+    seen.add(id);
   }
   return ordered;
 }

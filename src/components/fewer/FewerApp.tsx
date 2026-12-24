@@ -37,6 +37,7 @@ import { saveHistoryLocal, loadHistoryLocal, clearHistoryLocal } from "@/lib/few
 import { onStorageKey } from "@/lib/fewer/storageSync";
 import { cn } from "@/lib/utils";
 import { FEWER_ADD_NODE, FEWER_ADD_NODE_PARENT, FEWER_ADD_NODE_STANDALONE, FEWER_IMPORT_FOLDER } from "@/lib/fewer/keyboardShortcuts";
+import { ruleRunToast } from "@/lib/fewer/rules";
 import { GlobalNavbar } from "./GlobalNavbar";
 import { CanvasToolbar } from "./CanvasToolbar";
 
@@ -598,6 +599,15 @@ export function FewerApp() {
     setImportFlowOpen(true);
   }, []);
 
+  // "Manage rules" from the palette: when the Rules section is docked in a
+  // panel column the sidebar cannot open it, so bring the panel into view.
+  const rulesPanelExpandTrigger = useGraphStore((s) => s.rulesPanelExpandTrigger);
+  useEffect(() => {
+    if (!rulesPanelExpandTrigger) return;
+    const el = document.querySelector<HTMLElement>("[data-rules-panel]");
+    el?.scrollIntoView?.({ block: "nearest" });
+  }, [rulesPanelExpandTrigger]);
+
   // Listen for keyboard shortcuts and sidebar button clicks to open dialogs
   useEffect(() => {
     const openChild = () => setAddChildOpen(true);
@@ -605,17 +615,25 @@ export function FewerApp() {
     const openParent = () => setAddParentOpen(true);
     const openImportFolder = () => openImportFlow("folder");
     const restartTutorial = () => setTutorialRestartKey((k) => k + 1);
+    // Rules panel "Run" from the command palette (T-272): one undoable step,
+    // toasted from here so the palette row needs no toast of its own.
+    const runRules = () => {
+      const plan = useGraphStore.getState().runRules();
+      toast(ruleRunToast(plan));
+    };
     window.addEventListener(FEWER_ADD_NODE, openChild);
     window.addEventListener(FEWER_ADD_NODE_STANDALONE, openStandalone);
     window.addEventListener(FEWER_ADD_NODE_PARENT, openParent);
     window.addEventListener(FEWER_IMPORT_FOLDER, openImportFolder);
     window.addEventListener("fewer-restart-tutorial", restartTutorial);
+    window.addEventListener("fewer-rules-run", runRules);
     return () => {
       window.removeEventListener(FEWER_ADD_NODE, openChild);
       window.removeEventListener(FEWER_ADD_NODE_STANDALONE, openStandalone);
       window.removeEventListener(FEWER_ADD_NODE_PARENT, openParent);
       window.removeEventListener(FEWER_IMPORT_FOLDER, openImportFolder);
       window.removeEventListener("fewer-restart-tutorial", restartTutorial);
+      window.removeEventListener("fewer-rules-run", runRules);
     };
   }, [openImportFlow]);
 
