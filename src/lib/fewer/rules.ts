@@ -15,6 +15,7 @@
  * the door open for `import` / `tag` triggers without a model change.
  */
 import type { FewerEdge, FewerNode, Tag } from "./types";
+import { v4 as uuid } from "uuid";
 import { CATEGORY_META } from "./categoryMeta";
 import { categorizeByExtension } from "./categorize";
 import { parseKeywordGlob } from "./keywordMatch";
@@ -407,4 +408,146 @@ export function ruleRunToast(plan: RuleRunPlan): { title: string; description: s
     parts.push(`${plan.moves.length} ${plan.moves.length === 1 ? "card" : "cards"} moved into folders`);
   }
   return { title: "Rules applied", description: `${parts.join(", ")}: Ctrl+Z undoes the whole run` };
+}
+
+/** Size budget for the persisted rule sets: they share the settings blob with
+ *  every other preference, so a pasted document cannot grow it unbounded. */
+export const MAX_RULES_JSON_CHARS = 32_000;
+
+const txt = (value: unknown, cap: number = MAX_RULE_TEXT): string =>
+  typeof value === "string" ? value.trim().slice(0, cap) : "";
+
+function idOf(raw: unknown, makeId: () => string, seen: Set<string>): string {
+  const given = txt(raw, 64);
+  if (given && !seen.has(given)) {
+    seen.add(given);
+    return given;
+  }
+  // Minted id: a generator that repeats a value (a constant in a test) must
+  // not spin forever, so a collision is suffixed rather than redrawn.
+  const base = makeId() || "id";
+  let id = base;
+  let n = 2;
+  while (seen.has(id)) id = `${base}-${n++}`;
+  seen.add(id);
+  return id;
+}
+
+function sanitizeCondition(input: unknown): RuleCondition | null {
+  if (!input || typeof input !== "object") return null;
+  const c = input as Record<string, unknown>;
+  const field = c.field as ConditionField;
+  if (!CONDITION_FIELDS.includes(field)) return null;
+  const op = c.op as ConditionOp;
+  if (!CONDITION_OPS_BY_FIELD[field]?.includes(op)) return null;
+  const raw = typeof c.value === "number" ? String(c.value) : c.value;
+  return { field, op, value: txt(raw) };
+}
+
+function sanitizeAction(input: unknown): RuleAction | null {
+  if (!input || typeof input !== "object") return null;
+  const a = input as Record<string, unknown>;
+  const label = txt(a.label);
+  if (!label) return null;
+  if (a.type === "add-tag") {
+    const color = txt(a.color, 32);
+    return color ? { type: "add-tag", label, color } : { type: "add-tag", label };
+  }
+  if (a.type === "remove-tag") return { type: "remove-tag", label };
+  if (a.type === "move-to-folder") return { type: "move-to-folder", label };
+  return null;
+}
+
+function sanitizeRule(input: unknown, makeId: () => string, seen: Set<string>): Rule | null {
+  if (!input || typeof input !== "object") return null;
+  const r = input as Record<string, unknown>;
+  const id = idOf(r.id, makeId, seen);
+  const when = Array.isArray(r.when)
+    ? [
+        ...new Set(
+          r.when.filter(
+            (w): w is RuleTrigger =>
+              typeof w === "string" && (RULE_TRIGGERS as readonly string[]).includes(w),
+          ),
+        ),
+      ]
+    : [];
+  const conditions = (Array.isArray(r.if) ? r.if : [])
+    .slice(0, MAX_CONDITIONS_PER_RULE)
+    .map(sanitizeCondition)
+    .filter((c): c is RuleCondition => !!c);
+  const actions = (Array.isArray(r.then) ? r.then : [])
+    .slice(0, MAX_ACTIONS_PER_RULE)
+    .map(sanitizeAction)
+    .filter((a): a is RuleAction => !!a);
+  return {
+    id,
+    name: txt(r.name) || "Untitled rule",
+    enabled: r.enabled !== false,
+    // v1 only knows "manual"; an empty or unknown list runs on manual.
+    when: when.length > 0 ? when : ["manual"],
+    if: conditions,
+    then: actions,
+  };
+}
+
+/**
+ * Coerce anything (a stored settings blob, a pasted rule document) into valid
+ * rule sets (T-272 child 2).
+ *
+ * Unknown field names, operators and action types are dropped; text is
+ * trimmed and capped; a missing or duplicate id is minted (`makeId`, tests
+ * pass a counter); `enabled` defaults to true; `when` keeps only known
+ * triggers (empty becomes `["manual"]`). A rule keeps its row even with no
+ * conditions or actions: the editor saves mid-edit, and the engine already
+ * skips such rules instead of running them. Caps bound the counts, and a
+ * final size guard drops trailing rules/sets so the payload stays inside
+ * MAX_RULES_JSON_CHARS.
+ */
+export function sanitizeRuleSets(
+  input: unknown,
+  opts: { makeId?: () => string } = {},
+): RuleSet[] {
+  if (!Array.isArray(input)) return [];
+  const makeId = opts.makeId ?? (() => `rs-${uuid().slice(0, 8)}`);
+  const seen = new Set<string>();
+  const sets: RuleSet[] = [];
+  for (const raw of input.slice(0, MAX_RULE_SETS)) {
+    if (!raw || typeof raw !== "object") continue;
+    const s = raw as Record<string, unknown>;
+    const rules = (Array.isArray(s.rules) ? s.rules : [])
+      .slice(0, MAX_RULES_PER_SET)
+      .map((r) => sanitizeRule(r, makeId, seen))
+      .filter((r): r is Rule => !!r);
+    sets.push({
+      id: idOf(s.id, makeId, seen),
+      name: txt(s.name) || "Untitled set",
+      enabled: s.enabled !== false,
+      rules,
+    });
+  }
+
+  // Size guard: keep whole sets from the front, trim the first one that does
+  // not fit by dropping its trailing rules, and leave the rest out.
+  const out: RuleSet[] = [];
+  let used = 2; // the "[]" brackets
+  for (const set of sets) {
+    const size = JSON.stringify(set).length + 1;
+    if (used + size <= MAX_RULES_JSON_CHARS) {
+      out.push(set);
+      used += size;
+      continue;
+    }
+    let trimmed: RuleSet = { ...set, rules: [...set.rules] };
+    while (
+      trimmed.rules.length > 0 &&
+      used + JSON.stringify(trimmed).length + 1 > MAX_RULES_JSON_CHARS
+    ) {
+      trimmed = { ...trimmed, rules: trimmed.rules.slice(0, -1) };
+    }
+    const fits = used + JSON.stringify(trimmed).length + 1 <= MAX_RULES_JSON_CHARS;
+    if (fits && (trimmed.rules.length > 0 || set.rules.length === 0)) out.push(trimmed);
+    break;
+  }
+  return out;
 }

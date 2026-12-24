@@ -3,6 +3,7 @@ import { applyUserSettings, captureUserSettings, settingsChanged } from "./userS
 import { useGraphStore } from "@/store/graphStore";
 import { parseLayoutStorage } from "./panelLayout";
 import { DEFAULT_IMPORT_OPTIONS } from "./importOptions";
+import { sanitizeRuleSets } from "./rules";
 
 const DEFAULT_EXPORT = { format: "json" as const, quality: 80, transparentBackground: false, includeStats: false, includeBranding: false };
 
@@ -184,5 +185,78 @@ describe("userSettings panelLayout", () => {
     expect(parsed!.sidebarSide).toBe("left");
     expect(parsed!.panelTree.kind).toBe("leaf");
     expect(parsed!.viewSettings?.["a1"]?.edgeStyle).toBe("angled");
+  });
+});
+describe("ruleSets persistence (T-272 child 2)", () => {
+  it("captures the store's rule sets so they ride the settings payload", () => {
+    const stored = sanitizeRuleSets(
+      [
+        {
+          name: "S",
+          rules: [
+            {
+              name: "R",
+              if: [{ field: "label", op: "glob", value: "*.png" }],
+              then: [{ type: "add-tag", label: "Images" }],
+            },
+          ],
+        },
+      ],
+      { makeId: () => "fixed" },
+    );
+    useGraphStore.setState({ ruleSets: stored });
+    const captured = captureUserSettings();
+    expect(captured.ruleSets).toHaveLength(1);
+    expect(captured.ruleSets![0].name).toBe("S");
+    expect(captured.ruleSets![0].rules[0].then).toEqual([{ type: "add-tag", label: "Images" }]);
+  });
+
+  it("applies a saved rule set, sanitizing whatever the payload carried", () => {
+    applyUserSettings(
+      minimalSettings({
+        ruleSets: [
+          {
+            id: "s",
+            name: "Saved",
+            rules: [
+              {
+                id: "r",
+                name: "R",
+                enabled: true,
+                when: ["manual"],
+                if: [{ field: "label", op: "contains", value: "x" }],
+                then: [{ type: "add-tag", label: "X" }],
+              },
+              {
+                id: "bad",
+                name: "Bad",
+                when: ["manual"],
+                if: [{ field: "nope", op: "equals", value: "x" }],
+                then: [{ type: "explode", label: "x" }],
+              },
+            ],
+          },
+        ],
+      }) as never,
+    );
+    const sets = useGraphStore.getState().ruleSets;
+    expect(sets).toHaveLength(1);
+    expect(sets[0].rules[0].if).toEqual([{ field: "label", op: "contains", value: "x" }]);
+    // Unknown field/action types are dropped; the row survives mid-edit.
+    expect(sets[0].rules[1]).toMatchObject({ id: "bad", if: [], then: [] });
+  });
+
+  it("an older blob without ruleSets leaves the device's rule sets alone", () => {
+    const kept = sanitizeRuleSets([{ name: "Local" }], { makeId: () => "k" });
+    useGraphStore.setState({ ruleSets: kept });
+    applyUserSettings(minimalSettings());
+    expect(useGraphStore.getState().ruleSets).toEqual(kept);
+  });
+
+  it("settingsChanged notices a rule change so the account sync runs", () => {
+    const prev = makeStore({ ruleSets: [] });
+    const next = makeStore({ ruleSets: sanitizeRuleSets([{ name: "S" }], { makeId: () => "x" }) });
+    expect(settingsChanged(prev, next)).toBe(true);
+    expect(settingsChanged(next, next)).toBe(false);
   });
 });
