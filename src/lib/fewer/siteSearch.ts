@@ -39,7 +39,7 @@ export const DOCS_SECTIONS: { title: string; items: string[] }[] = [
   { title: "Getting Started", items: ["getting-started"] },
   {
     title: "Features",
-    items: ["graph-features", "editing", "import-export", "sharing", "accounts", "watch", "cloud", "plans"],
+    items: ["graph-features", "editing", "import-export", "sharing", "accounts", "watch", "cloud", "plans", "rules"],
   },
   { title: "Reference", items: ["settings", "shortcuts", "theming", "pwa-install", "deployment"] },
   { title: "Legal", items: ["privacy", "terms"] },

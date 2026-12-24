@@ -14,6 +14,7 @@ import {
   sanitizeRuleSets,
   type RuleRunPlan,
   type RuleSet,
+  type RuleTrigger,
 } from "@/lib/fewer/rules";
 import { sortEdges } from "@/lib/fewer/importMerge";
 import { applySearchHighlight } from "./searchHighlight";
@@ -35,7 +36,7 @@ export type RulesSliceCreator = StateCreator<
   {
     ruleSets: RuleSet[];
     setRuleSets: (next: unknown) => void;
-    runRules: (opts?: { tagColors?: RuleTagDef[] }) => RuleRunPlan;
+    runRules: (opts?: { tagColors?: RuleTagDef[]; trigger?: RuleTrigger }) => RuleRunPlan;
     /** Merge a validated profile's rule sets into the account's and run them. */
     applyRuleProfile: (profile: {
       name?: string;
@@ -59,11 +60,15 @@ export const createRulesSlice: RulesSliceCreator = (set, get) => ({
    *
    * `tagColors` (from an applied profile's tag definitions) gives a colour to
    * a tag the run creates; an `add-tag` action's own colour still wins.
+   *
+   * `trigger` is the seam for more triggers (T-272 child 5): `evaluateRules`
+   * filters rules by their `when` list, so an `import` or `tag` trigger later
+   * calls this same action with its own trigger and nothing else changes.
    */
   runRules: (opts) => {
     const state = get();
     const plan = evaluateRules(state.nodes, state.edges, state.tags, state.ruleSets, {
-      trigger: "manual",
+      trigger: opts?.trigger ?? "manual",
     });
     if (plan.touched === 0) return plan;
 

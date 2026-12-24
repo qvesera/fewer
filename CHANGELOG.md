@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Public site search: the /docs and /blog indexes carry a search field in their heading row (docs match title, description and page body, with a snippet of the matching text; posts match title, description, author, tags and date), and the /gallery graphs tab filters on graph name, description and category. Matching runs client-side on the rows the page already loaded, with no search API
 - Docs and blog pages show their title once: the heading row is the page's only h1 instead of the same title rendering twice
+- Docs: a new Automation Rules page covers if/then rule sets: the condition and action tables, how a run works (one undo step, rules stack, folders never move), and exporting, importing and sharing rule sets as one JSON file
 
 ### Added
 
