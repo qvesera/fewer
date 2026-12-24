@@ -11763,7 +11763,7 @@ tasks:
   session_count: 0
 - id: "T-404"
   title: "Dock panels on any pane edge: leaf-edge docking, header truncation, pane minimum sizes"
-  status: "in-progress"
+  status: "triaged"
   type: "feat"
   area: "layout"
   tier: 2
@@ -11776,17 +11776,17 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-24T21:18:57Z"
   notes: ["2026-12-24T21:25:48Z · Leaf-edge docking (left/right/top/bottom) with preview band; new pane ~column share of target leaf; header truncation; 200/140px pane minimums; drop DockAreaHeader"]
   sessions:
   - start: "2026-12-24T21:32:45Z"
-    end: null
+    end: "2026-12-24T21:34:10Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "Leaf-edge docking (4 edges, preview band, centre no-op, 20-50% share of split leaf), header truncation + tooltip, overflow-hidden + 200/140px pane minimums, DockAreaHeader removed; unit + component + e2e/dock.spec.ts"
+    proof: ["dd7204f5", "e1379779"]
+    effort: {commits: 2, files: 13, insertions: 589, deletions: 207}
+  spent_min: 1
   session_count: 1
