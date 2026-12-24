@@ -7887,7 +7887,7 @@ tasks:
   session_count: 1
 - id: "T-272"
   title: "Automation rules engine (v1): account-scoped triggers, conditions and actions for auto-tagging, segregation and organization"
-  status: "backlog"
+  status: "done"
   type: "feat"
   area: "rules"
   tier: 1
@@ -7900,14 +7900,20 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "none"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:41:59Z"
-  notes: ["2026-11-24T08:42:39Z · Gmail-filter/IFTTT shape: triggers -> conditions -> actions, so a rule set is {when[], if[], then[]}. Store it account-scoped in user_settings.settings (free-form jsonb, already synced by /api/settings, owner-only RLS) - not in graph snapshots, which is why rules must match tags by LABEL: snapshot.ts prunes tag ids per graph, so ids are not portable. Share/import of rule sets = one JSON document, same shape as .fwr. Distinct from T-012 (#192), which is connection validation. Decompose at pickup (>=2400 min): model+engine, UI, share/import.", "2026-12-22T21:02:37Z · User ask (tag rules, 2026-12-23): auto-tagging rules plus tag profiles, share and import them, account-scoped rather than per-project, with Gmail labels/filters as inspiration. Confirms the existing shape: rule sets {when[], if[], then[]} stored account-scoped in user_settings.settings, matched by tag LABEL because tag ids are pruned per graph (tags are per-graph today: store tags in snapshot.ts), share/import as one JSON document like .fwr. Tag profiles = named bundles of tag definitions (label + colour) plus their rules, applicable across graphs; profiles and rules together are the shareable unit. No new issue raised for this ask."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  notes: ["2026-11-24T08:42:39Z · Gmail-filter/IFTTT shape: triggers -> conditions -> actions, so a rule set is {when[], if[], then[]}. Store it account-scoped in user_settings.settings (free-form jsonb, already synced by /api/settings, owner-only RLS) - not in graph snapshots, which is why rules must match tags by LABEL: snapshot.ts prunes tag ids per graph, so ids are not portable. Share/import of rule sets = one JSON document, same shape as .fwr. Distinct from T-012 (#192), which is connection validation. Decompose at pickup (>=2400 min): model+engine, UI, share/import.", "2026-12-22T21:02:37Z · User ask (tag rules, 2026-12-23): auto-tagging rules plus tag profiles, share and import them, account-scoped rather than per-project, with Gmail labels/filters as inspiration. Confirms the existing shape: rule sets {when[], if[], then[]} stored account-scoped in user_settings.settings, matched by tag LABEL because tag ids are pruned per graph (tags are per-graph today: store tags in snapshot.ts), share/import as one JSON document like .fwr. Tag profiles = named bundles of tag definitions (label + colour) plus their rules, applicable across graphs; profiles and rules together are the shareable unit. No new issue raised for this ask.", "2026-12-24T11:51:47Z · Track complete: children T-387..T-391 shipped (PRs #866/#868/#870/#872/#874). Time lives on the children; this umbrella carries no measured time of its own."]
+  sessions:
+  - start: "2026-12-24T11:50:00Z"
+    end: "2026-12-24T11:51:00Z"
+    measured: true
+    note: "Umbrella close-out: all five children shipped, proof is on them (T-387..T-391, PRs #866/#868/#870/#872/#874)."
+    proof: ["9e3f0fde"]
+    effort: {commits: 1, files: 9, insertions: 4020, deletions: 6}
+  spent_min: 1
+  session_count: 1
 - id: "T-273"
   title: "Auto-organize into folders by tag/type (undoable one-shot action)"
   status: "done"
@@ -11398,30 +11404,30 @@ tasks:
   session_count: 1
 - id: "T-391"
   title: "Rules 5/5: docs, changelog, e2e and the trigger seam"
-  status: "in-progress"
+  status: "done"
   type: "feat"
   area: "rules"
   tier: 1
   estimate_min: 480
   estimate_basis: "cli"
   issue: 865
-  pr: null
+  pr: 874
   internal: false
   milestone: null
   blocked_by: []
   parent: "T-272"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-23T22:24:17Z"
   notes: []
   sessions:
   - start: "2026-12-24T11:33:53Z"
-    end: null
+    end: "2026-12-24T11:50:59Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "Shipped in PR #874: content/docs/rules.md + DOCS_SECTIONS + reseed 0097, README bullet, changelog docs entry, TO-DO blog line, runRules trigger seam, e2e/rules.spec.ts (panel run + undo, palette run/manage, Pro gate)."
+    proof: ["9e3f0fde"]
+    effort: {commits: 1, files: 9, insertions: 4020, deletions: 6}
+  spent_min: 17
   session_count: 1
