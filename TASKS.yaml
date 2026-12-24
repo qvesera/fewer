@@ -11369,14 +11369,14 @@ tasks:
   session_count: 1
 - id: "T-390"
   title: "Rules 4/5: tag profiles + share, import and export"
-  status: "triaged"
+  status: "in-progress"
   type: "feat"
   area: "rules"
   tier: 1
   estimate_min: 480
   estimate_basis: "cli"
   issue: 864
-  pr: null
+  pr: 872
   internal: false
   milestone: null
   blocked_by: []
@@ -11387,9 +11387,15 @@ tasks:
   assignee: "qvesera"
   created_at: "2026-12-23T22:24:16Z"
   notes: []
-  sessions: []
+  sessions:
+  - start: "2026-12-24T11:13:48Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-391"
   title: "Rules 5/5: docs, changelog, e2e and the trigger seam"
   status: "triaged"

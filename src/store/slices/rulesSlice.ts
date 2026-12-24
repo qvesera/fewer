@@ -19,6 +19,14 @@ import { sortEdges } from "@/lib/fewer/importMerge";
 import { applySearchHighlight } from "./searchHighlight";
 import { captureViewState, viewStateOp } from "./historySlice";
 import { applyFolderPlan } from "./graph/nodes/organize";
+import { mergeRuleSets, type RuleTagDef } from "@/lib/fewer/ruleProfiles";
+
+/** What an applied profile did: sets merged in, and the run that followed. */
+export interface RuleProfileApplied {
+  /** Rule sets that were added (0 when the profile was already imported). */
+  added: number;
+  plan: RuleRunPlan;
+}
 
 export type RulesSliceCreator = StateCreator<
   GraphState,
@@ -27,7 +35,13 @@ export type RulesSliceCreator = StateCreator<
   {
     ruleSets: RuleSet[];
     setRuleSets: (next: unknown) => void;
-    runRules: () => RuleRunPlan;
+    runRules: (opts?: { tagColors?: RuleTagDef[] }) => RuleRunPlan;
+    /** Merge a validated profile's rule sets into the account's and run them. */
+    applyRuleProfile: (profile: {
+      name?: string;
+      tags?: RuleTagDef[];
+      ruleSets: RuleSet[];
+    }) => RuleProfileApplied;
   }
 >;
 
@@ -42,8 +56,11 @@ export const createRulesSlice: RulesSliceCreator = (set, get) => ({
    * run created tags, the registry change as a `view-state` op LAST so undo
    * and redo pick `before`/`after` up the way `deleteTag` records it.
    * Returns the plan so the caller can toast it with `ruleRunToast`.
+   *
+   * `tagColors` (from an applied profile's tag definitions) gives a colour to
+   * a tag the run creates; an `add-tag` action's own colour still wins.
    */
-  runRules: () => {
+  runRules: (opts) => {
     const state = get();
     const plan = evaluateRules(state.nodes, state.edges, state.tags, state.ruleSets, {
       trigger: "manual",
@@ -51,9 +68,14 @@ export const createRulesSlice: RulesSliceCreator = (set, get) => ({
     if (plan.touched === 0) return plan;
 
     const ops: HistoryOp[] = [];
+    const colorByLabel = new Map<string, string>();
+    for (const t of opts?.tagColors ?? []) {
+      const lower = t.label.trim().toLowerCase();
+      if (lower && t.color && !colorByLabel.has(lower)) colorByLabel.set(lower, t.color);
+    }
 
     // Tags the run needs, matched by label: existing ones are reused, missing
-    // ones are created (the action's colour, else the tag palette).
+    // ones are created (the action's colour, a profile's colour, the palette).
     const nextTags: Tag[] = [...state.tags];
     const tagIdByLabel = new Map<string, string>();
     for (const tag of state.tags) tagIdByLabel.set(tag.label.trim().toLowerCase(), tag.id);
@@ -64,7 +86,7 @@ export const createRulesSlice: RulesSliceCreator = (set, get) => ({
       const tag: Tag = {
         id: `tag-${uuid().slice(0, 8)}`,
         label: label.trim(),
-        color: color ?? TAG_PALETTE[nextTags.length % TAG_PALETTE.length],
+        color: color ?? colorByLabel.get(lower) ?? TAG_PALETTE[nextTags.length % TAG_PALETTE.length],
       };
       nextTags.push(tag);
       tagIdByLabel.set(lower, tag.id);
@@ -116,5 +138,21 @@ export const createRulesSlice: RulesSliceCreator = (set, get) => ({
       graphVersion: get().graphVersion + 1,
     });
     return plan;
+  },
+
+  /**
+   * Apply a rule profile (T-272 child 4): merge its rule sets into the
+   * account's (an already-imported set is skipped, ids never collide) and run
+   * the rules on the open graph at once, giving tags the run creates the
+   * profile's colours. Two separate effects: the merge is an account setting
+   * (no history), the run is one undoable graph step.
+   */
+  applyRuleProfile: (profile) => {
+    const state = get();
+    const incoming = sanitizeRuleSets(profile.ruleSets);
+    const { ruleSets, added } = mergeRuleSets(state.ruleSets, incoming);
+    if (added > 0) set({ ruleSets: sanitizeRuleSets(ruleSets) });
+    const plan = get().runRules({ tagColors: profile.tags });
+    return { added, plan };
   },
 });

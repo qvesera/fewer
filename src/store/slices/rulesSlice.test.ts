@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { useGraphStore } from "@/store/graphStore";
 import { sanitizeRuleSets } from "@/lib/fewer/rules";
 import type { FewerEdge, FewerNode } from "@/lib/fewer/types";
+import { buildRuleDocument, parseRuleDocument } from "@/lib/fewer/ruleProfiles";
 
 /**
  * T-272 child 2: the rules live in the store as `ruleSets`, and `setRuleSets`
@@ -219,5 +220,78 @@ describe("runRules (manual run)", () => {
     expect(plan.foldersNotMoved).toBe(1);
     expect(plan.touched).toBe(0);
     expect(s().past).toHaveLength(0);
+  });
+});
+
+describe("applyRuleProfile (share import, T-272 child 4)", () => {
+  beforeEach(reset);
+
+  test("merges the profile's sets, runs them with the profile's tag colours, and re-applying adds nothing", () => {
+    const doc = buildRuleDocument(
+      sanitizeRuleSets(
+        [
+          {
+            name: "Shared",
+            rules: [
+              {
+                name: "Shots",
+                if: [{ field: "extension", op: "glob", value: "*.png" }],
+                then: [{ type: "add-tag", label: "Images" }],
+              },
+            ],
+          },
+        ],
+        { makeId: () => "fixed" },
+      ),
+      [],
+      "Studio pack",
+    );
+    const parsed = parseRuleDocument(doc, { makeId: () => "fixed" });
+    if (!parsed.ok) throw new Error(parsed.error);
+    // The exported document has no colour for Images (the graph had none); add one
+    // to the profile so the run can use it.
+    const profile = { ...parsed.profile, tags: [{ label: "Images", color: "#123456" }] };
+
+    useGraphStore.setState({ nodes: [file("shot", "png")] });
+    const first = s().applyRuleProfile(profile);
+    expect(first.added).toBe(1);
+    expect(s().ruleSets).toHaveLength(1);
+    expect(s().ruleSets[0].name).toBe("Shared");
+    expect(first.plan.touched).toBe(1);
+    const tag = s().tags.find((t) => t.label === "Images")!;
+    expect(tag).toBeTruthy();
+    expect(tag.color).toBe("#123456");
+    expect(s().nodes.find((n) => n.id === "shot")!.data.tagIds).toEqual([tag.id]);
+    expect(s().past).toHaveLength(1);
+
+    // Same profile again: the set is already here, the card already tagged.
+    const again = s().applyRuleProfile(profile);
+    expect(again.added).toBe(0);
+    expect(s().ruleSets).toHaveLength(1);
+    expect(again.plan.touched).toBe(0);
+    expect(s().past).toHaveLength(1);
+  });
+
+  test("an add-tag action's own colour beats the profile's", () => {
+    useGraphStore.setState({
+      nodes: [file("shot", "png")],
+      ruleSets: sanitizeRuleSets(
+        [
+          {
+            name: "S",
+            rules: [
+              {
+                name: "R",
+                if: [{ field: "extension", op: "glob", value: "*.png" }],
+                then: [{ type: "add-tag", label: "Images", color: "#abcdef" }],
+              },
+            ],
+          },
+        ],
+        { makeId: () => "fixed" },
+      ),
+    });
+    s().runRules({ tagColors: [{ label: "Images", color: "#123456" }] });
+    expect(s().tags.find((t) => t.label === "Images")!.color).toBe("#abcdef");
   });
 });
