@@ -211,13 +211,18 @@ describe("RulesPanel", () => {
     expect(screen.getByText(/No tag named "Missing" in this graph yet/i)).toBeTruthy();
   });
 
-  test("an add-tag action can pick a colour, and Default clears it", () => {
+  test("an add-tag action's colour opens the project colour picker, and Default clears it", () => {
     render(<RulesPanel />);
     fireEvent.click(screen.getByRole("button", { name: /Add rule set/i }));
     fireEvent.click(screen.getByRole("button", { name: /^Rule$/i }));
-    fireEvent.change(screen.getByLabelText("Tag colour"), { target: { value: "#f87171" } });
-    expect(s().ruleSets[0].rules[0].then[0]).toMatchObject({ type: "add-tag", label: "New tag", color: "#f87171" });
-    fireEvent.change(screen.getByLabelText("Tag colour"), { target: { value: "" } });
+    const swatch = screen.getByLabelText("Tag colour");
+    expect(swatch.tagName).toBe("BUTTON");
+    fireEvent.click(swatch);
+    const hex = screen.getByLabelText("Tag colour hex value") as HTMLInputElement;
+    fireEvent.change(hex, { target: { value: "#f87171" } });
+    expect(s().ruleSets[0].rules[0].then[0]).toMatchObject({ type: "add-tag", color: "#f87171" });
+    // The picker stays open after a change so the colour can be adjusted.
+    fireEvent.click(screen.getByRole("button", { name: /^Default colour$/i }));
     expect((s().ruleSets[0].rules[0].then[0] as { color?: string }).color).toBeUndefined();
   });
 

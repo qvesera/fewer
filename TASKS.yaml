@@ -11622,3 +11622,32 @@ tasks:
     effort: {commits: 1, files: 3, insertions: 33, deletions: 2}
   spent_min: 38
   session_count: 1
+- id: "T-399"
+  title: "Rules editor: colour picker for an add-tag action"
+  status: "in-progress"
+  type: "feat"
+  area: "rules"
+  tier: 2
+  estimate_min: 20
+  estimate_basis: "cli"
+  issue: 893
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T18:47:54Z"
+  notes: []
+  sessions:
+  - start: "2026-12-24T18:54:12Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
+  spent_min: 0
+  session_count: 1
