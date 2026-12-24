@@ -33,6 +33,15 @@ export interface PanelArea {
 export const DEFAULT_SECTION_WIDTH = 280;
 export const DEFAULT_GRAPH_WIDTH = 480;
 
+/** Smallest a pane may get when the tree is laid out (px for columns, px for
+ *  rows). Flex children honour it and the workspace clips overflow, so a
+ *  heavily split layout can never collapse a pane into a header-only sliver. */
+export const MIN_PANE_WIDTH = 200;
+export const MIN_PANE_HEIGHT = 140;
+
+/** The four edges of a leaf a dragged sidebar section can dock onto. */
+export type DockEdge = "left" | "right" | "top" | "bottom";
+
 let _counter = 0;
 /** Globally unique id for areas (works across SSR: increments only in browser). */
 export function generateAreaId(): string {
@@ -152,21 +161,95 @@ export function setLeafEditor(root: PanelNode, id: string, editor: AreaEditor): 
 // ── Split a leaf ──
 
 /**
- * Split a leaf in two. Existing leaf keeps position; new sibling with same
- * editor type appears beside or above it. `dir` = "h" → side-by-side.
- * `side` = "end" (default) places the new sibling after the target (right /
- * bottom); `side` = "start" places it before (left / top). `ratio` is the
- * first child's share in both cases, so the divider always tracks the pointer.
+ * Split a leaf in two. Existing leaf keeps position; new sibling appears beside
+ * or above it. `dir` = "h" → side-by-side. `side` = "end" (default) places the
+ * new sibling after the target (right / bottom); `side` = "start" places it
+ * before (left / top). `ratio` is the first child's share in both cases, so
+ * the divider always tracks the pointer. `editor` is the new sibling's editor
+ * (default: the target's, which is what the corner grip expects).
  */
-export function splitLeaf(root: PanelNode, targetId: string, dir: "h" | "v", ratio = 0.5, side: "start" | "end" = "end"): PanelNode {
+export function splitLeaf(
+  root: PanelNode,
+  targetId: string,
+  dir: "h" | "v",
+  ratio = 0.5,
+  side: "start" | "end" = "end",
+  editor?: AreaEditor,
+): PanelNode {
   const target = findLeaf(root, targetId);
   if (!target) return root;
-  const sibling: PanelLeaf = { kind: "leaf", area: createArea(target.area.editor) };
+  const sibling: PanelLeaf = { kind: "leaf", area: createArea(editor ?? target.area.editor) };
   const first = side === "start" ? sibling : { ...target };
   const second = side === "start" ? { ...target } : sibling;
   const splitNode = makeSplit(dir, first, second, ratio);
   if (isLeaf(root) && root.area.id === targetId) return splitNode;
   return replaceChild(root, targetId, splitNode);
+}
+
+// ── Dock a dragged section onto a leaf edge ──
+
+/**
+ * Dock `editor` on one edge of the target leaf: `left`/`right` split that leaf
+ * horizontally, `top`/`bottom` vertically, and the new pane is the first child
+ * for left/top. Only the target leaf is split, so the open-leaf order is kept
+ * and no unrelated column changes size. `newShare` is the new pane's share of
+ * the target leaf (clamped like any split ratio); the default matches the
+ * top-level dock share the sidebar drag used before (0.3).
+ */
+export function dockLeaf(
+  root: PanelNode,
+  targetId: string,
+  edge: DockEdge,
+  editor: AreaEditor,
+  opts: { newShare?: number } = {},
+): PanelNode {
+  const target = findLeaf(root, targetId);
+  if (!target) return root;
+  const dir: "h" | "v" = edge === "left" || edge === "right" ? "h" : "v";
+  const side: "start" | "end" = edge === "left" || edge === "top" ? "start" : "end";
+  const share = clampRatio(opts.newShare ?? 0.3);
+  const ratio = side === "end" ? 1 - share : share;
+  return splitLeaf(root, targetId, dir, ratio, side, editor);
+}
+
+/**
+ * Which edge of a leaf a pointer is docking onto. Normalised distance to the
+ * four edges (so a wide pane and a tall one behave alike); `null` inside the
+ * central band (nothing happens there, an accidental pass-over never splits).
+ */
+export function dockEdgeAtPoint(
+  clientX: number,
+  clientY: number,
+  rect: { left: number; right: number; top: number; bottom: number },
+  band = 0.25,
+): DockEdge | null {
+  const width = rect.right - rect.left;
+  const height = rect.bottom - rect.top;
+  if (width <= 0 || height <= 0) return null;
+  const distances: [DockEdge, number][] = [
+    ["left", (clientX - rect.left) / width],
+    ["right", (rect.right - clientX) / width],
+    ["top", (clientY - rect.top) / height],
+    ["bottom", (rect.bottom - clientY) / height],
+  ];
+  const nearest = distances.reduce((a, b) => (b[1] < a[1] ? b : a));
+  return nearest[1] <= band ? nearest[0] : null;
+}
+
+/** The preview band for an edge: a strip of the leaf on that side. */
+export function dockBandRect(
+  edge: DockEdge,
+  rect: { left: number; right: number; top: number; bottom: number },
+  band = 0.25,
+): { left: number; top: number; width: number; height: number } {
+  const width = rect.right - rect.left;
+  const height = rect.bottom - rect.top;
+  if (edge === "left") return { left: rect.left, top: rect.top, width: width * band, height };
+  if (edge === "right") {
+    return { left: rect.right - width * band, top: rect.top, width: width * band, height };
+  }
+  if (edge === "top") return { left: rect.left, top: rect.top, width, height: height * band };
+  return { left: rect.left, top: rect.bottom - height * band, width, height: height * band };
 }
 
 // ── Join (remove) a leaf ──
@@ -212,24 +295,6 @@ export function findParentSplit(root: PanelNode, childId: string): PanelSplit | 
     (isLeaf(root.second) && root.second.area.id === childId)
   ) return root;
   return findParentSplit(root.first, childId) ?? findParentSplit(root.second, childId);
-}
-
-// ── Insert at screen edge (sidebar drag-to-dock) ──
-
-export function insertLeafAtEdge(root: PanelNode, side: "left" | "right", editor: AreaEditor): PanelNode {
-  const newNode = makeLeaf(createArea(editor));
-  return side === "left"
-    ? makeSplit("h", newNode, root, 0.25)
-    : makeSplit("h", root, newNode, 0.75);
-}
-
-/**
- * Determine dock side from a pointer X and a workspace bounding rect.
- * Returns "left" if the pointer is in the left half of the workspace, "right" otherwise.
- */
-export function dropSideForX(clientX: number, rect: DOMRect | { left: number; right: number }): "left" | "right" {
-  const mid = (rect.left + rect.right) / 2;
-  return clientX < mid ? "left" : "right";
 }
 
 // ── Adjust split ratio (divider drag) ──

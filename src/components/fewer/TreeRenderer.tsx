@@ -4,7 +4,7 @@ import { useCallback, useRef } from "react";
 import { useGraphStore } from "@/store/graphStore";
 import { cn } from "@/lib/utils";
 import type { PanelNode, PanelSplit } from "@/lib/fewer/panelTree";
-import { getPrimary, isLeaf, isSplit, leafCount, setDividerRatio as treeSetDividerRatio } from "@/lib/fewer/panelTree";
+import { getPrimary, isLeaf, isSplit, leafCount, setDividerRatio as treeSetDividerRatio, MIN_PANE_WIDTH, MIN_PANE_HEIGHT } from "@/lib/fewer/panelTree";
 import { DockArea } from "./DockArea";
 import { CornerGrip } from "./CornerGrip";
 import { saveLayoutToStorage, AREA_EDITOR_LABELS, type PanelArea } from "@/lib/fewer/panelLayout";
@@ -38,7 +38,7 @@ interface TreeRendererProps {
  */
 export function TreeRenderer({ tree, onOpenImport, onLoadSample }: TreeRendererProps) {
   return (
-    <div className="relative hidden sm:block flex-1 min-h-0 min-w-0">
+    <div className="relative hidden sm:block flex-1 min-h-0 min-w-0 overflow-hidden">
       <div className="absolute inset-0" data-panel-workspace>
         <TreeNode node={tree} onOpenImport={onOpenImport} onLoadSample={onLoadSample} />
       </div>
@@ -89,12 +89,14 @@ function LeafNode({
       data-leaf-id={leaf.area.id}
       data-active-leaf={showActive ? "true" : undefined}
       className={cn(
-        "group relative flex flex-col h-full w-full min-h-0 min-w-0 border-border/20",
+        // overflow-hidden: a child can never paint over the neighbouring pane
+        // (the header truncates; panel bodies clip their own scroll).
+        "group relative flex flex-col h-full w-full min-h-0 min-w-0 overflow-hidden border-border/20",
         showActive && "gm-active-leaf",
       )}
     >
       {/* Unified header bar for all leaf types */}
-      <div className="flex items-center gap-1 px-2 py-1 border-b border-border/20 shrink-0 bg-card/30">
+      <div className="flex items-center gap-1 px-2 py-1 border-b border-border/20 shrink-0 bg-card/30 min-w-0 overflow-hidden">
         {showActive && (
           <span
             className="h-1.5 w-1.5 shrink-0 rounded-full"
@@ -105,25 +107,27 @@ function LeafNode({
         {leaf.primary ? (
           // The primary leaf is always the main graph viewport, no editor-type picker.
           <span
-            className="flex-1 flex items-center truncate text-left h-7 px-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+            className="flex-1 min-w-0 flex items-center truncate text-left h-7 px-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
             title={AREA_EDITOR_LABELS.graph}
           >
             {AREA_EDITOR_LABELS.graph}
           </span>
         ) : (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="flex-1 justify-between gap-1 h-7 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground px-1.5"
-              >
-                <span className="truncate text-left">
-                  {isGraph ? AREA_EDITOR_LABELS.graph : meta?.title ?? leaf.area.editor}
-                </span>
-                <ChevronDown className="h-3 w-3 shrink-0" />
-              </Button>
-            </DropdownMenuTrigger>
+          <div className="flex min-w-0 flex-1">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  title={isGraph ? AREA_EDITOR_LABELS.graph : meta?.title ?? leaf.area.editor}
+                  className="w-full min-w-0 shrink flex-1 justify-between gap-1 h-7 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground px-1.5"
+                >
+                  <span className="min-w-0 truncate text-left">
+                    {isGraph ? AREA_EDITOR_LABELS.graph : meta?.title ?? leaf.area.editor}
+                  </span>
+                  <ChevronDown className="h-3 w-3 shrink-0" />
+                </Button>
+              </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-48">
               <DropdownMenuLabel className="text-2xs text-muted-foreground">
                 Editor Type
@@ -156,7 +160,8 @@ function LeafNode({
                 );
               })}
             </DropdownMenuContent>
-          </DropdownMenu>
+            </DropdownMenu>
+          </div>
         )}
 
         {!leaf.primary && (
@@ -257,7 +262,14 @@ function SplitNode({
 
   return (
     <div className={cn("flex h-full w-full min-h-0 min-w-0", isH ? "flex-row" : "flex-col")}>
-      <div className="relative min-h-0 min-w-0" style={isH ? { flex: `${split.ratio} 1 0%` } : { height: `${pct}%` }}>
+      <div
+        className="relative min-h-0 min-w-0"
+        style={
+          isH
+            ? { flex: `${split.ratio} 1 0%`, minWidth: MIN_PANE_WIDTH }
+            : { height: `${pct}%`, minHeight: MIN_PANE_HEIGHT }
+        }
+      >
         <div className="absolute inset-0">
           <TreeNode node={split.first} onOpenImport={onOpenImport} onLoadSample={onLoadSample} />
         </div>
@@ -272,7 +284,14 @@ function SplitNode({
         )}
       />
 
-      <div className="relative min-h-0 min-w-0" style={isH ? { flex: `${1 - split.ratio} 1 0%` } : { height: `${100 - pct}%` }}>
+      <div
+        className="relative min-h-0 min-w-0"
+        style={
+          isH
+            ? { flex: `${1 - split.ratio} 1 0%`, minWidth: MIN_PANE_WIDTH }
+            : { height: `${100 - pct}%`, minHeight: MIN_PANE_HEIGHT }
+        }
+      >
         <div className="absolute inset-0">
           <TreeNode node={split.second} onOpenImport={onOpenImport} onLoadSample={onLoadSample} />
         </div>

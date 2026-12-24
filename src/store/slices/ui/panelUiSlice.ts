@@ -125,7 +125,13 @@ export type PanelUiSliceCreator = StateCreator<
     splitArea: (id: string, dir: "h" | "v", ratio?: number) => void;
     joinArea: (id: string) => void;
     setAreaEditor: (id: string, editor: import("@/lib/fewer/panelLayout").AreaEditor) => void;
-    insertAreaAtEdge: (side: "left" | "right", editor: import("@/lib/fewer/panelLayout").AreaEditor) => void;
+    /** Dock a dragged sidebar section on one edge of a leaf (Pro only). */
+    dockAreaAtLeaf: (
+      targetLeafId: string,
+      edge: import("@/lib/fewer/panelTree").DockEdge,
+      editor: import("@/lib/fewer/panelLayout").AreaEditor,
+      newShare?: number,
+    ) => void;
     setDividerRatio: (firstId: string, secondId: string, ratio: number) => void;
     resetPanelLayout: () => void;
     /** @internal: schedules the layout write (debounced). */
@@ -332,11 +338,18 @@ function setAreaEditor(set: PanelSet, get: PanelGet, id: string, editor: import(
   if (newTree !== tree) get().setPanelTree(newTree);
 }
 
-function insertAreaAtEdge(set: PanelSet, get: PanelGet, side: "left" | "right", editor: import("@/lib/fewer/panelLayout").AreaEditor): void {
+function dockAreaAtLeaf(
+  set: PanelSet,
+  get: PanelGet,
+  targetLeafId: string,
+  edge: import("@/lib/fewer/panelTree").DockEdge,
+  editor: import("@/lib/fewer/panelLayout").AreaEditor,
+  newShare?: number,
+): void {
   if (!can("panelWorkspace", get().tier)) return;
   const tree = get().panelTree;
-  const newTree = treeModule.insertLeafAtEdge(tree, side, editor);
-  get().setPanelTree(newTree);
+  const newTree = treeModule.dockLeaf(tree, targetLeafId, edge, editor, { newShare });
+  if (newTree !== tree) get().setPanelTree(newTree);
 }
 
 function setDividerRatio(set: PanelSet, get: PanelGet, firstId: string, secondId: string, ratio: number): void {
@@ -447,7 +460,8 @@ export const createPanelUiSlice: PanelUiSliceCreator = (set, get) => ({
 
   setAreaEditor: (id, editor) => setAreaEditor(set, get, id, editor),
 
-  insertAreaAtEdge: (side, editor) => insertAreaAtEdge(set, get, side, editor),
+  dockAreaAtLeaf: (targetLeafId, edge, editor, newShare) =>
+    dockAreaAtLeaf(set, get, targetLeafId, edge, editor, newShare),
 
   setDividerRatio: (firstId, secondId, ratio) => setDividerRatio(set, get, firstId, secondId, ratio),
 

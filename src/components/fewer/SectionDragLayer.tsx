@@ -4,10 +4,22 @@ import { useRef, useState, useEffect } from "react";
 import { useGraphStore } from "@/store/graphStore";
 import { sectionMetaById, NON_DOCKABLE_SECTIONS } from "./sectionRegistry";
 import type { AreaEditor } from "@/lib/fewer/panelLayout";
-import { dropSideForX } from "@/lib/fewer/panelTree";
+import {
+  DEFAULT_SECTION_WIDTH,
+  dockBandRect,
+  dockEdgeAtPoint,
+  type DockEdge,
+} from "@/lib/fewer/panelTree";
 import { can } from "@/lib/fewer/tiers";
 import { moveSection, type SectionRect } from "@/lib/fewer/sidebarOrder";
 import { useReorderAnimation } from "@/hooks/use-reorder-animation";
+
+/** The leaf edge the pointer is currently docking onto. */
+interface DockTarget {
+  leafId: string;
+  edge: DockEdge;
+  rect: { left: number; top: number; right: number; bottom: number; width: number; height: number };
+}
 
 interface DragState {
   editor: AreaEditor;
@@ -17,10 +29,19 @@ interface DragState {
   y: number;
   armed: boolean;
   mode: "reorder" | "dock" | null;
+  /** Set while in dock mode when the pointer is over a leaf edge band. */
+  dock: DockTarget | null;
   originalOrder: import("@/lib/fewer/sidebarOrder").AreaEditor[];
 }
 
 const ARM_THRESHOLD = 8;
+
+const DOCK_LABEL: Record<DockEdge, string> = {
+  left: "Dock Left",
+  right: "Dock Right",
+  top: "Dock Top",
+  bottom: "Dock Bottom",
+};
 
 let _setDragState: ((s: DragState | null) => void) | null = null;
 
@@ -35,6 +56,7 @@ export function startSectionDrag(editor: AreaEditor, e: React.PointerEvent) {
     y: e.clientY,
     armed: false,
     mode: null,
+    dock: null,
     originalOrder: useGraphStore.getState().sidebarOrder,
   });
 }
@@ -51,18 +73,45 @@ function collectSectionRects(): SectionRect[] {
 }
 
 /** Hit-test against the sidebar sections container, not individual sections.
- *  This avoids flicker when the pointer crosses the gap between sections. */
+ *  This avoids flicker when the pointer crosses the gap between sections.
+ *  Falls back to elementFromPoint where elementsFromPoint is unavailable. */
 function isOverSidebarSections(x: number, y: number): boolean {
-  const el = document.elementsFromPoint(x, y);
-  return el.some((e) => (e as HTMLElement).closest?.("[data-sidebar-sections]"));
+  const inSections = (el: Element | null | undefined) =>
+    !!(el as HTMLElement | null)?.closest?.("[data-sidebar-sections]");
+  if (typeof document.elementsFromPoint === "function") {
+    const els = document.elementsFromPoint(x, y);
+    if (els.some((e) => inSections(e))) return true;
+  }
+  return inSections(document.elementFromPoint?.(x, y));
 }
 
-/** Get the workspace rect; returns null if degenerate (zero-width). */
-function getWorkspaceRect(): DOMRect | null {
-  const el = document.querySelector("[data-panel-workspace]");
-  if (!el) return null;
-  const r = el.getBoundingClientRect();
-  return r.width > 0 ? r : null;
+/**
+ * Leaf edge under the pointer: the pane the section would split, and which of
+ * its four edges. `null` in the leaf's centre band (no dock there) or outside
+ * any leaf. The drag ghost is pointer-events-none, so elementFromPoint returns
+ * the real leaf underneath it.
+ */
+function dockTargetAt(x: number, y: number): DockTarget | null {
+  const el = document.elementFromPoint?.(x, y) as HTMLElement | null;
+  const leafEl = el?.closest?.("[data-leaf-id]") as HTMLElement | null;
+  if (!leafEl) return null;
+  const leafId = leafEl.getAttribute("data-leaf-id");
+  if (!leafId) return null;
+  const r = leafEl.getBoundingClientRect();
+  const edge = dockEdgeAtPoint(x, y, r);
+  if (!edge) return null;
+  return {
+    leafId,
+    edge,
+    rect: {
+      left: r.left,
+      top: r.top,
+      right: r.right,
+      bottom: r.bottom,
+      width: r.width,
+      height: r.height,
+    },
+  };
 }
 
 /** Set data-reordering on the dragged section wrapper; clears on null. */
@@ -80,7 +129,7 @@ export function SectionDragLayer() {
   const [drag, setDrag] = useState<DragState | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const setSidebarOrder = useGraphStore((s) => s.setSidebarOrder);
-  const insertAreaAtEdge = useGraphStore((s) => s.insertAreaAtEdge);
+  const dockAreaAtLeaf = useGraphStore((s) => s.dockAreaAtLeaf);
   const tier = useGraphStore((s) => s.tier);
   const dockEnabled = can("panelWorkspace", tier);
   const animateReorder = useReorderAnimation();
@@ -109,6 +158,7 @@ export function SectionDragLayer() {
           ...prev, armed: true,
           x: e.clientX, y: e.clientY,
           mode: overSections ? "reorder" : "dock",
+          dock: overSections ? null : dockTargetAt(e.clientX, e.clientY),
         };
         dragRef.current = next;
         setDrag(next);
@@ -117,10 +167,16 @@ export function SectionDragLayer() {
         return;
       }
 
-      // Armed: scope: sidebar container → reorder, otherwise dock
+      // Armed: scope: sidebar container → reorder, otherwise dock on a leaf edge
       const overSections = isOverSidebarSections(e.clientX, e.clientY);
       const newMode: DragState["mode"] = overSections ? "reorder" : "dock";
-      const next: DragState = { ...prev, x: e.clientX, y: e.clientY, mode: newMode };
+      const next: DragState = {
+        ...prev,
+        x: e.clientX,
+        y: e.clientY,
+        mode: newMode,
+        dock: newMode === "dock" ? dockTargetAt(e.clientX, e.clientY) : null,
+      };
 
       if (newMode === "reorder") {
         const rects = collectSectionRects();
@@ -147,11 +203,16 @@ export function SectionDragLayer() {
 
     const onUp = () => {
       const cur = dragRef.current;
-      if (cur?.armed && cur.mode === "dock" && dockEnabled) {
-        const rect = getWorkspaceRect();
-        if (rect) {
-          animateReorder(() => insertAreaAtEdge(dropSideForX(cur.x, rect), cur.editor));
-        }
+      if (cur?.armed && cur.mode === "dock" && dockEnabled && cur.dock) {
+        const { leafId, edge, rect } = cur.dock;
+        // The new pane takes about a column's width of the pane it splits
+        // (20-50% of that pane), so unrelated columns keep their size.
+        const paneSize = edge === "left" || edge === "right" ? rect.width : rect.height;
+        const newShare =
+          paneSize > 0
+            ? Math.min(0.5, Math.max(0.2, DEFAULT_SECTION_WIDTH / paneSize))
+            : undefined;
+        animateReorder(() => dockAreaAtLeaf(leafId, edge, cur.editor, newShare));
       }
       dragRef.current = null;
       setDrag(null);
@@ -182,22 +243,15 @@ export function SectionDragLayer() {
       window.removeEventListener("keydown", onKey);
       cleanup();
     };
-  }, [drag, setSidebarOrder, insertAreaAtEdge, dockEnabled, animateReorder]);
+  }, [drag, setSidebarOrder, dockAreaAtLeaf, dockEnabled, animateReorder]);
 
   if (!drag) return null;
 
   const meta = sectionMetaById(drag.editor);
   const Icon = meta?.icon;
-  // Dock band: only when Pro and mode is dock
+  // Dock band: only when Pro and mode is dock, drawn inside the hovered leaf.
   const isDock = drag.mode === "dock" && drag.armed && dockEnabled;
-
-  const ws = isDock ? getWorkspaceRect() : null;
-  const side = ws ? dropSideForX(drag.x, ws) : null;
-  const dockBand = side && ws ? (
-    side === "left"
-      ? { left: ws.left, width: ws.width * 0.25 }
-      : { left: ws.left + ws.width * 0.75, width: ws.width * 0.25 }
-  ) : null;
+  const dockBand = isDock && drag.dock ? dockBandRect(drag.dock.edge, drag.dock.rect) : null;
 
   return (
     <div className="fixed inset-0 z-50 pointer-events-none" style={{ cursor: drag.armed ? "grabbing" : "default" }}>
@@ -212,14 +266,19 @@ export function SectionDragLayer() {
         </span>
       </div>
 
-      {/* Dock preview band. Pro only */}
-      {dockBand && (
+      {/* Dock preview band: Pro only, on the leaf edge the section will split */}
+      {dockBand && drag.dock && (
         <div
-          className="absolute top-0 bottom-0 bg-primary/15 border-x-2 border-primary/40 transition-all duration-150 flex items-center justify-center"
-          style={{ left: dockBand.left, width: dockBand.width }}
+          className="absolute bg-primary/15 border-2 border-primary/40 transition-all duration-150 flex items-center justify-center"
+          style={{
+            left: dockBand.left,
+            top: dockBand.top,
+            width: dockBand.width,
+            height: dockBand.height,
+          }}
         >
           <span className="text-2xs font-semibold text-primary select-none">
-            Dock {side === "left" ? "Left" : "Right"}
+            {DOCK_LABEL[drag.dock.edge]}
           </span>
         </div>
       )}

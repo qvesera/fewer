@@ -73,9 +73,11 @@ describe("workspace mutation no-ops", () => {
     expect(s().panelTree).toBe(before);
   });
 
-  test("insertAreaAtEdge is a no-op for non-Pro", () => {
+  test("dockAreaAtLeaf is a no-op for non-Pro", () => {
     const before = s().panelTree;
-    s().insertAreaAtEdge("right", "tags");
+    const root = s().panelTree;
+    if (root.kind !== "leaf") return;
+    s().dockAreaAtLeaf(root.area.id, "right", "tags");
     expect(s().panelTree).toBe(before);
   });
 
