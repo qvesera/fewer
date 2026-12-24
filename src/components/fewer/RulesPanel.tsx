@@ -16,7 +16,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Command } from "cmdk";
 import { useToast } from "@/hooks/use-toast";
 import { useGraphStore } from "@/store/graphStore";
 import { can } from "@/lib/fewer/tiers";
@@ -91,8 +99,14 @@ const newRule = (): Rule => ({
   then: [{ id: `a-${uuid().slice(0, 8)}`, type: "add-tag", label: "" }],
 });
 
-const SELECT_CLASS =
-  "h-7 rounded-md border border-border/50 bg-background px-1.5 text-2xs text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+// Compact shadcn Select (the same Radix select the dialogs use) sized for the
+// panel: the popover surfaces match the rest of the app instead of the
+// browser's native menu.
+const SELECT_TRIGGER_CLASS =
+  "h-7 shrink-0 gap-1 border-border/50 px-2 text-2xs data-[size=sm]:h-7";
+const SELECT_ITEM_CLASS = "py-1 pl-2 pr-7 text-xs";
+const SUGGEST_ROW_CLASS =
+  "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs text-foreground/85 aria-selected:bg-accent aria-selected:text-accent-foreground";
 
 const moveAt = <T,>(list: T[], from: number, to: number): T[] => {
   if (from === to || to < 0 || to >= list.length) return list;
@@ -134,6 +148,111 @@ function valuePlaceholder(c: RuleCondition): string {
   if (c.op === "glob") return "*shot*";
   if (c.field === "tag") return "tag name";
   return "";
+}
+
+/**
+ * Text field with the app's suggestion list: the input stays a plain text
+ * field (typing a new tag or folder name works, Enter/blur commits), and the
+ * chevron opens a cmdk list (the launcher's look) of the names that already
+ * exist, filtered by what is typed. Picking one commits it straight away.
+ */
+function LabelSuggestField({
+  ariaLabel,
+  kindLabel,
+  value,
+  options,
+  placeholder,
+  onChange,
+  onCommit,
+  onPick,
+}: {
+  ariaLabel: string;
+  kindLabel: "tag" | "folder";
+  value: string;
+  options: string[];
+  placeholder: string;
+  onChange: (value: string) => void;
+  onCommit: () => void;
+  onPick: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const filtered = options.filter((name) => !q || name.toLowerCase().includes(q));
+  const custom = query.trim() && !options.some((name) => name.toLowerCase() === q) ? query.trim() : null;
+  return (
+    <div className="relative min-w-0 flex-1">
+      <Input
+        aria-label={ariaLabel}
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onCommit}
+        onKeyDown={commitOnEnter}
+        className="h-7 w-full pr-7 text-xs"
+      />
+      <Popover
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          // Opening shows every existing name; the search field filters from there.
+          if (next) setQuery("");
+        }}
+      >
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-label={`Show ${kindLabel} suggestions`}
+            title={`Pick an existing ${kindLabel}`}
+            className="absolute right-0.5 top-0 flex h-7 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ChevronDown className="h-3.5 w-3.5" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-56 p-0">
+          <Command label={`${kindLabel} suggestions`} shouldFilter={false} className="flex flex-col">
+            <Command.Input
+              autoFocus
+              value={query}
+              onValueChange={setQuery}
+              placeholder={`Search ${kindLabel}s or type a new name`}
+              className="h-8 w-full border-b border-border/60 bg-transparent px-2.5 text-xs outline-none placeholder:text-muted-foreground"
+            />
+            <Command.List className="max-h-48 overflow-y-auto p-1">
+              <Command.Empty className="px-2 py-1.5 text-2xs text-muted-foreground">
+                No existing {kindLabel}s
+              </Command.Empty>
+              {filtered.map((name) => (
+                <Command.Item
+                  key={name}
+                  value={name}
+                  onSelect={() => {
+                    onPick(name);
+                    setOpen(false);
+                  }}
+                  className={SUGGEST_ROW_CLASS}
+                >
+                  {name}
+                </Command.Item>
+              ))}
+              {custom && (
+                <Command.Item
+                  value={`use:${custom}`}
+                  onSelect={() => {
+                    onPick(custom);
+                    setOpen(false);
+                  }}
+                  className={SUGGEST_ROW_CLASS}
+                >
+                  Use &quot;{custom}&quot;
+                </Command.Item>
+              )}
+            </Command.List>
+          </Command>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
 }
 
 /**
@@ -340,6 +459,16 @@ export function RulesPanel() {
     return !!l && !graphLabels.has(l) && !createdLabels.has(l);
   };
   const folderNames = folderKey ? folderKey.split("\u0000") : [];
+  const tagNames: string[] = [
+    ...new Set((tags as { label: string }[]).map((t) => t.label.trim()).filter(Boolean)),
+  ];
+  // Existing tags keep their own colour; the action's colour only applies when
+  // the run would create a new tag.
+  const tagColorByLabel = new Map<string, string>();
+  for (const t of tags as { label: string; color?: string }[]) {
+    const lower = t.label.trim().toLowerCase();
+    if (lower && t.color && !tagColorByLabel.has(lower)) tagColorByLabel.set(lower, t.color);
+  }
   const cap = ruleSetCapacity(draft);
   const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
   const summaryText = (summary: RuleRunPlan["summaries"][number]): string =>
@@ -349,17 +478,6 @@ export function RulesPanel() {
 
   return (
     <div ref={rootRef} data-rules-panel className="w-full min-w-0 space-y-3">
-      <datalist id="fewer-rule-tags">
-        {tags.map((t) => (
-          <option key={t.id} value={t.label} />
-        ))}
-      </datalist>
-      <datalist id="fewer-rule-folders">
-        {folderNames.map((name) => (
-          <option key={name} value={name} />
-        ))}
-      </datalist>
-
       <div className="flex items-start justify-between gap-2">
         <p className="text-2xs text-muted-foreground leading-normal">
           Rules run on the cards you have open, when you ask. Ctrl+Z undoes a run.{" "}
@@ -616,12 +734,10 @@ export function RulesPanel() {
                   <div key={c.id ?? `c-${i}`} className="space-y-0.5">
                     <div className="flex items-center gap-1">
                       <span className="w-6 shrink-0 text-2xs text-muted-foreground">if</span>
-                      <select
-                        aria-label="Condition field"
-                        className={SELECT_CLASS}
+                      <Select
                         value={c.field}
-                        onChange={(e) => {
-                          const field = e.target.value as ConditionField;
+                        onValueChange={(value) => {
+                          const field = value as ConditionField;
                           withConditions(set.id, rule.id, (cs) =>
                             cs.map((x, j) =>
                               j === i
@@ -631,57 +747,90 @@ export function RulesPanel() {
                           );
                         }}
                       >
-                        {CONDITION_FIELDS.map((f) => (
-                          <option key={f} value={f}>
-                            {FIELD_LABEL[f]}
-                          </option>
-                        ))}
-                      </select>
-                      <select
-                        aria-label="Condition operator"
-                        className={SELECT_CLASS}
+                        <SelectTrigger aria-label="Condition field" size="sm" className={SELECT_TRIGGER_CLASS}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {CONDITION_FIELDS.map((f) => (
+                            <SelectItem key={f} value={f} className={SELECT_ITEM_CLASS}>
+                              {FIELD_LABEL[f]}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Select
                         value={c.op}
-                        onChange={(e) => {
-                          const op = e.target.value as ConditionOp;
+                        onValueChange={(value) => {
+                          const op = value as ConditionOp;
                           withConditions(set.id, rule.id, (cs) =>
                             cs.map((x, j) => (j === i ? { ...x, op } : x)),
                           );
                         }}
                       >
-                        {CONDITION_OPS_BY_FIELD[c.field].map((op) => (
-                          <option key={op} value={op}>
-                            {OP_LABEL[op]}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger aria-label="Condition operator" size="sm" className={SELECT_TRIGGER_CLASS}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {CONDITION_OPS_BY_FIELD[c.field].map((op) => (
+                            <SelectItem key={op} value={op} className={SELECT_ITEM_CLASS}>
+                              {OP_LABEL[op]}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       {c.field === "category" ? (
-                        <select
-                          aria-label="Condition value"
-                          className={`${SELECT_CLASS} min-w-0 flex-1`}
-                          value={c.value}
-                          onChange={(e) => {
-                            const value = e.target.value;
+                        <Select
+                          value={c.value || undefined}
+                          onValueChange={(value) => {
                             patchRule(set.id, rule.id, {
                               if: rule.if.map((x, j) => (j === i ? { ...x, value } : x)),
                             });
                           }}
                         >
-                          <option value="">Choose a type</option>
-                          {FILE_CATEGORIES.map((cat) => (
-                            <option key={cat} value={cat}>
-                              {CATEGORY_META[cat].label}
-                            </option>
-                          ))}
-                          {c.value && !(FILE_CATEGORIES as readonly string[]).includes(c.value) ? (
-                            <option value={c.value}>{c.value}</option>
-                          ) : null}
-                        </select>
+                          <SelectTrigger
+                            aria-label="Condition value"
+                            size="sm"
+                            className={`${SELECT_TRIGGER_CLASS} min-w-0 flex-1`}
+                          >
+                            <SelectValue placeholder="Choose a type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {FILE_CATEGORIES.map((cat) => (
+                              <SelectItem key={cat} value={cat} className={SELECT_ITEM_CLASS}>
+                                {CATEGORY_META[cat].label}
+                              </SelectItem>
+                            ))}
+                            {c.value && !(FILE_CATEGORIES as readonly string[]).includes(c.value) ? (
+                              <SelectItem value={c.value} className={SELECT_ITEM_CLASS}>
+                                {c.value}
+                              </SelectItem>
+                            ) : null}
+                          </SelectContent>
+                        </Select>
+                      ) : c.field === "tag" ? (
+                        <LabelSuggestField
+                          ariaLabel="Condition value"
+                          kindLabel="tag"
+                          value={c.value}
+                          options={tagNames}
+                          placeholder="tag name"
+                          onChange={(value) =>
+                            editRule(set.id, rule.id, {
+                              if: rule.if.map((x, j) => (j === i ? { ...x, value } : x)),
+                            })
+                          }
+                          onCommit={() => commit(draftRef.current)}
+                          onPick={(value) =>
+                            patchRule(set.id, rule.id, {
+                              if: rule.if.map((x, j) => (j === i ? { ...x, value } : x)),
+                            })
+                          }
+                        />
                       ) : (
                         <Input
                           aria-label="Condition value"
                           value={c.value}
                           placeholder={valuePlaceholder(c)}
-                          list={c.field === "tag" ? "fewer-rule-tags" : undefined}
                           onChange={(e) =>
                             editRule(set.id, rule.id, {
                               if: rule.if.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)),
@@ -724,16 +873,18 @@ export function RulesPanel() {
                   <Plus className="h-3 w-3" /> Condition
                 </Button>
 
-                {rule.then.map((a, i) => (
+                {rule.then.map((a, i) => {
+                  // A tag the graph already has keeps its own colour: the picker
+                  // only applies when this action would create a new tag.
+                  const existingColor = tagColorByLabel.get(a.label.trim().toLowerCase());
+                  return (
                   <div key={a.id ?? `a-${i}`} className="space-y-0.5">
                     <div className="flex items-center gap-1">
                       <span className="w-6 shrink-0 text-2xs text-muted-foreground">then</span>
-                      <select
-                        aria-label="Action type"
-                        className={SELECT_CLASS}
+                      <Select
                         value={a.type}
-                        onChange={(e) => {
-                          const type = e.target.value as ActionType;
+                        onValueChange={(value) => {
+                          const type = value as ActionType;
                           withActions(set.id, rule.id, (as) =>
                             as.map((x, j) => {
                               if (j !== i) return x;
@@ -748,28 +899,44 @@ export function RulesPanel() {
                           );
                         }}
                       >
-                        {ACTION_TYPES.map((t) => (
-                          <option key={t} value={t}>
-                            {ACTION_LABEL[t]}
-                          </option>
-                        ))}
-                      </select>
-                      <Input
-                        aria-label="Action label"
+                        <SelectTrigger aria-label="Action type" size="sm" className={SELECT_TRIGGER_CLASS}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ACTION_TYPES.map((t) => (
+                            <SelectItem key={t} value={t} className={SELECT_ITEM_CLASS}>
+                              {ACTION_LABEL[t]}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <LabelSuggestField
+                        ariaLabel="Action label"
+                        kindLabel={a.type === "move-to-folder" ? "folder" : "tag"}
                         value={a.label}
+                        options={a.type === "move-to-folder" ? folderNames : tagNames}
                         placeholder={a.type === "move-to-folder" ? "Folder name" : "Tag name"}
-                        list={a.type === "move-to-folder" ? "fewer-rule-folders" : "fewer-rule-tags"}
-                        onChange={(e) => {
-                          const label = e.target.value;
+                        onChange={(label) =>
                           editRule(set.id, rule.id, {
                             then: rule.then.map((x, j) => (j === i ? ({ ...x, label } as RuleAction) : x)),
-                          });
-                        }}
-                        onBlur={() => commit(draftRef.current)}
-                        onKeyDown={commitOnEnter}
-                        className="h-7 min-w-0 flex-1 text-xs"
+                          })
+                        }
+                        onCommit={() => commit(draftRef.current)}
+                        onPick={(label) =>
+                          patchRule(set.id, rule.id, {
+                            then: rule.then.map((x, j) => (j === i ? ({ ...x, label } as RuleAction) : x)),
+                          })
+                        }
                       />
-                      {a.type === "add-tag" && (
+                      {a.type === "add-tag" &&
+                        (existingColor ? (
+                          <span
+                            aria-label="Existing tag colour"
+                            title={`Uses the colour of the existing "${a.label.trim()}" tag`}
+                            className="h-5 w-5 shrink-0 rounded-full ring-1 ring-white/40"
+                            style={{ background: existingColor }}
+                          />
+                        ) : (
                         <Popover
                           open={!!a.id && colorPickerFor === a.id}
                           onOpenChange={(open) => setColorPickerFor(open ? (a.id ?? null) : null)}
@@ -824,7 +991,7 @@ export function RulesPanel() {
                             </div>
                           </PopoverContent>
                         </Popover>
-                      )}
+                        ))}
                       <Button
                         size="icon"
                         variant="ghost"
@@ -842,7 +1009,8 @@ export function RulesPanel() {
                       </p>
                     )}
                   </div>
-                ))}
+                  );
+                })}
                 <Button
                   size="sm"
                   variant="ghost"

@@ -104,7 +104,9 @@ test("a rule built in the Rules panel tags and moves a card, and one Ctrl+Z undo
   await label.press("Tab");
 
   await section.getByRole("button", { name: /^Action$/ }).click();
-  await section.getByLabel("Action type").nth(1).selectOption("move-to-folder");
+  // Radix Select (the app's dropdown), not a native select.
+  await section.getByLabel("Action type").nth(1).click();
+  await page.getByRole("option", { name: "Move into folder" }).click();
   const folderLabel = section.getByLabel("Action label").nth(1);
   await folderLabel.fill("Shots");
   await folderLabel.press("Tab");
