@@ -132,6 +132,8 @@ export interface PaletteStore {
   setMaxDisplayDepth(depth: number): void;
   /** Preselect an export format, then the existing open action shows it (T-342). */
   setExportSettings(settings: { format: ExportSettings["format"] }): void;
+  /** Bump the sidebar's Rules section open counter (T-272). */
+  triggerRulesPanelExpand(): void;
 }
 
 /** Canvas operations that need React Flow, supplied by the component. */
@@ -269,6 +271,13 @@ export function buildPaletteCommands(s: PaletteStore, view: PaletteViewActions):
       enabled: s.nodes.length > 0, disabledReason: "no cards", run: () => s.autoOrganizeGraph("tag") },
     { id: "layout.organizeByType", title: "Organize into folders by type", group: "Layout", keywords: "folder group sort type category organize auto",
       enabled: s.nodes.length > 0, disabledReason: "no cards", run: () => s.autoOrganizeGraph("type") },
+
+    // ── Rules (T-272, Pro) ───────────────────────────────────────────────
+    { id: "rules.run", title: "Run rules on this graph", group: "Rules", keywords: "automation if then tag folder apply",
+      enabled: s.tier === "pro", disabledReason: "needs Pro", run: () => dispatchFewerEvent("fewer-rules-run") },
+    { id: "rules.manage", title: "Manage rules", group: "Rules", keywords: "automation if then edit rules panel",
+      enabled: s.tier === "pro", disabledReason: "needs Pro",
+      run: () => { s.setSidebarOpen(true); s.triggerRulesPanelExpand(); } },
     { id: "layout.cycle", title: "Cycle the layout direction", group: "Layout", shortcut: ["⌘", "L"], keywords: "rotate axis",
       enabled: s.nodes.length > 0, disabledReason: "no cards",
       run: () => s.setDirection(DIRECTIONS[(DIRECTIONS.indexOf(s.direction) + 1) % DIRECTIONS.length]) },

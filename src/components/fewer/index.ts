@@ -36,6 +36,7 @@ export { CloudPanel } from "./CloudPanel";
 export { E2eePanel } from "./E2eePanel";
 export { PasskeyPanel } from "./PasskeyPanel";
 export { TagsPanel } from "./TagsPanel";
+export { RulesPanel } from "./RulesPanel";
 export { DockArea } from "./DockArea";
 export { SectionDragLayer } from "./SectionDragLayer";
 export { TreeRenderer } from "./TreeRenderer";
