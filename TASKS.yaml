@@ -11431,3 +11431,147 @@ tasks:
     effort: {commits: 1, files: 9, insertions: 4020, deletions: 6}
   spent_min: 17
   session_count: 1
+- id: "T-392"
+  title: "Rules follow-ups: hardening and polish"
+  status: "backlog"
+  type: "task"
+  area: "rules"
+  tier: 1
+  estimate_min: 1320
+  estimate_basis: "cli"
+  issue: 876
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T12:30:27Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-393"
+  title: "Rules 1/5: correctness and data safety"
+  status: "review"
+  type: "feat"
+  area: "rules"
+  tier: 1
+  estimate_min: 300
+  estimate_basis: "cli"
+  issue: 877
+  pr: 882
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-392"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T12:30:29Z"
+  notes: ["2026-12-24T12:31:36Z · Rules follow-up (T-392), see review findings"]
+  sessions:
+  - start: "2026-12-24T12:40:35Z"
+    end: "2026-12-24T12:44:38Z"
+    measured: true
+    note: "Import cap/budget-aware, over-budget writes refused with 64KB budget, case-insensitive folder reuse, last-move-wins, empty-when/ops guards; PR #882"
+    proof: ["4d27c314", "#882"]
+    effort: {commits: 1, files: 11, insertions: 813, deletions: 88}
+  spent_min: 4
+  session_count: 1
+- id: "T-394"
+  title: "Rules 2/5: engine performance and regex safety"
+  status: "triaged"
+  type: "feat"
+  area: "rules"
+  tier: 1
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 878
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-392"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T12:30:29Z"
+  notes: ["2026-12-24T12:31:36Z · Rules follow-up (T-392), see review findings"]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-395"
+  title: "Rules 3/5: gating, toast copy and panel availability"
+  status: "triaged"
+  type: "feat"
+  area: "rules"
+  tier: 1
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 879
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-392"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T12:30:29Z"
+  notes: ["2026-12-24T12:31:36Z · Rules follow-up (T-392), see review findings"]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-396"
+  title: "Rules 4/5: editor UX pass (reorder, Check, hints, confirm)"
+  status: "triaged"
+  type: "feat"
+  area: "rules"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 880
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-392"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T12:30:30Z"
+  notes: ["2026-12-24T12:31:37Z · Rules follow-up (T-392), see review findings"]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-397"
+  title: "Rules 5/5: docs, changelog and test tail"
+  status: "triaged"
+  type: "feat"
+  area: "rules"
+  tier: 1
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 881
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-392"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T12:30:30Z"
+  notes: ["2026-12-24T12:31:37Z · Rules follow-up (T-392), see review findings"]
+  sessions: []
+  spent_min: 0
+  session_count: 0

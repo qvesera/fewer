@@ -13,6 +13,7 @@ import {
   ACTION_TYPES,
   CONDITION_FIELDS,
   CONDITION_OPS_BY_FIELD,
+  MAX_RULE_SETS,
   ruleRunToast,
   type ActionType,
   type ConditionField,
@@ -161,8 +162,9 @@ export function RulesPanel() {
     URL.revokeObjectURL(url);
   };
 
-  // Import a shared profile: validate, merge its sets (a set already here is
-  // skipped), then run them on this graph so the tags and folders land.
+  // Import a shared profile: validate, merge its sets (or replace the account's
+  // list, when asked), then run them on this graph so the tags and folders
+  // land. What does not fit is reported, never counted as imported.
   const importFile = async (file: File) => {
     let parsed: unknown;
     try {
@@ -176,14 +178,30 @@ export function RulesPanel() {
       setImportMsg({ kind: "error", text: result.error });
       return;
     }
-    const { added, plan } = useGraphStore.getState().applyRuleProfile(result.profile);
-    setImportMsg({
-      kind: "ok",
-      text:
-        added > 0
-          ? `Imported ${added} rule set${added === 1 ? "" : "s"} from "${result.profile.name}".`
+    const { added, replaced, rejected, plan } = useGraphStore
+      .getState()
+      .applyRuleProfile(result.profile);
+    if (added === 0) {
+      setImportMsg({
+        kind: rejected ? "error" : "ok",
+        text: rejected
+          ? `Not imported: ${rejected.count} rule set${rejected.count === 1 ? "" : "s"} did not fit (${
+              rejected.reason === "limit" ? `${MAX_RULE_SETS}-set limit` : "sync size limit"
+            }).`
           : `"${result.profile.name}" was already imported.`,
-    });
+      });
+      return;
+    }
+    const noun = added === 1 ? "" : "s";
+    let text = replaced
+      ? `Replaced your rule sets with ${added} rule set${noun} from "${result.profile.name}".`
+      : `Imported ${added} rule set${noun} from "${result.profile.name}".`;
+    if (rejected) {
+      text += ` ${rejected.count} did not fit (${
+        rejected.reason === "limit" ? `${MAX_RULE_SETS}-set limit` : "sync size limit"
+      }).`;
+    }
+    setImportMsg({ kind: rejected ? "error" : "ok", text });
     toast(ruleRunToast(plan));
   };
 

@@ -4,13 +4,19 @@ import {
   CONDITION_OPS_BY_FIELD,
   MAX_ACTIONS_PER_RULE,
   MAX_CONDITIONS_PER_RULE,
+  MAX_RULES_JSON_CHARS,
   MAX_RULE_SETS,
   MAX_RULE_TEXT,
-  MAX_RULES_JSON_CHARS,
   conditionIsComplete,
+  effectiveWhen,
+  emptyRulePlan,
   evaluateRules,
   matchesCondition,
   ruleRunToast,
+  ruleSetCapacity,
+  ruleSetsJsonSize,
+  ruleSetsOverBudget,
+  ruleSkipReason,
   sanitizeRuleSets,
   type Rule,
   type RuleCondition,
@@ -104,6 +110,14 @@ describe("conditions", () => {
     expect(matchesCondition(big, cond("tag", "has", "Images"), byId)).toBe(false);
     // Category falls back to the extension when the node carries none.
     expect(matchesCondition(file("x", "png"), cond("category", "equals", "image"), byId)).toBe(true);
+  });
+
+  test("an empty when list means manual, and ruleSkipReason names why a rule is skipped", () => {
+    expect(effectiveWhen({ when: [] })).toEqual(["manual"]);
+    expect(effectiveWhen({ when: ["manual"] })).toEqual(["manual"]);
+    expect(ruleSkipReason(rule({ if: [], then: [] }))).toBe("empty");
+    expect(ruleSkipReason(rule({ if: [cond("label", "contains", "")] }))).toBe("incomplete");
+    expect(ruleSkipReason(rule({}))).toBeNull();
   });
 });
 
@@ -199,6 +213,36 @@ describe("evaluateRules", () => {
       { key: "media", label: "Media", parentId: null, existingId: "media" },
     ]);
     expect(plan.moves.map((m) => m.nodeId)).toEqual(["shot"]);
+  });
+
+  test("two rules moving the same card: the last one wins, one move, counted under the rule that owns it", () => {
+    const first = rule({
+      id: "first",
+      then: [{ type: "move-to-folder", label: "Shots" }],
+    });
+    const second = rule({
+      id: "second",
+      then: [{ type: "move-to-folder", label: "Pictures" }],
+    });
+    const plan = evaluateRules([png], [], [], [setOf([first, second])]);
+    expect(plan.folders.map((f) => f.label)).toEqual(["Pictures"]);
+    expect(plan.moves).toEqual([{ nodeId: "shot", key: "pictures" }]);
+    expect(plan.summaries.map((s) => s.moved)).toEqual([0, 1]);
+    expect(plan.touched).toBe(1);
+  });
+
+  test("a folder spelled differently from the existing one is reused (case-insensitive)", () => {
+    const shots = node("shots", "folder", { label: "Shots" });
+    const mover = rule({
+      id: "m",
+      if: [cond("extension", "glob", "*.png")],
+      then: [{ type: "move-to-folder", label: "shots" }],
+    });
+    const plan = evaluateRules([shots, png], [], [], [setOf([mover])]);
+    expect(plan.folders).toEqual([
+      { key: "shots", label: "shots", parentId: null, existingId: "shots" },
+    ]);
+    expect(plan.moves).toEqual([{ nodeId: "shot", key: "shots" }]);
   });
 });
 
@@ -339,5 +383,50 @@ describe("sanitizeRuleSets (T-272 persistence guard)", () => {
       { makeId: counter() },
     );
     expect(sanitizeRuleSets(clean, { makeId: counter() })).toEqual(clean);
+  });
+
+  test("enforceBudget: false keeps everything the caps allow, so a local edit is never trimmed", () => {
+    const big = (i: number) => ({
+      name: `Rule ${i}`,
+      if: Array.from({ length: 8 }, () => ({ field: "label", op: "glob", value: "*".repeat(100) })),
+      then: Array.from({ length: 8 }, () => ({ type: "add-tag", label: "L".repeat(100) })),
+    });
+    const huge = { name: "Big", rules: Array.from({ length: 40 }, (_, i) => big(i)) };
+    const kept = sanitizeRuleSets([huge], { makeId: counter(), enforceBudget: false });
+    expect(kept[0].rules).toHaveLength(40);
+    expect(ruleSetsJsonSize(kept)).toBeGreaterThan(MAX_RULES_JSON_CHARS);
+    expect(ruleSetsOverBudget(kept)).toBe(true);
+    // The default path still trims, for untrusted input.
+    expect(ruleSetsOverBudget(sanitizeRuleSets([huge], { makeId: counter() }))).toBe(false);
+  });
+
+  test("capacity reports every limit in one shape, and emptyRulePlan is an inert plan", () => {
+    const cap = ruleSetCapacity(
+      sanitizeRuleSets(
+        [{ name: "S", rules: [{ name: "R", if: [{ field: "label", op: "contains", value: "a" }], then: [{ type: "add-tag", label: "T" }] }] }],
+        { makeId: counter() },
+      ),
+    );
+    expect(cap).toMatchObject({
+      sets: 1,
+      maxSets: MAX_RULE_SETS,
+      rules: 1,
+      conditions: 1,
+      actions: 1,
+      maxBytes: MAX_RULES_JSON_CHARS,
+      overBudget: false,
+    });
+    expect(cap.bytes).toBeGreaterThan(0);
+    expect(ruleSetCapacity([]).overBudget).toBe(false);
+    expect(emptyRulePlan()).toEqual({
+      trigger: "manual",
+      summaries: [],
+      tagOps: [],
+      tagsToCreate: [],
+      folders: [],
+      moves: [],
+      touched: 0,
+      foldersNotMoved: 0,
+    });
   });
 });

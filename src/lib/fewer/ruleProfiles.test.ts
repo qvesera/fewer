@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { RuleSet } from "./rules";
-import { RULES_DOC_KIND, RULES_DOC_VERSION } from "./rules";
+import { MAX_RULES_JSON_CHARS, MAX_RULE_SETS, RULES_DOC_KIND, RULES_DOC_VERSION, ruleSetsJsonSize } from "./rules";
 import {
   buildRuleDocument,
   mergeRuleSets,
@@ -135,6 +135,32 @@ describe("parseRuleDocument", () => {
     ).toEqual({ ok: false, error: "The document carries no valid rule sets." });
   });
 
+  test("refuses a document that is too many sets or too large, instead of importing part of it", () => {
+    const tooMany = parseRuleDocument({
+      kind: RULES_DOC_KIND,
+      version: 1,
+      ruleSets: Array.from({ length: MAX_RULE_SETS + 1 }, (_, i) => setOf({ id: `s-${i}`, name: `Set ${i}` })),
+    });
+    expect(tooMany.ok).toBe(false);
+    if (!tooMany.ok) expect(tooMany.error).toContain(`${MAX_RULE_SETS} is the limit`);
+
+    const huge = setOf({
+      id: "huge",
+      name: "Huge",
+      rules: Array.from({ length: 40 }, (_, i) => ({
+        id: `h${i}`,
+        name: `Rule ${i}`,
+        enabled: true,
+        when: ["manual"],
+        if: Array.from({ length: 8 }, () => ({ field: "label", op: "glob", value: "*".repeat(100) })),
+        then: Array.from({ length: 8 }, () => ({ type: "add-tag", label: "L".repeat(100) })),
+      })),
+    });
+    const overBudget = parseRuleDocument({ kind: RULES_DOC_KIND, version: 1, ruleSets: [huge] });
+    expect(overBudget.ok).toBe(false);
+    if (!overBudget.ok) expect(overBudget.error).toContain("too large to import");
+  });
+
   test("round-trips what buildRuleDocument wrote", () => {
     const doc = buildRuleDocument([setOf()], [], "Studio pack");
     const res = parseRuleDocument(JSON.parse(JSON.stringify(doc)), { makeId: counter() });
@@ -174,6 +200,56 @@ describe("mergeRuleSets", () => {
     expect(merged.ruleSets[1].id).not.toBe("s1");
     const ids = merged.ruleSets.flatMap((s) => s.rules.map((r) => r.id));
     expect(new Set(ids).size).toBe(ids.length);
+    expect(merged.rejected).toBeNull();
+  });
+
+  test("stops at MAX_RULE_SETS and reports what did not fit instead of claiming it", () => {
+    const existing = Array.from({ length: MAX_RULE_SETS - 1 }, (_, i) =>
+      setOf({ id: `keep-${i}`, name: `Keep ${i}` }),
+    );
+    const incoming = [
+      setOf({ id: "a", name: "Fits" }),
+      setOf({ id: "b", name: "Over 1" }),
+      setOf({ id: "c", name: "Over 2" }),
+    ];
+    const merged = mergeRuleSets(existing, incoming, { makeId: counter() });
+    expect(merged.ruleSets).toHaveLength(MAX_RULE_SETS);
+    expect(merged.added).toBe(1);
+    expect(merged.rejected).toEqual({ count: 2, reason: "limit" });
+  });
+
+  test("leaves out a set that would break the payload budget, with nothing trimmed", () => {
+    const huge = setOf({
+      id: "huge",
+      name: "Huge",
+      rules: Array.from({ length: 40 }, (_, i) => ({
+        id: `h${i}`,
+        name: `Rule ${i}`,
+        enabled: true,
+        when: ["manual"],
+        if: Array.from({ length: 8 }, () => ({ field: "label", op: "glob", value: "*".repeat(100) })),
+        then: Array.from({ length: 8 }, () => ({ type: "add-tag", label: "L".repeat(100) })),
+      })),
+    });
+    const merged = mergeRuleSets([setOf()], [huge], { makeId: counter() });
+    expect(merged.added).toBe(0);
+    expect(merged.rejected).toEqual({ count: 1, reason: "size" });
+    expect(ruleSetsJsonSize(merged.ruleSets)).toBeLessThanOrEqual(MAX_RULES_JSON_CHARS);
+    expect(merged.ruleSets[0].rules).toHaveLength(2); // the existing set untouched
+  });
+
+  test("a constant id generator cannot spin: repeated ids are suffixed", () => {
+    const existing = [setOf({ id: "s1" })];
+    const incoming = [
+      setOf({ id: "s1", name: "One" }),
+      setOf({ id: "s1", name: "Two" }),
+    ];
+    const merged = mergeRuleSets(existing, incoming, { makeId: () => "fixed" });
+    expect(merged.added).toBe(2);
+    const setIds = merged.ruleSets.map((s) => s.id);
+    expect(new Set(setIds).size).toBe(setIds.length);
+    const ruleIds = merged.ruleSets.flatMap((s) => s.rules.map((r) => r.id));
+    expect(new Set(ruleIds).size).toBe(ruleIds.length);
   });
 });
 

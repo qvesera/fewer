@@ -11,9 +11,13 @@
  */
 import type { Tag } from "./types";
 import {
+  MAX_RULES_JSON_CHARS,
+  MAX_RULE_SETS,
   MAX_RULE_TEXT,
   RULES_DOC_KIND,
   RULES_DOC_VERSION,
+  ruleSetsJsonSize,
+  ruleSetsOverBudget,
   sanitizeRuleSets,
   type RuleSet,
 } from "./rules";
@@ -139,9 +143,23 @@ export function parseRuleDocument(
   if (!Array.isArray(d.ruleSets)) {
     return { ok: false, error: "The document carries no rule sets." };
   }
-  const ruleSets = sanitizeRuleSets(d.ruleSets, opts);
+  if (d.ruleSets.length > MAX_RULE_SETS) {
+    return {
+      ok: false,
+      error: `The document carries ${d.ruleSets.length} rule sets; ${MAX_RULE_SETS} is the limit.`,
+    };
+  }
+  // Read without the size guard so an oversized document is refused whole
+  // instead of arriving with its trailing rules already trimmed away.
+  const ruleSets = sanitizeRuleSets(d.ruleSets, { ...opts, enforceBudget: false });
   if (ruleSets.length === 0) {
     return { ok: false, error: "The document carries no valid rule sets." };
+  }
+  if (ruleSetsOverBudget(ruleSets)) {
+    return {
+      ok: false,
+      error: `The rule sets in this document are too large to import (over ${Math.round(MAX_RULES_JSON_CHARS / 1000)} KB).`,
+    };
   }
   return {
     ok: true,
@@ -169,40 +187,84 @@ function canonicalSet(set: RuleSet): string {
 }
 
 /**
+ * Why an incoming set was not merged: `limit` when the list is already at
+ * MAX_RULE_SETS, `size` when it would not fit in the sync payload budget.
+ */
+export interface RuleMergeRejection {
+  /** Sets that were left out, duplicates already present not counted. */
+  count: number;
+  reason: "limit" | "size";
+}
+
+/**
  * Merge imported rule sets into the existing ones: a set that matches an
  * existing one (ignoring ids) is skipped, so importing the same file twice is
  * a no-op; an id collision is re-minted rather than overwritten, and rule ids
- * stay unique across the merged list. Returns the merged list plus how many
- * sets were actually added.
+ * stay unique across the merged list. Respects MAX_RULE_SETS and the payload
+ * budget (MAX_RULES_JSON_CHARS): a set that does not fit is left out and
+ * reported in `rejected` rather than claimed as added.
  */
 export function mergeRuleSets(
   existing: RuleSet[],
   incoming: RuleSet[],
   opts: { makeId?: () => string } = {},
-): { ruleSets: RuleSet[]; added: number } {
+): { ruleSets: RuleSet[]; added: number; rejected: RuleMergeRejection | null } {
   const makeId = opts.makeId ?? (() => `rs-${Math.random().toString(36).slice(2, 10)}`);
   const knownCanon = new Set(existing.map(canonicalSet));
   const usedSetIds = new Set(existing.map((s) => s.id));
   const usedRuleIds = new Set(existing.flatMap((s) => s.rules.map((r) => r.id)));
+  // A generator that repeats a value (a constant in a test) must not spin
+  // forever: a colliding fresh id is suffixed rather than redrawn.
+  const fresh = (used: Set<string>, prefix: string): string => {
+    const base = makeId() || prefix;
+    let id = base;
+    let n = 2;
+    while (used.has(id)) id = `${base}-${n++}`;
+    used.add(id);
+    return id;
+  };
   const out = [...existing];
   let added = 0;
+  let rejectedCount = 0;
+  let rejectedReason: RuleMergeRejection["reason"] | null = null;
+  const reject = (reason: RuleMergeRejection["reason"]) => {
+    rejectedCount++;
+    rejectedReason ??= reason;
+  };
   for (const set of incoming) {
     const canon = canonicalSet(set);
     if (knownCanon.has(canon)) continue;
     knownCanon.add(canon);
-    let id = set.id;
-    while (!id || usedSetIds.has(id)) id = makeId();
-    usedSetIds.add(id);
+    if (out.length >= MAX_RULE_SETS) {
+      reject("limit");
+      continue;
+    }
+    const givenSetId = set.id.trim();
+    const id = givenSetId && !usedSetIds.has(givenSetId) ? (usedSetIds.add(givenSetId), givenSetId) : fresh(usedSetIds, "rs");
     const rules = set.rules.map((r) => {
-      let ruleId = r.id;
-      while (!ruleId || usedRuleIds.has(ruleId)) ruleId = makeId();
-      usedRuleIds.add(ruleId);
+      const givenRuleId = r.id.trim();
+      const ruleId =
+        givenRuleId && !usedRuleIds.has(givenRuleId)
+          ? (usedRuleIds.add(givenRuleId), givenRuleId)
+          : fresh(usedRuleIds, "r");
       return { ...r, id: ruleId };
     });
-    out.push({ ...set, id, rules });
+    const candidate = { ...set, id, rules };
+    if (ruleSetsJsonSize([...out, candidate]) > MAX_RULES_JSON_CHARS) {
+      // Roll the reserved ids back so a skipped set never blocks the next one.
+      usedSetIds.delete(id);
+      for (const r of rules) usedRuleIds.delete(r.id);
+      reject("size");
+      continue;
+    }
+    out.push(candidate);
     added++;
   }
-  return { ruleSets: out, added };
+  return {
+    ruleSets: out,
+    added,
+    rejected: rejectedCount > 0 ? { count: rejectedCount, reason: rejectedReason! } : null,
+  };
 }
 
 /** File name for a downloaded document: `fewer-rules-<slug>.json`. */

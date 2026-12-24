@@ -78,6 +78,17 @@ describe("planAutoOrganize by type", () => {
     expect(plan.moves).toEqual([]);
   });
 
+  test("matches an existing folder's name case-insensitively, so no near-duplicate is made", () => {
+    const nodes = [
+      node("code", "folder", { label: "code" }),
+      code("a", { path: "/code/a" }),
+      code("b"),
+    ];
+    const plan = planAutoOrganize(nodes, [edge("code", "a")], [], { by: "type" });
+    expect(plan.folders).toEqual([{ key: "code", label: "Code", parentId: null, existingId: "code" }]);
+    expect(plan.moves).toEqual([{ nodeId: "b", key: "code" }]);
+  });
+
   test("a sibling with the folder's name forces a numbered folder instead of a collision", () => {
     const nodes = [node("src", "folder"), code("a", { path: "/src/a", label: "Code", extension: "" })];
     // `a`'s full name is "Code": a folder "Code" beside it would clash.
