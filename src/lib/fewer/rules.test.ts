@@ -2,10 +2,16 @@ import { describe, expect, test } from "bun:test";
 import type { FewerEdge, FewerNode, Tag } from "./types";
 import {
   CONDITION_OPS_BY_FIELD,
+  MAX_ACTIONS_PER_RULE,
+  MAX_CONDITIONS_PER_RULE,
+  MAX_RULE_SETS,
+  MAX_RULE_TEXT,
+  MAX_RULES_JSON_CHARS,
   conditionIsComplete,
   evaluateRules,
   matchesCondition,
   ruleRunToast,
+  sanitizeRuleSets,
   type Rule,
   type RuleCondition,
   type RuleSet,
@@ -213,5 +219,125 @@ describe("ruleRunToast", () => {
       title: "No rule matched",
       description: "1 rule is missing a condition or an action; nothing was changed.",
     });
+  });
+});
+
+describe("sanitizeRuleSets (T-272 persistence guard)", () => {
+  const counter = () => {
+    let n = 0;
+    return () => `id-${++n}`;
+  };
+
+  test("anything that is not an array becomes an empty list", () => {
+    expect(sanitizeRuleSets(null)).toEqual([]);
+    expect(sanitizeRuleSets("nope")).toEqual([]);
+    expect(sanitizeRuleSets({ rules: [] })).toEqual([]);
+  });
+
+  test("keeps the canonical shape, drops unknown fields, ops and actions, and mints missing or duplicate ids", () => {
+    const out = sanitizeRuleSets(
+      [
+        {
+          id: "s1",
+          name: "  My set  ",
+          junk: true,
+          rules: [
+            {
+              id: "r1",
+              name: "Taggers",
+              enabled: false,
+              when: ["manual", "import"],
+              if: [
+                { field: "extension", op: "glob", value: " *.png ", extra: 1 },
+                { field: "nope", op: "equals", value: "x" },
+                { field: "size", op: "contains", value: "10" }, // op not allowed for size
+                { field: "size", op: "gt", value: 1000 },
+              ],
+              then: [
+                { type: "add-tag", label: " Images ", color: "#ff0" },
+                { type: "remove-tag", label: "Old" },
+                { type: "move-to-folder", label: "Shots" },
+                { type: "delete-everything", label: "nope" },
+                { type: "add-tag", label: "   " }, // empty label
+              ],
+            },
+            { id: "r1", name: "", when: [], if: [], then: [] }, // duplicate id, blanks
+          ],
+        },
+        { name: "Set two" }, // no ids at all
+        "junk",
+      ],
+      { makeId: counter() },
+    );
+
+    expect(out.map((s) => [s.id, s.name, s.enabled])).toEqual([
+      ["s1", "My set", true],
+      ["id-2", "Set two", true],
+    ]);
+    const first = out[0].rules[0];
+    expect(first).toMatchObject({ id: "r1", name: "Taggers", enabled: false, when: ["manual"] });
+    expect(first.if).toEqual([
+      { field: "extension", op: "glob", value: "*.png" },
+      { field: "size", op: "gt", value: "1000" },
+    ]);
+    expect(first.then).toEqual([
+      { type: "add-tag", label: "Images", color: "#ff0" },
+      { type: "remove-tag", label: "Old" },
+      { type: "move-to-folder", label: "Shots" },
+    ]);
+    const blank = out[0].rules[1];
+    expect(blank).toMatchObject({ name: "Untitled rule", enabled: true, when: ["manual"], if: [], then: [] });
+    expect(blank.id).not.toBe("r1"); // minted, not the duplicate
+    expect(out[1].rules).toEqual([]);
+  });
+
+  test("caps counts and text length", () => {
+    const tooManyConds = Array.from({ length: MAX_CONDITIONS_PER_RULE + 3 }, (_, i) => ({
+      field: "label" as const,
+      op: "contains" as const,
+      value: `v${i}`,
+    }));
+    const tooManyActs = Array.from({ length: MAX_ACTIONS_PER_RULE + 2 }, () => ({
+      type: "add-tag" as const,
+      label: "T",
+    }));
+    const longName = "x".repeat(MAX_RULE_TEXT + 50);
+    const out = sanitizeRuleSets(
+      Array.from({ length: MAX_RULE_SETS + 2 }, (_, i) => ({
+        name: `Set ${i}`,
+        rules: [{ name: longName, if: tooManyConds, then: tooManyActs }],
+      })),
+      { makeId: counter() },
+    );
+    expect(out).toHaveLength(MAX_RULE_SETS);
+    expect(out[0].rules[0].name).toHaveLength(MAX_RULE_TEXT);
+    expect(out[0].rules[0].if).toHaveLength(MAX_CONDITIONS_PER_RULE);
+    expect(out[0].rules[0].then).toHaveLength(MAX_ACTIONS_PER_RULE);
+  });
+
+  test("the size guard trims trailing rules and drops later sets so the payload stays under the budget", () => {
+    const big = (i: number) => ({
+      name: `Rule ${i}`,
+      if: Array.from({ length: 8 }, () => ({ field: "label", op: "glob", value: "*".repeat(100) })),
+      then: Array.from({ length: 8 }, () => ({ type: "add-tag", label: "L".repeat(100) })),
+    });
+    const huge = {
+      name: "Big",
+      rules: Array.from({ length: 40 }, (_, i) => big(i)),
+    };
+    const second = { name: "Second", rules: [big(0)] };
+    const out = sanitizeRuleSets([huge, second], { makeId: counter() });
+    expect(out.length).toBe(1); // the second set does not fit
+    expect(out[0].rules.length).toBeLessThan(40);
+    expect(out[0].rules.length).toBeGreaterThan(0);
+    expect(JSON.stringify(out).length).toBeLessThanOrEqual(MAX_RULES_JSON_CHARS);
+  });
+
+  test("is idempotent: sanitizing a clean list changes nothing", () => {
+    const clean = sanitizeRuleSets(
+      [{ name: "S", rules: [{ name: "R", if: [{ field: "tag", op: "has", value: "Work" }], then: [{ type: "remove-tag", label: "Work" }] }] }],
+      { makeId: counter() },
+    );
+    expect(sanitizeRuleSets(clean, { makeId: counter() })).toEqual(clean);
   });
 });
