@@ -41,6 +41,14 @@ const oneSet = (over: { name?: string } = {}) =>
     { makeId: () => "fixed" },
   );
 
+/** Open a shadcn (Radix) Select by its trigger label and pick an option by text. */
+function pickSelect(label: string, optionText: string) {
+  const trigger = screen.getByLabelText(label);
+  fireEvent.focus(trigger);
+  fireEvent.keyDown(trigger, { key: "ArrowDown" });
+  fireEvent.click(screen.getByRole("option", { name: optionText }));
+}
+
 beforeEach(() => {
   useGraphStore.setState({
     ...initial,
@@ -111,7 +119,7 @@ describe("RulesPanel", () => {
     expect(s().ruleSets[0].name).toBe("Daily");
 
     // A select commits at once: switching to remove-tag keeps the label.
-    fireEvent.change(screen.getByLabelText("Action type"), { target: { value: "remove-tag" } });
+    pickSelect("Action type", "Remove tag");
     expect(s().ruleSets[0].rules[0].then[0]).toMatchObject({ type: "remove-tag", label: "Images" });
 
     // The switch disables the rule.
@@ -186,7 +194,7 @@ describe("RulesPanel", () => {
     fireEvent.blur(actionLabel);
     expect(screen.queryByText(/Skipped:/i)).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Condition operator"), { target: { value: "regex" } });
+    pickSelect("Condition operator", "matches regex");
     const pattern = screen.getByLabelText("Condition value") as HTMLInputElement;
     fireEvent.change(pattern, { target: { value: "(a+)+$" } });
     fireEvent.blur(pattern);
@@ -209,35 +217,36 @@ describe("RulesPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /Add rule set/i }));
     fireEvent.click(screen.getByRole("button", { name: /^Rule$/i }));
 
-    // Empty label: a datalist filters by the typed value, so a prefilled
-    // "New tag" would hide every existing tag in the dropdown.
+    // Empty label: the suggestion popover lists every existing name, and a new
+    // tag can be typed instead of picked.
     const label = screen.getByLabelText("Action label") as HTMLInputElement;
     expect(label.value).toBe("");
-    expect(label.getAttribute("list")).toBe("fewer-rule-tags");
-    const tagOptions = [...(document.getElementById("fewer-rule-tags") as HTMLDataListElement).options].map(
-      (o) => o.value,
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Show tag suggestions" }));
+    const tagOptions = screen.getAllByRole("option").map((o) => o.textContent);
     expect(tagOptions).toContain("code");
-    const folderOptions = [
-      ...(document.getElementById("fewer-rule-folders") as HTMLDataListElement).options,
-    ].map((o) => o.value);
-    expect(folderOptions).toContain("Shots");
+    // Typing a name that is not in the graph offers to use it.
+    const search = screen.getByPlaceholderText("Search tags or type a new name");
+    fireEvent.change(search, { target: { value: "fresh" } });
+    fireEvent.click(screen.getByRole("option", { name: /Use "fresh"/ }));
+    expect(s().ruleSets[0].rules[0].then[0]).toMatchObject({ type: "add-tag", label: "fresh" });
+    expect((screen.getByLabelText("Action label") as HTMLInputElement).value).toBe("fresh");
 
-    fireEvent.change(screen.getByLabelText("Action type"), { target: { value: "move-to-folder" } });
-    const moved = screen.getByLabelText("Action label") as HTMLInputElement;
-    expect(moved.getAttribute("list")).toBe("fewer-rule-folders");
-    expect(moved.value).toBe("");
+    // Move into folder swaps the list to the folders in the graph.
+    pickSelect("Action type", "Move into folder");
+    fireEvent.click(screen.getByRole("button", { name: "Show folder suggestions" }));
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toContain("Shots");
   });
 
   test("the Type condition picks a category from the list and writes its id", () => {
     render(<RulesPanel />);
     fireEvent.click(screen.getByRole("button", { name: /Add rule set/i }));
     fireEvent.click(screen.getByRole("button", { name: /^Rule$/i }));
-    fireEvent.change(screen.getByLabelText("Condition field"), { target: { value: "category" } });
-    const value = screen.getByLabelText("Condition value") as HTMLSelectElement;
-    expect(value.tagName).toBe("SELECT");
-    expect([...value.options].map((o) => o.textContent)).toContain("Images");
-    fireEvent.change(value, { target: { value: "image" } });
+    pickSelect("Condition field", "Type");
+    const value = screen.getByLabelText("Condition value");
+    fireEvent.focus(value);
+    fireEvent.keyDown(value, { key: "ArrowDown" });
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toContain("Images");
+    fireEvent.click(screen.getByRole("option", { name: "Images" }));
     expect(s().ruleSets[0].rules[0].if[0]).toMatchObject({ field: "category", op: "equals", value: "image" });
   });
 
@@ -245,7 +254,7 @@ describe("RulesPanel", () => {
     render(<RulesPanel />);
     fireEvent.click(screen.getByRole("button", { name: /Add rule set/i }));
     fireEvent.click(screen.getByRole("button", { name: /^Rule$/i }));
-    fireEvent.change(screen.getByLabelText("Condition field"), { target: { value: "tag" } });
+    pickSelect("Condition field", "Tag");
     const value = screen.getByLabelText("Condition value") as HTMLInputElement;
     fireEvent.change(value, { target: { value: "Missing" } });
     fireEvent.blur(value);
@@ -265,6 +274,32 @@ describe("RulesPanel", () => {
     // The picker stays open after a change so the colour can be adjusted.
     fireEvent.click(screen.getByRole("button", { name: /^Default colour$/i }));
     expect((s().ruleSets[0].rules[0].then[0] as { color?: string }).color).toBeUndefined();
+  });
+
+  test("an action naming an existing tag shows that tag's colour instead of the picker", () => {
+    useGraphStore.setState({
+      tags: [
+        { id: "t1", label: "code", color: "#f87171" },
+        { id: "t2", label: "test", color: "#a3e635" },
+      ],
+    });
+    render(<RulesPanel />);
+    fireEvent.click(screen.getByRole("button", { name: /Add rule set/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Rule$/i }));
+    // A new name gets the picker.
+    expect(screen.getByLabelText("Tag colour")).toBeTruthy();
+    const label = screen.getByLabelText("Action label") as HTMLInputElement;
+    fireEvent.change(label, { target: { value: "code" } });
+    fireEvent.blur(label);
+    const dot = screen.getByLabelText("Existing tag colour") as HTMLElement;
+    expect(dot.getAttribute("title")).toContain("code");
+    expect(dot.style.background).toBeTruthy();
+    expect(screen.queryByLabelText("Tag colour")).toBeNull();
+    // Back to a new name: the picker returns.
+    fireEvent.change(label, { target: { value: "fresh" } });
+    fireEvent.blur(label);
+    expect(screen.queryByLabelText("Existing tag colour")).toBeNull();
+    expect(screen.getByLabelText("Tag colour")).toBeTruthy();
   });
 
   test("rules and rule sets can be reordered, since the order is the run order", () => {

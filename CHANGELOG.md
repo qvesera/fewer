@@ -17,11 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Rules editor: Type picks a category from a list, tag and folder fields suggest existing names, an add-tag action picks its tag colour with the same react-colorful picker tags and groups use (with a Default colour reset), half-built rules and refused regexes show why they will be skipped, and a footer shows set, rule and KB capacity
 - Rules editor: Enter commits a field, deleting asks for confirmation first, a change made elsewhere never overwrites a value being typed (a Reload strip appears instead), and exporting reads the saved rules
+- Rules editor: the condition, operator, type and action dropdowns use the app's own select and the tag/folder suggestions open in a command-palette style list, instead of the browser's native menus
 
 ### Fixed
 
 - Exported rule documents carry an add-tag action's colour when the graph has no such tag
 - Rules editor: a new action label starts empty so the tag and folder suggestion lists show every existing name (the field used to start with a placeholder label that filtered them all out)
+- Rules editor: an add-tag action that names a tag the graph already has shows that tag's own colour; the colour picker applies only to tags the run would create
 
 ## [0.12.0] - 2026-12-24
 
