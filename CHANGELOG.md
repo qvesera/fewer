@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-24
+
 ### Changed
 
 - Public site search: the /docs and /blog indexes carry a search field in their heading row (docs match title, description and page body, with a snippet of the matching text; posts match title, description, author, tags and date), and the /gallery graphs tab filters on graph name, description and category. Matching runs client-side on the rows the page already loaded, with no search API
