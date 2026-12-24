@@ -12,7 +12,7 @@ import { sectionMetaById } from "./sectionRegistry";
 import { HiddenNodesPanel } from "./HiddenNodesPanel";
 import { LayoutControls } from "./LayoutControls";
 import { DiskUsagePanel } from "./DiskUsagePanel";
-import { StatsPanel, SavedGraphsPanel, TagsPanel, RecentlyDeletedPanel } from ".";
+import { StatsPanel, SavedGraphsPanel, TagsPanel, RulesPanel, RecentlyDeletedPanel } from ".";
 import { hasDiskSizes } from "@/lib/fewer/diskUsage";
 import type { EdgeStyle } from "@/lib/fewer/types";
 import { useActiveLeaf } from "@/hooks/use-active-leaf";
@@ -93,6 +93,8 @@ function SectionContent({ editor }: { editor: AreaEditor }) {
       return <RecentlyDeletedPanel />;
     case "tags":
       return <TagsPanel />;
+    case "rules":
+      return <RulesPanel />;
     case "analytics":
       return <StatsPanel />;
     case "usage":

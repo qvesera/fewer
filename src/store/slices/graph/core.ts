@@ -338,6 +338,8 @@ export const createCoreSlice: CoreSliceCreator = (set, get) => ({
   graphVersion: 0,
   hiddenPanelExpandTrigger: 0,
   savedGraphsExpandTrigger: 0,
+  /** Bumped when something asks the Rules panel to open (palette row). */
+  rulesPanelExpandTrigger: 0,
   setDataSource: (v) => set({ dataSource: v }),
   setLocalRootPath: (v) => set({ localRootPath: v }),
   setCurrentDirectory: (v) => set({ currentDirectory: v }),
@@ -346,6 +348,9 @@ export const createCoreSlice: CoreSliceCreator = (set, get) => ({
   },
   triggerSavedGraphsExpand: () => {
     set((s) => ({ savedGraphsExpandTrigger: s.savedGraphsExpandTrigger + 1 }));
+  },
+  triggerRulesPanelExpand: () => {
+    set((s) => ({ rulesPanelExpandTrigger: s.rulesPanelExpandTrigger + 1 }));
   },
   // A whole-graph write invalidates every card-child slot (they pin refs from
   // the previous graph): drop them in the same call (T-240).

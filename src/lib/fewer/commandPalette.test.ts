@@ -68,6 +68,7 @@ function store(over: Partial<PaletteStore> = {}, calls: Calls = {}): PaletteStor
     showAll: rec("showAll") as PaletteStore["showAll"],
     organizeAll: rec("organizeAll") as PaletteStore["organizeAll"],
     autoOrganizeGraph: rec("autoOrganizeGraph") as PaletteStore["autoOrganizeGraph"],
+    triggerRulesPanelExpand: rec("triggerRulesPanelExpand") as PaletteStore["triggerRulesPanelExpand"],
     reset: rec("reset") as PaletteStore["reset"],
     setClearCanvasConfirmOpen: rec("setClearCanvasConfirmOpen") as PaletteStore["setClearCanvasConfirmOpen"],
     setSortKey: rec("setSortKey") as PaletteStore["setSortKey"],
@@ -197,6 +198,21 @@ describe("buildPaletteCommands", () => {
     expect(calls.autoOrganizeGraph).toBe("tag");
     row(buildPaletteCommands(store({}, calls), view), "layout.organizeByType").run();
     expect(calls.autoOrganizeGraph).toBe("type");
+  });
+
+  test("rules rows are Pro-only: run dispatches the event, manage opens the panel (T-272)", () => {
+    const calls: Calls = {};
+    const pro = buildPaletteCommands(store({ tier: "pro" }, calls), view);
+    row(pro, "rules.manage").run();
+    expect(calls.setSidebarOpen).toBe(true);
+    expect("triggerRulesPanelExpand" in calls).toBe(true);
+    // The run row hands off to the app-wide listener (the toast lives there).
+    row(pro, "rules.run").run();
+    expect(events).toContain("fewer-rules-run");
+
+    const free = buildPaletteCommands(store({ tier: "free" }, calls), view);
+    expect(row(free, "rules.run").enabled).toBe(false);
+    expect(row(free, "rules.manage").disabledReason).toBe("needs Pro");
   });
 
   test("event rows dispatch the exact events their dialogs listen for", () => {

@@ -20,6 +20,7 @@ export type AreaEditor =
   | "hidden"
   | "deleted"
   | "tags"
+  | "rules"
   | "analytics"
   | "usage";
 

@@ -39,6 +39,7 @@ export type Feature =
   // ── Pro workspace ──
   | "panelWorkspace"  // docking, split views, corner grips
   | "tags"            // tag panel, tag menus, tag filter, tag ring (inert data stays)
+  | "rules"           // automation rules: the Rules panel and running rule sets (T-272)
   // ── Saved graphs & sharing ──
   | "savedGraphs"     // sidebar "Your Directories", save/load/rename/delete
   | "galleryPublish"  // publish to the theme gallery
@@ -67,6 +68,10 @@ export type Feature =
 export const MIN_TIER: Record<Feature, Tier> = {
   panelWorkspace: "pro",
   tags: "pro",
+  // Automation rules act on tags (auto-tagging) and reshape the canvas, so they
+  // sit on the same tier as tags (T-272): the whole feature is Pro, the engine
+  // stays inert for anyone below it.
+  rules: "pro",
   largeShareLinks: "pro",  // server: SHARE_FREE_MAX_CHARS threshold + planLimits.largeShareLinks
   // Saved themes are metered, not gated: free saves up to 3 (server-enforced in
   // /api/themes, the same cap as saved graphs), Pro is unlimited. This tier gate

@@ -14,6 +14,7 @@ import {
   EyeOff,
   History,
   Tag as TagIcon,
+  Workflow,
   Layers,
   Database,
 } from "lucide-react";
@@ -71,6 +72,13 @@ export const SECTION_CATALOG: SectionMeta[] = [
     title: "Tags",
     icon: TagIcon,
     available: (s) => s.tier === "pro" && s.nodes.length > 0,
+  },
+  {
+    // T-272: automation rules (if/then). Pro, like tags, because they tag.
+    id: "rules",
+    title: "Rules",
+    icon: Workflow,
+    available: (s) => s.tier === "pro",
   },
   {
     id: "analytics",
