@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Rules panel Check button: a dry run that lists what each rule would match, tag, move or why it is skipped, without changing the graph
+- Rule sets and rules can be reordered in the Rules panel, since list order is the run order
+- Importing a rules file can replace your rule sets instead of merging them (Replace my rule sets on import)
+
+### Changed
+
+- Rules editor: Type picks a category from a list, tag and folder fields suggest existing names, an add-tag action can pick a tag colour, half-built rules and refused regexes show why they will be skipped, and a footer shows set, rule and KB capacity
+- Rules editor: Enter commits a field, deleting asks for confirmation first, a change made elsewhere never overwrites a value being typed (a Reload strip appears instead), and exporting reads the saved rules
+
+### Fixed
+
+- Exported rule documents carry an add-tag action's colour when the graph has no such tag
+
 ## [0.12.0] - 2026-12-24
 
 ### Changed

@@ -71,8 +71,9 @@ export function referencedTagLabels(ruleSets: RuleSet[]): string[] {
 
 /**
  * Build the share document for the given rule sets. Tags that already exist in
- * the graph keep their colour in the document; everything else is just the
- * label (the receiving side uses its palette, or an `add-tag` action's colour).
+ * the graph keep their colour in the document; an `add-tag` action's own colour
+ * fills in where the graph has no such tag (so the document advertises the
+ * colour its rules will use); everything else is just the label.
  */
 export function buildRuleDocument(
   ruleSets: RuleSet[],
@@ -83,6 +84,15 @@ export function buildRuleDocument(
   for (const t of graphTags) {
     const lower = t.label.trim().toLowerCase();
     if (lower && t.color && !colorByLabel.has(lower)) colorByLabel.set(lower, t.color);
+  }
+  for (const set of ruleSets) {
+    for (const rule of set.rules) {
+      for (const a of rule.then) {
+        if (a.type !== "add-tag" || !a.color) continue;
+        const lower = a.label.trim().toLowerCase();
+        if (lower && !colorByLabel.has(lower)) colorByLabel.set(lower, a.color);
+      }
+    }
   }
   const tags: RuleTagDef[] = referencedTagLabels(ruleSets).map((label) => {
     const color = colorByLabel.get(label.toLowerCase());
@@ -171,7 +181,8 @@ export function parseRuleDocument(
   };
 }
 
-/** Id-free canonical form, so re-importing the same document adds nothing. */
+/** Id-free canonical form, so re-importing the same document adds nothing.
+ *  Row ids (conditions, actions) are editor keys, not meaning: stripped here. */
 function canonicalSet(set: RuleSet): string {
   return JSON.stringify({
     name: set.name,
@@ -180,8 +191,12 @@ function canonicalSet(set: RuleSet): string {
       name: r.name,
       enabled: r.enabled,
       when: r.when,
-      if: r.if,
-      then: r.then,
+      if: r.if.map((c) => ({ field: c.field, op: c.op, value: c.value })),
+      then: r.then.map((a) => ({
+        type: a.type,
+        label: a.label,
+        color: a.type === "add-tag" ? a.color : undefined,
+      })),
     })),
   });
 }

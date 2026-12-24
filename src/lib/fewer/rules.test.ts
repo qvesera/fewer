@@ -420,21 +420,31 @@ describe("sanitizeRuleSets (T-272 persistence guard)", () => {
       { makeId: counter() },
     );
 
-    expect(out.map((s) => [s.id, s.name, s.enabled])).toEqual([
-      ["s1", "My set", true],
-      ["id-2", "Set two", true],
+    expect(out.map((s) => [s.name, s.enabled])).toEqual([
+      ["My set", true],
+      ["Set two", true],
     ]);
+    expect(out[0].id).toBe("s1");
+    expect(out[1].id).toBeTruthy(); // minted
+    expect(out[1].id).not.toBe("s1");
     const first = out[0].rules[0];
     expect(first).toMatchObject({ id: "r1", name: "Taggers", enabled: false, when: ["manual"] });
-    expect(first.if).toEqual([
+    expect(first.if).toMatchObject([
       { field: "extension", op: "glob", value: "*.png" },
       { field: "size", op: "gt", value: "1000" },
     ]);
-    expect(first.then).toEqual([
+    expect(first.then).toMatchObject([
       { type: "add-tag", label: "Images", color: "#ff0" },
       { type: "remove-tag", label: "Old" },
       { type: "move-to-folder", label: "Shots" },
     ]);
+    // Row ids are minted for the editor's React keys and all distinct.
+    const rowIds = [
+      ...first.if.map((c) => c.id),
+      ...first.then.map((a) => a.id),
+    ];
+    expect(rowIds.every(Boolean)).toBe(true);
+    expect(new Set(rowIds).size).toBe(rowIds.length);
     const blank = out[0].rules[1];
     expect(blank).toMatchObject({ name: "Untitled rule", enabled: true, when: ["manual"], if: [], then: [] });
     expect(blank.id).not.toBe("r1"); // minted, not the duplicate
