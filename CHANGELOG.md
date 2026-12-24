@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Exported rule documents carry an add-tag action's colour when the graph has no such tag
+- Rules editor: a new action label starts empty so the tag and folder suggestion lists show every existing name (the field used to start with a placeholder label that filtered them all out)
 
 ## [0.12.0] - 2026-12-24
 

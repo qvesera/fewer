@@ -85,10 +85,10 @@ const newRule = (): Rule => ({
   enabled: true,
   when: ["manual"],
   if: [{ id: `c-${uuid().slice(0, 8)}`, field: "extension", op: "glob", value: "" }],
-  // A label, not an empty string: the store sanitizer drops label-less actions,
-  // so a blank default row would vanish the moment it is saved. The empty
-  // condition value keeps the rule inert until the user fills it in.
-  then: [{ id: `a-${uuid().slice(0, 8)}`, type: "add-tag", label: "New tag" }],
+  // Both values start empty: the tag/folder suggestion list shows every option
+  // while the field is empty, and the sanitizer keeps a nameless action so the
+  // row survives a save (the rule is marked skipped until it is filled in).
+  then: [{ id: `a-${uuid().slice(0, 8)}`, type: "add-tag", label: "" }],
 });
 
 const SELECT_CLASS =
@@ -112,7 +112,7 @@ const commitOnEnter = (e: KeyboardEvent<HTMLInputElement>) => {
 
 const SKIP_REASON: Record<"empty" | "incomplete", string> = {
   empty: "needs a condition and an action",
-  incomplete: "a condition is missing a value",
+  incomplete: "a condition or an action is missing a value",
 };
 
 /** Why a rule will be skipped (or its regex refused), or null when runnable. */
@@ -850,7 +850,7 @@ export function RulesPanel() {
                   onClick={() =>
                     withActions(set.id, rule.id, (as) => [
                       ...as,
-                      { id: `a-${uuid().slice(0, 8)}`, type: "add-tag", label: "New tag" },
+                      { id: `a-${uuid().slice(0, 8)}`, type: "add-tag", label: "" },
                     ])
                   }
                 >
