@@ -11340,7 +11340,7 @@ tasks:
   session_count: 1
 - id: "T-389"
   title: "Rules 3/5: Rules panel + manual run"
-  status: "triaged"
+  status: "in-progress"
   type: "feat"
   area: "rules"
   tier: 1
@@ -11358,9 +11358,15 @@ tasks:
   assignee: "qvesera"
   created_at: "2026-12-23T22:24:16Z"
   notes: []
-  sessions: []
+  sessions:
+  - start: "2026-12-24T10:42:43Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-390"
   title: "Rules 4/5: tag profiles + share, import and export"
   status: "triaged"
