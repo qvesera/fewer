@@ -3,6 +3,7 @@ import { useGraphStore } from "@/store/graphStore";
 import { groupBatchActions } from "@/lib/fewer/menuSections";
 import { plural } from "@/lib/fewer/plural";
 import { selectByTag } from "@/lib/fewer/batchSelect";
+import { autoOrganizeToast } from "@/lib/fewer/autoOrganize";
 import { canvasMenuHeader, edgeMenuHeader, selectionCounts, selectionMenuHeader } from "@/lib/fewer/menuInfo";
 import { menuShortcutHint, tryMenuShortcutHint } from "@/lib/fewer/keyboardShortcuts";
 import { isMac } from "@/lib/fewer/platform";
@@ -278,6 +279,31 @@ export function CanvasContextMenu({
         Organize
         <DropdownMenuShortcut aria-hidden="true">{menuShortcutHint("organize", mod)}</DropdownMenuShortcut>
       </DropdownMenuItem>
+      {/* Auto-organize (T-273): group leaf cards into folders by tag or type,
+          one undo step. Only when the canvas has a file card to group. */}
+      {allNodes.some((n) => n?.data?.type === "file") && (
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>Organize into folders</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="w-56">
+            <DropdownMenuItem
+              onSelect={() => {
+                toast(autoOrganizeToast(useGraphStore.getState().autoOrganizeGraph("tag"), "tag"));
+                close();
+              }}
+            >
+              By tag
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => {
+                toast(autoOrganizeToast(useGraphStore.getState().autoOrganizeGraph("type"), "type"));
+                close();
+              }}
+            >
+              By type
+            </DropdownMenuItem>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      )}
       <DropdownMenuSeparator />
       {canvasAddChildEnabled && (
         <>

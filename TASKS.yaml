@@ -7829,27 +7829,33 @@ tasks:
   session_count: 2
 - id: "T-270"
   title: "Configurable archive read-size cap (user-controlled) so large non-seekable archives can be expanded on demand"
-  status: "backlog"
+  status: "done"
   type: "feat"
   area: "import"
   tier: 0
   estimate_min: 240
   estimate_basis: "cli"
   issue: 622
-  pr: null
+  pr: 859
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:38:53Z"
   notes: ["2026-11-24T08:42:32Z · Seam: expandOne() guards WHOLE_READ_LIMIT_BYTES (64 MB) in src/lib/fewer/archiveExpand.ts:177 for non-seekable formats only (gz/xz/bz2/7z/rar/zst); zip/tar seek and stay uncapped. Add archiveReadLimitMb to ImportOptions (default 64) surfaced in ImportOptionsPanel advanced options, plus an account default in userSettings/Settings dialog. Keep MAX_EXPANDED_ARCHIVES=200 / MAX_EXPANDED_MEMBERS=50000 as the real guards and make the skipped note name the configured limit instead of a hardcoded 64 MB."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-23T16:30:30Z"
+    end: "2026-12-23T20:53:43Z"
+    measured: true
+    note: "Shipped in PR #859: ImportOptions.archiveReadLimitMb (default 64, clamp 8..512) drives the whole-read cap in archiveExpand.ts, Archive Read Limit row in ImportOptionsPanel under Look Inside Archives (advanced + folder scope only), BASIC_MODE_OPTION_DEFAULTS clamp, docs options table/section, README, changelog, reseed 0096; archiveExpand/importOptions/importAction tests + ImportFlowDialog test extended."
+    proof: ["8c771e81", "74047c8f"]
+    effort: {commits: 2, files: 12, insertions: 3842, deletions: 22}
+  spent_min: 263
+  session_count: 1
 - id: "T-271"
   title: "Size display stops at MB - 2 GB renders as 2000.0 MB; scale formatter to PB across cards, export, stats and auto-index parsing"
   status: "done"
@@ -7881,7 +7887,7 @@ tasks:
   session_count: 1
 - id: "T-272"
   title: "Automation rules engine (v1): account-scoped triggers, conditions and actions for auto-tagging, segregation and organization"
-  status: "backlog"
+  status: "done"
   type: "feat"
   area: "rules"
   tier: 1
@@ -7894,37 +7900,49 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "none"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:41:59Z"
-  notes: ["2026-11-24T08:42:39Z · Gmail-filter/IFTTT shape: triggers -> conditions -> actions, so a rule set is {when[], if[], then[]}. Store it account-scoped in user_settings.settings (free-form jsonb, already synced by /api/settings, owner-only RLS) - not in graph snapshots, which is why rules must match tags by LABEL: snapshot.ts prunes tag ids per graph, so ids are not portable. Share/import of rule sets = one JSON document, same shape as .fwr. Distinct from T-012 (#192), which is connection validation. Decompose at pickup (>=2400 min): model+engine, UI, share/import.", "2026-12-22T21:02:37Z · User ask (tag rules, 2026-12-23): auto-tagging rules plus tag profiles, share and import them, account-scoped rather than per-project, with Gmail labels/filters as inspiration. Confirms the existing shape: rule sets {when[], if[], then[]} stored account-scoped in user_settings.settings, matched by tag LABEL because tag ids are pruned per graph (tags are per-graph today: store tags in snapshot.ts), share/import as one JSON document like .fwr. Tag profiles = named bundles of tag definitions (label + colour) plus their rules, applicable across graphs; profiles and rules together are the shareable unit. No new issue raised for this ask."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  notes: ["2026-11-24T08:42:39Z · Gmail-filter/IFTTT shape: triggers -> conditions -> actions, so a rule set is {when[], if[], then[]}. Store it account-scoped in user_settings.settings (free-form jsonb, already synced by /api/settings, owner-only RLS) - not in graph snapshots, which is why rules must match tags by LABEL: snapshot.ts prunes tag ids per graph, so ids are not portable. Share/import of rule sets = one JSON document, same shape as .fwr. Distinct from T-012 (#192), which is connection validation. Decompose at pickup (>=2400 min): model+engine, UI, share/import.", "2026-12-22T21:02:37Z · User ask (tag rules, 2026-12-23): auto-tagging rules plus tag profiles, share and import them, account-scoped rather than per-project, with Gmail labels/filters as inspiration. Confirms the existing shape: rule sets {when[], if[], then[]} stored account-scoped in user_settings.settings, matched by tag LABEL because tag ids are pruned per graph (tags are per-graph today: store tags in snapshot.ts), share/import as one JSON document like .fwr. Tag profiles = named bundles of tag definitions (label + colour) plus their rules, applicable across graphs; profiles and rules together are the shareable unit. No new issue raised for this ask.", "2026-12-24T11:51:47Z · Track complete: children T-387..T-391 shipped (PRs #866/#868/#870/#872/#874). Time lives on the children; this umbrella carries no measured time of its own."]
+  sessions:
+  - start: "2026-12-24T11:50:00Z"
+    end: "2026-12-24T11:51:00Z"
+    measured: true
+    note: "Umbrella close-out: all five children shipped, proof is on them (T-387..T-391, PRs #866/#868/#870/#872/#874)."
+    proof: ["9e3f0fde"]
+    effort: {commits: 1, files: 9, insertions: 4020, deletions: 6}
+  spent_min: 1
+  session_count: 1
 - id: "T-273"
   title: "Auto-organize into folders by tag/type (undoable one-shot action)"
-  status: "backlog"
+  status: "done"
   type: "feat"
   area: "file-ops"
   tier: 1
   estimate_min: 480
   estimate_basis: "cli"
   issue: 625
-  pr: null
+  pr: 857
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:42:00Z"
   notes: ["2026-11-24T08:42:39Z · Builds on moveNode(id, newParentId) in src/store/slices/graph/nodes/creation.ts:202, already undoable as the move-node history op. One-shot action: group selected (or all) leaves by tag label or by FileCategory, create folders, batch-move, and register the whole thing as one history entry. Standalone - does not need the T-272 rules engine; if the rules engine lands first this becomes a built-in preset over it.", "2026-12-22T21:02:37Z · User ask (organize, 2026-12-23): organize into folders by tags and organize into folders by type. Already covered by this row (tag labels and FileCategory). No new issue raised."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-23T16:04:26Z"
+    end: "2026-12-23T16:29:16Z"
+    measured: true
+    note: "Shipped in PR #857: planAutoOrganize + autoOrganizeToast (pure), autoOrganizeGraph store action pushing ONE history entry (add-node folders + remove-edges/connect moves), canvas context menu submenu, multi-selection structure actions, two palette rows, editing.md section + reseed 0095, README/changelog, 17 new unit/store tests, canvas menu component guard, e2e from the palette (create folders, no-op re-run, one Ctrl+Z restores)."
+    proof: ["f49e11ce"]
+    effort: {commits: 1, files: 19, insertions: 4652, deletions: 8}
+  spent_min: 25
+  session_count: 1
 - id: "T-274"
   title: "Gallery deep links mint ?auth=open while the auth session is still loading"
   status: "done"
@@ -7956,7 +7974,7 @@ tasks:
   session_count: 1
 - id: "T-275"
   title: "Docs search: wire DocsSearch into /docs and search page bodies"
-  status: "backlog"
+  status: "wontfix"
   type: "feat"
   area: "docs"
   tier: 0
@@ -7973,7 +7991,7 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:42:24Z"
-  notes: ["2026-12-22T21:02:38Z · User ask (site search, 2026-12-23): search docs, blogs and gallery, and replace the duplicated docs/blog title with search. This row stays the docs piece (wire DocsSearch into /docs, search page bodies). Blog and gallery search plus the duplicated heading across docs/blog listings and slug pages are filed as T-381 (#838); keep both on the same DocsLayout header slot so the search field lands where the duplicate title was."]
+  notes: ["2026-12-22T21:02:38Z · User ask (site search, 2026-12-23): search docs, blogs and gallery, and replace the duplicated docs/blog title with search. This row stays the docs piece (wire DocsSearch into /docs, search page bodies). Blog and gallery search plus the duplicated heading across docs/blog listings and slug pages are filed as T-381 (#838); keep both on the same DocsLayout header slot so the search field lands where the duplicate title was.", "2026-12-23T14:17:39Z · Folded into T-381 (#838): the public site search covers the docs section (mounting DocsSearch into /docs, body search) along with /blog and /gallery and the duplicated page heading fix. Superseded, not lost."]
   sessions: []
   spent_min: 0
   session_count: 0
@@ -11090,27 +11108,33 @@ tasks:
   session_count: 1
 - id: "T-381"
   title: "Public site search for docs, blog and gallery; replace the duplicated page heading with the search field"
-  status: "backlog"
+  status: "done"
   type: "feat"
   area: "docs"
   tier: 1
   estimate_min: 480
   estimate_basis: "cli"
   issue: 838
-  pr: null
+  pr: 855
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-22T20:45:49Z"
   notes: ["2026-12-22T21:02:36Z · Extends the site search beyond #627/T-275 (docs: mount DocsSearch, search page bodies). Covers /blog (filter loaded posts by title, description, author, tags, date; the index rail stays) and /gallery (ThemeGallerySection already has a debounced search input; GraphGallerySection has category chips only and needs text search over name, description, kind). Fixes the duplicated heading: DocsLayout renders a context row with title while /docs, /docs/[slug], /blog and /blog/[slug] each render their own h1 with the same string, so the page name or title shows twice; fold the single h1 into the context row and put the search field in that row. Gallery already has one h1. DocsSearch is exported from src/components/fewer/DocsSearch.tsx but mounted nowhere. Distinct from #630 (in-app dock gallery browser). No server search API needed: listings load client-side; docs body search needs body text. See also #627."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-23T14:17:33Z"
+    end: "2026-12-23T14:40:19Z"
+    measured: true
+    note: "Public site search shipped in PR #855: DocsSearch mounted as the /docs index (title, description and body matching, plain-text bodies, word-aligned snippet), new BlogSearch (title, description, author, tags, date), gallery graphs search over name/description/category, DocsLayout heading row is the page h1 (duplicate 4xl h1 removed on docs, docs/[slug], blog, blog/[slug]) and its accent CSS is a plain style tag. siteSearch.ts + 9 unit tests, SiteSearch.test.tsx (5), 2 new marketing e2e tests; lint/tsc/build/test/e2e green. T-275 folded (issue #627 closed as superseded)."
+    proof: ["b43d29f4"]
+    effort: {commits: 1, files: 17, insertions: 965, deletions: 419}
+  spent_min: 23
+  session_count: 1
 - id: "T-382"
   title: "Landing page features section does not work on mobile: reflow the feature playground for narrow screens"
   status: "done"
@@ -11261,4 +11285,334 @@ tasks:
     proof: ["7cbe4d6d"]
     effort: {commits: 1, files: 3, insertions: 32, deletions: 1}
   spent_min: 7
+  session_count: 1
+- id: "T-387"
+  title: "Rules 1/5: model + pure engine"
+  status: "done"
+  type: "feat"
+  area: "rules"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 861
+  pr: 866
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-272"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-23T22:24:15Z"
+  notes: []
+  sessions:
+  - start: "2026-12-23T22:35:19Z"
+    end: "2026-12-23T22:40:49Z"
+    measured: true
+    note: "Shipped in PR #866: lib/fewer/rules.ts (model, matchesCondition, conditionIsComplete, evaluateRules, ruleRunToast) plus planFolderMoves extracted from autoOrganize.ts; 12 rules tests, autoOrganize/organize suites still green."
+    proof: ["46944cb8"]
+    effort: {commits: 1, files: 4, insertions: 802, deletions: 14}
+  spent_min: 6
+  session_count: 1
+- id: "T-388"
+  title: "Rules 2/5: account-scoped persistence + validation"
+  status: "done"
+  type: "feat"
+  area: "rules"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 862
+  pr: 868
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-272"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-23T22:24:16Z"
+  notes: []
+  sessions:
+  - start: "2026-12-24T10:07:13Z"
+    end: "2026-12-24T10:22:12Z"
+    measured: true
+    note: "Shipped in PR #868: sanitizeRuleSets (unknown fields/ops/actions dropped, caps, size guard, id minting that cannot spin), rulesSlice (ruleSets + setRuleSets sanitizing on write), UserSettings.ruleSets in pick/apply (older blob keeps device rules), settingsChanged notices rule edits; 11 new tests."
+    proof: ["5449d3af"]
+    effort: {commits: 1, files: 8, insertions: 451, deletions: 5}
+  spent_min: 15
+  session_count: 1
+- id: "T-389"
+  title: "Rules 3/5: Rules panel + manual run"
+  status: "done"
+  type: "feat"
+  area: "rules"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 863
+  pr: 870
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-272"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-23T22:24:16Z"
+  notes: []
+  sessions:
+  - start: "2026-12-24T10:42:43Z"
+    end: "2026-12-24T11:08:23Z"
+    measured: true
+    note: "Shipped in PR #870: runRules store action (one undoable step, tags created by label, single set-node-tags diff, shared folder plan, view-state tags op last), Rules panel (sets/rules/conditions/actions, Run + toast, Pro gate), rules area id wired through panels/sidebar, palette rows Run rules / Manage rules, rules feature key (Pro), changelog entry; 15 new tests."
+    proof: ["3f543d0d"]
+    effort: {commits: 1, files: 19, insertions: 1007, deletions: 107}
+  spent_min: 26
+  session_count: 1
+- id: "T-390"
+  title: "Rules 4/5: tag profiles + share, import and export"
+  status: "done"
+  type: "feat"
+  area: "rules"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 864
+  pr: 872
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-272"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-23T22:24:16Z"
+  notes: []
+  sessions:
+  - start: "2026-12-24T11:13:48Z"
+    end: "2026-12-24T11:26:15Z"
+    measured: true
+    note: "Shipped in PR #872: ruleProfiles.ts (buildRuleDocument, parseRuleDocument, mergeRuleSets, ruleDocumentFilename), applyRuleProfile + runRules tagColors in rulesSlice, Profile name/Export/Import in RulesPanel, changelog; 20 new tests."
+    proof: ["39b79eb8"]
+    effort: {commits: 1, files: 9, insertions: 644, deletions: 10}
+  spent_min: 12
+  session_count: 1
+- id: "T-391"
+  title: "Rules 5/5: docs, changelog, e2e and the trigger seam"
+  status: "done"
+  type: "feat"
+  area: "rules"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 865
+  pr: 874
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-272"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-23T22:24:17Z"
+  notes: []
+  sessions:
+  - start: "2026-12-24T11:33:53Z"
+    end: "2026-12-24T11:50:59Z"
+    measured: true
+    note: "Shipped in PR #874: content/docs/rules.md + DOCS_SECTIONS + reseed 0097, README bullet, changelog docs entry, TO-DO blog line, runRules trigger seam, e2e/rules.spec.ts (panel run + undo, palette run/manage, Pro gate)."
+    proof: ["9e3f0fde"]
+    effort: {commits: 1, files: 9, insertions: 4020, deletions: 6}
+  spent_min: 17
+  session_count: 1
+- id: "T-392"
+  title: "Rules follow-ups: hardening and polish"
+  status: "backlog"
+  type: "task"
+  area: "rules"
+  tier: 1
+  estimate_min: 1320
+  estimate_basis: "cli"
+  issue: 876
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T12:30:27Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-393"
+  title: "Rules 1/5: correctness and data safety"
+  status: "done"
+  type: "feat"
+  area: "rules"
+  tier: 1
+  estimate_min: 300
+  estimate_basis: "cli"
+  issue: 877
+  pr: 882
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-392"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T12:30:29Z"
+  notes: ["2026-12-24T12:31:36Z · Rules follow-up (T-392), see review findings"]
+  sessions:
+  - start: "2026-12-24T12:40:35Z"
+    end: "2026-12-24T12:44:38Z"
+    measured: true
+    note: "Import cap/budget-aware, over-budget writes refused with 64KB budget, case-insensitive folder reuse, last-move-wins, empty-when/ops guards; PR #882"
+    proof: ["4d27c314", "#882"]
+    effort: {commits: 1, files: 11, insertions: 813, deletions: 88}
+  spent_min: 4
+  session_count: 1
+- id: "T-394"
+  title: "Rules 2/5: engine performance and regex safety"
+  status: "done"
+  type: "feat"
+  area: "rules"
+  tier: 1
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 878
+  pr: 883
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-392"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T12:30:29Z"
+  notes: ["2026-12-24T12:31:36Z · Rules follow-up (T-392), see review findings"]
+  sessions:
+  - start: "2026-12-24T12:54:57Z"
+    end: "2026-12-24T12:58:47Z"
+    measured: true
+    note: "Compile conditions once per run, regex guard (length + nested quantifiers), perf smoke test; PR #883"
+    proof: ["1c47ed25", "#883"]
+    effort: {commits: 1, files: 4, insertions: 193, deletions: 55}
+  spent_min: 4
+  session_count: 1
+- id: "T-395"
+  title: "Rules 3/5: gating, toast copy and panel availability"
+  status: "done"
+  type: "feat"
+  area: "rules"
+  tier: 1
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 879
+  pr: 884
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-392"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T12:30:29Z"
+  notes: ["2026-12-24T12:31:36Z · Rules follow-up (T-392), see review findings"]
+  sessions:
+  - start: "2026-12-24T13:00:28Z"
+    end: "2026-12-24T13:15:08Z"
+    measured: true
+    note: "One Pro gate via can(), panel hidden below Pro, store blocks runs/imports, truthful toasts, sidebar Rules placement, docked Manage rules scroll; PR #884"
+    proof: ["21aa1408", "d83297ba", "15e81c4a", "#884"]
+    effort: {commits: 3, files: 13, insertions: 419, deletions: 84}
+  spent_min: 15
+  session_count: 1
+- id: "T-396"
+  title: "Rules 4/5: editor UX pass (reorder, Check, hints, confirm)"
+  status: "triaged"
+  type: "feat"
+  area: "rules"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 880
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-392"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T12:30:30Z"
+  notes: ["2026-12-24T12:31:37Z · Rules follow-up (T-392), see review findings"]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-397"
+  title: "Rules 5/5: docs, changelog and test tail"
+  status: "triaged"
+  type: "feat"
+  area: "rules"
+  tier: 1
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 881
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-392"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T12:30:30Z"
+  notes: ["2026-12-24T12:31:37Z · Rules follow-up (T-392), see review findings"]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-398"
+  title: "Release 0.12.0: cut the changelog, bump the version and promote dev to main"
+  status: "in-progress"
+  type: "infra"
+  area: "infra"
+  tier: 0
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 885
+  pr: 886
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T13:24:11Z"
+  notes: []
+  sessions:
+  - start: "2026-12-24T13:39:56Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
+  spent_min: 0
   session_count: 1

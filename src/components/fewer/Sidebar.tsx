@@ -17,6 +17,7 @@ import {
   EyeOff,
   History,
   Tag as TagIcon,
+  Workflow,
   Database,
   PanelLeft,
   PanelRight,
@@ -26,7 +27,7 @@ import { defaultDirection } from "@/store/slices/layoutSlice";
 import { CollapsibleSection, AnimatedConditional } from "./CollapsibleSection";
 import { HiddenNodesPanel } from "./HiddenNodesPanel";
 import { LayoutControls } from "./LayoutControls";
-import { StatsPanel, SavedGraphsPanel, TagsPanel, RecentlyDeletedPanel } from ".";
+import { StatsPanel, SavedGraphsPanel, TagsPanel, RulesPanel, RecentlyDeletedPanel } from ".";
 import { DiskUsagePanel } from "./DiskUsagePanel";
 import { hasDiskSizes } from "@/lib/fewer/diskUsage";
 import { cn } from "@/lib/utils";
@@ -61,8 +62,10 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
   const { sidebarSide, setSidebarSide, setClearCanvasConfirmOpen } = useDialogState();
   const { setDirection, setEdgeStyle, deleteNodes } = useStoreActions();
   const tags = useGraphStore((s) => s.tags);
+  const ruleSets = useGraphStore((s) => s.ruleSets) as { rules: unknown[] }[];
   const clearedSnapshots = useGraphStore((s) => (s.clearedSnapshots?.length ?? 0) as number);
   const hiddenPanelExpandTrigger = useGraphStore((s) => s.hiddenPanelExpandTrigger);
+  const rulesPanelExpandTrigger = useGraphStore((s) => s.rulesPanelExpandTrigger);
   const savedGraphsExpandTrigger = useGraphStore((s) => s.savedGraphsExpandTrigger);
   const sidebarOrder = useGraphStore((s) => s.sidebarOrder);
   const setSidebarOrder = useGraphStore((s) => s.setSidebarOrder);
@@ -261,6 +264,24 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
         {...dragProps("tags")}
       >
         <TagsPanel />
+      </CollapsibleSection>
+    );
+  }
+
+  // T-272: automation rules. Pro, like tags, because a rule can tag cards.
+  if (can("rules", tier) && !dockedIds.has("rules")) {
+    const ruleCount = ruleSets.reduce((n, s) => n + s.rules.length, 0);
+    sections.rules = (
+      <CollapsibleSection
+        title="Rules"
+        icon={Workflow}
+        badge={ruleCount > 0 ? String(ruleCount) : undefined}
+        forceOpen={rulesPanelExpandTrigger}
+        defaultOpen={false}
+        info="If a card matches a rule, tag it or move it into a folder. Rules are saved to your account and run on this graph when you ask."
+        {...dragProps("rules")}
+      >
+        <RulesPanel />
       </CollapsibleSection>
     );
   }

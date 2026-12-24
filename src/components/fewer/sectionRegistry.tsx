@@ -14,10 +14,12 @@ import {
   EyeOff,
   History,
   Tag as TagIcon,
+  Workflow,
   Layers,
   Database,
 } from "lucide-react";
 import type { AreaEditor } from "@/lib/fewer/panelLayout";
+import { can } from "@/lib/fewer/tiers";
 
 export interface SectionMeta {
   id: AreaEditor;
@@ -71,6 +73,15 @@ export const SECTION_CATALOG: SectionMeta[] = [
     title: "Tags",
     icon: TagIcon,
     available: (s) => s.tier === "pro" && s.nodes.length > 0,
+  },
+  {
+    // T-272: automation rules (if/then). Pro, like tags, because they tag.
+    // Gated through can() like the sidebar and the palette, so the minimum
+    // tier lives in one place (tiers.ts).
+    id: "rules",
+    title: "Rules",
+    icon: Workflow,
+    available: (s) => can("rules", s.tier),
   },
   {
     id: "analytics",

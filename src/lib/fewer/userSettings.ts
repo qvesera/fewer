@@ -20,6 +20,7 @@ import { serializeTree, parseTree } from "./panelTree";
 import type { ViewSettings } from "./viewState";
 import { parseViewSettings } from "./viewState";
 import { normalizeSidebarOrder } from "./sidebarOrder";
+import { sanitizeRuleSets, type RuleSet } from "./rules";
 
 const STORAGE_KEY = "fewer-user-settings";
 const VERSION = 1;
@@ -86,6 +87,10 @@ export interface UserSettings {
   // Import / export
   importOptions: ImportOptions;
   exportSettings: ExportSettings;
+  /** Automation rule sets (T-272): account-scoped, so they follow the user
+   *  across devices and are never stored in a graph. Optional so blobs written
+   *  before the field still read. */
+  ruleSets?: RuleSet[];
   // Sidebar
   sidebarOpen: boolean;
   sidebarOrder?: import("@/lib/fewer/sidebarOrder").AreaEditor[];
@@ -133,6 +138,9 @@ function pick(store: Record<string, unknown>): UserSettings {
     includeFiles: store.includeFiles as boolean,
     importOptions: store.importOptions as ImportOptions,
     exportSettings: store.exportSettings as ExportSettings,
+    // Sanitized so the diff and the POST body always carry the canonical shape
+    // (the store already holds a sanitized list; this is idempotent).
+    ruleSets: sanitizeRuleSets(store.ruleSets),
     sidebarOpen: store.sidebarOpen as boolean,
     sidebarOrder: store.sidebarOrder as import("@/lib/fewer/sidebarOrder").AreaEditor[] | undefined,
     advancedOpen: store.advancedOpen as boolean,
@@ -243,6 +251,9 @@ export function applyUserSettings(data: Partial<UserSettings>): void {
     sidebarOrder: data.sidebarOrder ? normalizeSidebarOrder(data.sidebarOrder) : s.sidebarOrder,
     advancedOpen: data.advancedOpen ?? s.advancedOpen,
     importOptions: { ...DEFAULT_IMPORT_OPTIONS, ...data.importOptions },
+    // Missing field (an older blob) keeps what this device has; a present one
+    // replaces it, sanitized, so a malformed cloud row cannot poison the store.
+    ruleSets: data.ruleSets ? sanitizeRuleSets(data.ruleSets) : s.ruleSets,
   });
 
   // Edge-affecting styling: these touch live edges but never re-lay out.

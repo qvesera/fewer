@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-24
+
+### Changed
+
+- Public site search: the /docs and /blog indexes carry a search field in their heading row (docs match title, description and page body, with a snippet of the matching text; posts match title, description, author, tags and date), and the /gallery graphs tab filters on graph name, description and category. Matching runs client-side on the rows the page already loaded, with no search API
+- Docs and blog pages show their title once: the heading row is the page's only h1 instead of the same title rendering twice
+- Docs: a new Automation Rules page covers if/then rule sets: the condition and action tables, how a run works (one undo step, rules stack, folders never move), and exporting, importing and sharing rule sets as one JSON file
+
+### Added
+
+- Organize into folders: a one-shot action groups file cards into folders by tag or by file type (Code, Images, Docs, ...), reusing a folder that already has the group's name and leaving untagged cards alone. In the canvas context menu under Organize into folders, the multi-selection menu, and the command palette; the whole run undoes in one Ctrl+Z
+- Look Inside Archives: the 64 MB whole-read cap is now a setting. Archive Read Limit (8 to 512 MB, 64 MB by default) sits under the archive switch in Advanced Options, is saved with your import preferences, and lets a larger .gz, .7z, .rar, .xz, .bz2 or .zst listing expand; .zip and .tar are still never capped
+- Automation rules (Pro): a Rules section in the sidebar (dockable like the other panels, also reachable from the command palette) edits account-wide if/then rule sets. Conditions cover name, path, extension, type, size, depth or tag (contains, is, matches, matches regex, over, under, has tag, lacks tag); actions add a tag, remove a tag or move the card into a folder. Run rules applies the whole set to the open graph as one undoable step, and the rules follow your account through settings sync, matching tags by name
+- Rules can be shared: Export in the Rules panel writes the rule sets and the tags they mention to one JSON file (fewer-rules-<name>.json), and Import reads another person's file, merges its rule sets (importing the same file twice adds nothing) and runs them on the current graph, creating missing tags with the profile's colours
+
+### Fixed
+
+- Rule imports refuse a document that carries too many or too-large rule sets instead of reporting sets as imported and then dropping them
+- A rule-set edit that would not fit the settings budget is refused with a message instead of silently dropping trailing rules
+- Organize into folders and move-to-folder rules reuse an existing folder regardless of letter case, and two rules moving a card leave it in the last rule's folder
+- Rule run toasts name the real reason nothing changed: no enabled rules, a rule that matched only folders (folders are never moved), or a run refused below Pro, and a real run adds how many folders were created and rules skipped
+- The Rules section is hidden everywhere below Pro (sidebar, docked column, palette rows) through one tier check, and running rules is refused in the store too
+- A saved sidebar order places the Rules section next to Tags instead of at the end, and Manage rules brings a docked Rules column into view
+
+### Performance
+
+- Rule runs compile each regex and glob once per run instead of once per card, so a large graph with many rules no longer stalls
+
+### Security
+
+- Rules refuse regular expressions that can hang the page (nested quantifiers like (a+)+, patterns over 200 characters) and skip the rule instead of running them
+
 ## [0.11.0] - 2026-12-23
 
 ### Changed

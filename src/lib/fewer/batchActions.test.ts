@@ -64,6 +64,38 @@ describe("buildBatchActions", () => {
     expect(actions.filter((a) => a.danger).map((a) => a.id)).toEqual(["delete"]);
   });
 
+  it("offers organize into folders once the selection has a file card (T-273)", () => {
+    const ids = ["f1", "f2"];
+    useGraphStore.setState({
+      nodes: ids.map((id) => ({
+        id,
+        type: "file",
+        position: { x: 0, y: 0 },
+        data: { label: id, path: `${id}.png`, type: "file", extension: "png", category: "image" },
+      })) as never,
+      edges: [],
+      tags: [],
+      selectedNodeIds: ids,
+      past: [],
+      future: [],
+      viewSettings: {},
+    });
+    const toasts: unknown[] = [];
+    const actions = buildBatchActions({ toast: (t) => toasts.push(t), selectedIds: ids });
+    expect(actions.map((a) => a.id)).toContain("organize-by-tag");
+    expect(actions.map((a) => a.id)).toContain("organize-by-type");
+
+    actions.find((a) => a.id === "organize-by-type")!.run();
+    expect(useGraphStore.getState().nodes.some((n) => n.data.type === "folder")).toBe(true);
+    expect(toasts[0]).toMatchObject({ title: "Organized by type" });
+
+    // A folder-only selection has no leaf card to group: the actions stay out.
+    const foldersOnly = useGraphStore.getState().nodes.filter((n) => n.data.type === "folder").map((n) => n.id);
+    expect(
+      buildBatchActions({ toast: noopToast, selectedIds: foldersOnly }).map((a) => a.id),
+    ).not.toContain("organize-by-tag");
+  });
+
   it("labels the delete action with the selection count", () => {
     const del = buildBatchActions({ ...base, selectedIds: ["a", "b", "c"] }).find(
       (a) => a.id === "delete",
