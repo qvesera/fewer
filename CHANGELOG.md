@@ -26,6 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A rule-set edit that would not fit the settings budget is refused with a message instead of silently dropping trailing rules
 - Organize into folders and move-to-folder rules reuse an existing folder regardless of letter case, and two rules moving a card leave it in the last rule's folder
 
+### Performance
+
+- Rule runs compile each regex and glob once per run instead of once per card, so a large graph with many rules no longer stalls
+
+### Security
+
+- Rules refuse regular expressions that can hang the page (nested quantifiers like (a+)+, patterns over 200 characters) and skip the rule instead of running them
+
 ## [0.11.0] - 2026-12-23
 
 ### Changed

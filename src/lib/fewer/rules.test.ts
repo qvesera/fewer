@@ -7,11 +7,13 @@ import {
   MAX_RULES_JSON_CHARS,
   MAX_RULE_SETS,
   MAX_RULE_TEXT,
+  compileCondition,
   conditionIsComplete,
   effectiveWhen,
   emptyRulePlan,
   evaluateRules,
   matchesCondition,
+  regexProblem,
   ruleRunToast,
   ruleSetCapacity,
   ruleSetsJsonSize,
@@ -118,6 +120,47 @@ describe("conditions", () => {
     expect(ruleSkipReason(rule({ if: [], then: [] }))).toBe("empty");
     expect(ruleSkipReason(rule({ if: [cond("label", "contains", "")] }))).toBe("incomplete");
     expect(ruleSkipReason(rule({}))).toBeNull();
+  });
+
+  test("regex guard: blocks invalid, too-long and nested-quantifier patterns, allows ordinary ones", () => {
+    expect(regexProblem("^my.*t$")).toBeNull();
+    expect(regexProblem("(foo|bar)+")).toBeNull();
+    expect(regexProblem("/(unclosed")).toBe("not a valid regular expression");
+    expect(regexProblem("(a+)+")).toContain("nested quantifier");
+    expect(regexProblem("(.*)*")).toContain("nested quantifier");
+    expect(regexProblem("(\\w+\\s?)*")).toContain("nested quantifier");
+    expect(regexProblem("a".repeat(201))).toContain("longer than");
+    // A pathological regex makes the rule incomplete (skipped), not run.
+    expect(conditionIsComplete(cond("label", "regex", "(a+)+"))).toBe(false);
+    expect(conditionIsComplete(cond("label", "regex", "^render-"))).toBe(true);
+    // compileCondition never throws and never matches on a blocked pattern.
+    const test = compileCondition(cond("label", "regex", "(a+)+"));
+    expect(test(file("aaaaaaaaaaaaaaaaaaaa", "txt"), new Set())).toBe(false);
+  });
+
+  test("compileCondition is reusable and agrees with matchesCondition", () => {
+    const byId = new Map(TAGS.map((t) => [t.id, t.label] as const));
+    const shot = file("MyShot", "PNG", { path: "renders/MyShot.PNG", size: 42 });
+    const cases: RuleCondition[] = [
+      cond("label", "contains", "shot"),
+      cond("label", "equals", "myshot"),
+      cond("label", "glob", "*shot"),
+      cond("label", "regex", "^my.*t$"),
+      cond("extension", "glob", "*.png"),
+      cond("size", "gt", "10"),
+      cond("size", "lt", "10"),
+      cond("size", "equals", "42"),
+      cond("category", "equals", "image"),
+      cond("tag", "has", "work"),
+    ];
+    for (const c of cases) {
+      const labels = new Set<string>(["work"]);
+      const test = compileCondition(c);
+      expect(test(shot, labels)).toBe(matchesCondition(shot, c, byId, ["work"]));
+      // Without explicit labels, matchesCondition reads the card's own tags
+      // (none here), so only non-tag conditions compare directly.
+      if (c.field !== "tag") expect(test(shot, labels)).toBe(matchesCondition(shot, c, byId));
+    }
   });
 });
 
@@ -243,6 +286,27 @@ describe("evaluateRules", () => {
       { key: "shots", label: "shots", parentId: null, existingId: "shots" },
     ]);
     expect(plan.moves).toEqual([{ nodeId: "shot", key: "shots" }]);
+  });
+
+  test("compiles each regex once per run: a large graph with many regex rules stays fast", () => {
+    const nodes = Array.from({ length: 4000 }, (_, i) =>
+      file(`f${i}`, "png", { label: `render-${i}-shot` }),
+    );
+    const rules = Array.from({ length: 20 }, (_, i) =>
+      rule({
+        id: `r${i}`,
+        name: `R${i}`,
+        if: [cond("label", "regex", "^render-\\d+-shot$")],
+        then: [{ type: "add-tag", label: `T${i}` }],
+      }),
+    );
+    const started = performance.now();
+    const plan = evaluateRules(nodes, [], [], [setOf(rules)]);
+    const elapsed = performance.now() - started;
+    expect(plan.summaries.every((s) => s.matched === 4000)).toBe(true);
+    // Generous cap (precompiled runs in tens of ms): a per-card RegExp compile
+    // regression is far slower than this.
+    expect(elapsed).toBeLessThan(2000);
   });
 });
 
