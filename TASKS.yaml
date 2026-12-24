@@ -11543,7 +11543,7 @@ tasks:
   session_count: 1
 - id: "T-396"
   title: "Rules 4/5: editor UX pass (reorder, Check, hints, confirm)"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "rules"
   tier: 1
