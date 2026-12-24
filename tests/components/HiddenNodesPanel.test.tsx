@@ -62,10 +62,10 @@ afterEach(() => {
 });
 
 describe("HiddenNodesPanel", () => {
-  test("renders nothing when no card is hidden", () => {
+  test("shows the empty state when no card is hidden", () => {
     seed([]);
-    const { container } = render(<HiddenNodesPanel />);
-    expect(container.firstChild).toBeNull();
+    render(<HiddenNodesPanel />);
+    expect(screen.getByText("No hidden cards. Hide a card to see it here.")).toBeTruthy();
   });
 
   test("lists the hidden roots under their visible folder", () => {

@@ -11709,3 +11709,32 @@ tasks:
     effort: {commits: 1, files: 5, insertions: 337, deletions: 101}
   spent_min: 1
   session_count: 1
+- id: "T-402"
+  title: "Dock panels always open: separate capability from content availability"
+  status: "done"
+  type: "fix"
+  area: "layout"
+  tier: 2
+  estimate_min: 60
+  estimate_basis: "cli"
+  issue: 900
+  pr: 901
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T20:33:41Z"
+  notes: []
+  sessions:
+  - start: "2026-12-24T20:45:55Z"
+    end: "2026-12-24T20:47:30Z"
+    measured: true
+    note: "Split capability from content availability: dock columns always open with the panel own empty state (deleted, hidden, analytics, usage); menus disable Pro/sign-in entries; PR #901"
+    proof: ["c6745302", "#901"]
+    effort: {commits: 1, files: 12, insertions: 199, deletions: 37}
+  spent_min: 2
+  session_count: 1

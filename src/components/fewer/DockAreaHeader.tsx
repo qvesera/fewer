@@ -17,6 +17,7 @@ import { SECTION_CATALOG, NON_DOCKABLE_SECTIONS, sectionMetaById } from "./secti
 export function DockAreaHeader({ area }: { area: PanelArea }) {
   const joinArea = useGraphStore((s) => s.joinArea);
   const setAreaEditor = useGraphStore((s) => s.setAreaEditor);
+  const tier = useGraphStore((s) => s.tier);
 
   const isGraph = area.editor === "graph";
   const meta = sectionMetaById(area.editor);
@@ -49,16 +50,24 @@ export function DockAreaHeader({ area }: { area: PanelArea }) {
             {AREA_EDITOR_LABELS.graph}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          {SECTION_CATALOG.filter((s) => !NON_DOCKABLE_SECTIONS.has(s.id)).map((s) => (
-            <DropdownMenuItem
-              key={s.id}
-              onClick={() => setAreaEditor(area.id, s.id)}
-              className="text-xs cursor-pointer"
-              disabled={area.editor === s.id}
-            >
-              {s.title}
-            </DropdownMenuItem>
-          ))}
+          {SECTION_CATALOG.filter((s) => !NON_DOCKABLE_SECTIONS.has(s.id)).map((s) => {
+            // Capability-gated entries (Pro / sign-in) are disabled with a hint
+            // instead of landing on an "unavailable" column.
+            const enabled = s.available({ tier });
+            return (
+              <DropdownMenuItem
+                key={s.id}
+                onClick={() => setAreaEditor(area.id, s.id)}
+                className="text-xs cursor-pointer"
+                disabled={area.editor === s.id || !enabled}
+              >
+                {s.title}
+                {!enabled && s.requires ? (
+                  <span className="ml-auto text-2xs text-muted-foreground/70">{s.requires}</span>
+                ) : null}
+              </DropdownMenuItem>
+            );
+          })}
         </DropdownMenuContent>
       </DropdownMenu>
 

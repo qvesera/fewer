@@ -36,7 +36,13 @@ export function StatsPanel() {
     return counts;
   }, [tags, nodes]);
 
-  if (nodes.length === 0) return null;
+  if (nodes.length === 0) {
+    return (
+      <p className="text-xs leading-relaxed text-muted-foreground/70">
+        Open a graph to see its stats.
+      </p>
+    );
+  }
 
   const sortedCategories = (
     Object.entries(stats.byCategory) as [FileCategory, number][]
