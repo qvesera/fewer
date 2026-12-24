@@ -11543,32 +11543,32 @@ tasks:
   session_count: 1
 - id: "T-396"
   title: "Rules 4/5: editor UX pass (reorder, Check, hints, confirm)"
-  status: "in-progress"
+  status: "review"
   type: "feat"
   area: "rules"
   tier: 1
   estimate_min: 480
   estimate_basis: "cli"
   issue: 880
-  pr: null
+  pr: 891
   internal: false
   milestone: null
   blocked_by: []
   parent: "T-392"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-24T12:30:30Z"
   notes: ["2026-12-24T12:31:37Z · Rules follow-up (T-392), see review findings"]
   sessions:
   - start: "2026-12-24T17:30:50Z"
-    end: null
+    end: "2026-12-24T17:44:44Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "Rules editor pass: Check dry run, reorder, hints, confirm delete, category select, colour, datalists, Enter commit, capacity footer, replace-on-import, row ids; PR #891"
+    proof: ["db66bf47", "#891"]
+    effort: {commits: 1, files: 11, insertions: 959, deletions: 233}
+  spent_min: 14
   session_count: 1
 - id: "T-397"
   title: "Rules 5/5: docs, changelog and test tail"
