@@ -130,6 +130,7 @@ docker run -p 3000:3000 fewer
 - **Sibling sort**: order children by Name, Size, Type, or Tag (asc/desc); applies recursively
 - **Tags** *(Pro)*: assign named, colored tags to folders and files. Tagged cards show a permanent highlight ring with each tag's color split evenly around the border; filter the canvas by tag from the Ctrl+F filter row, manage tags in the sidebar, and assign via right-click → Tags
 - **Auto-organize into folders**: one action groups the selected file cards (or every card when nothing is selected) into folders by tag or by file category, reusing a folder that already has that name; the whole run is one undo step. In the canvas context menu under **Organize into folders** and in the command palette
+- **Automation rules** *(Pro)*: a Rules section in the sidebar (dockable, and in the command palette) holds account-wide if/then rule sets: cards matching the conditions (name, path, extension, type, size, depth, tag) get a tag added or removed, or move into a folder when you run the rules. A run is one undo step, rules follow your account through settings sync, and a rule set exports to and imports from one JSON file. See [Automation Rules](/docs/rules)
 - **Panel workspace** *(Pro)*: multi-view dock with split views and corner grips for side-by-side comparisons
 - **Breadcrumb bar**: selected card's full path: one bar per pane, each following its own pane's selection
 

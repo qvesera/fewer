@@ -4,6 +4,8 @@ Blog-post backlog. Major features merged to `dev` get a one-line entry here (see
 
 ## To write
 
+- [ ] 2026-12-24 · Automation rules (Pro): account-wide if/then rule sets that tag cards or move them into folders on demand, one undo step per run, shareable as one JSON file · T-272: write it as the Gmail-filter idea applied to the graph, built on the organize planner and the tag model.
+
 - [ ] 2026-12-08 · Vouchers: operator-minted promo codes that grant Pro months, redeemable in Settings with every redemption tracked (`redeem_voucher`, `voucher_usage`, `voucher:new`/`voucher:list`) · T-313: write it as the bridge that let promotions run before billing existed.
 
 - [ ] 2026-11-30 · Referral program: one code per account, a month of Pro for both sides, expiry folded into the plan read (`profiles.pro_until`, `redeem_referral`) · T-280: write it as the growth story the plan model finally allowed.
