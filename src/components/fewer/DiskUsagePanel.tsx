@@ -66,7 +66,13 @@ export function DiskUsagePanel() {
     return out;
   }, [nodes, rollup, scope]);
 
-  if (nodes.length === 0) return null;
+  if (nodes.length === 0) {
+    return (
+      <p className="text-xs leading-relaxed text-muted-foreground/70">
+        Open a graph to see disk usage.
+      </p>
+    );
+  }
 
   const visible = showAll ? rows : rows.slice(0, TOP_ROWS);
 

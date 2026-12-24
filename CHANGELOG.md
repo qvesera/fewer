@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Exported rule documents carry an add-tag action's colour when the graph has no such tag
 - Rules editor: a new action label starts empty so the tag and folder suggestion lists show every existing name (the field used to start with a placeholder label that filtered them all out)
 - Rules editor: an add-tag action that names a tag the graph already has shows that tag's own colour; the colour picker applies only to tags the run would create
+- Dock columns no longer show an 'unavailable' placeholder for a panel that is just empty: Recently Deleted, Hidden Cards, Graph Analytics and Disk Usage open in a dock and show their own empty state, and the editor-type menu disables the Pro or sign-in panels an account cannot use
 
 ## [0.12.0] - 2026-12-24
 

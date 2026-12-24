@@ -11709,3 +11709,32 @@ tasks:
     effort: {commits: 1, files: 5, insertions: 337, deletions: 101}
   spent_min: 1
   session_count: 1
+- id: "T-402"
+  title: "Dock panels always open: separate capability from content availability"
+  status: "in-progress"
+  type: "fix"
+  area: "layout"
+  tier: 2
+  estimate_min: 60
+  estimate_basis: "cli"
+  issue: 900
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T20:33:41Z"
+  notes: []
+  sessions:
+  - start: "2026-12-24T20:45:55Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
+  spent_min: 0
+  session_count: 1
