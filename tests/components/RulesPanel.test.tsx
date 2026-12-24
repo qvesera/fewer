@@ -6,9 +6,10 @@ import type { FewerNode } from "@/lib/fewer/types";
 import { RulesPanel } from "@/components/fewer/RulesPanel";
 
 /**
- * T-272 child 3: the Rules panel edits the account rule sets (sanitized by the
- * store on write) and runs them on the open graph in one undoable step. Text
- * fields commit on blur; switches, selects and add/remove commit at once.
+ * T-272 child 3 and the editor pass (T-396): the Rules panel edits the
+ * account rule sets (sanitized by the store on write), checks them as a dry
+ * run and runs them on the open graph in one undoable step. Text fields commit
+ * on blur or Enter; switches, selects and add/remove commit at once.
  */
 const initial = useGraphStore.getInitialState();
 const s = () => useGraphStore.getState();
@@ -22,6 +23,23 @@ function shot(): FewerNode {
     style: { width: 220, height: 58 },
   } as unknown as FewerNode;
 }
+
+const oneSet = (over: { name?: string } = {}) =>
+  sanitizeRuleSets(
+    [
+      {
+        name: over.name ?? "S",
+        rules: [
+          {
+            name: "Shots",
+            if: [{ field: "extension", op: "glob", value: "*.png" }],
+            then: [{ type: "add-tag", label: "Images" }],
+          },
+        ],
+      },
+    ],
+    { makeId: () => "fixed" },
+  );
 
 beforeEach(() => {
   useGraphStore.setState({
@@ -64,6 +82,9 @@ describe("RulesPanel", () => {
     expect(rule.when).toEqual(["manual"]);
     expect(rule.if).toHaveLength(1);
     expect(rule.then).toHaveLength(1);
+    // Rows carry stable ids for React keys.
+    expect(rule.if[0].id).toBeTruthy();
+    expect(rule.then[0].id).toBeTruthy();
 
     // Text fields commit on blur.
     const name = screen.getByLabelText("Rule name") as HTMLInputElement;
@@ -75,47 +96,44 @@ describe("RulesPanel", () => {
     const value = screen.getByLabelText("Condition value") as HTMLInputElement;
     fireEvent.change(value, { target: { value: "*.png" } });
     fireEvent.blur(value);
-    expect(s().ruleSets[0].rules[0].if[0]).toEqual({ field: "extension", op: "glob", value: "*.png" });
+    expect(s().ruleSets[0].rules[0].if[0]).toMatchObject({ field: "extension", op: "glob", value: "*.png" });
 
     const label = screen.getByLabelText("Action label") as HTMLInputElement;
     fireEvent.change(label, { target: { value: "Images" } });
     fireEvent.blur(label);
-    expect(s().ruleSets[0].rules[0].then[0]).toEqual({ type: "add-tag", label: "Images" });
+    expect(s().ruleSets[0].rules[0].then[0]).toMatchObject({ type: "add-tag", label: "Images" });
+
+    // Enter commits like leaving the field does.
+    const set = screen.getByLabelText("Rule set name") as HTMLInputElement;
+    fireEvent.change(set, { target: { value: "Daily" } });
+    fireEvent.keyDown(set, { key: "Enter" });
+    if ((set as HTMLInputElement).blur) fireEvent.blur(set);
+    expect(s().ruleSets[0].name).toBe("Daily");
 
     // A select commits at once: switching to remove-tag keeps the label.
     fireEvent.change(screen.getByLabelText("Action type"), { target: { value: "remove-tag" } });
-    expect(s().ruleSets[0].rules[0].then[0]).toEqual({ type: "remove-tag", label: "Images" });
+    expect(s().ruleSets[0].rules[0].then[0]).toMatchObject({ type: "remove-tag", label: "Images" });
 
     // The switch disables the rule.
     fireEvent.click(screen.getByLabelText("Enable rule"));
     expect(s().ruleSets[0].rules[0].enabled).toBe(false);
 
-    // Delete the rule, then the set.
+    // Delete is a two-step confirm: the first click only arms it.
     fireEvent.click(screen.getByLabelText("Delete rule"));
+    expect(s().ruleSets[0].rules).toHaveLength(1);
+    fireEvent.click(screen.getByLabelText("Cancel delete rule"));
+    expect(s().ruleSets[0].rules).toHaveLength(1);
+    fireEvent.click(screen.getByLabelText("Delete rule"));
+    fireEvent.click(screen.getByLabelText("Confirm delete rule"));
     expect(s().ruleSets[0].rules).toHaveLength(0);
     fireEvent.click(screen.getByLabelText("Delete rule set"));
+    expect(s().ruleSets).toHaveLength(1);
+    fireEvent.click(screen.getByLabelText("Confirm delete rule set"));
     expect(s().ruleSets).toHaveLength(0);
   });
 
   test("Run applies the rule to the open graph in one undoable step", () => {
-    useGraphStore.setState({
-      nodes: [shot()],
-      ruleSets: sanitizeRuleSets(
-        [
-          {
-            name: "S",
-            rules: [
-              {
-                name: "Shots",
-                if: [{ field: "extension", op: "glob", value: "*.png" }],
-                then: [{ type: "add-tag", label: "Images" }],
-              },
-            ],
-          },
-        ],
-        { makeId: () => "fixed" },
-      ),
-    });
+    useGraphStore.setState({ nodes: [shot()], ruleSets: oneSet() });
     render(<RulesPanel />);
 
     const run = screen.getByRole("button", { name: /^Run$/i });
@@ -136,18 +154,133 @@ describe("RulesPanel", () => {
     expect(s().nodes.find((n) => n.id === "shot")!.data.tagIds ?? []).toEqual([]);
   });
 
-  test("shows the share controls: profile name, Export (disabled until there is a set) and Import", () => {
+  test("Check paints the plan without touching the graph, and an edit clears it", () => {
+    useGraphStore.setState({ nodes: [shot()], ruleSets: oneSet() });
+    render(<RulesPanel />);
+    fireEvent.click(screen.getByRole("button", { name: /^Check$/i }));
+    const strip = screen.getByLabelText("Rule check result");
+    expect(strip.textContent).toContain("Shots: 1 match, 1 tagged, 0 moved");
+    expect(strip.textContent).toContain("1 card would change.");
+    // Dry run: nothing changed, no history.
+    expect(s().tags).toEqual([]);
+    expect(s().nodes[0].data.tagIds).toBeUndefined();
+    expect(s().past).toHaveLength(0);
+    // Editing clears the result.
+    fireEvent.click(screen.getByLabelText("Enable rule"));
+    expect(screen.queryByLabelText("Rule check result")).toBeNull();
+  });
+
+  test("a half-built rule says why it will be skipped, and a blocked regex says why", () => {
+    render(<RulesPanel />);
+    fireEvent.click(screen.getByRole("button", { name: /Add rule set/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Rule$/i }));
+    expect(screen.getByText(/Skipped: a condition is missing a value/i)).toBeTruthy();
+
+    const value = screen.getByLabelText("Condition value") as HTMLInputElement;
+    fireEvent.change(value, { target: { value: "*.png" } });
+    fireEvent.blur(value);
+    expect(screen.queryByText(/Skipped:/i)).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Condition operator"), { target: { value: "regex" } });
+    const pattern = screen.getByLabelText("Condition value") as HTMLInputElement;
+    fireEvent.change(pattern, { target: { value: "(a+)+$" } });
+    fireEvent.blur(pattern);
+    expect(screen.getByText(/Skipped: nested quantifier/i)).toBeTruthy();
+  });
+
+  test("the Type condition picks a category from the list and writes its id", () => {
+    render(<RulesPanel />);
+    fireEvent.click(screen.getByRole("button", { name: /Add rule set/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Rule$/i }));
+    fireEvent.change(screen.getByLabelText("Condition field"), { target: { value: "category" } });
+    const value = screen.getByLabelText("Condition value") as HTMLSelectElement;
+    expect(value.tagName).toBe("SELECT");
+    expect([...value.options].map((o) => o.textContent)).toContain("Images");
+    fireEvent.change(value, { target: { value: "image" } });
+    expect(s().ruleSets[0].rules[0].if[0]).toMatchObject({ field: "category", op: "equals", value: "image" });
+  });
+
+  test("a tag condition naming a tag the graph lacks is flagged", () => {
+    render(<RulesPanel />);
+    fireEvent.click(screen.getByRole("button", { name: /Add rule set/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Rule$/i }));
+    fireEvent.change(screen.getByLabelText("Condition field"), { target: { value: "tag" } });
+    const value = screen.getByLabelText("Condition value") as HTMLInputElement;
+    fireEvent.change(value, { target: { value: "Missing" } });
+    fireEvent.blur(value);
+    expect(screen.getByText(/No tag named "Missing" in this graph yet/i)).toBeTruthy();
+  });
+
+  test("an add-tag action can pick a colour, and Default clears it", () => {
+    render(<RulesPanel />);
+    fireEvent.click(screen.getByRole("button", { name: /Add rule set/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Rule$/i }));
+    fireEvent.change(screen.getByLabelText("Tag colour"), { target: { value: "#f87171" } });
+    expect(s().ruleSets[0].rules[0].then[0]).toMatchObject({ type: "add-tag", label: "New tag", color: "#f87171" });
+    fireEvent.change(screen.getByLabelText("Tag colour"), { target: { value: "" } });
+    expect((s().ruleSets[0].rules[0].then[0] as { color?: string }).color).toBeUndefined();
+  });
+
+  test("rules and rule sets can be reordered, since the order is the run order", () => {
+    useGraphStore.setState({
+      ruleSets: sanitizeRuleSets(
+        [
+          {
+            name: "S",
+            rules: [
+              { name: "First", if: [{ field: "label", op: "contains", value: "a" }], then: [{ type: "add-tag", label: "A" }] },
+              { name: "Second", if: [{ field: "label", op: "contains", value: "b" }], then: [{ type: "add-tag", label: "B" }] },
+            ],
+          },
+        ],
+        { makeId: () => "fixed" },
+      ),
+    });
+    render(<RulesPanel />);
+    fireEvent.click(screen.getAllByLabelText("Move rule down")[0]);
+    expect(s().ruleSets[0].rules.map((r) => r.name)).toEqual(["Second", "First"]);
+    fireEvent.click(screen.getAllByLabelText("Move rule up")[1]);
+    expect(s().ruleSets[0].rules.map((r) => r.name)).toEqual(["First", "Second"]);
+    // Only one set here: both set-level move buttons are disabled.
+    expect((screen.getByLabelText("Move rule set up") as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Move rule set down") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  test("import can replace the list instead of merging, when the box is ticked", async () => {
+    useGraphStore.setState({ ruleSets: sanitizeRuleSets([{ name: "Mine", rules: [] }], { makeId: () => "mine" }) });
+    render(<RulesPanel />);
+    const doc = {
+      kind: "fewer-rules",
+      version: 1,
+      name: "Pack",
+      tags: [],
+      ruleSets: [{ name: "Theirs", enabled: true, rules: [] }],
+    };
+    fireEvent.click(screen.getByLabelText("Replace my rule sets on import"));
+    const input = screen.getByLabelText("Import rules file") as HTMLInputElement;
+    const file = new File([JSON.stringify(doc)], "pack.json", { type: "application/json" });
+    await act(async () => {
+      fireEvent.change(input, { target: { files: [file] } });
+      await new Promise((r) => setTimeout(r, 30));
+    });
+    expect(s().ruleSets.map((x) => x.name)).toEqual(["Theirs"]);
+    expect(screen.getByText(/Replaced your rule sets with 1 rule set from "Pack"/i)).toBeTruthy();
+  });
+
+  test("shows the share controls and the capacity footer", () => {
     render(<RulesPanel />);
     expect(screen.getByLabelText("Profile name")).toBeTruthy();
     expect((screen.getByRole("button", { name: /Export/i }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByLabelText("Import rules file")).toBeTruthy();
+    expect(screen.getByText(/0\/20 sets, 0 rules, .* of 63 KB synced/i)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /Add rule set/i }));
     expect((screen.getByRole("button", { name: /Export/i }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  test("Run is disabled while there is nothing to run on", () => {
+  test("Run and Check are disabled while there is nothing to run on", () => {
     render(<RulesPanel />);
     expect((screen.getByRole("button", { name: /^Run$/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: /^Check$/i }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

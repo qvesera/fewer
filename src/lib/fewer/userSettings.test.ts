@@ -208,7 +208,7 @@ describe("ruleSets persistence (T-272 child 2)", () => {
     const captured = captureUserSettings();
     expect(captured.ruleSets).toHaveLength(1);
     expect(captured.ruleSets![0].name).toBe("S");
-    expect(captured.ruleSets![0].rules[0].then).toEqual([{ type: "add-tag", label: "Images" }]);
+    expect(captured.ruleSets![0].rules[0].then).toMatchObject([{ type: "add-tag", label: "Images" }]);
   });
 
   it("applies a saved rule set, sanitizing whatever the payload carried", () => {
@@ -241,7 +241,7 @@ describe("ruleSets persistence (T-272 child 2)", () => {
     );
     const sets = useGraphStore.getState().ruleSets;
     expect(sets).toHaveLength(1);
-    expect(sets[0].rules[0].if).toEqual([{ field: "label", op: "contains", value: "x" }]);
+    expect(sets[0].rules[0].if).toMatchObject([{ field: "label", op: "contains", value: "x" }]);
     // Unknown field/action types are dropped; the row survives mid-edit.
     expect(sets[0].rules[1]).toMatchObject({ id: "bad", if: [], then: [] });
   });

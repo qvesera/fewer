@@ -71,6 +71,8 @@ export const CONDITION_OPS_BY_FIELD: Record<ConditionField, readonly ConditionOp
 };
 
 export interface RuleCondition {
+  /** Row id, minted by the sanitizer: a stable React key for the editor. */
+  id?: string;
   field: ConditionField;
   op: ConditionOp;
   /** Text for text fields, bytes for `size`, levels for `depth`, tag label for `tag`. */
@@ -81,9 +83,9 @@ export const ACTION_TYPES = ["add-tag", "remove-tag", "move-to-folder"] as const
 export type ActionType = (typeof ACTION_TYPES)[number];
 
 export type RuleAction =
-  | { type: "add-tag"; label: string; color?: string }
-  | { type: "remove-tag"; label: string }
-  | { type: "move-to-folder"; label: string };
+  | { id?: string; type: "add-tag"; label: string; color?: string }
+  | { id?: string; type: "remove-tag"; label: string }
+  | { id?: string; type: "move-to-folder"; label: string };
 
 export interface Rule {
   id: string;
@@ -614,7 +616,11 @@ function idOf(raw: unknown, makeId: () => string, seen: Set<string>): string {
   return id;
 }
 
-function sanitizeCondition(input: unknown): RuleCondition | null {
+function sanitizeCondition(
+  input: unknown,
+  makeId: () => string,
+  seen: Set<string>,
+): RuleCondition | null {
   if (!input || typeof input !== "object") return null;
   const c = input as Record<string, unknown>;
   const field = c.field as ConditionField;
@@ -622,20 +628,25 @@ function sanitizeCondition(input: unknown): RuleCondition | null {
   const op = c.op as ConditionOp;
   if (!CONDITION_OPS_BY_FIELD[field]?.includes(op)) return null;
   const raw = typeof c.value === "number" ? String(c.value) : c.value;
-  return { field, op, value: txt(raw) };
+  return { id: idOf(c.id, makeId, seen), field, op, value: txt(raw) };
 }
 
-function sanitizeAction(input: unknown): RuleAction | null {
+function sanitizeAction(
+  input: unknown,
+  makeId: () => string,
+  seen: Set<string>,
+): RuleAction | null {
   if (!input || typeof input !== "object") return null;
   const a = input as Record<string, unknown>;
   const label = txt(a.label);
   if (!label) return null;
+  const id = idOf(a.id, makeId, seen);
   if (a.type === "add-tag") {
     const color = txt(a.color, 32);
-    return color ? { type: "add-tag", label, color } : { type: "add-tag", label };
+    return color ? { id, type: "add-tag", label, color } : { id, type: "add-tag", label };
   }
-  if (a.type === "remove-tag") return { type: "remove-tag", label };
-  if (a.type === "move-to-folder") return { type: "move-to-folder", label };
+  if (a.type === "remove-tag") return { id, type: "remove-tag", label };
+  if (a.type === "move-to-folder") return { id, type: "move-to-folder", label };
   return null;
 }
 
@@ -655,11 +666,11 @@ function sanitizeRule(input: unknown, makeId: () => string, seen: Set<string>): 
     : [];
   const conditions = (Array.isArray(r.if) ? r.if : [])
     .slice(0, MAX_CONDITIONS_PER_RULE)
-    .map(sanitizeCondition)
+    .map((c) => sanitizeCondition(c, makeId, seen))
     .filter((c): c is RuleCondition => !!c);
   const actions = (Array.isArray(r.then) ? r.then : [])
     .slice(0, MAX_ACTIONS_PER_RULE)
-    .map(sanitizeAction)
+    .map((a) => sanitizeAction(a, makeId, seen))
     .filter((a): a is RuleAction => !!a);
   return {
     id,

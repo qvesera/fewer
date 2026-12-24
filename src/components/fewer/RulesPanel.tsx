@@ -1,25 +1,42 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { v4 as uuid } from "uuid";
-import { Download, Play, Plus, Trash2, Upload, X } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Download,
+  Play,
+  Plus,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { useGraphStore } from "@/store/graphStore";
 import { can } from "@/lib/fewer/tiers";
+import { TAG_PALETTE } from "@/lib/fewer/tags";
+import { CATEGORY_META, FILE_CATEGORIES } from "@/lib/fewer/categoryMeta";
 import {
   ACTION_TYPES,
   CONDITION_FIELDS,
   CONDITION_OPS_BY_FIELD,
   MAX_RULE_SETS,
+  regexProblem,
   ruleRunToast,
+  ruleSetCapacity,
+  ruleSkipReason,
   type ActionType,
   type ConditionField,
   type ConditionOp,
   type Rule,
   type RuleAction,
+  type RuleCondition,
+  type RuleRunPlan,
   type RuleSet,
 } from "@/lib/fewer/rules";
 import {
@@ -65,37 +82,108 @@ const newRule = (): Rule => ({
   name: "New rule",
   enabled: true,
   when: ["manual"],
-  if: [{ field: "extension", op: "glob", value: "" }],
+  if: [{ id: `c-${uuid().slice(0, 8)}`, field: "extension", op: "glob", value: "" }],
   // A label, not an empty string: the store sanitizer drops label-less actions,
   // so a blank default row would vanish the moment it is saved. The empty
   // condition value keeps the rule inert until the user fills it in.
-  then: [{ type: "add-tag", label: "New tag" }],
+  then: [{ id: `a-${uuid().slice(0, 8)}`, type: "add-tag", label: "New tag" }],
 });
 
 const SELECT_CLASS =
   "h-7 rounded-md border border-border/50 bg-background px-1.5 text-2xs text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
+const moveAt = <T,>(list: T[], from: number, to: number): T[] => {
+  if (from === to || to < 0 || to >= list.length) return list;
+  const next = [...list];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+};
+
+/** Enter commits a text field the same way leaving it does. */
+const commitOnEnter = (e: KeyboardEvent<HTMLInputElement>) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    e.currentTarget.blur();
+  }
+};
+
+const COLOR_OPTIONS: string[] = [...new Set(["", ...TAG_PALETTE])];
+
+const SKIP_REASON: Record<"empty" | "incomplete", string> = {
+  empty: "needs a condition and an action",
+  incomplete: "a condition is missing a value",
+};
+
+/** Why a rule will be skipped (or its regex refused), or null when runnable. */
+function ruleIssue(rule: Rule): string | null {
+  for (const c of rule.if) {
+    if (c.op !== "regex" || !c.value.trim()) continue;
+    const problem = regexProblem(c.value.trim());
+    if (problem) return problem;
+  }
+  const why = ruleSkipReason(rule);
+  return why ? SKIP_REASON[why] : null;
+}
+
+function valuePlaceholder(c: RuleCondition): string {
+  if (c.field === "size") return "bytes";
+  if (c.field === "depth") return "levels";
+  if (c.field === "extension") return c.op === "glob" ? "*.png" : "png";
+  if (c.op === "regex") return "^render-\\d+";
+  if (c.op === "glob") return "*shot*";
+  if (c.field === "tag") return "tag name";
+  return "";
+}
+
 /**
- * The Rules panel (T-272 child 3): edit the account's rule sets and run them
- * on the open graph by hand.
+ * The Rules panel (T-272 child 3, editor pass T-396): edit the account's rule
+ * sets and run them on the open graph by hand.
  *
- * Text fields edit a local draft and commit on blur (the store sanitizes and
- * trims on write, which would fight a value typed mid-word); switches, selects
- * and add/remove commit at once. Running is one undoable step in the store.
+ * Text fields edit a local draft and commit on blur or Enter (the store
+ * sanitizes and trims on write, which would fight a value typed mid-word);
+ * switches, selects and add/remove commit at once. Check is a dry run that
+ * paints the per-rule plan summaries without touching the graph; Run applies
+ * it as one undoable step.
  */
 export function RulesPanel() {
   const ruleSets = useGraphStore((s) => s.ruleSets) as RuleSet[];
   const setRuleSets = useGraphStore((s) => s.setRuleSets);
   const tier = useGraphStore((s) => s.tier);
   const hasNodes = useGraphStore((s) => s.nodes.length > 0);
+  const tags = useGraphStore((s) => s.tags);
+  const folderKey = useGraphStore((s) =>
+    s.nodes
+      .filter((n) => n.data.type === "folder")
+      .map((n) => n.data.label)
+      .join("\u0000"),
+  );
   const { toast } = useToast();
   const [draft, setDraft] = useState<RuleSet[]>(ruleSets);
+  const draftRef = useRef<RuleSet[]>(draft);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [profileName, setProfileName] = useState("My rules");
   const [importMsg, setImportMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [replaceOnImport, setReplaceOnImport] = useState(false);
+  const [checkPlan, setCheckPlan] = useState<RuleRunPlan | null>(null);
+  const [overBudget, setOverBudget] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [focusRuleId, setFocusRuleId] = useState<string | null>(null);
+  const [externalUpdate, setExternalUpdate] = useState(false);
 
-  // The store is the source of truth (cloud settings land here too).
+  // The store is the source of truth (cloud settings land here too), but never
+  // clobber a value being typed: while something in the panel has focus a
+  // change from elsewhere shows a Reload strip instead.
   useEffect(() => {
+    const active = document.activeElement as HTMLElement | null;
+    const focused = !!active && !!rootRef.current?.contains(active);
+    if (focused && JSON.stringify(ruleSets) !== JSON.stringify(draftRef.current)) {
+      setExternalUpdate(true);
+      return;
+    }
+    draftRef.current = ruleSets;
     setDraft(ruleSets);
+    setExternalUpdate(false);
   }, [ruleSets]);
 
   if (!can("rules", tier)) {
@@ -104,11 +192,21 @@ export function RulesPanel() {
     return null;
   }
 
-  const commit = (next: RuleSet[]) => {
+  const updateDraft = (next: RuleSet[]) => {
+    draftRef.current = next;
     setDraft(next);
-    setRuleSets(next);
   };
-  const draftEdit = (next: RuleSet[]) => setDraft(next);
+  const commit = (next: RuleSet[]) => {
+    updateDraft(next);
+    setImportMsg(null);
+    setCheckPlan(null);
+    setOverBudget(!setRuleSets(next).ok);
+  };
+  const draftEdit = (next: RuleSet[]) => {
+    updateDraft(next);
+    setImportMsg(null);
+    setCheckPlan(null);
+  };
 
   const patchSet = (setId: string, patch: Partial<RuleSet>) =>
     commit(draft.map((s) => (s.id === setId ? { ...s, ...patch } : s)));
@@ -141,13 +239,21 @@ export function RulesPanel() {
 
   const run = () => {
     const plan = useGraphStore.getState().runRules();
+    setCheckPlan(null);
     toast(ruleRunToast(plan));
   };
 
+  // Dry run: the plan a Run would apply, painted under the header.
+  const check = () => {
+    setCheckPlan(useGraphStore.getState().checkRules());
+  };
+
   // Share a profile: one JSON document carrying the rule sets plus the tag
-  // definitions they mention (colours from this graph where they exist).
+  // definitions they mention (colours from this graph where they exist, the
+  // action's own colour otherwise).
   const exportRules = () => {
-    const doc = buildRuleDocument(ruleSets, useGraphStore.getState().tags, profileName);
+    const store = useGraphStore.getState();
+    const doc = buildRuleDocument(store.ruleSets, store.tags, profileName);
     const blob = new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -177,7 +283,12 @@ export function RulesPanel() {
     }
     const { added, replaced, rejected, plan } = useGraphStore
       .getState()
-      .applyRuleProfile(result.profile);
+      .applyRuleProfile(result.profile, { replace: replaceOnImport });
+    setProfileName(result.profile.name);
+    // The file input still holds focus, so the focus guard would treat the store
+    // update as typing: sync the draft here explicitly.
+    updateDraft(useGraphStore.getState().ruleSets);
+    setExternalUpdate(false);
     if (added === 0) {
       setImportMsg({
         kind: rejected ? "error" : "ok",
@@ -202,25 +313,131 @@ export function RulesPanel() {
     toast(ruleRunToast(plan));
   };
 
+  const graphLabels = new Set(tags.map((t) => t.label.trim().toLowerCase()).filter(Boolean));
+  const createdLabels = new Set<string>();
+  for (const set of draft) {
+    for (const rule of set.rules) {
+      for (const a of rule.then) {
+        if (a.type !== "add-tag") continue;
+        const l = a.label.trim().toLowerCase();
+        if (l) createdLabels.add(l);
+      }
+    }
+  }
+  const missingTag = (label: string): boolean => {
+    const l = label.trim().toLowerCase();
+    return !!l && !graphLabels.has(l) && !createdLabels.has(l);
+  };
+  const folderNames = folderKey ? folderKey.split("\u0000") : [];
+  const cap = ruleSetCapacity(draft);
+  const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
+  const summaryText = (summary: RuleRunPlan["summaries"][number]): string =>
+    summary.skipped
+      ? `skipped, ${SKIP_REASON[summary.skipped]}`
+      : `${summary.matched} match, ${summary.tagged} tagged, ${summary.moved} moved`;
+
   return (
-    <div data-rules-panel className="w-full min-w-0 space-y-3">
+    <div ref={rootRef} data-rules-panel className="w-full min-w-0 space-y-3">
+      <datalist id="fewer-rule-tags">
+        {tags.map((t) => (
+          <option key={t.id} value={t.label} />
+        ))}
+      </datalist>
+      <datalist id="fewer-rule-folders">
+        {folderNames.map((name) => (
+          <option key={name} value={name} />
+        ))}
+      </datalist>
+
       <div className="flex items-start justify-between gap-2">
         <p className="text-2xs text-muted-foreground leading-normal">
-          Rules run on the cards you have open, when you ask. Ctrl+Z undoes a run.
+          Rules run on the cards you have open, when you ask. Ctrl+Z undoes a run.{" "}
+          <a href="/docs/rules" target="_blank" rel="noreferrer" className="underline hover:text-foreground">
+            Rules guide
+          </a>
         </p>
-        <Button
-          size="sm"
-          variant="secondary"
-          className="h-7 shrink-0 gap-1 text-xs"
-          disabled={!hasNodes || ruleSets.length === 0}
-          title={
-            !hasNodes ? "Open a graph first" : ruleSets.length === 0 ? "Add a rule set first" : "Run rules on this graph"
-          }
-          onClick={run}
-        >
-          <Play className="h-3 w-3" /> Run
-        </Button>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 shrink-0 gap-1 text-xs"
+            disabled={!hasNodes || ruleSets.length === 0}
+            title={
+              !hasNodes
+                ? "Open a graph first"
+                : ruleSets.length === 0
+                  ? "Add a rule set first"
+                  : "Check what a run would do, without changing anything"
+            }
+            onClick={check}
+          >
+            <CheckCircle2 className="h-3 w-3" /> Check
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="h-7 shrink-0 gap-1 text-xs"
+            disabled={!hasNodes || ruleSets.length === 0}
+            title={
+              !hasNodes
+                ? "Open a graph first"
+                : ruleSets.length === 0
+                  ? "Add a rule set first"
+                  : "Run rules on this graph"
+            }
+            onClick={run}
+          >
+            <Play className="h-3 w-3" /> Run
+          </Button>
+        </div>
       </div>
+
+      {checkPlan && (
+        <div
+          role="status"
+          aria-label="Rule check result"
+          className="space-y-0.5 rounded-md border border-border/40 bg-muted/20 p-2 text-2xs"
+        >
+          {checkPlan.summaries.length === 0 ? (
+            <p className="text-muted-foreground">No enabled rule to check.</p>
+          ) : (
+            checkPlan.summaries.map((summary) => (
+              <p key={summary.ruleId} className="text-muted-foreground">
+                <span className="text-foreground">{summary.name}</span>: {summaryText(summary)}
+              </p>
+            ))
+          )}
+          <p className="text-muted-foreground">
+            {checkPlan.touched === 0
+              ? "Nothing would change."
+              : `${checkPlan.touched} ${checkPlan.touched === 1 ? "card" : "cards"} would change.`}
+            {checkPlan.foldersNotMoved > 0
+              ? ` ${checkPlan.foldersNotMoved} ${checkPlan.foldersNotMoved === 1 ? "folder stays" : "folders stay"} in place.`
+              : ""}
+          </p>
+        </div>
+      )}
+
+      {externalUpdate && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 rounded-md border border-border/40 bg-muted/20 px-2 py-1 text-2xs text-muted-foreground"
+        >
+          <span>Rules changed somewhere else while you were editing.</span>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-6 shrink-0 text-2xs"
+            onClick={() => {
+              updateDraft(ruleSets);
+              setExternalUpdate(false);
+              setCheckPlan(null);
+            }}
+          >
+            Reload
+          </Button>
+        </div>
+      )}
 
       {draft.length === 0 && (
         <p className="text-xs text-muted-foreground">
@@ -229,9 +446,9 @@ export function RulesPanel() {
         </p>
       )}
 
-      {draft.map((set) => (
+      {draft.map((set, si) => (
         <div key={set.id} className="space-y-2 rounded-lg border border-border/40 p-2.5">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             <Switch
               aria-label="Enable rule set"
               checked={set.enabled}
@@ -240,183 +457,375 @@ export function RulesPanel() {
             <Input
               aria-label="Rule set name"
               value={set.name}
-              onChange={(e) => draftEdit(draft.map((s) => (s.id === set.id ? { ...s, name: e.target.value } : s)))}
-              onBlur={() => setRuleSets(draft)}
+              onChange={(e) =>
+                draftEdit(draft.map((s) => (s.id === set.id ? { ...s, name: e.target.value } : s)))
+              }
+              onBlur={() => commit(draftRef.current)}
+              onKeyDown={commitOnEnter}
               className="h-7 text-xs"
             />
             <Button
               size="icon"
               variant="ghost"
-              aria-label="Delete rule set"
-              className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
-              onClick={() => commit(draft.filter((s) => s.id !== set.id))}
+              aria-label="Move rule set up"
+              className="h-7 w-6 shrink-0 text-muted-foreground"
+              disabled={si === 0}
+              onClick={() => commit(moveAt(draft, si, si - 1))}
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <ChevronUp className="h-3.5 w-3.5" />
             </Button>
-          </div>
-
-          {set.rules.map((rule) => (
-            <div key={rule.id} className="space-y-1.5 rounded-md bg-muted/20 p-2">
-              <div className="flex items-center gap-1.5">
-                <Switch
-                  aria-label="Enable rule"
-                  checked={rule.enabled}
-                  onCheckedChange={(v) => patchRule(set.id, rule.id, { enabled: v })}
-                />
-                <Input
-                  aria-label="Rule name"
-                  value={rule.name}
-                  onChange={(e) => editRule(set.id, rule.id, { name: e.target.value })}
-                  onBlur={() => setRuleSets(draft)}
-                  className="h-7 text-xs"
-                />
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label="Move rule set down"
+              className="h-7 w-6 shrink-0 text-muted-foreground"
+              disabled={si === draft.length - 1}
+              onClick={() => commit(moveAt(draft, si, si + 1))}
+            >
+              <ChevronDown className="h-3.5 w-3.5" />
+            </Button>
+            {confirmDelete === `set:${set.id}` ? (
+              <>
                 <Button
                   size="icon"
                   variant="ghost"
-                  aria-label="Delete rule"
-                  className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
+                  aria-label="Confirm delete rule set"
+                  className="h-7 w-7 shrink-0 text-destructive"
+                  onClick={() => {
+                    setConfirmDelete(null);
+                    commit(draft.filter((s) => s.id !== set.id));
+                  }}
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label="Cancel delete rule set"
+                  className="h-7 w-7 shrink-0 text-muted-foreground"
+                  onClick={() => setConfirmDelete(null)}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </Button>
+              </>
+            ) : (
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label="Delete rule set"
+                className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
+                onClick={() => setConfirmDelete(`set:${set.id}`)}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            )}
+          </div>
+
+          {set.rules.map((rule, ri) => {
+            const issue = ruleIssue(rule);
+            return (
+              <div key={rule.id} className="space-y-1.5 rounded-md bg-muted/20 p-2">
+                <div className="flex items-center gap-1">
+                  <Switch
+                    aria-label="Enable rule"
+                    checked={rule.enabled}
+                    onCheckedChange={(v) => patchRule(set.id, rule.id, { enabled: v })}
+                  />
+                  <Input
+                    aria-label="Rule name"
+                    value={rule.name}
+                    autoFocus={focusRuleId === rule.id}
+                    onChange={(e) => editRule(set.id, rule.id, { name: e.target.value })}
+                    onBlur={() => commit(draftRef.current)}
+                    onKeyDown={commitOnEnter}
+                    className="h-7 text-xs"
+                  />
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    aria-label="Move rule up"
+                    className="h-7 w-6 shrink-0 text-muted-foreground"
+                    disabled={ri === 0}
+                    onClick={() => patchSet(set.id, { rules: moveAt(set.rules, ri, ri - 1) })}
+                  >
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    aria-label="Move rule down"
+                    className="h-7 w-6 shrink-0 text-muted-foreground"
+                    disabled={ri === set.rules.length - 1}
+                    onClick={() => patchSet(set.id, { rules: moveAt(set.rules, ri, ri + 1) })}
+                  >
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  </Button>
+                  {confirmDelete === `rule:${rule.id}` ? (
+                    <>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="Confirm delete rule"
+                        className="h-7 w-7 shrink-0 text-destructive"
+                        onClick={() => {
+                          setConfirmDelete(null);
+                          patchSet(set.id, { rules: set.rules.filter((r) => r.id !== rule.id) });
+                        }}
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="Cancel delete rule"
+                        className="h-7 w-7 shrink-0 text-muted-foreground"
+                        onClick={() => setConfirmDelete(null)}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label="Delete rule"
+                      className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
+                      onClick={() => setConfirmDelete(`rule:${rule.id}`)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+
+                {issue && (
+                  <p className="text-2xs text-amber-600 dark:text-amber-500">Skipped: {issue}</p>
+                )}
+
+                {rule.if.map((c, i) => (
+                  <div key={c.id ?? `c-${i}`} className="space-y-0.5">
+                    <div className="flex items-center gap-1">
+                      <span className="w-6 shrink-0 text-2xs text-muted-foreground">if</span>
+                      <select
+                        aria-label="Condition field"
+                        className={SELECT_CLASS}
+                        value={c.field}
+                        onChange={(e) => {
+                          const field = e.target.value as ConditionField;
+                          withConditions(set.id, rule.id, (cs) =>
+                            cs.map((x, j) =>
+                              j === i
+                                ? { ...x, field, op: CONDITION_OPS_BY_FIELD[field][0], value: x.value }
+                                : x,
+                            ),
+                          );
+                        }}
+                      >
+                        {CONDITION_FIELDS.map((f) => (
+                          <option key={f} value={f}>
+                            {FIELD_LABEL[f]}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        aria-label="Condition operator"
+                        className={SELECT_CLASS}
+                        value={c.op}
+                        onChange={(e) => {
+                          const op = e.target.value as ConditionOp;
+                          withConditions(set.id, rule.id, (cs) =>
+                            cs.map((x, j) => (j === i ? { ...x, op } : x)),
+                          );
+                        }}
+                      >
+                        {CONDITION_OPS_BY_FIELD[c.field].map((op) => (
+                          <option key={op} value={op}>
+                            {OP_LABEL[op]}
+                          </option>
+                        ))}
+                      </select>
+                      {c.field === "category" ? (
+                        <select
+                          aria-label="Condition value"
+                          className={`${SELECT_CLASS} min-w-0 flex-1`}
+                          value={c.value}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            patchRule(set.id, rule.id, {
+                              if: rule.if.map((x, j) => (j === i ? { ...x, value } : x)),
+                            });
+                          }}
+                        >
+                          <option value="">Choose a type</option>
+                          {FILE_CATEGORIES.map((cat) => (
+                            <option key={cat} value={cat}>
+                              {CATEGORY_META[cat].label}
+                            </option>
+                          ))}
+                          {c.value && !(FILE_CATEGORIES as readonly string[]).includes(c.value) ? (
+                            <option value={c.value}>{c.value}</option>
+                          ) : null}
+                        </select>
+                      ) : (
+                        <Input
+                          aria-label="Condition value"
+                          value={c.value}
+                          placeholder={valuePlaceholder(c)}
+                          list={c.field === "tag" ? "fewer-rule-tags" : undefined}
+                          onChange={(e) =>
+                            editRule(set.id, rule.id, {
+                              if: rule.if.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)),
+                            })
+                          }
+                          onBlur={() => commit(draftRef.current)}
+                          onKeyDown={commitOnEnter}
+                          className="h-7 min-w-0 flex-1 text-xs"
+                        />
+                      )}
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="Remove condition"
+                        className="h-7 w-7 shrink-0 text-muted-foreground"
+                        disabled={rule.if.length <= 1}
+                        onClick={() => withConditions(set.id, rule.id, (cs) => cs.filter((_, j) => j !== i))}
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </div>
+                    {c.field === "tag" && c.op === "has" && missingTag(c.value) && (
+                      <p className="pl-6 text-2xs text-muted-foreground">
+                        No tag named &quot;{c.value.trim()}&quot; in this graph yet.
+                      </p>
+                    )}
+                  </div>
+                ))}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 gap-1 text-2xs"
                   onClick={() =>
-                    commit(
-                      draft.map((s) =>
-                        s.id === set.id ? { ...s, rules: s.rules.filter((r) => r.id !== rule.id) } : s,
-                      ),
-                    )
+                    withConditions(set.id, rule.id, (cs) => [
+                      ...cs,
+                      { id: `c-${uuid().slice(0, 8)}`, field: "label", op: "contains", value: "" },
+                    ])
                   }
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Plus className="h-3 w-3" /> Condition
+                </Button>
+
+                {rule.then.map((a, i) => (
+                  <div key={a.id ?? `a-${i}`} className="space-y-0.5">
+                    <div className="flex items-center gap-1">
+                      <span className="w-6 shrink-0 text-2xs text-muted-foreground">then</span>
+                      <select
+                        aria-label="Action type"
+                        className={SELECT_CLASS}
+                        value={a.type}
+                        onChange={(e) => {
+                          const type = e.target.value as ActionType;
+                          withActions(set.id, rule.id, (as) =>
+                            as.map((x, j) => {
+                              if (j !== i) return x;
+                              const { color: _drop, ...rest } = x as {
+                                id?: string;
+                                type: ActionType;
+                                label: string;
+                                color?: string;
+                              };
+                              return { ...rest, type } as RuleAction;
+                            }),
+                          );
+                        }}
+                      >
+                        {ACTION_TYPES.map((t) => (
+                          <option key={t} value={t}>
+                            {ACTION_LABEL[t]}
+                          </option>
+                        ))}
+                      </select>
+                      <Input
+                        aria-label="Action label"
+                        value={a.label}
+                        placeholder={a.type === "move-to-folder" ? "Folder name" : "Tag name"}
+                        list={a.type === "move-to-folder" ? "fewer-rule-folders" : "fewer-rule-tags"}
+                        onChange={(e) => {
+                          const label = e.target.value;
+                          editRule(set.id, rule.id, {
+                            then: rule.then.map((x, j) => (j === i ? ({ ...x, label } as RuleAction) : x)),
+                          });
+                        }}
+                        onBlur={() => commit(draftRef.current)}
+                        onKeyDown={commitOnEnter}
+                        className="h-7 min-w-0 flex-1 text-xs"
+                      />
+                      {a.type === "add-tag" && (
+                        <select
+                          aria-label="Tag colour"
+                          title="Colour for the tag this action creates"
+                          className={SELECT_CLASS}
+                          value={a.color ?? ""}
+                          onChange={(e) => {
+                            const color = e.target.value;
+                            withActions(set.id, rule.id, (as) =>
+                              as.map((x, j) => {
+                                if (j !== i || x.type !== "add-tag") return x;
+                                const { color: _drop, ...rest } = x;
+                                return (color ? { ...rest, color } : rest) as RuleAction;
+                              }),
+                            );
+                          }}
+                        >
+                          {COLOR_OPTIONS.map((color) => (
+                            <option key={color || "default"} value={color}>
+                              {color || "Default colour"}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="Remove action"
+                        className="h-7 w-7 shrink-0 text-muted-foreground"
+                        disabled={rule.then.length <= 1}
+                        onClick={() => withActions(set.id, rule.id, (as) => as.filter((_, j) => j !== i))}
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </div>
+                    {a.type === "remove-tag" && missingTag(a.label) && (
+                      <p className="pl-6 text-2xs text-muted-foreground">
+                        No tag named &quot;{a.label.trim()}&quot; in this graph yet.
+                      </p>
+                    )}
+                  </div>
+                ))}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 gap-1 text-2xs"
+                  onClick={() =>
+                    withActions(set.id, rule.id, (as) => [
+                      ...as,
+                      { id: `a-${uuid().slice(0, 8)}`, type: "add-tag", label: "New tag" },
+                    ])
+                  }
+                >
+                  <Plus className="h-3 w-3" /> Action
                 </Button>
               </div>
-
-              {rule.if.map((c, i) => (
-                <div key={i} className="flex items-center gap-1">
-                  <span className="w-6 shrink-0 text-2xs text-muted-foreground">if</span>
-                  <select
-                    aria-label="Condition field"
-                    className={SELECT_CLASS}
-                    value={c.field}
-                    onChange={(e) => {
-                      const field = e.target.value as ConditionField;
-                      withConditions(set.id, rule.id, (cs) =>
-                        cs.map((x, j) => (j === i ? { field, op: CONDITION_OPS_BY_FIELD[field][0], value: x.value } : x)),
-                      );
-                    }}
-                  >
-                    {CONDITION_FIELDS.map((f) => (
-                      <option key={f} value={f}>
-                        {FIELD_LABEL[f]}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Condition operator"
-                    className={SELECT_CLASS}
-                    value={c.op}
-                    onChange={(e) => {
-                      const op = e.target.value as ConditionOp;
-                      withConditions(set.id, rule.id, (cs) => cs.map((x, j) => (j === i ? { ...x, op } : x)));
-                    }}
-                  >
-                    {CONDITION_OPS_BY_FIELD[c.field].map((op) => (
-                      <option key={op} value={op}>
-                        {OP_LABEL[op]}
-                      </option>
-                    ))}
-                  </select>
-                  <Input
-                    aria-label="Condition value"
-                    value={c.value}
-                    onChange={(e) =>
-                      editRule(set.id, rule.id, {
-                        if: rule.if.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)),
-                      })
-                    }
-                    onBlur={() => setRuleSets(draft)}
-                    className="h-7 text-xs"
-                  />
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label="Remove condition"
-                    className="h-7 w-7 shrink-0 text-muted-foreground"
-                    disabled={rule.if.length <= 1}
-                    onClick={() => withConditions(set.id, rule.id, (cs) => cs.filter((_, j) => j !== i))}
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
-                </div>
-              ))}
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-6 gap-1 text-2xs"
-                onClick={() =>
-                  withConditions(set.id, rule.id, (cs) => [...cs, { field: "label", op: "contains", value: "" }])
-                }
-              >
-                <Plus className="h-3 w-3" /> Condition
-              </Button>
-
-              {rule.then.map((a, i) => (
-                <div key={i} className="flex items-center gap-1">
-                  <span className="w-6 shrink-0 text-2xs text-muted-foreground">then</span>
-                  <select
-                    aria-label="Action type"
-                    className={SELECT_CLASS}
-                    value={a.type}
-                    onChange={(e) => {
-                      const type = e.target.value as ActionType;
-                      withActions(set.id, rule.id, (as) =>
-                        as.map((x, j) => (j === i ? ({ type, label: x.label } as RuleAction) : x)),
-                      );
-                    }}
-                  >
-                    {ACTION_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {ACTION_LABEL[t]}
-                      </option>
-                    ))}
-                  </select>
-                  <Input
-                    aria-label="Action label"
-                    value={a.label}
-                    placeholder={a.type === "move-to-folder" ? "Folder name" : "Tag name"}
-                    onChange={(e) => {
-                      const label = e.target.value;
-                      editRule(set.id, rule.id, {
-                        then: rule.then.map((x, j) => (j === i ? ({ ...x, label } as RuleAction) : x)),
-                      });
-                    }}
-                    onBlur={() => setRuleSets(draft)}
-                    className="h-7 text-xs"
-                  />
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label="Remove action"
-                    className="h-7 w-7 shrink-0 text-muted-foreground"
-                    disabled={rule.then.length <= 1}
-                    onClick={() => withActions(set.id, rule.id, (as) => as.filter((_, j) => j !== i))}
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
-                </div>
-              ))}
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-6 gap-1 text-2xs"
-                onClick={() => withActions(set.id, rule.id, (as) => [...as, { type: "add-tag", label: "New tag" }])}
-              >
-                <Plus className="h-3 w-3" /> Action
-              </Button>
-            </div>
-          ))}
+            );
+          })}
 
           <Button
             size="sm"
             variant="ghost"
             className="h-7 gap-1 text-xs"
-            onClick={() => patchSet(set.id, { rules: [...set.rules, newRule()] })}
+            onClick={() => {
+              const added = newRule();
+              setFocusRuleId(added.id);
+              patchSet(set.id, { rules: [...set.rules, added] });
+            }}
           >
             <Plus className="h-3 w-3" /> Rule
           </Button>
@@ -433,13 +842,15 @@ export function RulesPanel() {
       </Button>
 
       {/* Share a profile (T-272 child 4): one JSON document with the sets and
-          the tags they mention. Importing merges the sets and runs them. */}
+          the tags they mention. Importing merges the sets (or replaces the
+          list when asked) and runs them. */}
       <div className="space-y-1.5 rounded-lg border border-border/40 p-2.5">
         <div className="flex items-center gap-1.5">
           <Input
             aria-label="Profile name"
             value={profileName}
             onChange={(e) => setProfileName(e.target.value)}
+            onKeyDown={commitOnEnter}
             className="h-7 text-xs"
           />
           <Button
@@ -472,6 +883,16 @@ export function RulesPanel() {
             />
           </label>
         </div>
+        <label className="flex items-center gap-1.5 text-2xs text-muted-foreground">
+          <input
+            type="checkbox"
+            aria-label="Replace my rule sets on import"
+            checked={replaceOnImport}
+            onChange={(e) => setReplaceOnImport(e.target.checked)}
+            className="h-3 w-3"
+          />
+          Replace my rule sets on import
+        </label>
         {importMsg && (
           <p
             role="status"
@@ -483,6 +904,17 @@ export function RulesPanel() {
           </p>
         )}
       </div>
+
+      <p className="text-2xs text-muted-foreground">
+        {cap.sets}/{cap.maxSets} sets, {cap.rules} {cap.rules === 1 ? "rule" : "rules"}, {kb(cap.bytes)} of{" "}
+        {Math.round(cap.maxBytes / 1024)} KB synced.
+      </p>
+      {overBudget && (
+        <p role="alert" className="text-2xs text-destructive">
+          That edit is over the {Math.round(cap.maxBytes / 1024)} KB sync limit, so it was not saved.
+          Remove a rule or a set to fit.
+        </p>
+      )}
     </div>
   );
 }

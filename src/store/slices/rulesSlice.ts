@@ -55,6 +55,8 @@ export type RulesSliceCreator = StateCreator<
     ruleSets: RuleSet[];
     setRuleSets: (next: unknown) => RuleSetsWriteResult;
     runRules: (opts?: { tagColors?: RuleTagDef[]; trigger?: RuleTrigger }) => RuleRunPlan;
+    /** Dry run: the same plan `runRules` would apply, without touching graph or history. */
+    checkRules: (opts?: { trigger?: RuleTrigger }) => RuleRunPlan;
     /** Merge (or replace) a validated profile's rule sets into the account's and run them. */
     applyRuleProfile: (
       profile: {
@@ -76,6 +78,20 @@ export const createRulesSlice: RulesSliceCreator = (set, get) => ({
     }
     set({ ruleSets });
     return { ok: true, overBudget: false, ruleSets };
+  },
+
+  /**
+   * Dry run (T-396): what a run would do, without touching the graph or the
+   * history. The panel's Check button paints the per-rule summaries from it.
+   */
+  checkRules: (opts) => {
+    const state = get();
+    if (!can("rules", state.tier)) {
+      return { ...emptyRulePlan(opts?.trigger ?? "manual"), blocked: "tier" };
+    }
+    return evaluateRules(state.nodes, state.edges, state.tags, state.ruleSets, {
+      trigger: opts?.trigger ?? "manual",
+    });
   },
 
   /**

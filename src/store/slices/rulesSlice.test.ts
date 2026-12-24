@@ -67,8 +67,10 @@ describe("rulesSlice", () => {
     expect(s().ruleSets[0].enabled).toBe(true);
     const rule = s().ruleSets[0].rules[0];
     expect(rule).toMatchObject({ id: "r1", name: "Tag shots", when: ["manual"] });
-    expect(rule.if).toEqual([{ field: "extension", op: "glob", value: "*.png" }]);
-    expect(rule.then).toEqual([{ type: "add-tag", label: "Images" }]);
+    expect(rule.if).toMatchObject([{ field: "extension", op: "glob", value: "*.png" }]);
+    expect(rule.then).toMatchObject([{ type: "add-tag", label: "Images" }]);
+    expect(rule.if[0].id).toBeTruthy();
+    expect(rule.then[0].id).toBeTruthy();
   });
 
   test("drops unknown condition fields and action types, and refuses anything that is not a list", () => {
@@ -487,5 +489,43 @@ describe("applyRuleProfile (share import, T-272 child 4)", () => {
     expect(s().ruleSets).toEqual([]);
     expect(s().tags).toEqual([]);
     expect(s().past).toHaveLength(0);
+  });
+});
+
+describe("checkRules (dry run, T-396)", () => {
+  beforeEach(reset);
+
+  test("returns the plan without touching the graph, the tags or the history", () => {
+    useGraphStore.setState({
+      nodes: [file("shot", "png")],
+      ruleSets: sanitizeRuleSets(
+        [
+          {
+            name: "S",
+            rules: [
+              {
+                name: "Shots",
+                if: [{ field: "extension", op: "glob", value: "*.png" }],
+                then: [{ type: "add-tag", label: "Images" }],
+              },
+            ],
+          },
+        ],
+        { makeId: () => "fixed" },
+      ),
+    });
+    const plan = s().checkRules();
+    expect(plan.touched).toBe(1);
+    expect(plan.summaries[0]).toMatchObject({ matched: 1, tagged: 1, moved: 0 });
+    expect(plan.tagsToCreate).toEqual([{ label: "Images" }]);
+    // Dry run: nothing written.
+    expect(s().tags).toEqual([]);
+    expect(s().nodes[0].data.tagIds).toBeUndefined();
+    expect(s().past).toHaveLength(0);
+  });
+
+  test("below Pro it reports the run as blocked instead of planning", () => {
+    useGraphStore.setState({ tier: "free", nodes: [file("shot", "png")] });
+    expect(s().checkRules().blocked).toBe("tier");
   });
 });
