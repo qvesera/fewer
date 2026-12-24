@@ -11514,32 +11514,32 @@ tasks:
   session_count: 1
 - id: "T-395"
   title: "Rules 3/5: gating, toast copy and panel availability"
-  status: "in-progress"
+  status: "review"
   type: "feat"
   area: "rules"
   tier: 1
   estimate_min: 180
   estimate_basis: "cli"
   issue: 879
-  pr: null
+  pr: 884
   internal: false
   milestone: null
   blocked_by: []
   parent: "T-392"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-24T12:30:29Z"
   notes: ["2026-12-24T12:31:36Z · Rules follow-up (T-392), see review findings"]
   sessions:
   - start: "2026-12-24T13:00:28Z"
-    end: null
+    end: "2026-12-24T13:15:08Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "One Pro gate via can(), panel hidden below Pro, store blocks runs/imports, truthful toasts, sidebar Rules placement, docked Manage rules scroll; PR #884"
+    proof: ["21aa1408", "d83297ba", "15e81c4a", "#884"]
+    effort: {commits: 3, files: 13, insertions: 419, deletions: 84}
+  spent_min: 15
   session_count: 1
 - id: "T-396"
   title: "Rules 4/5: editor UX pass (reorder, Check, hints, confirm)"
