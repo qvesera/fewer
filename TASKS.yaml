@@ -11485,32 +11485,32 @@ tasks:
   session_count: 1
 - id: "T-394"
   title: "Rules 2/5: engine performance and regex safety"
-  status: "in-progress"
+  status: "review"
   type: "feat"
   area: "rules"
   tier: 1
   estimate_min: 180
   estimate_basis: "cli"
   issue: 878
-  pr: null
+  pr: 883
   internal: false
   milestone: null
   blocked_by: []
   parent: "T-392"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-24T12:30:29Z"
   notes: ["2026-12-24T12:31:36Z · Rules follow-up (T-392), see review findings"]
   sessions:
   - start: "2026-12-24T12:54:57Z"
-    end: null
+    end: "2026-12-24T12:58:47Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "Compile conditions once per run, regex guard (length + nested quantifiers), perf smoke test; PR #883"
+    proof: ["1c47ed25", "#883"]
+    effort: {commits: 1, files: 4, insertions: 193, deletions: 55}
+  spent_min: 4
   session_count: 1
 - id: "T-395"
   title: "Rules 3/5: gating, toast copy and panel availability"
