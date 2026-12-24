@@ -11398,7 +11398,7 @@ tasks:
   session_count: 1
 - id: "T-391"
   title: "Rules 5/5: docs, changelog, e2e and the trigger seam"
-  status: "triaged"
+  status: "in-progress"
   type: "feat"
   area: "rules"
   tier: 1
@@ -11416,6 +11416,12 @@ tasks:
   assignee: "qvesera"
   created_at: "2026-12-23T22:24:17Z"
   notes: []
-  sessions: []
+  sessions:
+  - start: "2026-12-24T11:33:53Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
