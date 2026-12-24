@@ -15,12 +15,14 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { useGraphStore } from "@/store/graphStore";
 import { can } from "@/lib/fewer/tiers";
-import { TAG_PALETTE } from "@/lib/fewer/tags";
+import { TAG_FALLBACK_COLOR } from "@/lib/fewer/tags";
 import { CATEGORY_META, FILE_CATEGORIES } from "@/lib/fewer/categoryMeta";
+import { HexColorInput, HexColorPicker } from "react-colorful";
 import {
   ACTION_TYPES,
   CONDITION_FIELDS,
@@ -108,8 +110,6 @@ const commitOnEnter = (e: KeyboardEvent<HTMLInputElement>) => {
   }
 };
 
-const COLOR_OPTIONS: string[] = [...new Set(["", ...TAG_PALETTE])];
-
 const SKIP_REASON: Record<"empty" | "incomplete", string> = {
   empty: "needs a condition and an action",
   incomplete: "a condition is missing a value",
@@ -169,6 +169,7 @@ export function RulesPanel() {
   const [overBudget, setOverBudget] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [focusRuleId, setFocusRuleId] = useState<string | null>(null);
+  const [colorPickerFor, setColorPickerFor] = useState<string | null>(null);
   const [externalUpdate, setExternalUpdate] = useState(false);
 
   // The store is the source of truth (cloud settings land here too), but never
@@ -236,6 +237,16 @@ export function RulesPanel() {
     const rule = findRule(setId, ruleId);
     if (rule) patchRule(setId, ruleId, { then: fn(rule.then) });
   };
+  // Colour for an add-tag action: the same react-colorful picker the Tags panel
+  // and the group menu use; an undefined colour means "use the default".
+  const setActionColor = (setId: string, ruleId: string, index: number, color: string | undefined) =>
+    withActions(setId, ruleId, (as) =>
+      as.map((x, j) => {
+        if (j !== index || x.type !== "add-tag") return x;
+        const { color: _drop, ...rest } = x;
+        return (color ? { ...rest, color } : rest) as RuleAction;
+      }),
+    );
 
   const run = () => {
     const plan = useGraphStore.getState().runRules();
@@ -759,28 +770,60 @@ export function RulesPanel() {
                         className="h-7 min-w-0 flex-1 text-xs"
                       />
                       {a.type === "add-tag" && (
-                        <select
-                          aria-label="Tag colour"
-                          title="Colour for the tag this action creates"
-                          className={SELECT_CLASS}
-                          value={a.color ?? ""}
-                          onChange={(e) => {
-                            const color = e.target.value;
-                            withActions(set.id, rule.id, (as) =>
-                              as.map((x, j) => {
-                                if (j !== i || x.type !== "add-tag") return x;
-                                const { color: _drop, ...rest } = x;
-                                return (color ? { ...rest, color } : rest) as RuleAction;
-                              }),
-                            );
-                          }}
+                        <Popover
+                          open={!!a.id && colorPickerFor === a.id}
+                          onOpenChange={(open) => setColorPickerFor(open ? (a.id ?? null) : null)}
                         >
-                          {COLOR_OPTIONS.map((color) => (
-                            <option key={color || "default"} value={color}>
-                              {color || "Default colour"}
-                            </option>
-                          ))}
-                        </select>
+                          <PopoverTrigger asChild>
+                            <button
+                              type="button"
+                              aria-label="Tag colour"
+                              title="Colour for the tag this action creates"
+                              aria-expanded={!!a.id && colorPickerFor === a.id}
+                              className={`h-5 w-5 shrink-0 cursor-pointer rounded-full transition-transform hover:scale-110 ${
+                                a.color ? "ring-1 ring-white/40" : "border border-dashed border-border/70 bg-muted/30"
+                              }`}
+                              style={a.color ? { background: a.color } : undefined}
+                            />
+                          </PopoverTrigger>
+                          <PopoverContent align="end" className="w-56 space-y-2 p-2.5">
+                            <div className="text-2xs text-muted-foreground">
+                              Tag colour for {a.label.trim() || "this action"}
+                            </div>
+                            <div className="overflow-hidden rounded-md">
+                              <HexColorPicker
+                                color={a.color ?? TAG_FALLBACK_COLOR}
+                                onChange={(c) => setActionColor(set.id, rule.id, i, c)}
+                                aria-label="Tag colour picker"
+                                style={{ width: "100%", height: 120 }}
+                              />
+                            </div>
+                            <HexColorInput
+                              color={a.color ?? TAG_FALLBACK_COLOR}
+                              onChange={(c) => setActionColor(set.id, rule.id, i, c)}
+                              prefixed
+                              aria-label="Tag colour hex value"
+                              className="w-full rounded-md border border-border bg-background px-2 py-1 font-mono text-xs text-foreground outline-none focus:ring-1 focus:ring-primary/60"
+                            />
+                            <div className="flex items-center justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setActionColor(set.id, rule.id, i, undefined)}
+                                className="rounded-md border border-border/60 px-2 py-1 text-2xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                              >
+                                Default colour
+                              </button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 text-2xs"
+                                onClick={() => setColorPickerFor(null)}
+                              >
+                                Done
+                              </Button>
+                            </div>
+                          </PopoverContent>
+                        </Popover>
                       )}
                       <Button
                         size="icon"

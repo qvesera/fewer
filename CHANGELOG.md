@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Rules editor: Type picks a category from a list, tag and folder fields suggest existing names, an add-tag action can pick a tag colour, half-built rules and refused regexes show why they will be skipped, and a footer shows set, rule and KB capacity
+- Rules editor: Type picks a category from a list, tag and folder fields suggest existing names, an add-tag action picks its tag colour with the same react-colorful picker tags and groups use (with a Default colour reset), half-built rules and refused regexes show why they will be skipped, and a footer shows set, rule and KB capacity
 - Rules editor: Enter commits a field, deleting asks for confirmation first, a change made elsewhere never overwrites a value being typed (a Reload strip appears instead), and exporting reads the saved rules
 
 ### Fixed
