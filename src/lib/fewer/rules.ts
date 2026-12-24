@@ -121,12 +121,42 @@ function fieldText(node: FewerNode, field: ConditionField): string {
   }
 }
 
+/** Longest regex a rule may carry: an imported profile is untrusted input. */
+export const MAX_REGEX_PATTERN = 200;
+
+/**
+ * Nested quantifiers (`(a+)+`, `(.*)*`, `(\w+\s?)*`) are the classic
+ * catastrophic-backtracking shape: one long card name can then stall the main
+ * thread for minutes. A heuristic, not a proof: it catches the shapes people
+ * actually hit while still allowing ordinary patterns like `(foo|bar)+`.
+ */
+const NESTED_QUANTIFIER = /\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)\s*(?:[+*]|\{\d)/;
+
+/** Why a `regex` condition cannot be used, or `null` when it is safe to run. */
+export function regexProblem(value: string): string | null {
+  const pattern = value.trim();
+  if (!pattern) return "empty pattern";
+  if (pattern.length > MAX_REGEX_PATTERN) {
+    return `pattern is longer than ${MAX_REGEX_PATTERN} characters`;
+  }
+  if (NESTED_QUANTIFIER.test(pattern)) return "nested quantifier (like (a+)+) can hang the page";
+  try {
+    new RegExp(pattern, "i");
+  } catch {
+    return "not a valid regular expression";
+  }
+  return null;
+}
+
 /** True when every part of the condition is filled in the way its field needs. */
 export function conditionIsComplete(c: RuleCondition): boolean {
   if (!CONDITION_OPS_BY_FIELD[c.field]?.includes(c.op)) return false;
   const value = c.value.trim();
   if (value === "") return false;
   if (c.field === "size" || c.field === "depth") return Number.isFinite(Number(value));
+  // An invalid or pathological regex makes the rule inert instead of running
+  // a pattern that matches nothing or stalls the page.
+  if (c.op === "regex") return regexProblem(value) === null;
   return true;
 }
 
@@ -146,6 +176,71 @@ export function ruleSkipReason(rule: Pick<Rule, "if" | "then">): "empty" | "inco
   return null;
 }
 
+const EMPTY_LABELS: ReadonlySet<string> = new Set();
+
+/** A compiled condition: built once per rule per run, called once per card. */
+export type CompiledCondition = (node: FewerNode, labels: ReadonlySet<string>) => boolean;
+
+/**
+ * Compile one condition into a per-card test. Everything that does not depend
+ * on the card (the `RegExp` for a `regex`/`glob`, the numeric target) is built
+ * here once instead of per node per condition: a 30-rule set over 10k cards
+ * would otherwise compile the same pattern thousands of times per run.
+ *
+ * `labels` is the card's tag labels as the run sees them (lowercase). A
+ * `regex` is compiled with the `i` flag; an invalid or pathological pattern
+ * (see `regexProblem`) matches nothing and never throws.
+ */
+export function compileCondition(c: RuleCondition): CompiledCondition {
+  const value = c.value.trim();
+  const want = value.toLowerCase();
+  if (c.field === "tag") {
+    return c.op === "missing"
+      ? (_node, labels) => !labels.has(want)
+      : (_node, labels) => labels.has(want);
+  }
+  if (c.field === "size" || c.field === "depth") {
+    const target = Number(value);
+    if (!Number.isFinite(target)) return () => false;
+    const read = (node: FewerNode) =>
+      Number(c.field === "size" ? node.data.size ?? 0 : node.data.depth ?? 0);
+    if (c.op === "gt") return (node) => read(node) > target;
+    if (c.op === "lt") return (node) => read(node) < target;
+    if (c.op === "equals") return (node) => read(node) === target;
+    return () => false;
+  }
+  // Extensions are stored without the dot; compare them WITH one so `png`,
+  // `.png` and `*.png` all mean the same thing in a rule.
+  const wantText = c.field === "extension" && !want.startsWith(".") ? `.${want}` : want;
+  const textOf = (node: FewerNode) => {
+    const text = fieldText(node, c.field);
+    return c.field === "extension" ? (text ? `.${text}` : "") : text;
+  };
+  switch (c.op) {
+    case "contains":
+      return (node) => textOf(node).toLowerCase().includes(want);
+    case "equals":
+      return (node) => textOf(node).toLowerCase() === wantText;
+    case "glob": {
+      const re = parseKeywordGlob(value);
+      return re
+        ? (node) => re.test(textOf(node))
+        : (node) => textOf(node).toLowerCase() === wantText;
+    }
+    case "regex": {
+      if (regexProblem(value)) return () => false;
+      const re = new RegExp(value, "i");
+      return (node) => re.test(textOf(node));
+    }
+    case "has":
+      return (node) => textOf(node).toLowerCase().length > 0;
+    case "missing":
+      return (node) => textOf(node).toLowerCase().length === 0;
+    default:
+      return () => false;
+  }
+}
+
 /**
  * Does one condition match this card? `tagLabelById` maps tag ids to labels so
  * a `tag` condition compares labels, not ids.
@@ -158,6 +253,9 @@ export function ruleSkipReason(rule: Pick<Rule, "if" | "then">): "empty" | "inco
  * `currentLabels` is the card's tag labels as the run sees them (lowercase).
  * The store passes the live state so a `tag` condition also sees labels an
  * earlier rule added in the same run; omit it to read the card's own tags.
+ *
+ * Convenience wrapper around `compileCondition` for one-off calls; the engine
+ * compiles each condition once per run and calls the result per card.
  */
 export function matchesCondition(
   node: FewerNode,
@@ -165,58 +263,17 @@ export function matchesCondition(
   tagLabelById: Map<string, string>,
   currentLabels?: string[],
 ): boolean {
-  const value = c.value.trim();
-  const want = value.toLowerCase();
-  if (c.field === "tag") {
-    const labels = currentLabels
+  const test = compileCondition(c);
+  if (c.field !== "tag") return test(node, EMPTY_LABELS);
+  const labels = new Set<string>(
+    currentLabels
       ? currentLabels.map((l) => l.trim().toLowerCase()).filter(Boolean)
       : (node.data.tagIds ?? [])
           .map((id) => tagLabelById.get(id))
           .filter((l): l is string => !!l)
-          .map((l) => l.trim().toLowerCase());
-    return c.op === "missing" ? !labels.includes(want) : labels.includes(want);
-  }
-  if (c.field === "size" || c.field === "depth") {
-    const actual = Number(c.field === "size" ? node.data.size ?? 0 : node.data.depth ?? 0);
-    const target = Number(value);
-    if (!Number.isFinite(target)) return false;
-    if (c.op === "gt") return actual > target;
-    if (c.op === "lt") return actual < target;
-    if (c.op === "equals") return actual === target;
-    return false;
-  }
-  let text = fieldText(node, c.field);
-  let wantText = want;
-  // Extensions are stored without the dot; compare them WITH one so `png`,
-  // `.png` and `*.png` all mean the same thing in a rule.
-  if (c.field === "extension") {
-    text = text ? `.${text}` : "";
-    wantText = want.startsWith(".") ? want : `.${want}`;
-  }
-  const lower = text.toLowerCase();
-  switch (c.op) {
-    case "contains":
-      return lower.includes(want);
-    case "equals":
-      return lower === wantText;
-    case "glob": {
-      const re = parseKeywordGlob(value);
-      return re ? re.test(text) : lower === wantText;
-    }
-    case "regex": {
-      try {
-        return new RegExp(value, "i").test(text);
-      } catch {
-        return false;
-      }
-    }
-    case "has":
-      return lower.length > 0;
-    case "missing":
-      return lower.length === 0;
-    default:
-      return false;
-  }
+          .map((l) => l.trim().toLowerCase()),
+  );
+  return test(node, labels);
 }
 
 /** What one rule did (or why it did nothing), for the run's toast. */
@@ -280,7 +337,6 @@ export function evaluateRules(
 ): RuleRunPlan {
   const trigger = opts.trigger ?? "manual";
   const tagById = new Map(tags.map((t) => [t.id, t] as const));
-  const tagLabelById = new Map(tags.map((t) => [t.id, t.label] as const));
 
   // Label state per node, lowercase keys; displayLabel keeps the case to write.
   const displayLabel = new Map<string, string>();
@@ -342,9 +398,13 @@ export function evaluateRules(
         continue;
       }
 
-      const matched = nodes.filter((n) =>
-        rule.if.every((c) => matchesCondition(n, c, tagLabelById, [...state.get(n.id)!])),
-      );
+      // Compile the conditions once per rule, then test every card against
+      // the compiled matchers (no per-card RegExp compile, no label spread).
+      const tests = rule.if.map(compileCondition);
+      const matched = nodes.filter((n) => {
+        const labels = state.get(n.id)!;
+        return tests.every((test) => test(n, labels));
+      });
       summary.matched = matched.length;
       if (matched.length === 0) continue;
 
