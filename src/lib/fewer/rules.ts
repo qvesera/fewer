@@ -175,6 +175,8 @@ export function effectiveWhen(rule: Pick<Rule, "when">): RuleTrigger[] {
 export function ruleSkipReason(rule: Pick<Rule, "if" | "then">): "empty" | "incomplete" | null {
   if (rule.if.length === 0 || rule.then.length === 0) return "empty";
   if (rule.if.some((c) => !conditionIsComplete(c))) return "incomplete";
+  // A nameless action would do nothing, so the rule is inert until it is filled.
+  if (rule.then.some((a) => !a.label.trim())) return "incomplete";
   return null;
 }
 
@@ -638,16 +640,18 @@ function sanitizeAction(
 ): RuleAction | null {
   if (!input || typeof input !== "object") return null;
   const a = input as Record<string, unknown>;
+  if (a.type !== "add-tag" && a.type !== "remove-tag" && a.type !== "move-to-folder") return null;
+  // A blank label is kept: the editor starts a new action with an empty label so
+  // the tag/folder suggestions list everything, and a row must not vanish when
+  // it is saved. ruleSkipReason marks the rule incomplete until it is named.
   const label = txt(a.label);
-  if (!label) return null;
   const id = idOf(a.id, makeId, seen);
   if (a.type === "add-tag") {
     const color = txt(a.color, 32);
     return color ? { id, type: "add-tag", label, color } : { id, type: "add-tag", label };
   }
   if (a.type === "remove-tag") return { id, type: "remove-tag", label };
-  if (a.type === "move-to-folder") return { id, type: "move-to-folder", label };
-  return null;
+  return { id, type: "move-to-folder", label };
 }
 
 function sanitizeRule(input: unknown, makeId: () => string, seen: Set<string>): Rule | null {

@@ -11651,3 +11651,32 @@ tasks:
     effort: {commits: 1, files: 4, insertions: 106, deletions: 29}
   spent_min: 1
   session_count: 1
+- id: "T-400"
+  title: "Rules editor: action label starts empty so tag suggestions show"
+  status: "in-progress"
+  type: "fix"
+  area: "rules"
+  tier: 2
+  estimate_min: 15
+  estimate_basis: "cli"
+  issue: 896
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T19:03:33Z"
+  notes: []
+  sessions:
+  - start: "2026-12-24T19:11:49Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
+  spent_min: 0
+  session_count: 1

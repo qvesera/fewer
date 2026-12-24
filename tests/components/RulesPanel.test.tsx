@@ -174,11 +174,16 @@ describe("RulesPanel", () => {
     render(<RulesPanel />);
     fireEvent.click(screen.getByRole("button", { name: /Add rule set/i }));
     fireEvent.click(screen.getByRole("button", { name: /^Rule$/i }));
-    expect(screen.getByText(/Skipped: a condition is missing a value/i)).toBeTruthy();
+    expect(screen.getByText(/Skipped: a condition or an action is missing a value/i)).toBeTruthy();
 
+    // Filling the condition alone is not enough: the action still has no name.
     const value = screen.getByLabelText("Condition value") as HTMLInputElement;
     fireEvent.change(value, { target: { value: "*.png" } });
     fireEvent.blur(value);
+    expect(screen.getByText(/Skipped: a condition or an action is missing a value/i)).toBeTruthy();
+    const actionLabel = screen.getByLabelText("Action label") as HTMLInputElement;
+    fireEvent.change(actionLabel, { target: { value: "Images" } });
+    fireEvent.blur(actionLabel);
     expect(screen.queryByText(/Skipped:/i)).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Condition operator"), { target: { value: "regex" } });
@@ -186,6 +191,42 @@ describe("RulesPanel", () => {
     fireEvent.change(pattern, { target: { value: "(a+)+$" } });
     fireEvent.blur(pattern);
     expect(screen.getByText(/Skipped: nested quantifier/i)).toBeTruthy();
+  });
+
+  test("tag and folder fields start empty and offer every existing tag/folder as a suggestion", () => {
+    useGraphStore.setState({
+      tags: [{ id: "t1", label: "code", color: "#f87171" }],
+      nodes: [
+        {
+          id: "shots",
+          type: "folder",
+          position: { x: 0, y: 0 },
+          data: { label: "Shots", path: "Shots", type: "folder", size: 0, depth: 0 },
+        } as unknown as FewerNode,
+      ],
+    });
+    render(<RulesPanel />);
+    fireEvent.click(screen.getByRole("button", { name: /Add rule set/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Rule$/i }));
+
+    // Empty label: a datalist filters by the typed value, so a prefilled
+    // "New tag" would hide every existing tag in the dropdown.
+    const label = screen.getByLabelText("Action label") as HTMLInputElement;
+    expect(label.value).toBe("");
+    expect(label.getAttribute("list")).toBe("fewer-rule-tags");
+    const tagOptions = [...(document.getElementById("fewer-rule-tags") as HTMLDataListElement).options].map(
+      (o) => o.value,
+    );
+    expect(tagOptions).toContain("code");
+    const folderOptions = [
+      ...(document.getElementById("fewer-rule-folders") as HTMLDataListElement).options,
+    ].map((o) => o.value);
+    expect(folderOptions).toContain("Shots");
+
+    fireEvent.change(screen.getByLabelText("Action type"), { target: { value: "move-to-folder" } });
+    const moved = screen.getByLabelText("Action label") as HTMLInputElement;
+    expect(moved.getAttribute("list")).toBe("fewer-rule-folders");
+    expect(moved.value).toBe("");
   });
 
   test("the Type condition picks a category from the list and writes its id", () => {

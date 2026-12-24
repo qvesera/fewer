@@ -119,6 +119,8 @@ describe("conditions", () => {
     expect(effectiveWhen({ when: ["manual"] })).toEqual(["manual"]);
     expect(ruleSkipReason(rule({ if: [], then: [] }))).toBe("empty");
     expect(ruleSkipReason(rule({ if: [cond("label", "contains", "")] }))).toBe("incomplete");
+    // A nameless action would do nothing: the rule is incomplete, not runnable.
+    expect(ruleSkipReason(rule({ then: [{ type: "add-tag", label: "  " }] }))).toBe("incomplete");
     expect(ruleSkipReason(rule({}))).toBeNull();
   });
 
@@ -437,6 +439,9 @@ describe("sanitizeRuleSets (T-272 persistence guard)", () => {
       { type: "add-tag", label: "Images", color: "#ff0" },
       { type: "remove-tag", label: "Old" },
       { type: "move-to-folder", label: "Shots" },
+      // A blank label is kept (the editor starts actions empty so the
+      // suggestion list shows every tag); the rule is skipped until it is named.
+      { type: "add-tag", label: "" },
     ]);
     // Row ids are minted for the editor's React keys and all distinct.
     const rowIds = [
