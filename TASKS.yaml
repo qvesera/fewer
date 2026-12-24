@@ -11369,7 +11369,7 @@ tasks:
   session_count: 1
 - id: "T-390"
   title: "Rules 4/5: tag profiles + share, import and export"
-  status: "in-progress"
+  status: "done"
   type: "feat"
   area: "rules"
   tier: 1
@@ -11382,19 +11382,19 @@ tasks:
   blocked_by: []
   parent: "T-272"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-23T22:24:16Z"
   notes: []
   sessions:
   - start: "2026-12-24T11:13:48Z"
-    end: null
+    end: "2026-12-24T11:26:15Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "Shipped in PR #872: ruleProfiles.ts (buildRuleDocument, parseRuleDocument, mergeRuleSets, ruleDocumentFilename), applyRuleProfile + runRules tagColors in rulesSlice, Profile name/Export/Import in RulesPanel, changelog; 20 new tests."
+    proof: ["39b79eb8"]
+    effort: {commits: 1, files: 9, insertions: 644, deletions: 10}
+  spent_min: 12
   session_count: 1
 - id: "T-391"
   title: "Rules 5/5: docs, changelog, e2e and the trigger seam"
