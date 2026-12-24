@@ -11485,7 +11485,7 @@ tasks:
   session_count: 1
 - id: "T-394"
   title: "Rules 2/5: engine performance and regex safety"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "rules"
   tier: 1
