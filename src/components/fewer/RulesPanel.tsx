@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { v4 as uuid } from "uuid";
-import { Play, Plus, Trash2, X } from "lucide-react";
+import { Download, Play, Plus, Trash2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -21,6 +21,11 @@ import {
   type RuleAction,
   type RuleSet,
 } from "@/lib/fewer/rules";
+import {
+  buildRuleDocument,
+  parseRuleDocument,
+  ruleDocumentFilename,
+} from "@/lib/fewer/ruleProfiles";
 
 const FIELD_LABEL: Record<ConditionField, string> = {
   label: "Name",
@@ -84,6 +89,8 @@ export function RulesPanel() {
   const hasNodes = useGraphStore((s) => s.nodes.length > 0);
   const { toast } = useToast();
   const [draft, setDraft] = useState<RuleSet[]>(ruleSets);
+  const [profileName, setProfileName] = useState("My rules");
+  const [importMsg, setImportMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   // The store is the source of truth (cloud settings land here too).
   useEffect(() => {
@@ -136,6 +143,47 @@ export function RulesPanel() {
 
   const run = () => {
     const plan = useGraphStore.getState().runRules();
+    toast(ruleRunToast(plan));
+  };
+
+  // Share a profile: one JSON document carrying the rule sets plus the tag
+  // definitions they mention (colours from this graph where they exist).
+  const exportRules = () => {
+    const doc = buildRuleDocument(ruleSets, useGraphStore.getState().tags, profileName);
+    const blob = new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = ruleDocumentFilename(doc.name);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  // Import a shared profile: validate, merge its sets (a set already here is
+  // skipped), then run them on this graph so the tags and folders land.
+  const importFile = async (file: File) => {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(await file.text());
+    } catch {
+      setImportMsg({ kind: "error", text: "That file is not valid JSON." });
+      return;
+    }
+    const result = parseRuleDocument(parsed);
+    if (!result.ok) {
+      setImportMsg({ kind: "error", text: result.error });
+      return;
+    }
+    const { added, plan } = useGraphStore.getState().applyRuleProfile(result.profile);
+    setImportMsg({
+      kind: "ok",
+      text:
+        added > 0
+          ? `Imported ${added} rule set${added === 1 ? "" : "s"} from "${result.profile.name}".`
+          : `"${result.profile.name}" was already imported.`,
+    });
     toast(ruleRunToast(plan));
   };
 
@@ -368,6 +416,58 @@ export function RulesPanel() {
       >
         <Plus className="h-3 w-3" /> Add rule set
       </Button>
+
+      {/* Share a profile (T-272 child 4): one JSON document with the sets and
+          the tags they mention. Importing merges the sets and runs them. */}
+      <div className="space-y-1.5 rounded-lg border border-border/40 p-2.5">
+        <div className="flex items-center gap-1.5">
+          <Input
+            aria-label="Profile name"
+            value={profileName}
+            onChange={(e) => setProfileName(e.target.value)}
+            className="h-7 text-xs"
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 shrink-0 gap-1 text-xs"
+            disabled={ruleSets.length === 0}
+            title={
+              ruleSets.length === 0 ? "Add a rule set first" : "Export the rule sets as a JSON file"
+            }
+            onClick={exportRules}
+          >
+            <Download className="h-3 w-3" /> Export
+          </Button>
+          <label
+            className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-border/50 px-2 text-xs text-foreground hover:bg-muted/40"
+            title="Import another person's rules file"
+          >
+            <Upload className="h-3 w-3" /> Import
+            <input
+              type="file"
+              accept=".json,application/json"
+              aria-label="Import rules file"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void importFile(file);
+                e.currentTarget.value = "";
+              }}
+            />
+          </label>
+        </div>
+        {importMsg && (
+          <p
+            role="status"
+            className={
+              importMsg.kind === "error" ? "text-2xs text-destructive" : "text-2xs text-muted-foreground"
+            }
+          >
+            {importMsg.text}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

@@ -136,6 +136,16 @@ describe("RulesPanel", () => {
     expect(s().nodes.find((n) => n.id === "shot")!.data.tagIds ?? []).toEqual([]);
   });
 
+  test("shows the share controls: profile name, Export (disabled until there is a set) and Import", () => {
+    render(<RulesPanel />);
+    expect(screen.getByLabelText("Profile name")).toBeTruthy();
+    expect((screen.getByRole("button", { name: /Export/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByLabelText("Import rules file")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Add rule set/i }));
+    expect((screen.getByRole("button", { name: /Export/i }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   test("Run is disabled while there is nothing to run on", () => {
     render(<RulesPanel />);
     expect((screen.getByRole("button", { name: /^Run$/i }) as HTMLButtonElement).disabled).toBe(true);
