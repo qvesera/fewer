@@ -11682,30 +11682,30 @@ tasks:
   session_count: 1
 - id: "T-401"
   title: "Rules editor: app-styled dropdowns and tag/folder suggestion list"
-  status: "in-progress"
+  status: "done"
   type: "feat"
   area: "rules"
   tier: 2
   estimate_min: 30
   estimate_basis: "cli"
   issue: 898
-  pr: null
+  pr: 899
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-24T19:27:55Z"
   notes: []
   sessions:
   - start: "2026-12-24T19:54:50Z"
-    end: null
+    end: "2026-12-24T19:56:12Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "Rules editor: shadcn Select dropdowns, cmdk tag/folder suggestion popover, existing-tag colour match; PR #899"
+    proof: ["7e8e76f0", "#899"]
+    effort: {commits: 1, files: 5, insertions: 337, deletions: 101}
+  spent_min: 1
   session_count: 1
