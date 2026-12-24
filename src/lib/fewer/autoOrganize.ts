@@ -145,7 +145,8 @@ export interface FolderMovePlan {
 /**
  * Turn card groups into a folder plan: one folder per group, inside the parent
  * its cards share (top level when they do not), reusing a folder of that name
- * that already sits there, and naming a clash `Name (2)`. A card already in a
+ * (matched case-insensitively, keeping the existing folder's spelling) that
+ * already sits there, and naming a clash `Name (2)`. A card already in a
  * folder named after its group stays where it is, so a re-run changes nothing.
  *
  * Shared by Organize into folders (T-273) and the rules engine's
@@ -178,8 +179,15 @@ export function planFolderMoves(
   for (const n of nodes) {
     const bucket = bucketFor(parentIdOf(n.id));
     bucket.names.add(fullLabel(n));
-    if (n.data.type === "folder") bucket.folders.set(n.data.label, n.id);
+    // Folders are looked up case-insensitively: a rule or a tag spelled
+    // "Shots" reuses an existing "shots" folder instead of making a second one.
+    if (n.data.type === "folder") {
+      const key = n.data.label.trim().toLowerCase();
+      if (!bucket.folders.has(key)) bucket.folders.set(key, n.id);
+    }
   }
+  const sameName = (a: string | null | undefined, b: string) =>
+    (a ?? "").trim().toLowerCase() === b.trim().toLowerCase();
 
   const folders: AutoOrganizeFolder[] = [];
   const moves: { nodeId: string; key: string }[] = [];
@@ -193,23 +201,23 @@ export function planFolderMoves(
     const parentId = sharedParents.size === 1 ? [...sharedParents][0] : null;
 
     // Already organized: the group's cards all sit in a folder named after it.
-    if (sharedParents.size === 1 && parentId !== null && labelOfFolder(parentId) === label) continue;
+    if (sharedParents.size === 1 && parentId !== null && sameName(labelOfFolder(parentId), label)) continue;
 
     const bucket = bucketFor(parentId);
-    const existing = bucket.folders.get(label);
+    const existing = bucket.folders.get(label.trim().toLowerCase());
     let folderLabel = label;
     if (!existing) {
       let counter = 2;
       while (bucket.names.has(folderLabel)) folderLabel = `${label} (${counter++})`;
       bucket.names.add(folderLabel);
-      bucket.folders.set(folderLabel, ""); // reserve: no later group may take it
+      bucket.folders.set(folderLabel.trim().toLowerCase(), ""); // reserve: no later group may take it
     }
     folders.push(existing ? { key, label, parentId, existingId: existing } : { key, label: folderLabel, parentId });
 
     for (const card of leafCards) {
       // Already in a folder named after its group (a re-run, or one the user
       // made by hand): leave it where it is.
-      if (labelOfFolder(parentIdOf(card.id)) === label) continue;
+      if (sameName(labelOfFolder(parentIdOf(card.id)), label)) continue;
       moves.push({ nodeId: card.id, key });
     }
   }

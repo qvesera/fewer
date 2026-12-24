@@ -131,6 +131,22 @@ export function conditionIsComplete(c: RuleCondition): boolean {
 }
 
 /**
+ * The triggers a rule actually listens to: an empty list means manual, both in
+ * the engine and in the sanitizer, so the two can never disagree.
+ */
+export function effectiveWhen(rule: Pick<Rule, "when">): RuleTrigger[] {
+  return rule.when.length > 0 ? rule.when : ["manual"];
+}
+
+/** Why a rule would be skipped, or `null` when it is runnable. Shared by the
+ *  engine and the editor's inline "incomplete" hint. */
+export function ruleSkipReason(rule: Pick<Rule, "if" | "then">): "empty" | "incomplete" | null {
+  if (rule.if.length === 0 || rule.then.length === 0) return "empty";
+  if (rule.if.some((c) => !conditionIsComplete(c))) return "incomplete";
+  return null;
+}
+
+/**
  * Does one condition match this card? `tagLabelById` maps tag ids to labels so
  * a `tag` condition compares labels, not ids.
  *
@@ -246,7 +262,8 @@ export interface RuleRunPlan {
  * Rules run in list order and their tag actions stack: a later rule sees the
  * labels an earlier one added, so "add-tag X" then "remove-tag X" leaves the
  * card without X. Only enabled sets and rules whose `when` list includes the
- * trigger are considered (an empty `when` means any trigger).
+ * trigger are considered (an empty `when` counts as `["manual"]`, the same as
+ * the sanitizer).
  *
  * A rule with no conditions, or with an incomplete one, is skipped rather than
  * matching everything: a half-built row must never tag the whole graph.
@@ -290,22 +307,38 @@ export function evaluateRules(
   const tagsToCreate = new Map<string, { label: string; color?: string }>();
   const folderGroups = new Map<string, { key: string; label: string; cards: FewerNode[] }>();
   const summaries: RuleSummary[] = [];
-  const pending: { summary: RuleSummary; keys: Set<string> }[] = [];
+  // Last move wins: a card moved by a later rule leaves its earlier group, and
+  // `ownerByCard` credits the count to the rule that owns the final folder.
+  const folderKeyByCard = new Map<string, string>();
+  const ownerByCard = new Map<string, RuleSummary>();
+  const placeCard = (card: FewerNode, key: string, label: string, owner: RuleSummary) => {
+    const prevKey = folderKeyByCard.get(card.id);
+    if (prevKey === key) return;
+    if (prevKey) {
+      const prev = folderGroups.get(prevKey);
+      if (prev) prev.cards = prev.cards.filter((c) => c.id !== card.id);
+    }
+    let group = folderGroups.get(key);
+    if (!group) {
+      group = { key, label, cards: [] };
+      folderGroups.set(key, group);
+    }
+    group.cards.push(card);
+    folderKeyByCard.set(card.id, key);
+    ownerByCard.set(card.id, owner);
+  };
   let foldersNotMoved = 0;
 
   for (const set of sets) {
     if (!set.enabled) continue;
     for (const rule of set.rules) {
       if (!rule.enabled) continue;
-      if (rule.when.length > 0 && !rule.when.includes(trigger)) continue;
+      if (!effectiveWhen(rule).includes(trigger)) continue;
       const summary: RuleSummary = { ruleId: rule.id, name: rule.name, matched: 0, tagged: 0, moved: 0 };
       summaries.push(summary);
-      if (rule.if.length === 0 || rule.then.length === 0) {
-        summary.skipped = "empty";
-        continue;
-      }
-      if (rule.if.some((c) => !conditionIsComplete(c))) {
-        summary.skipped = "incomplete";
+      const skip = ruleSkipReason(rule);
+      if (skip) {
+        summary.skipped = skip;
         continue;
       }
 
@@ -317,13 +350,14 @@ export function evaluateRules(
 
       const before = new Map<string, string>();
       for (const n of matched) before.set(n.id, key(state.get(n.id)!));
-      const keys = new Set<string>();
       for (const action of rule.then) {
         if (action.type === "add-tag") {
           const label = action.label.trim();
           if (!label) continue;
           const lower = label.toLowerCase();
-          if (!displayLabel.has(lower)) displayLabel.set(lower, label);
+          // The action's own spelling wins over the graph's: the store resolves
+          // an exact label before a case-insensitive one.
+          displayLabel.set(lower, label);
           if (!existingLabels.has(lower) && !tagsToCreate.has(lower)) {
             tagsToCreate.set(lower, action.color ? { label, color: action.color } : { label });
           }
@@ -341,18 +375,11 @@ export function evaluateRules(
               foldersNotMoved++;
               continue;
             }
-            let group = folderGroups.get(folderKey);
-            if (!group) {
-              group = { key: folderKey, label, cards: [] };
-              folderGroups.set(folderKey, group);
-            }
-            if (!group.cards.some((c) => c.id === n.id)) group.cards.push(n);
+            placeCard(n, folderKey, label, summary);
           }
-          keys.add(folderKey);
         }
       }
       summary.tagged = matched.filter((n) => before.get(n.id) !== key(state.get(n.id)!)).length;
-      if (keys.size > 0) pending.push({ summary, keys });
     }
   }
 
@@ -367,10 +394,9 @@ export function evaluateRules(
   }
 
   const { folders, moves } = planFolderMoves(nodes, edges, [...folderGroups.values()]);
-  const movedByKey = new Map<string, number>();
-  for (const m of moves) movedByKey.set(m.key, (movedByKey.get(m.key) ?? 0) + 1);
-  for (const { summary, keys } of pending) {
-    summary.moved = [...keys].reduce((sum, k) => sum + (movedByKey.get(k) ?? 0), 0);
+  for (const m of moves) {
+    const owner = ownerByCard.get(m.nodeId);
+    if (owner) owner.moved++;
   }
 
   const movedIds = new Set(moves.map((m) => m.nodeId));
@@ -411,8 +437,77 @@ export function ruleRunToast(plan: RuleRunPlan): { title: string; description: s
 }
 
 /** Size budget for the persisted rule sets: they share the settings blob with
- *  every other preference, so a pasted document cannot grow it unbounded. */
-export const MAX_RULES_JSON_CHARS = 32_000;
+ *  every other preference, so a pasted document cannot grow it unbounded. A
+ *  local edit that would exceed it is refused with a message, never trimmed. */
+export const MAX_RULES_JSON_CHARS = 64_000;
+
+/** Serialized size of a rule-set list (what the sync budget is measured on). */
+export function ruleSetsJsonSize(ruleSets: RuleSet[]): number {
+  return JSON.stringify(ruleSets).length;
+}
+
+/** True when the list would not fit in the settings payload. */
+export function ruleSetsOverBudget(ruleSets: RuleSet[]): boolean {
+  return ruleSetsJsonSize(ruleSets) > MAX_RULES_JSON_CHARS;
+}
+
+/** What the editor footer shows and what the import/save checks compare. */
+export interface RuleSetCapacity {
+  sets: number;
+  maxSets: number;
+  rules: number;
+  maxRulesPerSet: number;
+  conditions: number;
+  maxConditionsPerRule: number;
+  actions: number;
+  maxActionsPerRule: number;
+  bytes: number;
+  maxBytes: number;
+  overBudget: boolean;
+}
+
+/** Every limit the store enforces, in one shape, so the UI reports the same
+ *  numbers the sanitizer does. */
+export function ruleSetCapacity(ruleSets: RuleSet[]): RuleSetCapacity {
+  let rules = 0;
+  let conditions = 0;
+  let actions = 0;
+  for (const set of ruleSets) {
+    rules += set.rules.length;
+    for (const rule of set.rules) {
+      conditions += rule.if.length;
+      actions += rule.then.length;
+    }
+  }
+  const bytes = ruleSetsJsonSize(ruleSets);
+  return {
+    sets: ruleSets.length,
+    maxSets: MAX_RULE_SETS,
+    rules,
+    maxRulesPerSet: MAX_RULES_PER_SET,
+    conditions,
+    maxConditionsPerRule: MAX_CONDITIONS_PER_RULE,
+    actions,
+    maxActionsPerRule: MAX_ACTIONS_PER_RULE,
+    bytes,
+    maxBytes: MAX_RULES_JSON_CHARS,
+    overBudget: bytes > MAX_RULES_JSON_CHARS,
+  };
+}
+
+/** A plan with nothing in it: what a blocked or rejected run returns. */
+export function emptyRulePlan(trigger: RuleTrigger = "manual"): RuleRunPlan {
+  return {
+    trigger,
+    summaries: [],
+    tagOps: [],
+    tagsToCreate: [],
+    folders: [],
+    moves: [],
+    touched: 0,
+    foldersNotMoved: 0,
+  };
+}
 
 const txt = (value: unknown, cap: number = MAX_RULE_TEXT): string =>
   typeof value === "string" ? value.trim().slice(0, cap) : "";
@@ -502,11 +597,11 @@ function sanitizeRule(input: unknown, makeId: () => string, seen: Set<string>): 
  * conditions or actions: the editor saves mid-edit, and the engine already
  * skips such rules instead of running them. Caps bound the counts, and a
  * final size guard drops trailing rules/sets so the payload stays inside
- * MAX_RULES_JSON_CHARS.
+ * MAX_RULES_JSON_CHARS (skipped for local edits: `enforceBudget: false`).
  */
 export function sanitizeRuleSets(
   input: unknown,
-  opts: { makeId?: () => string } = {},
+  opts: { makeId?: () => string; enforceBudget?: boolean } = {},
 ): RuleSet[] {
   if (!Array.isArray(input)) return [];
   const makeId = opts.makeId ?? (() => `rs-${uuid().slice(0, 8)}`);
@@ -526,6 +621,9 @@ export function sanitizeRuleSets(
       rules,
     });
   }
+  // Local edits pass enforceBudget: false: the store refuses an over-budget
+  // list instead of trimming it, so nothing is dropped behind the user's back.
+  if (opts.enforceBudget === false) return sets;
 
   // Size guard: keep whole sets from the front, trim the first one that does
   // not fit by dropping its trailing rules, and leave the rest out.

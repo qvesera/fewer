@@ -20,6 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Automation rules (Pro): a Rules section in the sidebar (dockable like the other panels, also reachable from the command palette) edits account-wide if/then rule sets. Conditions cover name, path, extension, type, size, depth or tag (contains, is, matches, matches regex, over, under, has tag, lacks tag); actions add a tag, remove a tag or move the card into a folder. Run rules applies the whole set to the open graph as one undoable step, and the rules follow your account through settings sync, matching tags by name
 - Rules can be shared: Export in the Rules panel writes the rule sets and the tags they mention to one JSON file (fewer-rules-<name>.json), and Import reads another person's file, merges its rule sets (importing the same file twice adds nothing) and runs them on the current graph, creating missing tags with the profile's colours
 
+### Fixed
+
+- Rule imports refuse a document that carries too many or too-large rule sets instead of reporting sets as imported and then dropping them
+- A rule-set edit that would not fit the settings budget is refused with a message instead of silently dropping trailing rules
+- Organize into folders and move-to-folder rules reuse an existing folder regardless of letter case, and two rules moving a card leave it in the last rule's folder
+
 ## [0.11.0] - 2026-12-23
 
 ### Changed

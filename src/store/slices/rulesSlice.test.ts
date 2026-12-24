@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { useGraphStore } from "@/store/graphStore";
-import { sanitizeRuleSets } from "@/lib/fewer/rules";
+import { MAX_RULE_SETS, sanitizeRuleSets } from "@/lib/fewer/rules";
 import type { FewerEdge, FewerNode } from "@/lib/fewer/types";
 import { buildRuleDocument, parseRuleDocument } from "@/lib/fewer/ruleProfiles";
 
@@ -89,6 +89,26 @@ describe("rulesSlice", () => {
     expect(s().ruleSets).toEqual([]);
     s().setRuleSets({ rules: [] });
     expect(s().ruleSets).toEqual([]);
+  });
+
+  test("refuses an over-budget write instead of trimming it, and leaves the store as it was", () => {
+    s().setRuleSets(sanitizeRuleSets([{ name: "Keep", rules: [{ name: "R", if: [], then: [] }] }], { makeId: () => "fixed" }));
+    const before = s().ruleSets;
+    const huge = [
+      {
+        name: "Huge",
+        rules: Array.from({ length: 40 }, (_, i) => ({
+          name: `Rule ${i}`,
+          if: Array.from({ length: 8 }, () => ({ field: "label", op: "glob", value: "*".repeat(100) })),
+          then: Array.from({ length: 8 }, () => ({ type: "add-tag", label: "L".repeat(100) })),
+        })),
+      },
+    ];
+    const res = s().setRuleSets(huge);
+    expect(res.ok).toBe(false);
+    expect(res.overBudget).toBe(true);
+    expect(res.ruleSets[0].rules).toHaveLength(40); // the candidate is whole, not trimmed
+    expect(s().ruleSets).toEqual(before); // the store kept what it had
   });
 });
 
@@ -221,6 +241,34 @@ describe("runRules (manual run)", () => {
     expect(plan.touched).toBe(0);
     expect(s().past).toHaveLength(0);
   });
+
+  test("resolves a tag label to the exactly-spelled tag when the graph has two that differ only by case", () => {
+    useGraphStore.setState({
+      nodes: [file("shot", "png")],
+      edges: [],
+      tags: [
+        { id: "t-lower", label: "work", color: "#f87171" },
+        { id: "t-upper", label: "Work", color: "#60a5fa" },
+      ],
+      ruleSets: sanitizeRuleSets(
+        [
+          {
+            name: "S",
+            rules: [
+              {
+                name: "Tag work",
+                if: [{ field: "extension", op: "equals", value: "png" }],
+                then: [{ type: "add-tag", label: "Work" }],
+              },
+            ],
+          },
+        ],
+        { makeId: () => "fixed" },
+      ),
+    });
+    s().runRules();
+    expect(s().nodes.find((n) => n.id === "shot")!.data.tagIds).toEqual(["t-upper"]);
+  });
 });
 
 describe("applyRuleProfile (share import, T-272 child 4)", () => {
@@ -293,5 +341,95 @@ describe("applyRuleProfile (share import, T-272 child 4)", () => {
     });
     s().runRules({ tagColors: [{ label: "Images", color: "#123456" }] });
     expect(s().tags.find((t) => t.label === "Images")!.color).toBe("#abcdef");
+  });
+
+  test("replace: true swaps the account's list for the profile's and runs it", () => {
+    useGraphStore.setState({
+      nodes: [file("shot", "png")],
+      ruleSets: sanitizeRuleSets([{ name: "Old", rules: [] }], { makeId: () => "old" }),
+    });
+    const parsed = parseRuleDocument(
+      buildRuleDocument(
+        sanitizeRuleSets(
+          [
+            {
+              name: "New",
+              rules: [
+                {
+                  name: "Tag PNGs",
+                  if: [{ field: "extension", op: "glob", value: "*.png" }],
+                  then: [{ type: "add-tag", label: "Images" }],
+                },
+              ],
+            },
+          ],
+          { makeId: () => "fixed" },
+        ),
+        [],
+        "Studio pack",
+      ),
+    );
+    if (!parsed.ok) throw new Error(parsed.error);
+    const res = s().applyRuleProfile(parsed.profile, { replace: true });
+    expect(res.replaced).toBe(true);
+    expect(res.added).toBe(1);
+    expect(res.rejected).toBeNull();
+    expect(s().ruleSets.map((x) => x.name)).toEqual(["New"]); // Old is gone
+    expect(res.plan.touched).toBe(1);
+    // Replacing with the same profile again still leaves one set and runs.
+    const again = s().applyRuleProfile(parsed.profile, { replace: true });
+    expect(s().ruleSets.map((x) => x.name)).toEqual(["New"]);
+    expect(again.replaced).toBe(true);
+  });
+
+  test("merge refuses sets over the cap and reports how many did not fit", () => {
+    const existing = Array.from({ length: MAX_RULE_SETS }, (_, i) =>
+      sanitizeRuleSets([{ name: `Keep ${i}`, rules: [] }], { makeId: () => `keep-${i}` })[0],
+    );
+    useGraphStore.setState({ nodes: [file("shot", "png")], ruleSets: existing });
+    const incoming = sanitizeRuleSets(
+      [
+        {
+          name: "Extra",
+          rules: [
+            {
+              name: "Tag PNGs",
+              if: [{ field: "extension", op: "glob", value: "*.png" }],
+              then: [{ type: "add-tag", label: "Images" }],
+            },
+          ],
+        },
+      ],
+      { makeId: () => "extra" },
+    );
+    const res = s().applyRuleProfile({ name: "Over", ruleSets: incoming });
+    expect(res.added).toBe(0);
+    expect(res.rejected).toEqual({ count: 1, reason: "limit" });
+    expect(res.plan.touched).toBe(0);
+    expect(s().ruleSets).toHaveLength(MAX_RULE_SETS);
+    expect(s().ruleSets.some((x) => x.name === "Extra")).toBe(false);
+    expect(s().past).toHaveLength(0); // nothing ran, nothing recorded
+  });
+
+  test("merge imports what fits and reports what did not", () => {
+    const existing = Array.from({ length: MAX_RULE_SETS - 1 }, (_, i) =>
+      sanitizeRuleSets([{ name: `Keep ${i}`, rules: [] }], { makeId: () => `keep-${i}` })[0],
+    );
+    useGraphStore.setState({ nodes: [file("shot", "png")], ruleSets: existing });
+    const incoming = sanitizeRuleSets(
+      [
+        { name: "Fits", rules: [{ name: "R1", if: [{ field: "extension", op: "equals", value: "png" }], then: [{ type: "add-tag", label: "Images" }] }] },
+        { name: "Over 1", rules: [] },
+        { name: "Over 2", rules: [] },
+      ],
+      { makeId: () => "in" },
+    );
+    const res = s().applyRuleProfile({ name: "Mixed", ruleSets: incoming });
+    expect(res.added).toBe(1);
+    expect(res.rejected).toEqual({ count: 2, reason: "limit" });
+    expect(s().ruleSets).toHaveLength(MAX_RULE_SETS);
+    expect(s().ruleSets.some((x) => x.name === "Fits")).toBe(true);
+    expect(res.plan.touched).toBe(1);
+    expect(s().past).toHaveLength(1);
   });
 });
