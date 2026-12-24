@@ -11763,14 +11763,14 @@ tasks:
   session_count: 0
 - id: "T-404"
   title: "Dock panels on any pane edge: leaf-edge docking, header truncation, pane minimum sizes"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "layout"
   tier: 2
   estimate_min: 180
   estimate_basis: "cli"
   issue: 902
-  pr: null
+  pr: 903
   internal: false
   milestone: null
   blocked_by: []
