@@ -64,20 +64,61 @@ describe("SectionDragLayer", () => {
     expect(useGraphStore.getState().sidebarOrder).toEqual(["file", "layout"]);
   });
 
-  test("Pro user: drag outside sidebar + drop left inserts layout at root-left", () => {
+  test("Pro user: dockAreaAtLeaf inserts the section on the target leaf's edge", () => {
     useGraphStore.setState({ tier: "pro" });
     render(<SectionDragLayer />);
-    // Test the dock path directly: start drag, arm, then simulate the drop
-    // by calling the store action the same way the component does.
-    act(() => startSectionDrag("layout", makeEvent() as any));
-    // Verify the drag state was set (armed check done via store)
-    // The event path is tested implicitly; here we verify the dock behavior:
-    // insertAreaAtEdge("left", "layout") should place layout as first leaf
-    const { insertAreaAtEdge } = useGraphStore.getState();
-    insertAreaAtEdge("left", "layout");
+    const root = useGraphStore.getState().panelTree;
+    if (root.kind !== "leaf") throw new Error("expected a single leaf");
+    act(() => {
+      useGraphStore.getState().dockAreaAtLeaf(root.area.id, "left", "layout");
+    });
     const list = leafList(useGraphStore.getState().panelTree);
     expect(list.length).toBe(2);
     expect(list[0].area.editor).toBe("layout");
+  });
+
+  test("Pro user: pointer drag onto a leaf edge docks there; the centre band does nothing", () => {
+    useGraphStore.setState({ tier: "pro" });
+    render(<SectionDragLayer />);
+    const root = useGraphStore.getState().panelTree;
+    if (root.kind !== "leaf") throw new Error("expected a single leaf");
+
+    // A leaf the pointer can hit: left 600, right 1600, top 0, bottom 800.
+    const leaf = document.createElement("div");
+    leaf.setAttribute("data-leaf-id", root.area.id);
+    leaf.getBoundingClientRect = () =>
+      ({ left: 600, right: 1600, top: 0, bottom: 800, width: 1000, height: 800, x: 600, y: 0, toJSON: () => {} });
+    document.body.appendChild(leaf);
+    const originalFromPoint = document.elementFromPoint;
+    (document as unknown as { elementFromPoint: (x: number, y: number) => Element | null }).elementFromPoint =
+      () => leaf;
+
+    try {
+      // Right edge band (x 1550 is within 25% of the right edge).
+      act(() => startSectionDrag("layout", makeEvent() as any));
+      act(() => { try { window.dispatchEvent(new PointerEvent("pointermove", { clientX: 1550, clientY: 400 })); } catch { /* happy-dom bug */ } });
+      act(() => { try { window.dispatchEvent(new PointerEvent("pointerup", { clientX: 1550, clientY: 400 })); } catch { /* happy-dom bug */ } });
+      let list = leafList(useGraphStore.getState().panelTree);
+      expect(list.map((l) => l.area.editor)).toEqual(["graph", "layout"]);
+
+      // Centre band: no dock, tree unchanged.
+      const before = useGraphStore.getState().panelTree;
+      act(() => startSectionDrag("layout", makeEvent() as any));
+      act(() => { try { window.dispatchEvent(new PointerEvent("pointermove", { clientX: 1100, clientY: 400 })); } catch { /* happy-dom bug */ } });
+      act(() => { try { window.dispatchEvent(new PointerEvent("pointerup", { clientX: 1100, clientY: 400 })); } catch { /* happy-dom bug */ } });
+      expect(useGraphStore.getState().panelTree).toBe(before);
+
+      // Bottom edge band docks a row under the target leaf.
+      act(() => startSectionDrag("layout", makeEvent() as any));
+      act(() => { try { window.dispatchEvent(new PointerEvent("pointermove", { clientX: 1100, clientY: 770 })); } catch { /* happy-dom bug */ } });
+      act(() => { try { window.dispatchEvent(new PointerEvent("pointerup", { clientX: 1100, clientY: 770 })); } catch { /* happy-dom bug */ } });
+      list = leafList(useGraphStore.getState().panelTree);
+      expect(list.length).toBeGreaterThan(2);
+      expect(list[list.length - 1].area.editor).toBe("layout");
+    } finally {
+      (document as unknown as { elementFromPoint: typeof originalFromPoint }).elementFromPoint = originalFromPoint;
+      leaf.remove();
+    }
   });
 
   test("Guest: no dock: tree unchanged after drop outside sidebar", () => {
