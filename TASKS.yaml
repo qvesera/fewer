@@ -11880,14 +11880,14 @@ tasks:
   session_count: 1
 - id: "T-407"
   title: "Beginner-friendly sidebar: essentials, More panels, copy pass and tour link"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 1
   estimate_min: 540
   estimate_basis: "cli"
   issue: 920
-  pr: null
+  pr: 921
   internal: false
   milestone: null
   blocked_by: []
