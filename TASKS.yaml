@@ -8055,14 +8055,14 @@ tasks:
   session_count: 1
 - id: "T-278"
   title: "In-app gallery browser: browse and open gallery graphs and themes from a dock panel"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 1
   estimate_min: 480
   estimate_basis: "cli"
   issue: 630
-  pr: null
+  pr: 919
   internal: false
   milestone: null
   blocked_by: []
@@ -8080,8 +8080,14 @@ tasks:
     note: "Gallery panel shipped: sidebar section plus dockable editor, graph open via shared store path, themes apply/save with sign-in gate; parseTree allowlist drift fixed; unit + e2e tests, docs and changelog"
     proof: ["891fe02f", "aec0a950"]
     effort: {commits: 2, files: 21, insertions: 955, deletions: 34}
+  - start: "2026-12-25T18:44:54Z"
+    end: "2026-12-25T18:44:54Z"
+    measured: true
+    note: "follow-up: inline error line when a load-more or search fetch fails while rows are on screen"
+    proof: ["785ff16c"]
+    effort: {commits: 1, files: 1, insertions: 2, deletions: 0}
   spent_min: 9
-  session_count: 1
+  session_count: 2
 - id: "T-279"
   title: "E2EE for saved graphs: threat model, key envelope and share/gallery/versions design"
   status: "done"
