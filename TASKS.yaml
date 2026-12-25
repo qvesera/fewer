@@ -11572,7 +11572,7 @@ tasks:
   session_count: 1
 - id: "T-397"
   title: "Rules 5/5: docs, changelog and test tail"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "rules"
   tier: 1
