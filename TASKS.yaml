@@ -10870,7 +10870,7 @@ tasks:
   session_count: 1
 - id: "T-373"
   title: "Rekey the per-graph content key when a member is removed (identity-key wrapping)"
-  status: "blocked"
+  status: "in-progress"
   type: "feat"
   area: "security"
   tier: 1
@@ -10887,10 +10887,16 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-21T20:43:26Z"
-  notes: ["2026-12-21T20:43:30Z · Design A upgrade path for T-371: account identity keypair (public key published, private half wrapped under the ADK), GCK wrapped to each member's public key instead of a key in the invite email, and a real rekey when a member is removed. v1 revocation is forward-looking; T-371 docs point here."]
-  sessions: []
+  notes: ["2026-12-21T20:43:30Z · Design A upgrade path for T-371: account identity keypair (public key published, private half wrapped under the ADK), GCK wrapped to each member's public key instead of a key in the invite email, and a real rekey when a member is removed. v1 revocation is forward-looking; T-371 docs point here.", "2026-12-25T16:55:26Z · Blocker T-371 is done; the blocked_by link is stale and readiness already ignores a done blocker. Pick for the next train (v1.0.0 milestone on #811)."]
+  sessions:
+  - start: "2026-12-25T17:01:10Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-374"
   title: "Move Clear Canvas to canvas toolbar; add clear-cannot-be-undone confirmation"
   status: "done"
@@ -11433,7 +11439,7 @@ tasks:
   session_count: 1
 - id: "T-392"
   title: "Rules follow-ups: hardening and polish"
-  status: "backlog"
+  status: "done"
   type: "task"
   area: "rules"
   tier: 1
@@ -11446,14 +11452,20 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "reconstructed"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-24T12:30:27Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-25T16:49:59Z"
+    end: "2026-12-25T16:52:59Z"
+    measured: false
+    note: "Umbrella closure: no direct work on the umbrella; all effort lives on the children T-393 (4m, #882), T-394 (4m, #883), T-395 (15m, #884), T-396 (14m, #891) and T-397 (9m, #908), all done and shipped in 0.13.0. Leftover rules polish goes on a fresh row if it is ever needed."
+    proof: ["#882", "#883", "#884", "#891", "#908"]
+    effort: null
+  spent_min: 3
+  session_count: 1
 - id: "T-393"
   title: "Rules 1/5: correctness and data safety"
   status: "done"
