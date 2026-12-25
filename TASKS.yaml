@@ -11827,30 +11827,30 @@ tasks:
   session_count: 1
 - id: "T-406"
   title: "Release 0.13.0: cut the changelog, bump the version and promote dev to main"
-  status: "in-progress"
+  status: "done"
   type: "infra"
   area: "infra"
   tier: 0
   estimate_min: 90
   estimate_basis: "cli"
   issue: 910
-  pr: null
+  pr: 911
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-25T13:59:18Z"
   notes: ["2026-12-25T14:32:40Z · Cut 0.13.0: changelog release, package.json bump, release PR to dev, promote dev to main, main to release/prod, sync main to dev, close-out"]
   sessions:
   - start: "2026-12-25T14:41:39Z"
-    end: null
+    end: "2026-12-25T15:09:40Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 0
+    note: "Released 0.13.0: changelog finalized (## [0.13.0] - 2026-12-25 + fresh Unreleased), package.json 0.13.0, PR #911 to dev, promote #912 to main, #913 to release/prod, sync #914 main to dev"
+    proof: ["e0413c08"]
+    effort: {commits: 1, files: 3, insertions: 32, deletions: 1}
+  spent_min: 28
   session_count: 1
