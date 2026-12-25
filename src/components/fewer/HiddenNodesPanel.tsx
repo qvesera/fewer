@@ -284,7 +284,13 @@ export function HiddenNodesPanel() {
     return (nodeId) => hiddenChildrenOf(nodeId, nodes, edges, hiddenSet);
   }, [searching, filteredHiddenGroups, nodes, edges, hiddenSet]);
 
-  if (effectiveHidden.length === 0) return null;
+  if (effectiveHidden.length === 0) {
+    return (
+      <p className="text-xs leading-relaxed text-muted-foreground/70">
+        No hidden cards. Hide a card to see it here.
+      </p>
+    );
+  }
 
   return (
     <div className="flex flex-col flex-1 min-h-0 gap-2 w-full min-w-0">

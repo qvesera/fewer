@@ -97,10 +97,45 @@ describe("DockArea scroll container", () => {
     expect(container.querySelector("#disk-usage-sizing")).not.toBeNull();
   });
 
-  test("T-291: usage leaf shows the unavailable state on a graph with no sizes", () => {
+  test("T-291: usage leaf renders the Disk Usage pane's no-sizes state on a graph with no sizes", () => {
     const { container } = renderLeaf("usage", {
       nodes: [{ id: "root", type: "folder", position: { x: 0, y: 0 }, data: { label: "root", path: "/root", type: "folder" } }],
     });
-    expect(container.textContent).toContain("Disk Usage unavailable");
+    const el = container.querySelector("[data-leaf-scroll]");
+    expect(el).not.toBeNull();
+    expect(container.textContent).toContain("No sizes");
+    expect(container.textContent).not.toContain("unavailable");
+  });
+
+  test("Recently Deleted docked with nothing kept renders its empty state, not unavailable", () => {
+    const { container } = renderLeaf("deleted", { clearedSnapshots: [] });
+    expect(container.querySelector("[data-leaf-scroll]")).not.toBeNull();
+    expect(container.textContent).toContain("Nothing here. Clearing the canvas keeps a copy here.");
+    expect(container.textContent).not.toContain("unavailable");
+  });
+
+  test("Hidden Cards docked with nothing hidden renders its empty state", () => {
+    const { container } = renderLeaf("hidden");
+    expect(container.querySelector("[data-leaf-scroll]")).not.toBeNull();
+    expect(container.textContent).toContain("No hidden cards");
+    expect(container.textContent).not.toContain("unavailable");
+  });
+
+  test("Graph Analytics docked on an empty graph renders its empty state", () => {
+    const { container } = renderLeaf("analytics", { tier: "pro" });
+    expect(container.querySelector("[data-leaf-scroll]")).not.toBeNull();
+    expect(container.textContent).toContain("Open a graph to see its stats.");
+    expect(container.textContent).not.toContain("unavailable");
+  });
+
+  test("Disk Usage docked on an empty graph renders its empty state", () => {
+    const { container } = renderLeaf("usage");
+    expect(container.querySelector("[data-leaf-scroll]")).not.toBeNull();
+    expect(container.textContent).toContain("Open a graph to see disk usage.");
+  });
+
+  test("capability gate stays: Rules docked below Pro still says unavailable", () => {
+    const { container } = renderLeaf("rules", { tier: "free" });
+    expect(container.textContent).toContain("Rules unavailable");
   });
 });

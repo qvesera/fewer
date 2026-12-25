@@ -2,11 +2,21 @@ import { describe, it, expect } from "bun:test";
 import { createArea, accessibleLayout, saveLayoutToStorage, loadLayoutFromStorage, clearLayoutStorage } from "./panelLayout";
 import {
   defaultTree, makeLeaf, leafList, leafCount,
-  getPrimary, splitLeaf, joinLeaf, findLeaf,
+  getPrimary, splitLeaf, joinLeaf, findLeaf, makeSplit,
   serializeTree, parseTree, migrateV1ToTree, isLeaf, isSplit, dedupeLeafIds, setLeafEditor,
-  insertLeafAtEdge,
-  dropSideForX,
+  dockLeaf,
+  dockEdgeAtPoint,
+  dockBandRect,
+  dockGrid,
+  dockMinWidthVar,
+  dockMinHeightVar,
+  dockSubtreeMinWidth,
+  dockSubtreeMinHeight,
+  MIN_PANE_WIDTH,
+  MIN_PANE_HEIGHT,
+  DIVIDER_SIZE,
   type PanelLeaf,
+  type PanelNode,
   type PanelSplit,
 } from "./panelTree";
 import {
@@ -228,21 +238,139 @@ describe("saveLayoutToStorage keepStoredTree", () => {
   });
 });
 
-describe("insertLeafAtEdge", () => {
-  it("left → new editor is first in leafList", () => {
+describe("dockLeaf (drag a section onto a leaf edge)", () => {
+  it("left → new leaf before the target", () => {
     const root = defaultTree();
-    const tree = insertLeafAtEdge(root, "left", "tags");
+    const tree = dockLeaf(root, root.area.id, "left", "tags");
     const list = leafList(tree);
-    expect(list.length).toBe(2);
-    expect(list[0].area.editor).toBe("tags");
-    expect(list[0].area.id).not.toBe(root.area.id);
+    expect(list.map((l) => l.area.editor)).toEqual(["tags", "graph"]);
+    expect(list[1].area.id).toBe(root.area.id);
+    expect(isSplit(tree) && tree.dir).toBe("h");
   });
-  it("right → new editor is last in leafList", () => {
+
+  it("right → new leaf after the target", () => {
     const root = defaultTree();
-    const tree = insertLeafAtEdge(root, "right", "analytics");
+    const tree = dockLeaf(root, root.area.id, "right", "analytics");
     const list = leafList(tree);
-    expect(list.length).toBe(2);
-    expect(list[1].area.editor).toBe("analytics");
+    expect(list.map((l) => l.area.editor)).toEqual(["graph", "analytics"]);
+    expect(isSplit(tree) && tree.dir).toBe("h");
+  });
+
+  it("top and bottom → vertical split, before and after the target", () => {
+    const root = defaultTree();
+    const top = dockLeaf(root, root.area.id, "top", "tags");
+    expect(isSplit(top) && top.dir).toBe("v");
+    expect(leafList(top).map((l) => l.area.editor)).toEqual(["tags", "graph"]);
+
+    const bottom = dockLeaf(root, root.area.id, "bottom", "usage");
+    expect(isSplit(bottom) && bottom.dir).toBe("v");
+    expect(leafList(bottom).map((l) => l.area.editor)).toEqual(["graph", "usage"]);
+  });
+
+  it("splits only the target leaf: a middle leaf docks between its neighbours, the rest untouched", () => {
+    const root = defaultTree();
+    const graphId = root.area.id;
+    const tree = dockLeaf(root, graphId, "right", "tags");
+    const tagsId = leafList(tree)[1].area.id;
+    const withRules = dockLeaf(tree, tagsId, "right", "rules");
+    expect(leafList(withRules).map((l) => l.area.editor)).toEqual(["graph", "tags", "rules"]);
+    expect(leafList(withRules)[0].area.id).toBe(graphId); // graph leaf untouched
+    const before = dockLeaf(tree, tagsId, "left", "rules");
+    expect(leafList(before).map((l) => l.area.editor)).toEqual(["graph", "rules", "tags"]);
+  });
+
+  it("new pane share: left/top puts the share on the new first child, right/bottom on the target", () => {
+    const root = defaultTree();
+    const left = dockLeaf(root, root.area.id, "left", "tags", { newShare: 0.3 });
+    expect(isSplit(left) && left.ratio).toBeCloseTo(0.3, 5);
+    const right = dockLeaf(root, root.area.id, "right", "tags", { newShare: 0.3 });
+    expect(isSplit(right) && right.ratio).toBeCloseTo(0.7, 5);
+  });
+
+  it("keeps the primary flag on the original graph leaf", () => {
+    const root = defaultTree();
+    const tree = dockLeaf(root, root.area.id, "left", "tags");
+    expect(getPrimary(tree)?.area.id).toBe(root.area.id);
+  });
+
+  it("an unknown target leaf leaves the tree unchanged", () => {
+    const root = defaultTree();
+    expect(dockLeaf(root, "nope", "right", "tags")).toBe(root);
+  });
+});
+
+describe("dockEdgeAtPoint", () => {
+  const rect = { left: 200, right: 1000, top: 0, bottom: 800 };
+  it("picks the nearest edge inside the outer band", () => {
+    expect(dockEdgeAtPoint(250, 400, rect)).toBe("left");
+    expect(dockEdgeAtPoint(960, 400, rect)).toBe("right");
+    expect(dockEdgeAtPoint(600, 50, rect)).toBe("top");
+    expect(dockEdgeAtPoint(600, 780, rect)).toBe("bottom");
+  });
+  it("returns null in the central band", () => {
+    expect(dockEdgeAtPoint(600, 400, rect)).toBeNull();
+  });
+  it("returns null for a degenerate rect", () => {
+    expect(dockEdgeAtPoint(10, 10, { left: 0, right: 0, top: 0, bottom: 10 })).toBeNull();
+  });
+});
+
+describe("dockGrid", () => {
+  it("a single leaf is 1x1", () => {
+    expect(dockGrid(defaultTree())).toEqual({ cols: 1, rows: 1 });
+  });
+
+  it("h splits add columns, v splits add rows; the other axis takes the max", () => {
+    const leaf = () => makeLeaf(createArea("layout"));
+    const h = makeSplit("h", leaf(), leaf());
+    expect(dockGrid(h)).toEqual({ cols: 2, rows: 1 });
+    const v = makeSplit("v", leaf(), leaf());
+    expect(dockGrid(v)).toEqual({ cols: 1, rows: 2 });
+    // leaf | (leaf | (leaf / leaf)): 3 columns, 2 rows.
+    const nested = makeSplit("h", leaf(), makeSplit("h", leaf(), makeSplit("v", leaf(), leaf())));
+    expect(dockGrid(nested)).toEqual({ cols: 3, rows: 2 });
+  });
+
+  it("the 8-pane right-edge docking chain is 8 columns and needs 1628px at the 200px minimum", () => {
+    let tree: PanelNode = defaultTree();
+    const editors = ["file", "directories", "tags", "edges", "deleted", "usage", "directories"] as const;
+    for (const editor of editors) {
+      const leaves = leafList(tree);
+      tree = dockLeaf(tree, leaves[leaves.length - 1].area.id, "right", editor);
+    }
+    const grid = dockGrid(tree);
+    expect(grid).toEqual({ cols: 8, rows: 1 });
+    // 8 * 200 + 7 * 4: fits the ~1705px workspace of a 1920px window.
+    expect(grid.cols * MIN_PANE_WIDTH + (grid.cols - 1) * DIVIDER_SIZE).toBe(1628);
+  });
+});
+
+describe("minimum-size CSS expressions", () => {
+  it("a pane minimum is the preferred size while it fits, else workspace/count minus a divider", () => {
+    expect(dockMinWidthVar(1)).toBe("min(200px, calc(100cqi / 1 - 4px))");
+    expect(dockMinWidthVar(8)).toBe("min(200px, calc(100cqi / 8 - 4px))");
+    expect(dockMinHeightVar(3)).toBe("min(140px, calc(100cqb / 3 - 4px))");
+    expect(MIN_PANE_WIDTH).toBe(200);
+    expect(MIN_PANE_HEIGHT).toBe(140);
+  });
+
+  it("a subtree minimum is count times the pane minimum plus its dividers", () => {
+    expect(dockSubtreeMinWidth(1)).toBe("var(--dock-min-w)");
+    expect(dockSubtreeMinWidth(3)).toBe("calc(3 * var(--dock-min-w) + 8px)");
+    expect(dockSubtreeMinHeight(1)).toBe("var(--dock-min-h)");
+    expect(dockSubtreeMinHeight(2)).toBe("calc(2 * var(--dock-min-h) + 4px)");
+  });
+});
+
+describe("dockBandRect", () => {
+  const rect = { left: 100, right: 500, top: 50, bottom: 450 }; // 400 x 400
+  it("left and right strips are 25% wide, full height", () => {
+    expect(dockBandRect("left", rect)).toEqual({ left: 100, top: 50, width: 100, height: 400 });
+    expect(dockBandRect("right", rect)).toEqual({ left: 400, top: 50, width: 100, height: 400 });
+  });
+  it("top and bottom strips are 25% tall, full width", () => {
+    expect(dockBandRect("top", rect)).toEqual({ left: 100, top: 50, width: 400, height: 100 });
+    expect(dockBandRect("bottom", rect)).toEqual({ left: 100, top: 350, width: 400, height: 100 });
   });
 });
 
@@ -260,20 +388,9 @@ describe("T-291: the disk-usage editor is dockable", () => {
     expect(leafList(tree).map((l) => l.area.editor)).toEqual(["graph", "usage"]);
   });
 
-  it("insertLeafAtEdge accepts it like any other section", () => {
-    const tree = insertLeafAtEdge(defaultTree(), "right", "usage");
+  it("dockLeaf accepts it like any other section", () => {
+    const root = defaultTree();
+    const tree = dockLeaf(root, root.area.id, "right", "usage");
     expect(leafList(tree)[1].area.editor).toBe("usage");
-  });
-});
-
-describe("dropSideForX", () => {
-  it("returns left when pointer is in the left half", () => {
-    expect(dropSideForX(300, { left: 200, right: 1000 })).toBe("left");
-  });
-  it("returns right when pointer is in the right half", () => {
-    expect(dropSideForX(700, { left: 200, right: 1000 })).toBe("right");
-  });
-  it("returns right when pointer is exactly at the midpoint", () => {
-    expect(dropSideForX(600, { left: 200, right: 1000 })).toBe("right");
   });
 });

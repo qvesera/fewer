@@ -11543,53 +11543,65 @@ tasks:
   session_count: 1
 - id: "T-396"
   title: "Rules 4/5: editor UX pass (reorder, Check, hints, confirm)"
-  status: "triaged"
+  status: "done"
   type: "feat"
   area: "rules"
   tier: 1
   estimate_min: 480
   estimate_basis: "cli"
   issue: 880
-  pr: null
+  pr: 891
   internal: false
   milestone: null
   blocked_by: []
   parent: "T-392"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-24T12:30:30Z"
   notes: ["2026-12-24T12:31:37Z · Rules follow-up (T-392), see review findings"]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-24T17:30:50Z"
+    end: "2026-12-24T17:44:44Z"
+    measured: true
+    note: "Rules editor pass: Check dry run, reorder, hints, confirm delete, category select, colour, datalists, Enter commit, capacity footer, replace-on-import, row ids; PR #891"
+    proof: ["db66bf47", "#891"]
+    effort: {commits: 1, files: 11, insertions: 959, deletions: 233}
+  spent_min: 14
+  session_count: 1
 - id: "T-397"
   title: "Rules 5/5: docs, changelog and test tail"
-  status: "triaged"
+  status: "done"
   type: "feat"
   area: "rules"
   tier: 1
   estimate_min: 180
   estimate_basis: "cli"
   issue: 881
-  pr: null
+  pr: 908
   internal: false
   milestone: null
   blocked_by: []
   parent: "T-392"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-24T12:30:30Z"
   notes: ["2026-12-24T12:31:37Z · Rules follow-up (T-392), see review findings"]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-25T13:27:22Z"
+    end: "2026-12-25T13:36:41Z"
+    measured: true
+    note: "Rules docs + reseed + e2e tail: rules.md editor pass, Check dry run, reorder, replace-on-import, limits/conflicts; README line; 0098 content reseed (rules + graph-features); e2e Check/reorder and replace-on-import"
+    proof: ["d98f2975", "97a589ae"]
+    effort: {commits: 2, files: 6, insertions: 3964, deletions: 12}
+  spent_min: 9
+  session_count: 1
 - id: "T-398"
   title: "Release 0.12.0: cut the changelog, bump the version and promote dev to main"
-  status: "in-progress"
+  status: "done"
   type: "infra"
   area: "infra"
   tier: 0
@@ -11602,13 +11614,239 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-24T13:24:11Z"
   notes: []
   sessions:
   - start: "2026-12-24T13:39:56Z"
+    end: "2026-12-24T14:18:03Z"
+    measured: true
+    note: "Released 0.12.0: changelog finalized, package.json 0.12.0, PR #886 to dev, promote #887 to main, #888 to release/prod, sync #889 main to dev"
+    proof: ["051306d0"]
+    effort: {commits: 1, files: 3, insertions: 33, deletions: 2}
+  spent_min: 38
+  session_count: 1
+- id: "T-399"
+  title: "Rules editor: colour picker for an add-tag action"
+  status: "done"
+  type: "feat"
+  area: "rules"
+  tier: 2
+  estimate_min: 20
+  estimate_basis: "cli"
+  issue: 893
+  pr: 894
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T18:47:54Z"
+  notes: []
+  sessions:
+  - start: "2026-12-24T18:54:12Z"
+    end: "2026-12-24T18:55:38Z"
+    measured: true
+    note: "Add-tag colour uses the shared react-colorful picker (Radix popover, Default colour reset); PR #894"
+    proof: ["a79e4c24", "#894"]
+    effort: {commits: 1, files: 4, insertions: 106, deletions: 29}
+  spent_min: 1
+  session_count: 1
+- id: "T-400"
+  title: "Rules editor: action label starts empty so tag suggestions show"
+  status: "done"
+  type: "fix"
+  area: "rules"
+  tier: 2
+  estimate_min: 15
+  estimate_basis: "cli"
+  issue: 896
+  pr: 897
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T19:03:33Z"
+  notes: []
+  sessions:
+  - start: "2026-12-24T19:11:49Z"
+    end: "2026-12-24T19:13:22Z"
+    measured: true
+    note: "Action label starts empty so tag/folder datalists show every existing name; blank-label actions kept and flagged incomplete; PR #897"
+    proof: ["de452310", "#897"]
+    effort: {commits: 1, files: 6, insertions: 90, deletions: 10}
+  spent_min: 2
+  session_count: 1
+- id: "T-401"
+  title: "Rules editor: app-styled dropdowns and tag/folder suggestion list"
+  status: "done"
+  type: "feat"
+  area: "rules"
+  tier: 2
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 898
+  pr: 899
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T19:27:55Z"
+  notes: []
+  sessions:
+  - start: "2026-12-24T19:54:50Z"
+    end: "2026-12-24T19:56:12Z"
+    measured: true
+    note: "Rules editor: shadcn Select dropdowns, cmdk tag/folder suggestion popover, existing-tag colour match; PR #899"
+    proof: ["7e8e76f0", "#899"]
+    effort: {commits: 1, files: 5, insertions: 337, deletions: 101}
+  spent_min: 1
+  session_count: 1
+- id: "T-402"
+  title: "Dock panels always open: separate capability from content availability"
+  status: "done"
+  type: "fix"
+  area: "layout"
+  tier: 2
+  estimate_min: 60
+  estimate_basis: "cli"
+  issue: 900
+  pr: 901
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T20:33:41Z"
+  notes: []
+  sessions:
+  - start: "2026-12-24T20:45:55Z"
+    end: "2026-12-24T20:47:30Z"
+    measured: true
+    note: "Split capability from content availability: dock columns always open with the panel own empty state (deleted, hidden, analytics, usage); menus disable Pro/sign-in entries; PR #901"
+    proof: ["c6745302", "#901"]
+    effort: {commits: 1, files: 12, insertions: 199, deletions: 37}
+  spent_min: 2
+  session_count: 1
+- id: "T-403"
+  title: "Rules editor: action label starts empty so tag suggestions show"
+  status: "wontfix"
+  type: "fix"
+  area: "rules"
+  tier: null
+  estimate_min: 120
+  estimate_basis: "type-default"
+  issue: 895
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#895"
+  time_source: null
+  reporter: "qvesera"
+  assignee: "qvesera"
+  created_at: "2026-12-24T19:00:13Z"
+  notes: ["2026-12-24T21:17:55Z · adopted at intake from GitHub (open)", "2026-12-24T21:18:57Z · duplicate of T-400 (#896, PR #897); closed #895 as duplicate"]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-404"
+  title: "Dock panels on any pane edge: leaf-edge docking, header truncation, pane minimum sizes"
+  status: "done"
+  type: "feat"
+  area: "layout"
+  tier: 2
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 902
+  pr: 903
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-24T21:18:57Z"
+  notes: ["2026-12-24T21:25:48Z · Leaf-edge docking (left/right/top/bottom) with preview band; new pane ~column share of target leaf; header truncation; 200/140px pane minimums; drop DockAreaHeader"]
+  sessions:
+  - start: "2026-12-24T21:32:45Z"
+    end: "2026-12-24T21:34:10Z"
+    measured: true
+    note: "Leaf-edge docking (4 edges, preview band, centre no-op, 20-50% share of split leaf), header truncation + tooltip, overflow-hidden + 200/140px pane minimums, DockAreaHeader removed; unit + component + e2e/dock.spec.ts"
+    proof: ["dd7204f5", "e1379779"]
+    effort: {commits: 2, files: 13, insertions: 589, deletions: 207}
+  spent_min: 1
+  session_count: 1
+- id: "T-405"
+  title: "Dock layout: cumulative pane minimums so the tree never overflows the workspace"
+  status: "done"
+  type: "fix"
+  area: "layout"
+  tier: 2
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 905
+  pr: 906
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-25T11:57:35Z"
+  notes: ["2026-12-25T12:05:26Z · Cumulative subtree min sizes via CSS cqi/cqb container vars (dockGrid/dockMinWidthVar/dockSubtreeMinWidth); minimums scale down when the workspace cannot fit them; divider size constant; e2e crowded 8-pane edge alignment"]
+  sessions:
+  - start: "2026-12-25T12:14:07Z"
+    end: "2026-12-25T12:17:20Z"
+    measured: true
+    note: "Cumulative subtree pane minimums via CSS container-query vars (dockGrid, dockMinWidthVar/HeightVar, dockSubtreeMinWidth/Height, DIVIDER_SIZE); workspace is a size container; min scales down when crowded so the tree ends at the workspace edge; unit + component + e2e crowded 8-pane test; tierGate persist test made self-contained"
+    proof: ["75423084", "d488121f"]
+    effort: {commits: 2, files: 9, insertions: 341, deletions: 35}
+  spent_min: 3
+  session_count: 1
+- id: "T-406"
+  title: "Release 0.13.0: cut the changelog, bump the version and promote dev to main"
+  status: "in-progress"
+  type: "infra"
+  area: "infra"
+  tier: 0
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 910
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-25T13:59:18Z"
+  notes: ["2026-12-25T14:32:40Z · Cut 0.13.0: changelog release, package.json bump, release PR to dev, promote dev to main, main to release/prod, sync main to dev, close-out"]
+  sessions:
+  - start: "2026-12-25T14:41:39Z"
     end: null
     measured: true
     note: ""

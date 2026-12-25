@@ -111,3 +111,37 @@ test("Restore puts the cleared canvas back and takes the copy off the list", asy
   await expect(page.locator('[data-section-id="deleted"]:visible')).toHaveCount(0);
   await expect(section).toHaveCount(0);
 });
+
+test("Recently Deleted can be docked as a panel before anything is cleared, and updates when a canvas is cleared", async ({
+  page,
+}) => {
+  // Docking belongs to the panel workspace, so this case seeds Pro.
+  await page.addInitScript(() => {
+    localStorage.setItem("fewer-tutorial-dismissed", "true");
+    localStorage.setItem("fewer-tutorial-beginner-done", JSON.stringify([]));
+  });
+  await page.goto("/app?tier=pro");
+  await page.getByRole("button", { name: "Load Sample" }).first().click();
+  await expect(page.locator(".react-flow__node").first()).toBeVisible({ timeout: 15_000 });
+  await page.waitForFunction(() => !!(window as unknown as { __fewer?: unknown }).__fewer);
+
+  // Split a column off and point it at Recently Deleted (the editor-type menu's
+  // action). Nothing has been cleared yet on this device.
+  const leaf = await page.evaluate(() => {
+    const h = (window as unknown as { __fewer: any }).__fewer;
+    const first = h.leaves()[0];
+    h.state().splitArea(first, "h");
+    const other = h.leaves().find((id: string) => id !== first) as string;
+    h.state().setAreaEditor(other, "deleted");
+    return other;
+  });
+  const column = page.locator(`[data-leaf-id="${leaf}"]`);
+  await expect(column).toBeVisible();
+  // The panel itself with its own empty state, never the "unavailable" placeholder.
+  await expect(column).toContainText("Nothing here. Clearing the canvas keeps a copy here.");
+  await expect(column).not.toContainText("unavailable");
+
+  // Clearing the canvas lists the kept copy right in the docked column.
+  await clearCanvas(page);
+  await expect(column.locator("[data-cleared-snapshot]").first()).toBeVisible();
+});

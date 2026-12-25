@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-25
+
+### Added
+
+- Rules panel Check button: a dry run that lists what each rule would match, tag, move or why it is skipped, without changing the graph
+- Rule sets and rules can be reordered in the Rules panel, since list order is the run order
+- Importing a rules file can replace your rule sets instead of merging them (Replace my rule sets on import)
+
+### Changed
+
+- Rules editor: Type picks a category from a list, tag and folder fields suggest existing names, an add-tag action picks its tag colour with the same react-colorful picker tags and groups use (with a Default colour reset), half-built rules and refused regexes show why they will be skipped, and a footer shows set, rule and KB capacity
+- Rules editor: Enter commits a field, deleting asks for confirmation first, a change made elsewhere never overwrites a value being typed (a Reload strip appears instead), and exporting reads the saved rules
+- Rules editor: the condition, operator, type and action dropdowns use the app's own select and the tag/folder suggestions open in a command-palette style list, instead of the browser's native menus
+- Sidebar sections can be docked on any edge of any pane: hover a pane and drop in the outer quarter of its left, right, top or bottom edge to split that pane there (with a preview band), so sections land in the open-pane order instead of only far left or far right; the new pane takes about a column's width of the pane it splits and panes keep a 200px minimum width (140px minimum height)
+- Docs: the Automation Rules page now covers the rule editor (Check dry run, reordering, tag colour picker, delete confirmation, replace-on-import, capacity limits and sync conflicts), the dock docs describe docking on any pane edge and the pane minimums, and a fresh content_pages reseed (0098) brings the database copy in sync
+
+### Fixed
+
+- Exported rule documents carry an add-tag action's colour when the graph has no such tag
+- Rules editor: a new action label starts empty so the tag and folder suggestion lists show every existing name (the field used to start with a placeholder label that filtered them all out)
+- Rules editor: an add-tag action that names a tag the graph already has shows that tag's own colour; the colour picker applies only to tags the run would create
+- Dock columns no longer show an 'unavailable' placeholder for a panel that is just empty: Recently Deleted, Hidden Cards, Graph Analytics and Disk Usage open in a dock and show their own empty state, and the editor-type menu disables the Pro or sign-in panels an account cannot use
+- Dock pane headers truncate to their column (with a title tooltip) instead of overlapping the neighbouring pane's title, and pane content is clipped to its own column
+- Dock layout always ends at the workspace edge: split children now carry their whole subtree's minimum size, and the 200px/140px pane minimums scale down proportionally when the workspace cannot fit them, so a crowded layout never pushes its last pane past the window or clips it
+
 ## [0.12.0] - 2026-12-24
 
 ### Changed

@@ -4,7 +4,7 @@ import { useCallback, useRef } from "react";
 import { useGraphStore } from "@/store/graphStore";
 import { cn } from "@/lib/utils";
 import type { PanelNode, PanelSplit } from "@/lib/fewer/panelTree";
-import { getPrimary, isLeaf, isSplit, leafCount, setDividerRatio as treeSetDividerRatio } from "@/lib/fewer/panelTree";
+import { getPrimary, isLeaf, isSplit, leafCount, setDividerRatio as treeSetDividerRatio, DIVIDER_SIZE, dockGrid, dockMinWidthVar, dockMinHeightVar, dockSubtreeMinWidth, dockSubtreeMinHeight } from "@/lib/fewer/panelTree";
 import { DockArea } from "./DockArea";
 import { CornerGrip } from "./CornerGrip";
 import { saveLayoutToStorage, AREA_EDITOR_LABELS, type PanelArea } from "@/lib/fewer/panelLayout";
@@ -37,9 +37,21 @@ interface TreeRendererProps {
  * draggable dividers. Leaves render as section panels or graph viewports.
  */
 export function TreeRenderer({ tree, onOpenImport, onLoadSample }: TreeRendererProps) {
+  // The workspace is a size container so the pane minimums can cap themselves
+  // at the real width/height: `--dock-min-w` is 200px while the tree fits and
+  // workspace/cols below that, keeping the tree's right edge on the workspace
+  // edge instead of letting a nested split overflow past the window.
+  const grid = dockGrid(tree);
+  const workspaceStyle = {
+    "--dock-min-w": dockMinWidthVar(grid.cols),
+    "--dock-min-h": dockMinHeightVar(grid.rows),
+  } as React.CSSProperties;
   return (
-    <div className="relative hidden sm:block flex-1 min-h-0 min-w-0">
-      <div className="absolute inset-0" data-panel-workspace>
+    <div
+      className="relative hidden sm:block flex-1 min-h-0 min-w-0 overflow-hidden"
+      style={{ containerType: "size" }}
+    >
+      <div className="absolute inset-0" data-panel-workspace style={workspaceStyle}>
         <TreeNode node={tree} onOpenImport={onOpenImport} onLoadSample={onLoadSample} />
       </div>
     </div>
@@ -78,6 +90,7 @@ function LeafNode({
   // the ring can never point at a different canvas than the one that responds.
   const activeLeafId = useGraphStore((s) => s.activeLeafId);
   const panelTree = useGraphStore((s) => s.panelTree);
+  const tier = useGraphStore((s) => s.tier);
   const multiLeaf = leafCount(panelTree) > 1;
   const isActiveLeaf =
     (activeLeafId ?? getPrimary(panelTree)?.area.id) === leaf.area.id;
@@ -88,12 +101,14 @@ function LeafNode({
       data-leaf-id={leaf.area.id}
       data-active-leaf={showActive ? "true" : undefined}
       className={cn(
-        "group relative flex flex-col h-full w-full min-h-0 min-w-0 border-border/20",
+        // overflow-hidden: a child can never paint over the neighbouring pane
+        // (the header truncates; panel bodies clip their own scroll).
+        "group relative flex flex-col h-full w-full min-h-0 min-w-0 overflow-hidden border-border/20",
         showActive && "gm-active-leaf",
       )}
     >
       {/* Unified header bar for all leaf types */}
-      <div className="flex items-center gap-1 px-2 py-1 border-b border-border/20 shrink-0 bg-card/30">
+      <div className="flex items-center gap-1 px-2 py-1 border-b border-border/20 shrink-0 bg-card/30 min-w-0 overflow-hidden">
         {showActive && (
           <span
             className="h-1.5 w-1.5 shrink-0 rounded-full"
@@ -104,25 +119,27 @@ function LeafNode({
         {leaf.primary ? (
           // The primary leaf is always the main graph viewport, no editor-type picker.
           <span
-            className="flex-1 flex items-center truncate text-left h-7 px-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+            className="flex-1 min-w-0 flex items-center truncate text-left h-7 px-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
             title={AREA_EDITOR_LABELS.graph}
           >
             {AREA_EDITOR_LABELS.graph}
           </span>
         ) : (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="flex-1 justify-between gap-1 h-7 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground px-1.5"
-              >
-                <span className="truncate text-left">
-                  {isGraph ? AREA_EDITOR_LABELS.graph : meta?.title ?? leaf.area.editor}
-                </span>
-                <ChevronDown className="h-3 w-3 shrink-0" />
-              </Button>
-            </DropdownMenuTrigger>
+          <div className="flex min-w-0 flex-1">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  title={isGraph ? AREA_EDITOR_LABELS.graph : meta?.title ?? leaf.area.editor}
+                  className="w-full min-w-0 shrink flex-1 justify-between gap-1 h-7 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground px-1.5"
+                >
+                  <span className="min-w-0 truncate text-left">
+                    {isGraph ? AREA_EDITOR_LABELS.graph : meta?.title ?? leaf.area.editor}
+                  </span>
+                  <ChevronDown className="h-3 w-3 shrink-0" />
+                </Button>
+              </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-48">
               <DropdownMenuLabel className="text-2xs text-muted-foreground">
                 Editor Type
@@ -136,18 +153,27 @@ function LeafNode({
                 {AREA_EDITOR_LABELS.graph}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              {SECTION_CATALOG.filter((s) => !NON_DOCKABLE_SECTIONS.has(s.id)).map((s) => (
-                <DropdownMenuItem
-                  key={s.id}
-                  onClick={() => useGraphStore.getState().setAreaEditor(leaf.area.id, s.id)}
-                  className="text-xs cursor-pointer"
-                  disabled={leaf.area.editor === s.id}
-                >
-                  {s.title}
-                </DropdownMenuItem>
-              ))}
+              {SECTION_CATALOG.filter((s) => !NON_DOCKABLE_SECTIONS.has(s.id)).map((s) => {
+                // Capability-gated entries (Pro / sign-in) are disabled with a
+                // hint instead of landing on an "unavailable" column.
+                const enabled = s.available({ tier });
+                return (
+                  <DropdownMenuItem
+                    key={s.id}
+                    onClick={() => useGraphStore.getState().setAreaEditor(leaf.area.id, s.id)}
+                    className="text-xs cursor-pointer"
+                    disabled={leaf.area.editor === s.id || !enabled}
+                  >
+                    {s.title}
+                    {!enabled && s.requires ? (
+                      <span className="ml-auto text-2xs text-muted-foreground/70">{s.requires}</span>
+                    ) : null}
+                  </DropdownMenuItem>
+                );
+              })}
             </DropdownMenuContent>
-          </DropdownMenu>
+            </DropdownMenu>
+          </div>
         )}
 
         {!leaf.primary && (
@@ -202,6 +228,8 @@ function SplitNode({
   // Find the two leaf ids for ratio adjustment
   const firstLeafId = getFirstLeafId(split.first);
   const secondLeafId = getFirstLeafId(split.second);
+  const firstGrid = dockGrid(split.first);
+  const secondGrid = dockGrid(split.second);
 
   const startDividerDrag = useCallback(
     (e: React.MouseEvent) => {
@@ -248,7 +276,14 @@ function SplitNode({
 
   return (
     <div className={cn("flex h-full w-full min-h-0 min-w-0", isH ? "flex-row" : "flex-col")}>
-      <div className="relative min-h-0 min-w-0" style={isH ? { flex: `${split.ratio} 1 0%` } : { height: `${pct}%` }}>
+      <div
+        className="relative min-h-0 min-w-0"
+        style={
+          isH
+            ? { flex: `${split.ratio} 1 0%`, minWidth: dockSubtreeMinWidth(firstGrid.cols) }
+            : { height: `${pct}%`, minHeight: dockSubtreeMinHeight(firstGrid.rows) }
+        }
+      >
         <div className="absolute inset-0">
           <TreeNode node={split.first} onOpenImport={onOpenImport} onLoadSample={onLoadSample} />
         </div>
@@ -257,13 +292,21 @@ function SplitNode({
       {/* Divider */}
       <div
         onMouseDown={startDividerDrag}
+        style={isH ? { width: DIVIDER_SIZE } : { height: DIVIDER_SIZE }}
         className={cn(
           "shrink-0 z-10 bg-border/60 hover:bg-primary/40 transition-colors",
-          isH ? "w-1 cursor-col-resize" : "h-1 cursor-row-resize",
+          isH ? "cursor-col-resize" : "cursor-row-resize",
         )}
       />
 
-      <div className="relative min-h-0 min-w-0" style={isH ? { flex: `${1 - split.ratio} 1 0%` } : { height: `${100 - pct}%` }}>
+      <div
+        className="relative min-h-0 min-w-0"
+        style={
+          isH
+            ? { flex: `${1 - split.ratio} 1 0%`, minWidth: dockSubtreeMinWidth(secondGrid.cols) }
+            : { height: `${100 - pct}%`, minHeight: dockSubtreeMinHeight(secondGrid.rows) }
+        }
+      >
         <div className="absolute inset-0">
           <TreeNode node={split.second} onOpenImport={onOpenImport} onLoadSample={onLoadSample} />
         </div>
