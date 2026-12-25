@@ -11911,5 +11911,11 @@ tasks:
     note: "CI fix: panes.spec opens the folded Layout section before editing pane controls; staged .kilo rule files committed with it"
     proof: ["c35b8c73"]
     effort: {commits: 1, files: 6, insertions: 459, deletions: 0}
+  - start: "2026-12-25T20:32:15Z"
+    end: "2026-12-25T20:32:22Z"
+    measured: true
+    note: "lint CI fix: em dashes removed from .kilo/agents/repowise.md"
+    proof: ["89364892"]
+    effort: {commits: 1, files: 1, insertions: 8, deletions: 8}
   spent_min: 31
-  session_count: 2
+  session_count: 3
