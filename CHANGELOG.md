@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Encrypted graph membership invites no longer carry the graph key in the email link: every account with encryption on publishes an identity key (ECDH P-256, private half wrapped under the account key) and the owner's browser wraps the graph key to each member's public key, so a member opens a shared encrypted graph once their account has encryption on and People with access wraps keys for members who have none yet
 
+### Added
+
+- In-app gallery panel: a Gallery section in the sidebar (also dockable as a pane) lists the community graphs and themes; Open loads a gallery graph onto the canvas, and themes can be applied or saved from the same panel (signed in).
+
 ## [0.13.0] - 2026-12-25
 
 ### Added

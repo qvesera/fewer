@@ -100,6 +100,15 @@ to sign in first: signed-out visitors get the sign-in dialog, and the graph
 loads once sign-in succeeds. Untick the box and
 generate the link again to unlist it.
 
+## Browse the Gallery in the App
+
+The same public listings are available inside the app: open the **Gallery**
+section in the sidebar, or dock it as its own pane from the editor-type menu.
+The **Graphs** tab filters by name, description and category, and **Open** loads
+a gallery graph onto the canvas in place of the current one (your saved graphs
+are untouched). Browsing and opening work signed out; the **Themes** tab's
+**Apply** and **Save** ask you to sign in first.
+
 ## Limitations
 
 - **File handles**: disk file handles are not encoded. Shared graphs are read-only snapshots; "Open File" and "Refresh from Disk" actions are unavailable.

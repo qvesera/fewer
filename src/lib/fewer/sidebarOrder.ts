@@ -10,6 +10,7 @@ import type { AreaEditor } from "./panelLayout";
 export const DEFAULT_SIDEBAR_ORDER: AreaEditor[] = [
   "file",
   "directories",
+  "gallery",
   "layout",
   "edges",
   "tags",

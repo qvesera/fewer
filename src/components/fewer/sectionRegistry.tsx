@@ -23,6 +23,7 @@ import {
   Workflow,
   Layers,
   Database,
+  Images,
 } from "lucide-react";
 import type { AreaEditor } from "@/lib/fewer/panelLayout";
 import { can } from "@/lib/fewer/tiers";
@@ -54,6 +55,17 @@ export const SECTION_CATALOG: SectionMeta[] = [
     available: (s) => !!s.tier && s.tier !== "guest",
     hasContent: (s) => !!s.tier && s.tier !== "guest",
     requires: "Sign in",
+  },
+  {
+    // T-278: public community gallery listing (graphs and themes). Browsing and
+    // opening a graph are signed-out friendly; applying or saving a theme is
+    // gated inside the panel. Async content, so `hasContent` is always true and
+    // the panel renders its own empty/error state.
+    id: "gallery",
+    title: "Gallery",
+    icon: Images,
+    available: () => true,
+    hasContent: () => true,
   },
   {
     id: "layout",

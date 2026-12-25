@@ -19,6 +19,7 @@ import {
   Tag as TagIcon,
   Workflow,
   Database,
+  Images,
   PanelLeft,
   PanelRight,
 } from "lucide-react";
@@ -27,7 +28,7 @@ import { defaultDirection } from "@/store/slices/layoutSlice";
 import { CollapsibleSection, AnimatedConditional } from "./CollapsibleSection";
 import { HiddenNodesPanel } from "./HiddenNodesPanel";
 import { LayoutControls } from "./LayoutControls";
-import { StatsPanel, SavedGraphsPanel, TagsPanel, RulesPanel, RecentlyDeletedPanel } from ".";
+import { StatsPanel, SavedGraphsPanel, TagsPanel, RulesPanel, RecentlyDeletedPanel, GalleryPanel } from ".";
 import { DiskUsagePanel } from "./DiskUsagePanel";
 import { hasDiskSizes } from "@/lib/fewer/diskUsage";
 import { cn } from "@/lib/utils";
@@ -217,6 +218,20 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
           <SavedGraphsPanel onRequireAuth={onRequireAuth} />
         </CollapsibleSection>
       </div>
+    );
+  }
+
+  if (!dockedIds.has("gallery")) {
+    sections.gallery = (
+      <CollapsibleSection
+        title="Gallery"
+        icon={Images}
+        defaultOpen={false}
+        info="Browse community graphs and themes without leaving the canvas: open a public graph onto this canvas, or apply and save a theme."
+        {...dragProps("gallery")}
+      >
+        <GalleryPanel />
+      </CollapsibleSection>
     );
   }
 

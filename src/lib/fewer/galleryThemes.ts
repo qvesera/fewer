@@ -1,5 +1,29 @@
 import type { CustomTheme } from "./types";
 
+export interface GalleryGraphItem {
+  id: string;
+  title: string;
+  description: string;
+  node_count: number;
+  created_at: string;
+  author_name: string;
+  author_username: string;
+  gallery_category: string | null;
+  gallery_categories: Record<string, number> | null;
+  gallery_preview: { root: string; children: string[]; nodeCount: number } | null;
+}
+
+export interface GalleryThemeItem {
+  id: string;
+  name: string;
+  theme: CustomTheme;
+  title: string;
+  description: string;
+  author_name: string;
+  author_username: string;
+  created_at: string;
+}
+
 /**
  * Representative color chips for a gallery theme card, pulled from the theme
  * JSON. Invalid/missing slots are dropped so a broken upstream value can never

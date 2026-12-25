@@ -41,7 +41,7 @@ describe("sidebarOrder", () => {
       expect(result.length).toBe(DEFAULT_SIDEBAR_ORDER.length);
     });
 
-    it("places a newly introduced section next to its default neighbour (rules after tags)", () => {
+    it("places a newly introduced section next to its default neighbour (gallery after directories, rules after tags)", () => {
       const legacy: AreaEditor[] = [
         "file",
         "directories",
@@ -56,6 +56,7 @@ describe("sidebarOrder", () => {
       expect(normalizeSidebarOrder(legacy)).toEqual([
         "file",
         "directories",
+        "gallery",
         "layout",
         "edges",
         "tags",
@@ -65,6 +66,11 @@ describe("sidebarOrder", () => {
         "hidden",
         "deleted",
       ]);
+    });
+
+    it("includes the gallery section in the default order", () => {
+      expect(DEFAULT_SIDEBAR_ORDER).toContain("gallery");
+      expect(DEFAULT_SIDEBAR_ORDER.indexOf("gallery")).toBe(DEFAULT_SIDEBAR_ORDER.indexOf("directories") + 1);
     });
   });
 
