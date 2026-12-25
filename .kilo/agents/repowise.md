@@ -31,14 +31,14 @@ fewer is a typescript codebase of 323 files. Execution starts at `src/lib/fewer/
 
 ## Key modules
 
-- `src` — entry points
-- `src/lib/fewer` — 55 files, 292 public symbols / 404
-- `src/components/ui` — 43 files, 212 public symbols / 245
-- `src/lib` — 11 files, 24 public symbols / 74
-- `src/components/fewer` — 39 files, 48 public symbols / 147
-- `src/store` — 9 files, 31 public symbols / 47
-- `src/app/api` — API routes
-- `src/app` — App Router
+- `src`: entry points
+- `src/lib/fewer`: 55 files, 292 public symbols / 404
+- `src/components/ui`: 43 files, 212 public symbols / 245
+- `src/lib`: 11 files, 24 public symbols / 74
+- `src/components/fewer`: 39 files, 48 public symbols / 147
+- `src/store`: 9 files, 31 public symbols / 47
+- `src/app/api`: API routes
+- `src/app`: App Router
 
 ## Files that need care (bug-fix history first, then churn)
 
