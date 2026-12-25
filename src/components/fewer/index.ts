@@ -24,6 +24,7 @@ export { ShareDialog } from "./ShareDialog";
 export { ShortcutsDialog } from "./ShortcutsDialog";
 export { Sidebar } from "./Sidebar";
 export { StatsPanel } from "./StatsPanel";
+export { GalleryPanel } from "./GalleryPanel";
 export { RecentlyDeletedPanel } from "./RecentlyDeletedPanel";
 export { DiskUsagePanel } from "./DiskUsagePanel";
 export { ThemeProvider } from "./ThemeProvider";

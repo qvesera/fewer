@@ -18,6 +18,7 @@ import {
   type PanelLeaf,
   type PanelNode,
   type PanelSplit,
+  type AreaEditor,
 } from "./panelTree";
 import {
   computeEffectiveHidden, type HideLayers,
@@ -392,5 +393,33 @@ describe("T-291: the disk-usage editor is dockable", () => {
     const root = defaultTree();
     const tree = dockLeaf(root, root.area.id, "right", "usage");
     expect(leafList(tree)[1].area.editor).toBe("usage");
+  });
+});
+
+describe("T-278: every catalog editor survives parseTree", () => {
+  const savedWith = (editor: AreaEditor) => ({
+    kind: "split",
+    dir: "h",
+    ratio: 0.75,
+    first: { kind: "leaf", area: { id: "primary", width: 480, editor: "graph" }, primary: true },
+    second: { kind: "leaf", area: { id: "other-1", width: 280, editor } },
+  });
+
+  // parseTree drops the whole layout for one unknown editor, so the allowlist
+  // drifting from the AreaEditor union used to reset saved workspaces.
+  const EDITORS: AreaEditor[] = [
+    "gallery", "file", "directories", "layout", "edges", "hidden", "deleted", "tags", "rules", "analytics", "usage",
+  ];
+  for (const editor of EDITORS) {
+    it(`keeps a ${editor} pane`, () => {
+      const tree = parseTree(savedWith(editor) as never)!;
+      expect(leafList(tree).map((l) => l.area.editor)).toEqual(["graph", editor]);
+    });
+  }
+
+  it("dockLeaf accepts gallery like any other section", () => {
+    const root = defaultTree();
+    const tree = dockLeaf(root, root.area.id, "right", "gallery");
+    expect(leafList(tree)[1].area.editor).toBe("gallery");
   });
 });

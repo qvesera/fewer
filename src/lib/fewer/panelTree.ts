@@ -22,7 +22,8 @@ export type AreaEditor =
   | "tags"
   | "rules"
   | "analytics"
-  | "usage";
+  | "usage"
+  | "gallery";
 
 export interface PanelArea {
   id: string;
@@ -391,7 +392,12 @@ export function serializeTree(root: PanelNode): object {
   return { kind: "split", dir: root.dir, ratio: root.ratio, first: serializeTree(root.first), second: serializeTree(root.second) };
 }
 
-const VALID_EDITORS: Set<string> = new Set(["graph", "file", "directories", "layout", "edges", "hidden", "tags", "analytics", "usage"]);
+// Every non-graph editor the tree can hold. Kept in step with AreaEditor:
+// parseTree drops the whole layout when one leaf names an editor it does not
+// know, so a missing id silently resets saved workspaces.
+const VALID_EDITORS: Set<string> = new Set([
+  "graph", "file", "directories", "layout", "edges", "hidden", "deleted", "tags", "rules", "analytics", "usage", "gallery",
+]);
 
 function parseNode(v: unknown): PanelNode | null {
   if (!v || typeof v !== "object") return null;
