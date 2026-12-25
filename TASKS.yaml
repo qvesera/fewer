@@ -11878,3 +11878,32 @@ tasks:
     effort: {commits: 1, files: 3, insertions: 32, deletions: 1}
   spent_min: 28
   session_count: 1
+- id: "T-407"
+  title: "Beginner-friendly sidebar: essentials, More panels, copy pass and tour link"
+  status: "triaged"
+  type: "feat"
+  area: "ux"
+  tier: 1
+  estimate_min: 540
+  estimate_basis: "cli"
+  issue: 920
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-25T19:36:37Z"
+  notes: []
+  sessions:
+  - start: "2026-12-25T19:41:56Z"
+    end: "2026-12-25T20:11:00Z"
+    measured: true
+    note: "Beginner sidebar shipped: essentials + More panels group with remembered open state, Show all panels setting, rename copy pass, hover chrome, Start here card and tour link; unit/component/e2e coverage, docs and changelog"
+    proof: ["3cd8b000", "e7bee389"]
+    effort: {commits: 2, files: 37, insertions: 597, deletions: 99}
+  spent_min: 29
+  session_count: 1
