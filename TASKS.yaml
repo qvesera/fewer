@@ -11792,7 +11792,7 @@ tasks:
   session_count: 1
 - id: "T-405"
   title: "Dock layout: cumulative pane minimums so the tree never overflows the workspace"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "layout"
   tier: 2
