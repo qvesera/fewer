@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rules editor: Enter commits a field, deleting asks for confirmation first, a change made elsewhere never overwrites a value being typed (a Reload strip appears instead), and exporting reads the saved rules
 - Rules editor: the condition, operator, type and action dropdowns use the app's own select and the tag/folder suggestions open in a command-palette style list, instead of the browser's native menus
 - Sidebar sections can be docked on any edge of any pane: hover a pane and drop in the outer quarter of its left, right, top or bottom edge to split that pane there (with a preview band), so sections land in the open-pane order instead of only far left or far right; the new pane takes about a column's width of the pane it splits and panes keep a 200px minimum width (140px minimum height)
+- Docs: the Automation Rules page now covers the rule editor (Check dry run, reordering, tag colour picker, delete confirmation, replace-on-import, capacity limits and sync conflicts), the dock docs describe docking on any pane edge and the pane minimums, and a fresh content_pages reseed (0098) brings the database copy in sync
 
 ### Fixed
 
