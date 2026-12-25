@@ -187,7 +187,7 @@ describe("Turning encryption off", () => {
   });
 });
 
-describe("Unlocking from Your Directories", () => {
+describe("Unlocking from Saved Graphs", () => {
   test("a correct passphrase unlocks, toasts and closes the dialog", async () => {
     unlockE2ee.mockImplementation(async (pass: string) => pass === "Str0ng!Pass");
     const onOpenChange = mock((_open: boolean) => {});
@@ -225,7 +225,7 @@ describe("Unlocking from Your Directories", () => {
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   });
 
-  test("Your Directories shows one Unlock button while locked and opens the dialog", async () => {
+  test("Saved Graphs shows one Unlock button while locked and opens the dialog", async () => {
     e2eeStatus = "locked";
     useGraphStore.setState({ tier: "free" });
     render(<SavedGraphsPanel onRequireAuth={() => {}} />);

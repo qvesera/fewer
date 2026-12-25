@@ -25,15 +25,15 @@ export type PanelSide = "left" | "right";
 /** Visible label per editor type (for column header dropdowns + empty states). */
 export const AREA_EDITOR_LABELS: Record<AreaEditor, string> = {
   graph: "Graph View",
-  file: "File & Actions",
-  directories: "Your Directories",
+  file: "Files & Import",
+  directories: "Saved Graphs",
   layout: "Layout",
-  edges: "Connections & Style",
+  edges: "Connection Style",
   hidden: "Hidden Cards",
   deleted: "Recently Deleted",
   tags: "Tags",
   rules: "Rules",
-  analytics: "Graph Analytics",
+  analytics: "Graph Stats",
   usage: "Disk Usage",
   gallery: "Gallery",
 };

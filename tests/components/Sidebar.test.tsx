@@ -51,13 +51,13 @@ describe("Sidebar rendering", () => {
   test("renders the Import button (file section always visible)", () => {
     renderSidebar();
     // By role: with Pro the Rules section also carries an "Import" control, so
-    // a bare text query is ambiguous. The File & Actions Import is a button.
+    // a bare text query is ambiguous. The Files & Import Import is a button.
     expect(screen.getByRole("button", { name: /^Import$/ })).toBeDefined();
   });
 
-  test("Connections & Style section renders", () => {
+  test("Connection Style section renders", () => {
     renderSidebar();
-    expect(screen.getByText("Connections \u0026 Style")).toBeDefined();
+    expect(screen.getByText("Connection Style")).toBeDefined();
   });
 
   test("Layout section carries the per-view controls without a dock (T-357)", () => {
@@ -106,17 +106,17 @@ describe("Sidebar rendering", () => {
     expect(screen.getByText("Disk Usage")).toBeDefined();
   });
 
-  test("Graph Analytics hidden in basic mode", () => {
+  test("Graph Stats hidden in basic mode", () => {
     renderSidebar({ advancedModeEnabled: false });
-    expect(screen.queryByText("Graph Analytics")).toBeNull();
+    expect(screen.queryByText("Graph Stats")).toBeNull();
   });
 
-  test("Graph Analytics visible in advanced mode with nodes", () => {
+  test("Graph Stats visible in advanced mode with nodes", () => {
     renderSidebar({
       advancedModeEnabled: true,
       nodes: [{ id: "n1", type: "folder", position: { x: 0, y: 0 }, data: { label: "root", path: "/", type: "folder" } }],
     });
-    expect(screen.getByText("Graph Analytics")).toBeDefined();
+    expect(screen.getByText("Graph Stats")).toBeDefined();
   });
 
   test("Clear Canvas button is disabled when no nodes", () => {
@@ -144,17 +144,17 @@ describe("Sidebar rendering", () => {
 describe("Sidebar info tips (T-173)", () => {
   test("every always-visible section carries an About tip", () => {
     renderSidebar();
-    for (const title of ["File & Actions", "Your Directories", "Layout", "Connections & Style"]) {
+    for (const title of ["Files & Import", "Saved Graphs", "Layout", "Connection Style"]) {
       expect(screen.getByRole("button", { name: `About ${title}` })).toBeDefined();
     }
   });
 
   test("focusing a tip shows its sentence and leaves the section closed", async () => {
     renderSidebar();
-    // Connections & Style starts folded, unlike Layout, so the assertion can
-    // prove the tip opens nothing.
-    const tip = screen.getByRole("button", { name: "About Connections & Style" });
-    const disclosure = screen.getByRole("button", { name: "Connections & Style" });
+    // Connection Style starts folded, unlike Files & Import, so the assertion
+    // can prove the tip opens nothing.
+    const tip = screen.getByRole("button", { name: "About Connection Style" });
+    const disclosure = screen.getByRole("button", { name: "Connection Style" });
     expect(disclosure.getAttribute("aria-expanded")).toBe("false");
 
     act(() => tip.focus());
@@ -165,3 +165,95 @@ describe("Sidebar info tips (T-173)", () => {
     expect(disclosure.getAttribute("aria-expanded")).toBe("false");
   });
 });
+
+describe("Sidebar beginner defaults (T-407)", () => {
+  const withGraph = {
+    nodes: [
+      { id: "root", type: "folder", position: { x: 0, y: 0 }, data: { label: "root", path: "/root", type: "folder" } },
+      { id: "f", type: "file", position: { x: 0, y: 0 }, data: { label: "a.bin", path: "/root/a.bin", type: "file", size: 2048 } },
+    ],
+    edges: [{ id: "e1", source: "root", target: "f" }],
+    tags: [{ id: "t1", label: "bug", color: "#f00" }],
+  };
+
+  test("folds the Pro tools under More panels and keeps the essentials in the primary group", () => {
+    withSecureLocalStorage(() => {
+      const { container } = renderSidebar(withGraph);
+      expect(screen.getByText("More panels")).toBeDefined();
+      const primary = [...container.querySelectorAll('[data-section-group="primary"]')].map((el) => el.getAttribute("data-section-id"));
+      const more = [...container.querySelectorAll('[data-section-group="more"]')].map((el) => el.getAttribute("data-section-id"));
+      expect(primary).toEqual(expect.arrayContaining(["file", "layout", "directories", "gallery"]));
+      expect(primary).not.toContain("rules");
+      expect(more).toEqual(expect.arrayContaining(["analytics", "usage", "rules"]));
+    });
+  });
+
+  test("More panels opens on click and remembers the choice", () => {
+    withSecureLocalStorage(() => {
+      renderSidebar(withGraph);
+      const header = screen.getByText("More panels").closest('[role="button"]') as HTMLElement;
+      expect(header.getAttribute("aria-expanded")).toBe("false");
+      act(() => header.click());
+      expect(header.getAttribute("aria-expanded")).toBe("true");
+      expect(window.localStorage.getItem("fewer-sidebar-more-open")).toBe("true");
+    });
+  });
+
+  test("Show all panels renders the flat list with a way back to grouping", () => {
+    withSecureLocalStorage(() => {
+      const { container } = renderSidebar({ ...withGraph, sidebarShowAllPanels: true });
+      expect(screen.queryByText("More panels")).toBeNull();
+      expect(screen.getByRole("button", { name: "Group panels" })).toBeDefined();
+      expect(container.querySelectorAll('[data-section-group="all"]').length).toBeGreaterThan(3);
+      act(() => screen.getByRole("button", { name: "Group panels" }).click());
+      expect(useGraphStore.getState().sidebarShowAllPanels).toBe(false);
+    });
+  });
+
+  test("the quick start card shows only on an empty canvas once the tour is dismissed", () => {
+    const { container } = renderSidebar({ nodes: [], tutorialDismissed: true });
+    expect(container.querySelector("[data-quick-start]")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /Import a folder/ })).toBeDefined();
+    cleanup();
+    const fresh = renderSidebar({ nodes: [], tutorialDismissed: false });
+    expect(fresh.container.querySelector("[data-quick-start]")).toBeNull();
+  });
+
+  test("the quick start Load sample button calls the handler", () => {
+    const onLoadSample = mock(() => {});
+    act(() =>
+      useGraphStore.setState({ ...initial, nodes: [], edges: [], tutorialDismissed: true, tier: "guest" }),
+    );
+    render(
+      <TooltipProvider>
+        <Sidebar onOpenDirectory={() => {}} onRequireAuth={() => {}} onLoadSample={onLoadSample} />
+      </TooltipProvider>,
+    );
+    act(() => screen.getByRole("button", { name: /Load sample/ }).click());
+    expect(onLoadSample).toHaveBeenCalledTimes(1);
+  });
+
+  test("the footer tour link asks the app to restart the tutorial", () => {
+    const listener = mock(() => {});
+    window.addEventListener("fewer-restart-tutorial", listener);
+    try {
+      renderSidebar(withGraph);
+      act(() => screen.getByRole("button", { name: /New here\? Take the tour/ }).click());
+      expect(listener).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener("fewer-restart-tutorial", listener);
+    }
+  });
+});
+
+/** Run with a clean per-device More panels key and restore it afterwards. */
+function withSecureLocalStorage(fn: () => void) {
+  const previous = window.localStorage.getItem("fewer-sidebar-more-open");
+  window.localStorage.removeItem("fewer-sidebar-more-open");
+  try {
+    fn();
+  } finally {
+    if (previous === null) window.localStorage.removeItem("fewer-sidebar-more-open");
+    else window.localStorage.setItem("fewer-sidebar-more-open", previous);
+  }
+}

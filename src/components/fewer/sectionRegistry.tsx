@@ -43,14 +43,14 @@ export interface SectionMeta {
 export const SECTION_CATALOG: SectionMeta[] = [
   {
     id: "file",
-    title: "File & Actions",
+    title: "Files & Import",
     icon: HardDrive,
     available: () => true,
     hasContent: () => true,
   },
   {
     id: "directories",
-    title: "Your Directories",
+    title: "Saved Graphs",
     icon: FolderOpen,
     available: (s) => !!s.tier && s.tier !== "guest",
     hasContent: (s) => !!s.tier && s.tier !== "guest",
@@ -76,7 +76,7 @@ export const SECTION_CATALOG: SectionMeta[] = [
   },
   {
     id: "edges",
-    title: "Connections & Style",
+    title: "Connection Style",
     icon: Spline,
     available: () => true,
     hasContent: () => true,
@@ -119,7 +119,7 @@ export const SECTION_CATALOG: SectionMeta[] = [
   },
   {
     id: "analytics",
-    title: "Graph Analytics",
+    title: "Graph Stats",
     icon: Layers,
     available: (s) => can("graphAnalytics", s.tier),
     hasContent: (s) => s.nodes.length > 0,

@@ -41,7 +41,7 @@ Each preset is hand-tuned with Open Color values for consistent, accessible cont
 
 ## Custom Theme Editor
 
-Access via Settings → Appearance → Custom Theme (Power User mode only), or from the command palette (Ctrl+K, then **Theme editor**). Every edit applies as soon as it is made: picking a preset or a saved theme, changing a colour, undoing a section or resetting the palette switches the app to the Custom theme, so an edit made while Light or Dark is active is visible straight away.
+Access via Settings → Appearance → Custom Theme (signed-in accounts), or from the command palette (Ctrl+K, then **Theme editor**). Every edit applies as soon as it is made: picking a preset or a saved theme, changing a colour, undoing a section or resetting the palette switches the app to the Custom theme, so an edit made while Light or Dark is active is visible straight away.
 
 ### Sections
 
@@ -202,7 +202,7 @@ Optional motion effects:
 
 ## Connection Pattern & Weight
 
-In Power User mode, the sidebar Connections section also controls:
+The Connection Style section (sidebar or Settings → Appearance) also controls:
 
 - **Pattern**: solid, dashed, or dotted
 - **Line Thickness**: 0.5px to 6px slider

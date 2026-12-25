@@ -94,6 +94,9 @@ export interface UserSettings {
   // Sidebar
   sidebarOpen: boolean;
   sidebarOrder?: import("@/lib/fewer/sidebarOrder").AreaEditor[];
+  /** T-407: flat sidebar instead of the More panels group. Optional so older
+   *  blobs keep defaulting to the grouped (beginner-friendly) layout. */
+  sidebarShowAllPanels?: boolean;
   advancedOpen: boolean;
   // Panel layout (Blender-style docked areas), synced across devices
   panelLayout?: {
@@ -143,6 +146,7 @@ function pick(store: Record<string, unknown>): UserSettings {
     ruleSets: sanitizeRuleSets(store.ruleSets),
     sidebarOpen: store.sidebarOpen as boolean,
     sidebarOrder: store.sidebarOrder as import("@/lib/fewer/sidebarOrder").AreaEditor[] | undefined,
+    sidebarShowAllPanels: store.sidebarShowAllPanels as boolean,
     advancedOpen: store.advancedOpen as boolean,
     // Panel layout snapshot: serialized tree + per-view settings.
     // Per-leaf node `positions` are view state, not settings: they persist
@@ -249,6 +253,7 @@ export function applyUserSettings(data: Partial<UserSettings>): void {
     includeFiles: data.includeFiles ?? s.includeFiles,
     sidebarOpen: data.sidebarOpen ?? s.sidebarOpen,
     sidebarOrder: data.sidebarOrder ? normalizeSidebarOrder(data.sidebarOrder) : s.sidebarOrder,
+    sidebarShowAllPanels: data.sidebarShowAllPanels ?? s.sidebarShowAllPanels,
     advancedOpen: data.advancedOpen ?? s.advancedOpen,
     importOptions: { ...DEFAULT_IMPORT_OPTIONS, ...data.importOptions },
     // Missing field (an older blob) keeps what this device has; a present one

@@ -60,6 +60,7 @@ import {
   Gift,
   Copy,
   Ticket,
+  PanelLeft,
 } from "lucide-react";
 import type { ThemeMode, EdgeStyle, EdgeStrokeStyle } from "@/lib/fewer/types";
 import type { SortKey, SortDir } from "@/lib/fewer/sorting";
@@ -1103,6 +1104,8 @@ function AppearanceTab() {
   const setEdgeAnimatedSelectedOnly = useGraphStore((s) => s.setEdgeAnimatedSelectedOnly);
   const edgeAnimatedStrokeStyle = useGraphStore((s) => s.edgeAnimatedStrokeStyle);
   const setEdgeAnimatedStrokeStyle = useGraphStore((s) => s.setEdgeAnimatedStrokeStyle);
+  const sidebarShowAllPanels = useGraphStore((s) => s.sidebarShowAllPanels);
+  const setSidebarShowAllPanels = useGraphStore((s) => s.setSidebarShowAllPanels);
 
   const sortKey = useGraphStore((s) => s.sortKey);
   const sortDir = useGraphStore((s) => s.sortDir);
@@ -1336,6 +1339,30 @@ function AppearanceTab() {
         </div>
         <div className="rounded-2xl border border-border/50 bg-card/30 p-4 shadow-sm">
           <MinimapControls />
+        </div>
+      </div>
+
+      <div className="space-y-2.5">
+        <div className="flex items-center gap-2">
+          <PanelLeft className="h-3.5 w-3.5 text-muted-foreground/70" />
+          <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">
+            Sidebar
+          </Label>
+        </div>
+        <div className="flex items-center justify-between gap-4 rounded-2xl border border-border/50 bg-card/30 p-4 shadow-sm">
+          <div className="min-w-0">
+            <Label htmlFor="sidebar-show-all-panels" className="cursor-pointer text-xs font-medium text-foreground">
+              Show all panels
+            </Label>
+            <p className="pt-1 text-xs text-muted-foreground/70">
+              List every section instead of folding the extra tools under More panels.
+            </p>
+          </div>
+          <Switch
+            id="sidebar-show-all-panels"
+            checked={sidebarShowAllPanels}
+            onCheckedChange={(v) => setSidebarShowAllPanels(v === true)}
+          />
         </div>
       </div>
     </div>

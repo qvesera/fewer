@@ -1,9 +1,9 @@
 ---
-title: Settings, Power User Mode & Notifications
-description: Configure Fewer via the Settings dialog: theme, minimap, card dimensions, power user mode, notifications, and the About/Help tabs.
+title: Settings, Appearance & Notifications
+description: Configure Fewer via the Settings dialog: theme, sidebar panels, minimap, card dimensions, accessibility, notifications, and the About/Help tabs.
 ---
 
-The gear icon in the top navbar opens **Settings**, a dialog with tabs for **Account**, **About**, **Appearance**, **Accessibility**, **Watched** (Pro only), **Cloud** (Power User), **Advanced** and **Help**.
+The gear icon in the top navbar opens **Settings**, a dialog with tabs for **Account**, **About**, **Appearance**, **Accessibility**, **Watched** (Pro only), **Cloud** (signed in), **Advanced** and **Help**.
 
 ## About
 
@@ -16,9 +16,10 @@ The gear icon in the top navbar opens **Settings**, a dialog with tabs for **Acc
 
 ## Appearance
 
-- **Theme mode selector**: Light / Dark / Custom (Custom is only shown in Power User mode and opens the theme editor)
+- **Theme mode selector**: Light / Dark / Custom (Custom is available to signed-in accounts and opens the theme editor)
 - **Show Files toggle**: show or hide file-level cards on the canvas (folders only)
-- **Connection Motion**: **Animate Selected Connections Only** toggle: when on, the connections along the selected cards' path to the root animate in the chosen **Selected Connection Pattern** (dashed or dotted). The sidebar's **Motion** and **Pattern** controls then apply to all _other_ (non-selected) connections. When off, sidebar controls apply globally. The all-connections motion toggle lives in the sidebar (Power User mode), not in this dialog. Connection motion is a signed-in (Power User) feature: it's hidden for signed-out users, and non-auth graphs render with static connections.
+- **Show all panels**: list every sidebar section flat instead of folding the extra tools under More panels (signed in; synced with your account)
+- **Connection Motion**: **Animate Selected Connections Only** toggle: when on, the connections along the selected cards' path to the root animate in the chosen **Selected Connection Pattern** (dashed or dotted). The sidebar's **Motion** and **Pattern** controls then apply to all _other_ (non-selected) connections. When off, sidebar controls apply globally. The all-connections motion toggle lives in the sidebar (signed-in accounts), not in this dialog. Connection motion is a signed-in feature: it's hidden for signed-out users, and non-auth graphs render with static connections.
 
 ## Accessibility
 
@@ -33,12 +34,7 @@ Every control here is available to every user, on every screen size and on any p
 
 ## Advanced
 
-Advanced settings are gated behind **Power User mode**: a toggle in this tab (also reflected in the sidebar). Advanced users get:
-
-- **Custom theme mode** visible in Appearance
-- File/URL import buttons in the sidebar
-- Extra layout directions (Bottom→Top, Right→Left)
-- Sidebar sections: Minmax/Metrics sliders
+The Advanced tab is hidden on mobile for signed-out visitors; desktop and signed-in accounts always see it. Signed-in accounts also get **Custom** theme mode in Appearance, extra layout directions (Bottom→Top, Right→Left) and the card metric sliders.
 
 Settings in Advanced:
 
@@ -84,7 +80,7 @@ Click the **Sign in** button in the top navbar to open the auth dialog. You can:
 ### Save a graph
 
 1. Sign in
-2. Click **Save** in the **Your Directories** sidebar section
+2. Click **Save** in the **Saved Graphs** sidebar section
 3. Name the directory and click **Save**
 
 After the first save the panel remembers that directory: **Save changes**
@@ -97,7 +93,7 @@ Saved graphs capture the graph itself: cards, connections, and their positions. 
 
 ### Manage saved graphs
 
-The **Your Directories** section lists your saved graphs. Each row lets you:
+The **Saved Graphs** section lists your saved graphs. Each row lets you:
 
 - **Load** the graph (click the name)
 - **Rename** (pencil icon)
@@ -125,7 +121,7 @@ A badge on the bell shows unread notifications; it clears when you open the pane
 
 ## Resetting
 
-Disabling **Power User mode** resets all settings to defaults, including the theme mode.
+Fewer has no global reset button. Settings live in this browser and your account; to start over on this device, clear the site's storage (make a backup with **Export Settings** first if you want to keep your theme and preferences).
 
 ## Next Steps
 

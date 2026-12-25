@@ -24,6 +24,58 @@ export const DEFAULT_SIDEBAR_ORDER: AreaEditor[] = [
 export const VALID_SECTION_IDS = new Set<string>(DEFAULT_SIDEBAR_ORDER);
 
 /**
+ * Sections folded under the sidebar's "More panels" disclosure (T-407): the
+ * Pro tools and tuning controls, kept out of the beginner-facing list. Hidden
+ * Cards and Recently Deleted stay primary because they only render when they
+ * have content, so they add no noise and are recovery affordances.
+ */
+export const MORE_PANEL_IDS: ReadonlySet<AreaEditor> = new Set([
+  "edges",
+  "tags",
+  "rules",
+  "analytics",
+  "usage",
+]);
+
+/** True when a section belongs in the "More panels" group. */
+export function isMorePanel(id: AreaEditor): boolean {
+  return MORE_PANEL_IDS.has(id);
+}
+
+export interface SidebarGroups {
+  primary: AreaEditor[];
+  more: AreaEditor[];
+}
+
+/** Split an ordered list of section ids into the primary rows and the More
+ *  panels group, keeping the user's order inside each group. */
+export function partitionSidebarOrder(order: AreaEditor[]): SidebarGroups {
+  const primary: AreaEditor[] = [];
+  const more: AreaEditor[] = [];
+  for (const id of order) (isMorePanel(id) ? more : primary).push(id);
+  return { primary, more };
+}
+
+/**
+ * Reorder `id` inside its own group: move it within the group's sequence,
+ * then rebuild the full order with the group's slots refilled in sequence, so
+ * a drag in one group can never shift a section in the other.
+ */
+export function moveSectionInGroup(
+  order: AreaEditor[],
+  id: AreaEditor,
+  toIndex: number,
+): AreaEditor[] {
+  const inGroup = (x: AreaEditor) => isMorePanel(x) === isMorePanel(id);
+  const groupIds = order.filter(inGroup);
+  if (!groupIds.includes(id)) return order;
+  const moved = moveSection(groupIds, id, toIndex);
+  if (moved === groupIds) return order;
+  let next = 0;
+  return order.map((x) => (inGroup(x) ? moved[next++] : x));
+}
+
+/**
  * Normalise a saved sidebar order: drop unknown ids, collapse dupes,
  * and re-append any sections missing from the array (new sections in
  * a later release still appear).

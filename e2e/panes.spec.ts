@@ -13,6 +13,7 @@
  * cases split through `splitArea` and stay focused on what each pane keeps.
  */
 import { test, expect, type Page } from "@playwright/test";
+import { openSidebarSection } from "./morePanels";
 
 // Page load, sample load and the split all happen inside each case; 30s is
 // tight when four workers share one server.
@@ -212,6 +213,8 @@ test("the Layout controls edit only the pane you clicked (T-353, T-357)", async 
   await activatePane(page, leafB);
 
   // The sidebar's Layout section, the default surface: no docking needed.
+  // Layout starts folded (T-407), so open it before editing the pane's sort.
+  await openSidebarSection(page, "Layout");
   await page.getByRole("button", { name: "Size", exact: true }).click();
 
   const after = await snapshot(page);

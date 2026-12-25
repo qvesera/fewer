@@ -20,7 +20,7 @@ If you try to sign up with an email that already has an account, you're told and
 
 Signing up with Google or GitHub fills your profile's first and last name from the provider's display name. You can change them anytime in **Settings → Account**.
 
-After signing in, the navbar shows your avatar and name. Click to open the account menu with **Account settings** (opens the Profile card), **Your saved graphs** (reveals and expands the **Your Directories** section in the sidebar), and **Sign out**.
+After signing in, the navbar shows your avatar and name. Click to open the account menu with **Account settings** (opens the Profile card), **Your saved graphs** (reveals and expands the **Saved Graphs** section in the sidebar), and **Sign out**.
 
 Your avatar is the profile picture from Google or GitHub when you signed up with one; accounts created with an email address show your initials instead. Fewer doesn't host user images, so there's no avatar upload; the name fields in **Settings → Account** are the parts of your profile you can edit here.
 
@@ -51,7 +51,7 @@ In **Settings → Account**, the **Delete account** action schedules your accoun
 ## Save a Graph
 
 1. Sign in
-2. Click **Save** in the **Your Directories** sidebar section
+2. Click **Save** in the **Saved Graphs** sidebar section
 3. Name the directory and click **Save**
 
 The first save asks for a name and remembers that directory: from then on
@@ -83,7 +83,7 @@ Your app settings (layout direction, connection style, theme, card dimensions, m
 
 ## Load, Rename, Delete
 
-The **Your Directories** section lists your saved graphs. Each row lets you:
+The **Saved Graphs** section lists your saved graphs. Each row lets you:
 
 - **Load** the graph: click the graph name
 - **Rename**: click the pencil icon, type a new name, press Enter
@@ -91,18 +91,18 @@ The **Your Directories** section lists your saved graphs. Each row lets you:
 - **Delete**: click the trash icon; the graph moves to **Trash** and can be restored for 30 days
 
 When end-to-end encryption is on and the account is locked, one **Unlock saved
-graphs** button appears in **Your Directories**: enter the passphrase (or use a
+graphs** button appears in **Saved Graphs**: enter the passphrase (or use a
 passkey or recovery code) to decrypt the list in place. Unlocking also remembers
 the key on this device, so a page refresh stays unlocked.
 
 ## Trash
 
 Deleting a saved graph does not remove it straight away. The row moves to
-**Trash**, the collapsed list under **Your Directories**, and stays there for 30
+**Trash**, the collapsed list under **Saved Graphs**, and stays there for 30
 days.
 
 - Click the **Trash (n)** toggle to see what you deleted; each row shows its name and when it was deleted.
-- Click the restore icon on a row to bring the graph back into **Your Directories** unchanged, with its version history intact.
+- Click the restore icon on a row to bring the graph back into **Saved Graphs** unchanged, with its version history intact.
 - Trashed graphs do not count toward your saved graph limit, so deleting one frees the slot right away.
 - A trashed graph cannot be loaded, renamed, shared or updated until it is restored; saving to a trashed graph's id is refused.
 - After 30 days a trashed graph is permanently removed, together with its version history.
@@ -112,7 +112,7 @@ days.
 Every saved graph keeps automatic snapshots: save it again and the previous
 state is retained, so a bad edit never means losing the good version.
 
-- Click the **clock icon** on a row in **Your Directories** to open **Version
+- Click the **clock icon** on a row in **Saved Graphs** to open **Version
   history**. Each entry shows when it was taken and how many cards it held.
 - **Restore** loads that snapshot back into the canvas (and saves it as the
   latest state); **Delete** removes a single snapshot.
@@ -168,7 +168,7 @@ Settings → Account → **End-to-end encryption** gives you:
 - **Encrypt existing graphs** to convert what you already saved
 
 Graph **names**, timestamps and card counts stay readable by the service; only
-the graph contents are sealed. While an account is locked, **Your Directories**
+the graph contents are sealed. While an account is locked, **Saved Graphs**
 still lists graphs by name and date, but opening, sharing or restoring a version
 waits for an unlock. Sharing encrypted graphs uses a per-link key, and encrypted
 graphs cannot be listed in the community gallery.

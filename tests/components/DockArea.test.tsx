@@ -121,7 +121,7 @@ describe("DockArea scroll container", () => {
     expect(container.textContent).not.toContain("unavailable");
   });
 
-  test("Graph Analytics docked on an empty graph renders its empty state", () => {
+  test("Graph Stats docked on an empty graph renders its empty state", () => {
     const { container } = renderLeaf("analytics", { tier: "pro" });
     expect(container.querySelector("[data-leaf-scroll]")).not.toBeNull();
     expect(container.textContent).toContain("Open a graph to see its stats.");

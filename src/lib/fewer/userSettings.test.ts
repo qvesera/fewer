@@ -36,6 +36,7 @@ function makeStore(overrides: Record<string, unknown> = {}): Record<string, unkn
     importOptions: DEFAULT_IMPORT_OPTIONS,
     exportSettings: DEFAULT_EXPORT,
     sidebarOpen: true,
+    sidebarShowAllPanels: false,
     advancedOpen: false,
     sidebarSide: "left",
     panelTree: { kind: "leaf", area: { id: "test-graph", width: 480, editor: "graph" }, primary: true },
@@ -185,6 +186,16 @@ describe("userSettings panelLayout", () => {
     expect(parsed!.sidebarSide).toBe("left");
     expect(parsed!.panelTree.kind).toBe("leaf");
     expect(parsed!.viewSettings?.["a1"]?.edgeStyle).toBe("angled");
+  });
+
+  it("T-407: sidebarShowAllPanels rides the settings payload and older blobs keep the device value", () => {
+    applyUserSettings(minimalSettings({ sidebarShowAllPanels: true }));
+    expect(useGraphStore.getState().sidebarShowAllPanels).toBe(true);
+    expect(captureUserSettings().sidebarShowAllPanels).toBe(true);
+
+    // A blob written before the field existed must not flip it back off.
+    applyUserSettings(minimalSettings());
+    expect(useGraphStore.getState().sidebarShowAllPanels).toBe(true);
   });
 });
 describe("ruleSets persistence (T-272 child 2)", () => {
