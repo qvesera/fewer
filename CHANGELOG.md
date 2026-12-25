@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rules editor: an add-tag action that names a tag the graph already has shows that tag's own colour; the colour picker applies only to tags the run would create
 - Dock columns no longer show an 'unavailable' placeholder for a panel that is just empty: Recently Deleted, Hidden Cards, Graph Analytics and Disk Usage open in a dock and show their own empty state, and the editor-type menu disables the Pro or sign-in panels an account cannot use
 - Dock pane headers truncate to their column (with a title tooltip) instead of overlapping the neighbouring pane's title, and pane content is clipped to its own column
+- Dock layout always ends at the workspace edge: split children now carry their whole subtree's minimum size, and the 200px/140px pane minimums scale down proportionally when the workspace cannot fit them, so a crowded layout never pushes its last pane past the window or clips it
 
 ## [0.12.0] - 2026-12-24
 

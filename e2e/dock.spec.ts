@@ -62,3 +62,67 @@ test("a sidebar section docks on any edge of any pane, in open-pane order", asyn
   const tagsBox = await leafBox(page, 2);
   expect(tagsBox.y).toBeGreaterThan(box.y + box.height / 2);
 });
+
+/** Leaf boxes measured in the page, plus the workspace, for edge alignment. */
+const layoutMetrics = (page: Page) =>
+  page.evaluate(() => {
+    const ws = document.querySelector("[data-panel-workspace]") as HTMLElement;
+    const wr = ws.getBoundingClientRect();
+    const leaves = [...document.querySelectorAll("[data-leaf-id]")].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, right: r.right, width: r.width };
+    });
+    return {
+      ws: { left: wr.left, right: wr.right, width: wr.width },
+      leaves,
+      overflowX: ws.scrollWidth - ws.clientWidth,
+    };
+  });
+
+test("a crowded 8-pane dock ends at the workspace edge instead of overflowing it", async ({ page }) => {
+  await openProCanvas(page);
+
+  // Dock seven sections, each onto the right edge of the rightmost pane.
+  const sections = ["file", "directories", "layout", "edges", "tags", "analytics", "rules"];
+  for (let i = 0; i < sections.length; i++) {
+    const last = await page.locator("[data-leaf-id]").last().boundingBox();
+    await dragGripTo(page, sections[i], last!.x + last!.width - 12, last!.y + last!.height / 2);
+    await expect.poll(async () => (await leafEditors(page)).length).toBe(i + 2);
+  }
+  expect((await leafEditors(page)).length).toBe(8);
+
+  // At 1920px the workspace is wide enough for all eight 200px minimums plus
+  // dividers, so every pane keeps its minimum and the last pane's right border
+  // lands exactly on the workspace edge.
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await expect
+    .poll(async () => {
+      const m = await layoutMetrics(page);
+      return Math.abs(m.leaves[m.leaves.length - 1].right - m.ws.right);
+    })
+    .toBeLessThanOrEqual(1.5);
+  const wide = await layoutMetrics(page);
+  expect(wide.overflowX).toBeLessThanOrEqual(1);
+  for (const leaf of wide.leaves) {
+    expect(leaf.width).toBeGreaterThanOrEqual(199);
+    expect(leaf.right).toBeLessThanOrEqual(wide.ws.right + 1.5);
+  }
+
+  // Narrow window: the minimums no longer fit, so they scale down and the tree
+  // still ends exactly at the workspace edge with no overflow.
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await expect
+    .poll(async () => {
+      const m = await layoutMetrics(page);
+      return Math.abs(m.leaves[m.leaves.length - 1].right - m.ws.right);
+    })
+    .toBeLessThanOrEqual(1.5);
+  const narrow = await layoutMetrics(page);
+  expect(narrow.overflowX).toBeLessThanOrEqual(1);
+  expect(narrow.leaves.some((l) => l.width < 200)).toBe(true);
+  for (const leaf of narrow.leaves) {
+    expect(leaf.width).toBeGreaterThan(40);
+    expect(leaf.left).toBeGreaterThanOrEqual(narrow.ws.left - 1.5);
+    expect(leaf.right).toBeLessThanOrEqual(narrow.ws.right + 1.5);
+  }
+});

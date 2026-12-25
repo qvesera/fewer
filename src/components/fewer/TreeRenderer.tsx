@@ -4,7 +4,7 @@ import { useCallback, useRef } from "react";
 import { useGraphStore } from "@/store/graphStore";
 import { cn } from "@/lib/utils";
 import type { PanelNode, PanelSplit } from "@/lib/fewer/panelTree";
-import { getPrimary, isLeaf, isSplit, leafCount, setDividerRatio as treeSetDividerRatio, MIN_PANE_WIDTH, MIN_PANE_HEIGHT } from "@/lib/fewer/panelTree";
+import { getPrimary, isLeaf, isSplit, leafCount, setDividerRatio as treeSetDividerRatio, DIVIDER_SIZE, dockGrid, dockMinWidthVar, dockMinHeightVar, dockSubtreeMinWidth, dockSubtreeMinHeight } from "@/lib/fewer/panelTree";
 import { DockArea } from "./DockArea";
 import { CornerGrip } from "./CornerGrip";
 import { saveLayoutToStorage, AREA_EDITOR_LABELS, type PanelArea } from "@/lib/fewer/panelLayout";
@@ -37,9 +37,21 @@ interface TreeRendererProps {
  * draggable dividers. Leaves render as section panels or graph viewports.
  */
 export function TreeRenderer({ tree, onOpenImport, onLoadSample }: TreeRendererProps) {
+  // The workspace is a size container so the pane minimums can cap themselves
+  // at the real width/height: `--dock-min-w` is 200px while the tree fits and
+  // workspace/cols below that, keeping the tree's right edge on the workspace
+  // edge instead of letting a nested split overflow past the window.
+  const grid = dockGrid(tree);
+  const workspaceStyle = {
+    "--dock-min-w": dockMinWidthVar(grid.cols),
+    "--dock-min-h": dockMinHeightVar(grid.rows),
+  } as React.CSSProperties;
   return (
-    <div className="relative hidden sm:block flex-1 min-h-0 min-w-0 overflow-hidden">
-      <div className="absolute inset-0" data-panel-workspace>
+    <div
+      className="relative hidden sm:block flex-1 min-h-0 min-w-0 overflow-hidden"
+      style={{ containerType: "size" }}
+    >
+      <div className="absolute inset-0" data-panel-workspace style={workspaceStyle}>
         <TreeNode node={tree} onOpenImport={onOpenImport} onLoadSample={onLoadSample} />
       </div>
     </div>
@@ -216,6 +228,8 @@ function SplitNode({
   // Find the two leaf ids for ratio adjustment
   const firstLeafId = getFirstLeafId(split.first);
   const secondLeafId = getFirstLeafId(split.second);
+  const firstGrid = dockGrid(split.first);
+  const secondGrid = dockGrid(split.second);
 
   const startDividerDrag = useCallback(
     (e: React.MouseEvent) => {
@@ -266,8 +280,8 @@ function SplitNode({
         className="relative min-h-0 min-w-0"
         style={
           isH
-            ? { flex: `${split.ratio} 1 0%`, minWidth: MIN_PANE_WIDTH }
-            : { height: `${pct}%`, minHeight: MIN_PANE_HEIGHT }
+            ? { flex: `${split.ratio} 1 0%`, minWidth: dockSubtreeMinWidth(firstGrid.cols) }
+            : { height: `${pct}%`, minHeight: dockSubtreeMinHeight(firstGrid.rows) }
         }
       >
         <div className="absolute inset-0">
@@ -278,9 +292,10 @@ function SplitNode({
       {/* Divider */}
       <div
         onMouseDown={startDividerDrag}
+        style={isH ? { width: DIVIDER_SIZE } : { height: DIVIDER_SIZE }}
         className={cn(
           "shrink-0 z-10 bg-border/60 hover:bg-primary/40 transition-colors",
-          isH ? "w-1 cursor-col-resize" : "h-1 cursor-row-resize",
+          isH ? "cursor-col-resize" : "cursor-row-resize",
         )}
       />
 
@@ -288,8 +303,8 @@ function SplitNode({
         className="relative min-h-0 min-w-0"
         style={
           isH
-            ? { flex: `${1 - split.ratio} 1 0%`, minWidth: MIN_PANE_WIDTH }
-            : { height: `${100 - pct}%`, minHeight: MIN_PANE_HEIGHT }
+            ? { flex: `${1 - split.ratio} 1 0%`, minWidth: dockSubtreeMinWidth(secondGrid.cols) }
+            : { height: `${100 - pct}%`, minHeight: dockSubtreeMinHeight(secondGrid.rows) }
         }
       >
         <div className="absolute inset-0">
