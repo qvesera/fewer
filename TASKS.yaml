@@ -11572,7 +11572,7 @@ tasks:
   session_count: 1
 - id: "T-397"
   title: "Rules 5/5: docs, changelog and test tail"
-  status: "triaged"
+  status: "in-progress"
   type: "feat"
   area: "rules"
   tier: 1
@@ -11590,9 +11590,15 @@ tasks:
   assignee: "qvesera"
   created_at: "2026-12-24T12:30:30Z"
   notes: ["2026-12-24T12:31:37Z · Rules follow-up (T-392), see review findings"]
-  sessions: []
+  sessions:
+  - start: "2026-12-25T13:27:22Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 0
-  session_count: 0
+  session_count: 1
 - id: "T-398"
   title: "Release 0.12.0: cut the changelog, bump the version and promote dev to main"
   status: "done"
