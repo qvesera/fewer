@@ -1,8 +1,10 @@
 /**
  * Automation rules (T-272), end to end: a rule built in the Rules panel tags
- * and moves a card on Run, one Ctrl+Z restores the graph, the command palette
- * runs the rules and opens the panel, and below Pro the feature is not
- * offered (no Rules section, the palette row says it needs Pro).
+ * and moves a card on Run, one Ctrl+Z restores the graph, Check lists what a
+ * run would do without touching the graph and reordering rules changes the
+ * plan, importing a shared file can replace the account's sets (without
+ * faking a duplicate import), the command palette runs the rules and opens
+ * the panel, and below Pro the feature is not offered.
  */
 import { test, expect, type Page } from "@playwright/test";
 
@@ -14,7 +16,7 @@ interface RuleStore {
     nodes: { id: string; data: { type: string; label: string; tagIds?: string[] } }[];
     edges: { source: string; target: string }[];
     tags: { label: string; color: string }[];
-    ruleSets: unknown[];
+    ruleSets: { id?: string; name: string }[];
     past: unknown[];
     sidebarOpen: boolean;
     tier: string;
@@ -104,7 +106,9 @@ test("a rule built in the Rules panel tags and moves a card, and one Ctrl+Z undo
   await label.press("Tab");
 
   await section.getByRole("button", { name: /^Action$/ }).click();
-  await section.getByLabel("Action type").nth(1).selectOption("move-to-folder");
+  // Radix Select (the app's dropdown), not a native select.
+  await section.getByLabel("Action type").nth(1).click();
+  await page.getByRole("option", { name: "Move into folder" }).click();
   const folderLabel = section.getByLabel("Action label").nth(1);
   await folderLabel.fill("Shots");
   await folderLabel.press("Tab");
@@ -169,4 +173,141 @@ test("the palette runs the rules and opens the panel; below Pro the feature is n
   const row = palette().getByRole("option", { name: /Run rules on this graph/ });
   await expect(row).toBeVisible();
   await expect(row).toHaveAttribute("aria-disabled", "true");
+});
+
+/** Rule order matters: a later rule sees tags an earlier one added. */
+const ORDERED_RULES = [
+  {
+    id: "set-order",
+    name: "Studio",
+    enabled: true,
+    rules: [
+      {
+        id: "r-review",
+        name: "Review tagged",
+        enabled: true,
+        when: ["manual"],
+        if: [{ id: "c-review", field: "tag", op: "has", value: "Images" }],
+        then: [{ id: "a-review", type: "add-tag", label: "Review" }],
+      },
+      {
+        id: "r-png",
+        name: "Tag PNGs",
+        enabled: true,
+        when: ["manual"],
+        if: [{ id: "c-png", field: "extension", op: "glob", value: "*.png" }],
+        then: [{ id: "a-png", type: "add-tag", label: "Images" }],
+      },
+    ],
+  },
+];
+
+test("Check lists what a run would do without changing the graph, and reordering rules changes the plan", async ({
+  page,
+}) => {
+  await openSeededCanvas(page, "pro");
+  await page.evaluate((ruleSets) => {
+    (window as unknown as { __fewer: RuleStore }).__fewer.state().setRuleSets(ruleSets);
+  }, ORDERED_RULES);
+
+  const section = page.locator('[data-section-id="rules"]:visible');
+  await section.getByText("Rules", { exact: true }).first().click();
+  const checkResult = page.getByRole("status", { name: "Rule check result" });
+
+  // Check first: the tag rule comes second, so "Review tagged" sees no Images tag yet.
+  await section.getByRole("button", { name: /^Check$/ }).click();
+  await expect(checkResult).toContainText("Review tagged: 0 match, 0 tagged, 0 moved");
+  await expect(checkResult).toContainText("Tag PNGs: 1 match, 1 tagged, 0 moved");
+  await expect(checkResult).toContainText("1 card would change.");
+  // Dry run: nothing was tagged, no history entry.
+  expect(await summary(page)).toMatchObject({ tags: [], tagged: [], history: 0 });
+
+  // Move "Tag PNGs" above "Review tagged": now the review rule sees the new tag.
+  await section.getByRole("button", { name: "Move rule up" }).nth(1).click();
+  await expect(checkResult).toHaveCount(0); // an edit clears the stale check
+  await section.getByRole("button", { name: /^Check$/ }).click();
+  await expect(checkResult).toContainText("Review tagged: 1 match, 1 tagged, 0 moved");
+  await expect(checkResult).toContainText("Tag PNGs: 1 match, 1 tagged, 0 moved");
+  await expect(checkResult).toContainText("1 card would change.");
+
+  await section.getByRole("button", { name: /^Run$/ }).click();
+  await expect
+    .poll(async () => (await summary(page)).tags)
+    .toEqual(["Images", "Review"]);
+  expect((await summary(page)).tagged).toEqual(["shot"]);
+});
+
+const SHARED_RULES_DOC = {
+  kind: "fewer-rules",
+  version: 1,
+  name: "Shared Studio",
+  tags: [{ label: "Photos", color: "#ff8800" }],
+  ruleSets: [
+    {
+      id: "set-shared",
+      name: "Shared set",
+      enabled: true,
+      rules: [
+        {
+          id: "r-shared",
+          name: "Tag PNGs",
+          enabled: true,
+          when: ["manual"],
+          if: [{ id: "c-shared", field: "extension", op: "glob", value: "*.png" }],
+          then: [{ id: "a-shared", type: "add-tag", label: "Photos" }],
+        },
+      ],
+    },
+  ],
+};
+
+const ruleSetNames = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { __fewer: RuleStore }).__fewer.state().ruleSets.map((s) => s.name),
+  );
+
+test("importing a rules file can replace your sets instead of merging, and never fakes an import", async ({
+  page,
+}) => {
+  await openSeededCanvas(page, "pro");
+  await page.evaluate((ruleSets) => {
+    (window as unknown as { __fewer: RuleStore }).__fewer.state().setRuleSets(ruleSets);
+  }, SHOT_RULE);
+
+  const section = page.locator('[data-section-id="rules"]:visible');
+  await section.getByText("Rules", { exact: true }).first().click();
+  const fileInput = section.getByLabel("Import rules file");
+
+  // Replace on: the account's own "Studio" set is dropped for the file's set.
+  await section.getByLabel("Replace my rule sets on import").check();
+  await fileInput.setInputFiles({
+    name: "shared-studio.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(SHARED_RULES_DOC)),
+  });
+  await expect(section.getByRole("status")).toContainText(
+    'Replaced your rule sets with 1 rule set from "Shared Studio".',
+  );
+  expect(await ruleSetNames(page)).toEqual(["Shared set"]);
+  // Import runs the file's rules on the open graph; the tag takes the file's colour.
+  await expect.poll(async () => (await summary(page)).tags).toEqual(["Photos"]);
+  const photosColor = await page.evaluate(() => {
+    const tag = (window as unknown as { __fewer: RuleStore }).__fewer
+      .state()
+      .tags.find((t) => t.label === "Photos");
+    return tag?.color?.toLowerCase();
+  });
+  expect(photosColor).toBe("#ff8800");
+
+  // Replace off: importing the same file again adds nothing instead of replacing.
+  await section.getByLabel("Replace my rule sets on import").uncheck();
+  await fileInput.setInputFiles({
+    name: "shared-studio.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(SHARED_RULES_DOC)),
+  });
+  await expect(section.getByRole("status")).toContainText(
+    '"Shared Studio" was already imported.',
+  );
+  expect(await ruleSetNames(page)).toEqual(["Shared set"]);
 });

@@ -1,8 +1,14 @@
 /**
  * Single source of truth for sidebar section metadata.
  * Used by Sidebar (docked in sidebar) and DockArea (docked as column) so both
- * render from the same catalog. Availability is checked at render time, 
- * columns show an "unavailable" empty state instead of vanishing.
+ * render from the same catalog.
+ *
+ * Two separate questions, on purpose:
+ * - `available` is the CAPABILITY gate (tier / sign-in). Only this gates a
+ *   dock column: a panel the account can use always opens and shows its own
+ *   empty state when there is nothing in it yet.
+ * - `hasContent` is "is there anything to show right now". The sidebar keeps
+ *   its "no empty section to scroll past" rule on this; a dock column ignores it.
  */
 "use client";
 
@@ -25,8 +31,12 @@ export interface SectionMeta {
   id: AreaEditor;
   title: string;
   icon: React.ComponentType<{ className?: string }>;
-  /** Check availability against live store state snapshot. */
+  /** Can this account use the section at all (tier / sign-in)? */
   available: (s: Record<string, any>) => boolean;
+  /** Anything to show right now? Sidebar-only; dock columns render regardless. */
+  hasContent: (s: Record<string, any>) => boolean;
+  /** Short hint for the editor-type menu when `available` is false. */
+  requires?: string;
 }
 
 export const SECTION_CATALOG: SectionMeta[] = [
@@ -35,44 +45,54 @@ export const SECTION_CATALOG: SectionMeta[] = [
     title: "File & Actions",
     icon: HardDrive,
     available: () => true,
+    hasContent: () => true,
   },
   {
     id: "directories",
     title: "Your Directories",
     icon: FolderOpen,
     available: (s) => !!s.tier && s.tier !== "guest",
+    hasContent: (s) => !!s.tier && s.tier !== "guest",
+    requires: "Sign in",
   },
   {
     id: "layout",
     title: "Layout",
     icon: SlidersHorizontal,
     available: () => true,
+    hasContent: () => true,
   },
   {
     id: "edges",
     title: "Connections & Style",
     icon: Spline,
     available: () => true,
+    hasContent: () => true,
   },
   {
     id: "hidden",
     title: "Hidden Cards",
     icon: EyeOff,
-    available: (s) => s.hiddenIds.length > 0 || (s.activeLeafHiddenIds ?? 0) > 0,
+    available: () => true,
+    hasContent: (s) => s.hiddenIds.length > 0 || (s.activeLeafHiddenIds ?? 0) > 0,
   },
   {
     // T-383: canvases Clear Canvas removed, kept on this device (IndexedDB)
-    // and never uploaded. Only offered while something is actually kept.
+    // and never uploaded. The sidebar only offers it while something is kept;
+    // a dock column always opens and the panel says "Nothing here" when empty.
     id: "deleted",
     title: "Recently Deleted",
     icon: History,
-    available: (s) => (s.clearedSnapshots?.length ?? 0) > 0,
+    available: () => true,
+    hasContent: (s) => (s.clearedSnapshots?.length ?? 0) > 0,
   },
   {
     id: "tags",
     title: "Tags",
     icon: TagIcon,
-    available: (s) => s.tier === "pro" && s.nodes.length > 0,
+    available: (s) => can("tags", s.tier),
+    hasContent: (s) => s.nodes.length > 0,
+    requires: "Pro",
   },
   {
     // T-272: automation rules (if/then). Pro, like tags, because they tag.
@@ -82,12 +102,16 @@ export const SECTION_CATALOG: SectionMeta[] = [
     title: "Rules",
     icon: Workflow,
     available: (s) => can("rules", s.tier),
+    hasContent: (s) => can("rules", s.tier),
+    requires: "Pro",
   },
   {
     id: "analytics",
     title: "Graph Analytics",
     icon: Layers,
-    available: (s) => s.tier === "pro" && s.nodes.length > 0,
+    available: (s) => can("graphAnalytics", s.tier),
+    hasContent: (s) => s.nodes.length > 0,
+    requires: "Pro",
   },
   {
     // T-291: ranked folder/file bytes plus the card-sizing switch. Free in the
@@ -95,7 +119,8 @@ export const SECTION_CATALOG: SectionMeta[] = [
     id: "usage",
     title: "Disk Usage",
     icon: Database,
-    available: (s) => s.nodes.length > 0 && !!s.hasSizes,
+    available: () => true,
+    hasContent: (s) => s.nodes.length > 0 && !!s.hasSizes,
   },
 ];
 

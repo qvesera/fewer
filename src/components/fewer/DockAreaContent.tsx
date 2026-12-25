@@ -44,6 +44,8 @@ export function DockAreaContent({ area }: { area: PanelArea }) {
     hasSizes: hasDiskSizes(nodes),
   };
   const meta = sectionMetaById(area.editor);
+  // Capability gate only (tier / sign-in): a panel the account can use always
+  // opens here and shows its own empty state when there is nothing in it yet.
   const isAvailable = meta ? meta.available(storeSnapshot) : true;
 
   if (isGraph) {

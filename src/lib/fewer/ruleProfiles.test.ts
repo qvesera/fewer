@@ -92,6 +92,31 @@ describe("buildRuleDocument", () => {
     expect(doc.tags).toEqual([]);
     expect(doc.ruleSets).toEqual([]);
   });
+
+  test("takes an add-tag action's colour when the graph has no such tag", () => {
+    const sets = [
+      {
+        id: "s1",
+        name: "S",
+        enabled: true,
+        rules: [
+          {
+            id: "r1",
+            name: "R",
+            enabled: true,
+            when: ["manual" as const],
+            if: [{ field: "extension" as const, op: "glob" as const, value: "*.png" }],
+            then: [{ type: "add-tag" as const, label: "Images", color: "#123456" }],
+          },
+        ],
+      },
+    ];
+    const doc = buildRuleDocument(sets, [], "Pack");
+    expect(doc.tags).toEqual([{ label: "Images", color: "#123456" }]);
+    // A colour already on the graph tag still wins.
+    const fromGraph = buildRuleDocument(sets, [{ id: "t1", label: "Images", color: "#60a5fa" }], "Pack");
+    expect(fromGraph.tags).toEqual([{ label: "Images", color: "#60a5fa" }]);
+  });
 });
 
 describe("parseRuleDocument", () => {
@@ -250,6 +275,29 @@ describe("mergeRuleSets", () => {
     expect(new Set(setIds).size).toBe(setIds.length);
     const ruleIds = merged.ruleSets.flatMap((s) => s.rules.map((r) => r.id));
     expect(new Set(ruleIds).size).toBe(ruleIds.length);
+  });
+
+  test("ignores row ids when deciding whether a set is already present", () => {
+    const withRowIds = (c: string, a: string): RuleSet => ({
+      id: "s1",
+      name: "PNGs",
+      enabled: true,
+      rules: [
+        {
+          id: "r1",
+          name: "Tag PNGs",
+          enabled: true,
+          when: ["manual"],
+          if: [{ id: c, field: "extension", op: "glob", value: "*.png" }],
+          then: [{ id: a, type: "add-tag", label: "Images" }],
+        },
+      ],
+    });
+    const merged = mergeRuleSets([withRowIds("c1", "a1")], [withRowIds("c2", "a2")], {
+      makeId: counter(),
+    });
+    expect(merged.added).toBe(0);
+    expect(merged.rejected).toBeNull();
   });
 });
 
