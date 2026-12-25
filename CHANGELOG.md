@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-25
+
 ### Added
 
 - Rules panel Check button: a dry run that lists what each rule would match, tag, move or why it is skipped, without changing the graph
