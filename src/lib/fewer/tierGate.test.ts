@@ -102,22 +102,46 @@ describe("workspace mutation no-ops", () => {
 
 describe("_persistLayout keepStoredTree", () => {
   test("non-Pro does not clobber stored tree in localStorage", () => {
-    if (typeof localStorage === "undefined") return; // SSR guard
-    const split = splitLeaf(defaultTree(), defaultTree().area.id, "h");
-    useGraphStore.setState({ panelTree: split });
-    s()._persistLayout(); // writes the split tree
+    // Own stubs instead of relying on globals other suites leave behind
+    // (historyStorage/snapshot set them, commandPalette's afterEach deletes
+    // window again), and _persistLayoutNow instead of the debounced wrapper so
+    // the assertion never races a timer in a DOM-ish runner.
+    const g = globalThis as Record<string, unknown>;
+    const hadWindow = Object.prototype.hasOwnProperty.call(g, "window");
+    const prevWindow = g.window;
+    const prevStorage = g.localStorage;
+    const store = new Map<string, string>();
+    g.window = g;
+    g.localStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+      removeItem: (k: string) => { store.delete(k); },
+      clear: () => store.clear(),
+    };
+    try {
+      const root = defaultTree();
+      const split = splitLeaf(root, root.area.id, "h");
+      expect(leafList(split).length).toBe(2);
+      useGraphStore.setState({ panelTree: split });
+      s()._persistLayoutNow(); // writes the split tree
 
-    // Now switch to non-Pro and trigger a persist (e.g. viewSettings change).
-    useGraphStore.setState({ tier: "free" });
-    useGraphStore.setState({ viewSettings: { test: { edgeStyle: "angled" } } });
-    s()._persistLayout();
+      // Now switch to non-Pro and trigger a persist (e.g. viewSettings change).
+      useGraphStore.setState({ tier: "free" });
+      useGraphStore.setState({ viewSettings: { test: { edgeStyle: "angled" } } });
+      s()._persistLayoutNow();
 
-    // Re-read from localStorage.
-    const raw = localStorage.getItem("fewer:panelLayout");
-    expect(raw).not.toBeNull();
-    const parsed = JSON.parse(raw!);
-    // The stored tree should still be the split (2 leaves), not overwritten.
-    expect(parsed.panelTree.kind).toBe("split");
+      // Re-read from localStorage.
+      const raw = localStorage.getItem("fewer:panelLayout");
+      expect(raw).not.toBeNull();
+      const parsed = JSON.parse(raw!);
+      // The stored tree should still be the split (2 leaves), not overwritten.
+      expect(parsed.panelTree.kind).toBe("split");
+    } finally {
+      if (hadWindow) g.window = prevWindow;
+      else delete g.window;
+      if (prevStorage === undefined) delete g.localStorage;
+      else g.localStorage = prevStorage;
+    }
   });
 });
 

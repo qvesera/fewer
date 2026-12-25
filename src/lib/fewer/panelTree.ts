@@ -33,11 +33,16 @@ export interface PanelArea {
 export const DEFAULT_SECTION_WIDTH = 280;
 export const DEFAULT_GRAPH_WIDTH = 480;
 
-/** Smallest a pane may get when the tree is laid out (px for columns, px for
- *  rows). Flex children honour it and the workspace clips overflow, so a
- *  heavily split layout can never collapse a pane into a header-only sliver. */
+/** Preferred smallest a pane may get when the tree is laid out (px for columns,
+ *  px for rows). Panes keep these when the workspace can fit them; a layout too
+ *  crowded for that scales them down proportionally (see dockMinWidthVar) so the
+ *  tree always ends at the workspace edge instead of overflowing it. */
 export const MIN_PANE_WIDTH = 200;
 export const MIN_PANE_HEIGHT = 140;
+
+/** Width of a split divider (`w-1` / `h-1` in TreeRenderer), counted into the
+ *  minimum-size maths so the sum of child minimums plus dividers fits exactly. */
+export const DIVIDER_SIZE = 4;
 
 /** The four edges of a leaf a dragged sidebar section can dock onto. */
 export type DockEdge = "left" | "right" | "top" | "bottom";
@@ -250,6 +255,68 @@ export function dockBandRect(
   }
   if (edge === "top") return { left: rect.left, top: rect.top, width, height: height * band };
   return { left: rect.left, top: rect.bottom - height * band, width, height: height * band };
+}
+
+// ── Minimum sizes: cumulative per subtree, bounded by the workspace ──
+
+export interface DockGrid {
+  /** Most panes side by side anywhere in the tree. */
+  cols: number;
+  /** Most panes stacked anywhere in the tree. */
+  rows: number;
+}
+
+/**
+ * The guillotine grid of a tree: a leaf is 1x1, an h split adds its children's
+ * columns and keeps the taller row count, a v split adds rows and keeps the
+ * wider column count. Dividers along a run always number count - 1, which is
+ * why the minimum-size maths only needs these two numbers.
+ */
+export function dockGrid(node: PanelNode): DockGrid {
+  if (isLeaf(node)) return { cols: 1, rows: 1 };
+  const a = dockGrid(node.first);
+  const b = dockGrid(node.second);
+  return node.dir === "h"
+    ? { cols: a.cols + b.cols, rows: Math.max(a.rows, b.rows) }
+    : { cols: Math.max(a.cols, b.cols), rows: a.rows + b.rows };
+}
+
+/**
+ * One pane's smallest width, as a CSS expression: the preferred minimum while
+ * it fits, else the workspace split by the column count (minus the dividers),
+ * so the minimums always sum to about `100cqi - DIVIDER_SIZE`. `cqi` resolves
+ * against the workspace, which TreeRenderer makes a size container.
+ */
+export function dockMinWidthVar(cols: number): string {
+  const c = Math.max(1, cols);
+  return `min(${MIN_PANE_WIDTH}px, calc(100cqi / ${c} - ${DIVIDER_SIZE}px))`;
+}
+
+/** Same as dockMinWidthVar for stacked rows (`cqb` = workspace height). */
+export function dockMinHeightVar(rows: number): string {
+  const r = Math.max(1, rows);
+  return `min(${MIN_PANE_HEIGHT}px, calc(100cqb / ${r} - ${DIVIDER_SIZE}px))`;
+}
+
+/**
+ * A subtree's smallest width as a CSS expression, `cols` panes side by side:
+ * `cols * min + (cols - 1) * divider`. Every split child carries its subtree
+ * minimum (not just a leaf's), so a nested split can never demand more than the
+ * flexbox gave its parent wrapper and overflow the workspace.
+ */
+export function dockSubtreeMinWidth(cols: number): string {
+  const c = Math.max(1, cols);
+  return c === 1
+    ? "var(--dock-min-w)"
+    : `calc(${c} * var(--dock-min-w) + ${(c - 1) * DIVIDER_SIZE}px)`;
+}
+
+/** Same as dockSubtreeMinWidth for `rows` stacked panes. */
+export function dockSubtreeMinHeight(rows: number): string {
+  const r = Math.max(1, rows);
+  return r === 1
+    ? "var(--dock-min-h)"
+    : `calc(${r} * var(--dock-min-h) + ${(r - 1) * DIVIDER_SIZE}px)`;
 }
 
 // ── Join (remove) a leaf ──

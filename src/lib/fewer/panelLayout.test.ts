@@ -2,12 +2,21 @@ import { describe, it, expect } from "bun:test";
 import { createArea, accessibleLayout, saveLayoutToStorage, loadLayoutFromStorage, clearLayoutStorage } from "./panelLayout";
 import {
   defaultTree, makeLeaf, leafList, leafCount,
-  getPrimary, splitLeaf, joinLeaf, findLeaf,
+  getPrimary, splitLeaf, joinLeaf, findLeaf, makeSplit,
   serializeTree, parseTree, migrateV1ToTree, isLeaf, isSplit, dedupeLeafIds, setLeafEditor,
   dockLeaf,
   dockEdgeAtPoint,
   dockBandRect,
+  dockGrid,
+  dockMinWidthVar,
+  dockMinHeightVar,
+  dockSubtreeMinWidth,
+  dockSubtreeMinHeight,
+  MIN_PANE_WIDTH,
+  MIN_PANE_HEIGHT,
+  DIVIDER_SIZE,
   type PanelLeaf,
+  type PanelNode,
   type PanelSplit,
 } from "./panelTree";
 import {
@@ -303,6 +312,53 @@ describe("dockEdgeAtPoint", () => {
   });
   it("returns null for a degenerate rect", () => {
     expect(dockEdgeAtPoint(10, 10, { left: 0, right: 0, top: 0, bottom: 10 })).toBeNull();
+  });
+});
+
+describe("dockGrid", () => {
+  it("a single leaf is 1x1", () => {
+    expect(dockGrid(defaultTree())).toEqual({ cols: 1, rows: 1 });
+  });
+
+  it("h splits add columns, v splits add rows; the other axis takes the max", () => {
+    const leaf = () => makeLeaf(createArea("layout"));
+    const h = makeSplit("h", leaf(), leaf());
+    expect(dockGrid(h)).toEqual({ cols: 2, rows: 1 });
+    const v = makeSplit("v", leaf(), leaf());
+    expect(dockGrid(v)).toEqual({ cols: 1, rows: 2 });
+    // leaf | (leaf | (leaf / leaf)): 3 columns, 2 rows.
+    const nested = makeSplit("h", leaf(), makeSplit("h", leaf(), makeSplit("v", leaf(), leaf())));
+    expect(dockGrid(nested)).toEqual({ cols: 3, rows: 2 });
+  });
+
+  it("the 8-pane right-edge docking chain is 8 columns and needs 1628px at the 200px minimum", () => {
+    let tree: PanelNode = defaultTree();
+    const editors = ["file", "directories", "tags", "edges", "deleted", "usage", "directories"] as const;
+    for (const editor of editors) {
+      const leaves = leafList(tree);
+      tree = dockLeaf(tree, leaves[leaves.length - 1].area.id, "right", editor);
+    }
+    const grid = dockGrid(tree);
+    expect(grid).toEqual({ cols: 8, rows: 1 });
+    // 8 * 200 + 7 * 4: fits the ~1705px workspace of a 1920px window.
+    expect(grid.cols * MIN_PANE_WIDTH + (grid.cols - 1) * DIVIDER_SIZE).toBe(1628);
+  });
+});
+
+describe("minimum-size CSS expressions", () => {
+  it("a pane minimum is the preferred size while it fits, else workspace/count minus a divider", () => {
+    expect(dockMinWidthVar(1)).toBe("min(200px, calc(100cqi / 1 - 4px))");
+    expect(dockMinWidthVar(8)).toBe("min(200px, calc(100cqi / 8 - 4px))");
+    expect(dockMinHeightVar(3)).toBe("min(140px, calc(100cqb / 3 - 4px))");
+    expect(MIN_PANE_WIDTH).toBe(200);
+    expect(MIN_PANE_HEIGHT).toBe(140);
+  });
+
+  it("a subtree minimum is count times the pane minimum plus its dividers", () => {
+    expect(dockSubtreeMinWidth(1)).toBe("var(--dock-min-w)");
+    expect(dockSubtreeMinWidth(3)).toBe("calc(3 * var(--dock-min-w) + 8px)");
+    expect(dockSubtreeMinHeight(1)).toBe("var(--dock-min-h)");
+    expect(dockSubtreeMinHeight(2)).toBe("calc(2 * var(--dock-min-h) + 4px)");
   });
 });
 

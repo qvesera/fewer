@@ -11790,3 +11790,32 @@ tasks:
     effort: {commits: 2, files: 13, insertions: 589, deletions: 207}
   spent_min: 1
   session_count: 1
+- id: "T-405"
+  title: "Dock layout: cumulative pane minimums so the tree never overflows the workspace"
+  status: "review"
+  type: "fix"
+  area: "layout"
+  tier: 2
+  estimate_min: 45
+  estimate_basis: "cli"
+  issue: 905
+  pr: 906
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-25T11:57:35Z"
+  notes: ["2026-12-25T12:05:26Z · Cumulative subtree min sizes via CSS cqi/cqb container vars (dockGrid/dockMinWidthVar/dockSubtreeMinWidth); minimums scale down when the workspace cannot fit them; divider size constant; e2e crowded 8-pane edge alignment"]
+  sessions:
+  - start: "2026-12-25T12:14:07Z"
+    end: "2026-12-25T12:17:20Z"
+    measured: true
+    note: "Cumulative subtree pane minimums via CSS container-query vars (dockGrid, dockMinWidthVar/HeightVar, dockSubtreeMinWidth/Height, DIVIDER_SIZE); workspace is a size container; min scales down when crowded so the tree ends at the workspace edge; unit + component + e2e crowded 8-pane test; tierGate persist test made self-contained"
+    proof: ["75423084", "d488121f"]
+    effort: {commits: 2, files: 9, insertions: 341, deletions: 35}
+  spent_min: 3
+  session_count: 1
