@@ -14,10 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Encrypted graph membership invites no longer carry the graph key in the email link: every account with encryption on publishes an identity key (ECDH P-256, private half wrapped under the account key) and the owner's browser wraps the graph key to each member's public key, so a member opens a shared encrypted graph once their account has encryption on and People with access wraps keys for members who have none yet
+- Sidebar is beginner-friendly by default: Files & Import, Layout, Saved Graphs and Gallery stay in front while Connection Style, Tags, Rules, Graph Stats and Disk Usage fold under a More panels group (remembered per device); section labels are plainer, grips and info tips appear on hover or focus, and only Files & Import starts open
 
 ### Added
 
 - In-app gallery panel: a Gallery section in the sidebar (also dockable as a pane) lists the community graphs and themes; Open loads a gallery graph onto the canvas, and themes can be applied or saved from the same panel (signed in).
+- Show all sidebar panels in Settings -> Appearance to list every section flat (or use Group panels in the sidebar), a Start here card on an empty canvas (Import a folder, Load sample, Take the tour), and a New here? Take the tour link in the sidebar footer
 
 ## [0.13.0] - 2026-12-25
 

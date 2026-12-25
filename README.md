@@ -234,7 +234,7 @@ docker run -p 3000:3000 fewer
 
 - **Optional accounts**: email/password sign-in, Google/GitHub sign-in, or passwordless email links (magic link) via Supabase Auth. Account deletion runs with a 7-day grace window (sign in again to cancel). The app works fully logged-out
 - **Save graphs**: save the current graph (cards, layout, theme, settings) to your account, then keep saving changes in place or save a copy
-- **Your Directories**: load, rename, share, delete, and restore saved graphs from the sidebar (deletes land in Trash for 30 days)
+- **Saved Graphs**: load, rename, share, delete, and restore saved graphs from the sidebar (deletes land in Trash for 30 days)
 - **Shared graphs (Pro)**: invite another account to a saved graph as Viewers or Editors, and graphs shared with you appear in your own sidebar under "Shared with you"
 - **Selective sharing**: share saved graphs as "anyone with the link" or invite-only
 - **Short share links**: large graphs use a short server-backed `#s:<id>` link instead of a long URL hash
@@ -266,6 +266,7 @@ docker run -p 3000:3000 fewer
 - **Bug report dialog**: structured form with auto-collected diagnostics
 - **Error boundary**: crash recovery with retry/reload UI
 - **Device detection**: mobile/tablet/desktop with responsive sidebar overlay
+- **Beginner-friendly sidebar**: Files & Import, Layout, Saved Graphs and Gallery stay in front while the extra tools fold under More panels (remembered per device, with Show all panels in Settings → Appearance); an empty canvas shows a Start here card and the sidebar footer replays the tour
 - **Stats panel**: file/folder counts, total size, by-category breakdown
 
 </details>

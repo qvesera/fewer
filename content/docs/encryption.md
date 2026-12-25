@@ -44,7 +44,7 @@ stay plaintext until step 4 runs.
 ## Unlock, lock, remember
 
 Unlocking remembers the key in this browser profile as a non-extractable key,
-so a **page refresh or reopening fewer stays unlocked**. **Your Directories**
+so a **page refresh or reopening fewer stays unlocked**. **Saved Graphs**
 shows one **Unlock saved graphs** button while the account is locked: it takes
 your passphrase, a passkey, or the recovery code right there, without opening
 Settings.
@@ -56,7 +56,7 @@ Settings.
   the passphrase
 - A different browser or device asks for an unlock the first time
 
-While an account is locked, **Your Directories** still lists graphs by name and
+While an account is locked, **Saved Graphs** still lists graphs by name and
 date, but opening, sharing or restoring a version waits for an unlock.
 
 ## Unlock without typing: passkeys

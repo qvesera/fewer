@@ -7,7 +7,7 @@ Fewer treats your graph like an editable outline. Every card supports the full s
 
 ## Adding Cards
 
-- Click **Add File** or **Add Folder** in the sidebar (the File & Actions section)
+- Click **Add File** or **Add Folder** in the sidebar (the Files & Import section)
 - Or press **Alt+N** and pick a type from the dialog
 - New cards are nested inside the currently selected folder when one is selected, otherwise they are added at the root
 - New cards auto-enter rename mode and the canvas zooms to them
@@ -35,7 +35,7 @@ From the context menu, **Paste** on a folder pastes the clipboard contents into 
 - **Delete / Backspace**: removes selected card(s)
 - **Right-click → Delete**: removes a single card
 - Deleting a folder cascades: all descendants (children, grandchildren, connections) are removed too
-- **Clear Canvas** (text button in the canvas toolbar, and in the **File & Actions** section of the sidebar / docked pane) wipes the whole graph after a confirmation dialog. The cleared canvas is kept on this device in **Recently Deleted**, and **Ctrl+Z** restores it in the same session. Nothing is uploaded.
+- **Clear Canvas** (text button in the canvas toolbar, and in the **Files & Import** section of the sidebar / docked pane) wipes the whole graph after a confirmation dialog. The cleared canvas is kept on this device in **Recently Deleted**, and **Ctrl+Z** restores it in the same session. Nothing is uploaded.
 
 ## Recently Deleted
 
