@@ -11572,14 +11572,14 @@ tasks:
   session_count: 1
 - id: "T-397"
   title: "Rules 5/5: docs, changelog and test tail"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "rules"
   tier: 1
   estimate_min: 180
   estimate_basis: "cli"
   issue: 881
-  pr: null
+  pr: 908
   internal: false
   milestone: null
   blocked_by: []
