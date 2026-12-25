@@ -126,22 +126,27 @@ the key stays between you and whoever you send the full link to.
 An account that shares an encrypted graph with members (a **Viewer** or
 **Editor**, see [Sharing Graphs](/docs/sharing)) moves that graph onto its own
 **per-graph key**: the payload is sealed under a key that belongs to the graph,
-not to your account, and each reader keeps a copy of that key wrapped under
-their own account key. The server stores only ciphertext and wrapped blobs.
+not to your account, and each reader keeps a copy of that key wrapped for them.
+The server stores only ciphertext and wrapped blobs.
 
 - The first membership invite **re-seals** the graph under that key; existing
   encrypted graphs keep working unchanged until then
-- The invite email carries the graph key in its link (`#gm:<token>:<key>`), the
-  same way invite-only share links carry theirs. The key passes through the
-  server when the email is sent and is never stored
-- A member with encryption on unwraps the key with their own passphrase; a
-  member with encryption off keeps it on that browser only (it does not follow
-  their account to another device)
-- **Removing a member** drops their wrapped copy and their access, but a key
-  they already held cannot be recalled: v1 revocation is forward-looking
-- Version snapshots of such a graph are sealed under the same graph key, so the
-  owner and members can read new history; versions written before the first
-  membership invite stay owner-only
+- Every account with encryption on publishes an **identity key** (an ECDH
+  P-256 public key; its private half is stored wrapped under your account key).
+  The graph key is wrapped to each member's public key, so **the invite email
+  no longer carries the key**
+- A member opens the graph once their account has encryption on: the owner's
+  browser wraps the key to their identity key, and the member's browser opens
+  it with the private half. A member with encryption off cannot open a shared
+  encrypted graph until they turn it on, and the owner's People with access
+  dialog wraps it for them the next time it is opened
+- **Removing a member** rotates the graph key: a fresh key is wrapped for the
+  owner and for every member who remains, and the graph is re-sealed under it.
+  The removed member's wrapped copy is deleted with their membership and the key
+  they held opens nothing that is still stored
+- Version snapshots are sealed under the graph key, so the owner and members
+  can read new history; versions written before the first membership invite, or
+  before a later key rotation, stay with the key generation that made them
 
 ## Turn it off
 

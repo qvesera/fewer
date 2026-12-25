@@ -73,16 +73,36 @@ export function GraphMembersDialog({
     }
   }, [backend, graph.id, toast]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
   const fail = (title: string, err: unknown) =>
     toast({
       title,
       description: err instanceof Error ? err.message : "Try again.",
       variant: "destructive",
     });
+
+  /** T-373: an owner wraps the graph key to any member who has no wrapped copy
+   *  yet (they just accepted an invite, or turned E2EE on since the last pass).
+   *  No-op when the graph has no per-graph key or the account is locked. */
+  const wrapPendingKeys = useCallback(async () => {
+    try {
+      const [{ e2eeState }, graphKeys] = await Promise.all([
+        import("@/lib/fewer/e2eeKeys"),
+        import("@/lib/fewer/e2eeGraphKeys"),
+      ]);
+      const state = e2eeState();
+      if (state.status !== "unlocked" || !state.adk || !state.userId) return;
+      const session = { adk: state.adk, userId: state.userId };
+      const encoded = await graphKeys.graphKeyEncoded(graph.id, session);
+      if (!encoded) return;
+      await graphKeys.wrapKeyForMembers(graph.id, encoded, session);
+    } catch {
+      /* best effort: the next open of this dialog or a rekey retries */
+    }
+  }, [graph.id]);
+
+  useEffect(() => {
+    void load().then(() => wrapPendingKeys());
+  }, [load, wrapPendingKeys]);
 
   const handleInvite = async () => {
     const address = normalizeMemberEmail(email);
@@ -93,24 +113,36 @@ export function GraphMembersDialog({
     setBusy(true);
     try {
       // An encrypted account shares an encrypted graph: move the graph onto a
-      // per-graph key first (T-371), so the invite link can carry that key and
-      // the member can open the payload.
+      // per-graph key first (T-371), so the payload is one blob every reader can
+      // open with their own wrapped copy of that key.
       let graphKey: string | null = null;
+      let session: { adk: CryptoKey | null; userId: string | null } | null = null;
       const { e2eeState } = await import("@/lib/fewer/e2eeKeys");
       if (e2eeState().status === "unlocked") {
         const [{ prepareSharedGraphKey }, state] = await Promise.all([
           import("@/lib/fewer/e2eeGraphKeys"),
           Promise.resolve(e2eeState()),
         ]);
-        graphKey = await prepareSharedGraphKey(graph.id, graph.name, graph.data, {
-          adk: state.adk,
-          userId: state.userId,
-        });
+        session = { adk: state.adk, userId: state.userId };
+        graphKey = await prepareSharedGraphKey(graph.id, graph.name, graph.data, session);
       }
-      await backend.inviteMember(graph.id, address, role, graphKey);
+      // T-373: the invite email no longer carries the key. The owner wraps it to
+      // each member's identity public key, so a member opens the graph with
+      // their own key; anyone whose account has E2EE off is wrapped once they
+      // turn it on and the owner opens this dialog again.
+      await backend.inviteMember(graph.id, address, role, null);
+      if (graphKey && session) {
+        const { wrapKeyForMembers } = await import("@/lib/fewer/e2eeGraphKeys");
+        await wrapKeyForMembers(graph.id, graphKey, session);
+      }
       setEmail("");
       await load();
-      toast({ title: "Invite sent", description: `${address} was invited as ${roleLabel(role)}.` });
+      toast({
+        title: "Invite sent",
+        description: graphKey
+          ? `${address} was invited as ${roleLabel(role)}. They can open the graph once their account has end-to-end encryption on.`
+          : `${address} was invited as ${roleLabel(role)}.`,
+      });
     } catch (err) {
       fail("Could not invite", err);
     } finally {
@@ -130,8 +162,29 @@ export function GraphMembersDialog({
   const handleRemove = async (userId: string) => {
     try {
       await backend.removeMember(graph.id, userId);
+      // T-373: rotate the per-graph key so the removed member's copy no longer
+      // opens anything: a fresh key is wrapped for the owner and for every
+      // member who remains, and the graph is re-sealed under it.
+      const [{ e2eeState }, graphKeys] = await Promise.all([
+        import("@/lib/fewer/e2eeKeys"),
+        import("@/lib/fewer/e2eeGraphKeys"),
+      ]);
+      const state = e2eeState();
+      let rotated: { members: number; skipped: number } | null = null;
+      if (state.status === "unlocked" && state.adk && state.userId) {
+        const session = { adk: state.adk, userId: state.userId };
+        if (await graphKeys.graphKeyEncoded(graph.id, session)) {
+          rotated = await graphKeys.rekeySharedGraph(graph.id, graph.name, graph.data, session);
+        }
+      }
       await load();
       window.dispatchEvent(new Event(GRAPHS_CHANGED_EVENT));
+      if (rotated?.skipped) {
+        toast({
+          title: "Graph key rotated",
+          description: `${rotated.members} member(s) wrapped. ${rotated.skipped} member(s) have no identity key yet and cannot open this graph until they turn end-to-end encryption on.`,
+        });
+      }
     } catch (err) {
       fail("Could not remove the member", err);
     }
