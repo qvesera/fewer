@@ -10870,7 +10870,7 @@ tasks:
   session_count: 1
 - id: "T-373"
   title: "Rekey the per-graph content key when a member is removed (identity-key wrapping)"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "security"
   tier: 1
