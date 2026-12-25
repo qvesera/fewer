@@ -503,19 +503,29 @@ export interface WrappedGraphKey {
   ct: string;
 }
 
+/** A graph key wrapped to a reader's identity public key (T-373). The sender's
+ *  ephemeral public key rides the blob, so the reader needs nothing else. */
+export interface WrappedGraphKeyV2 {
+  v: 2;
+  /** Ephemeral ECDH public key of the sender, SPKI base64url. */
+  epk: string;
+  iv: string;
+  ct: string;
+}
+
+/** A wrapped graph key in either shape: v1 under the reader's ADK, v2 under
+ *  the reader's identity public key. */
+export type AnyWrappedGraphKey = WrappedGraphKey | WrappedGraphKeyV2;
+
 /** Shape gate for a wrapped graph key before the server stores it (same idea
  *  as isWrappedAdk: a client may not park arbitrary JSON in the column). */
-export function isWrappedGraphKey(value: unknown): value is WrappedGraphKey {
+export function isWrappedGraphKey(value: unknown): value is AnyWrappedGraphKey {
   if (typeof value !== "object" || value === null) return false;
   const v = value as Record<string, unknown>;
-  return (
-    v.v === 1 &&
-    typeof v.iv === "string" &&
-    /^[A-Za-z0-9_-]{8,64}$/.test(v.iv) &&
-    typeof v.ct === "string" &&
-    v.ct.length > 0 &&
-    v.ct.length <= 512
-  );
+  if (typeof v.iv !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(v.iv)) return false;
+  if (typeof v.ct !== "string" || v.ct.length === 0 || v.ct.length > 512) return false;
+  if (v.v === 1) return true;
+  return v.v === 2 && isIdentityPublicKey(v.epk);
 }
 
 /** Seal a snapshot under a per-graph key. Same envelope shape as v1 plus the
@@ -616,6 +626,212 @@ export async function unwrapGraphKey(
         adk,
         decB64u(wrapped.ct),
       ),
+    );
+    const encoded = new TextDecoder().decode(pt);
+    return encoded.length > 0 ? encoded : null;
+  } catch {
+    return null;
+  }
+}
+
+// ── Identity keys + member-wrapped graph keys (T-373) ───────────────────────
+// Design A upgrade path for T-371. An account that shares encrypted graphs
+// publishes an ECDH P-256 identity public key and keeps its private half
+// wrapped under the ADK, so the server still stores only blobs it cannot open.
+// An owner wraps a graph's content key to each member's public key: ephemeral
+// ECDH → HKDF-SHA256 → AES-256-GCM. That takes the key out of the invite email
+// and makes a real rekey on member removal possible (a fresh GCK for everyone
+// who remains). v1 blobs (wrapped under the reader's ADK) keep opening.
+
+const ECDH = "ECDH";
+const CURVE = "P-256";
+
+/** Wrapped identity private key, sealed under the account's ADK. */
+export interface WrappedIdentityPrivate {
+  v: 1;
+  iv: string;
+  ct: string;
+}
+
+/** Shape gate for a wrapped identity private key before the server stores it. */
+export function isWrappedIdentityPrivate(value: unknown): value is WrappedIdentityPrivate {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    v.v === 1 &&
+    typeof v.iv === "string" &&
+    /^[A-Za-z0-9_-]{8,64}$/.test(v.iv) &&
+    typeof v.ct === "string" &&
+    v.ct.length > 0 &&
+    v.ct.length <= 1024
+  );
+}
+
+/** Shape gate for an identity public key: SPKI, base64url, P-256 (91 bytes). */
+export function isIdentityPublicKey(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{80,200}$/.test(value);
+}
+
+/** AAD for a wrapped identity private key: one blob per account. */
+function identityAad(userId: string): string {
+  return `ik|v1|${userId}`;
+}
+
+/** AAD for a member-wrapped graph key: binds the blob to its reader and graph. */
+function memberKeyAad(userId: string, gid: string): string {
+  return `gk|v2|${userId}|${gid}`;
+}
+
+/** Fresh account identity keypair. The public half is SPKI base64url (safe to
+ *  publish). The private half is returned extractable so it can be wrapped at
+ *  once; nothing else should hold it. */
+export async function generateIdentityKey(): Promise<{
+  publicKey: string;
+  privateKey: CryptoKey;
+}> {
+  const pair = (await crypto.subtle.generateKey(
+    { name: ECDH, namedCurve: CURVE },
+    true,
+    ["deriveBits"],
+  )) as CryptoKeyPair;
+  const spki = new Uint8Array(await crypto.subtle.exportKey("spki", pair.publicKey));
+  return { publicKey: b64u(spki), privateKey: pair.privateKey };
+}
+
+/** Seal the identity private key under the account's ADK. */
+export async function wrapIdentityPrivate(
+  privateKey: CryptoKey,
+  adk: CryptoKey,
+  userId: string,
+): Promise<WrappedIdentityPrivate> {
+  const pkcs8 = await crypto.subtle.exportKey("pkcs8", privateKey);
+  const iv = crypto.getRandomValues(new Uint8Array(IV_LEN));
+  const ct = new Uint8Array(
+    await crypto.subtle.encrypt(
+      { name: ALG, iv, additionalData: new TextEncoder().encode(identityAad(userId)) },
+      adk,
+      pkcs8,
+    ),
+  );
+  return { v: 1, iv: b64u(iv), ct: b64u(ct) };
+}
+
+/** Open a wrapped identity private key with the ADK. The key comes back
+ *  non-extractable: unwrapping a graph key only ever needs deriveBits. */
+export async function unwrapIdentityPrivate(
+  wrapped: WrappedIdentityPrivate,
+  adk: CryptoKey,
+  userId: string,
+): Promise<CryptoKey | null> {
+  if (!isWrappedIdentityPrivate(wrapped)) return null;
+  try {
+    const pkcs8 = await crypto.subtle.decrypt(
+      {
+        name: ALG,
+        iv: decB64u(wrapped.iv),
+        additionalData: new TextEncoder().encode(identityAad(userId)),
+      },
+      adk,
+      decB64u(wrapped.ct),
+    );
+    return await crypto.subtle.importKey(
+      "pkcs8",
+      pkcs8,
+      { name: ECDH, namedCurve: CURVE },
+      false,
+      ["deriveBits"],
+    );
+  } catch {
+    return null;
+  }
+}
+
+/** HKDF the ECDH shared secret into the AES-GCM key that seals one graph key. */
+async function memberWrapKey(
+  shared: ArrayBuffer,
+  userId: string,
+  gid: string,
+): Promise<CryptoKey> {
+  const ikm = await crypto.subtle.importKey("raw", shared, "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    {
+      name: "HKDF",
+      hash: "SHA-256",
+      salt: new TextEncoder().encode(gid),
+      info: new TextEncoder().encode(`fewer-gck-v1|${userId}|${gid}`),
+    },
+    ikm,
+    { name: ALG, length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+}
+
+/** Wrap a graph key (its base64url form) to a reader's identity public key. */
+export async function wrapGraphKeyForMember(
+  encodedKey: string,
+  publicKey: string,
+  userId: string,
+  gid: string,
+): Promise<WrappedGraphKeyV2> {
+  if (!isIdentityPublicKey(publicKey)) throw new Error("Invalid identity public key");
+  const recipient = await crypto.subtle.importKey(
+    "spki",
+    decB64u(publicKey),
+    { name: ECDH, namedCurve: CURVE },
+    true,
+    [],
+  );
+  const ephemeral = (await crypto.subtle.generateKey(
+    { name: ECDH, namedCurve: CURVE },
+    true,
+    ["deriveBits"],
+  )) as CryptoKeyPair;
+  const shared = await crypto.subtle.deriveBits(
+    { name: ECDH, public: recipient },
+    ephemeral.privateKey,
+    256,
+  );
+  const key = await memberWrapKey(shared, userId, gid);
+  const iv = crypto.getRandomValues(new Uint8Array(IV_LEN));
+  const ct = new Uint8Array(
+    await crypto.subtle.encrypt(
+      { name: ALG, iv, additionalData: new TextEncoder().encode(memberKeyAad(userId, gid)) },
+      key,
+      new TextEncoder().encode(encodedKey),
+    ),
+  );
+  const epk = new Uint8Array(await crypto.subtle.exportKey("spki", ephemeral.publicKey));
+  return { v: 2, epk: b64u(epk), iv: b64u(iv), ct: b64u(ct) };
+}
+
+/** Open a member-wrapped graph key with the reader's identity private key.
+ *  Null on a wrong reader, a wrong graph, a tampered blob, or a v1 blob. */
+export async function unwrapGraphKeyWithIdentity(
+  privateKey: CryptoKey,
+  wrapped: AnyWrappedGraphKey,
+  userId: string,
+  gid: string,
+): Promise<string | null> {
+  if (!isWrappedGraphKey(wrapped) || wrapped.v !== 2) return null;
+  try {
+    const epk = await crypto.subtle.importKey(
+      "spki",
+      decB64u(wrapped.epk),
+      { name: ECDH, namedCurve: CURVE },
+      true,
+      [],
+    );
+    const shared = await crypto.subtle.deriveBits({ name: ECDH, public: epk }, privateKey, 256);
+    const key = await memberWrapKey(shared, userId, gid);
+    const pt = await crypto.subtle.decrypt(
+      {
+        name: ALG,
+        iv: decB64u(wrapped.iv),
+        additionalData: new TextEncoder().encode(memberKeyAad(userId, gid)),
+      },
+      key,
+      decB64u(wrapped.ct),
     );
     const encoded = new TextDecoder().decode(pt);
     return encoded.length > 0 ? encoded : null;

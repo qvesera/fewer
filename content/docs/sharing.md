@@ -57,6 +57,11 @@ can revoke. Change a role or remove a member from the same dialog; a member can
 leave from their own list. Membership invites need a Pro plan, the same gate as
 invite-only links.
 
+If your account has [end-to-end encryption](/docs/encryption) on, the invite
+email carries no key: the graph key is wrapped to the member's identity key
+instead, so the recipient needs encryption on to open it, and removing a member
+rotates that key for everyone who remains.
+
 ## Encrypted Shares
 
 If end-to-end encryption is on for your account (Settings → Account), share

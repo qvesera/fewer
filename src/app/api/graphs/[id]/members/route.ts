@@ -4,7 +4,7 @@ import { Resend } from "resend";
 import { serverError } from "@/lib/fewer/apiHelpers";
 import { getAuthedSupabase } from "@/lib/fewer/supabaseServer";
 import { getUserPlan, limitsFor } from "@/lib/fewer/plans";
-import { isEnvelope } from "@/lib/fewer/e2ee";
+import { isEnvelope, isGraphEnvelope } from "@/lib/fewer/e2ee";
 import { graphAccess } from "@/lib/fewer/graphAccess";
 import {
   memberInviteEmailHtml,
@@ -134,15 +134,16 @@ export async function POST(
   if (graph.deleted_at) {
     return NextResponse.json({ error: "Restore the graph before inviting members" }, { status: 409 });
   }
-  // An encrypted graph's invite has to carry its per-graph key (T-371): the
-  // member cannot open an envelope without it. The client converts the graph to
-  // a v2 graph-key envelope first and sends the encoded key; the key rides the
-  // email link and is never stored.
+  // An encrypted graph has to be sealed under a per-graph key (v2) before it
+  // can be shared (T-371). T-373 dropped the key from the invite email: the
+  // owner wraps the key to each member's identity public key once they have
+  // accepted, so an ADK-sealed (v1) payload could never be opened by a member.
+  // A caller that still sends `graph_key` gets it in the link for compatibility.
   const graphKey =
     typeof body.graph_key === "string" && /^[A-Za-z0-9_-]{40,64}$/.test(body.graph_key)
       ? body.graph_key
       : null;
-  if (isEnvelope(graph.data) && !graphKey) {
+  if (isEnvelope(graph.data) && !isGraphEnvelope(graph.data)) {
     return NextResponse.json(
       {
         error: "Unlock end-to-end encryption to invite members to an encrypted graph.",

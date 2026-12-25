@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Removing a member from an encrypted shared graph now rotates its key: a fresh per-graph key is wrapped for the owner and for every member who remains and the graph is re-sealed under it, so the removed member's copy opens nothing that is still stored
+
+### Changed
+
+- Encrypted graph membership invites no longer carry the graph key in the email link: every account with encryption on publishes an identity key (ECDH P-256, private half wrapped under the account key) and the owner's browser wraps the graph key to each member's public key, so a member opens a shared encrypted graph once their account has encryption on and People with access wraps keys for members who have none yet
+
 ## [0.13.0] - 2026-12-25
 
 ### Added

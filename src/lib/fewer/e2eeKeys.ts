@@ -27,7 +27,7 @@ import {
   type Envelope,
   type WrappedAdk,
 } from "./e2ee";
-import { graphKeyCrypto, openGraphEnvelope } from "./e2eeGraphKeys";
+import { ensureIdentity, graphKeyCrypto, openGraphEnvelope } from "./e2eeGraphKeys";
 
 export const MIN_PASSPHRASE = 12;
 
@@ -287,6 +287,9 @@ export async function enableE2ee(passphrase: string): Promise<string> {
   });
   const raw = new Uint8Array(await crypto.subtle.exportKey("raw", adk));
   await setUnlocked(userId, adk);
+  // Publish the account identity keypair (T-373) so an owner can wrap a shared
+  // graph's key to this account. Best effort: a failure only delays that.
+  await ensureIdentity({ adk, userId }).catch(() => null);
   return encodeRecoveryCode(raw);
 }
 
@@ -367,9 +370,13 @@ export async function forgetDevice(): Promise<void> {
 }
 
 /** Turn E2EE off. Callers must decrypt every graph first, this only drops the
- *  key row, so skipping that step leaves unreadable rows behind. */
+ *  key row, so skipping that step leaves unreadable rows behind. The identity
+ *  keypair goes too (T-373): its private half was wrapped under the ADK that is
+ *  going away, so it could never open again. Graph keys wrapped to it stop
+ *  opening; the account repairs its own shared graphs by re-keying them. */
 export async function disableE2ee(): Promise<void> {
   await jsonFetch("/api/e2ee/keys", { method: "DELETE" });
+  await fetch("/api/e2ee/identity", { method: "DELETE" }).catch(() => null);
   if (state.userId) await forgetAdk(state.userId);
   setState({ status: "disabled", adk: null, remembered: false });
 }
