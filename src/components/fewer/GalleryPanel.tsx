@@ -173,6 +173,7 @@ function GraphsTab() {
           ))}
         </div>
       )}
+      {error && items.length > 0 && <p className="text-2xs text-destructive">{error}</p>}
       {loading && items.length === 0 ? (
         <div className="flex items-center justify-center gap-2 py-4 text-xs text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading...
@@ -384,6 +385,7 @@ function ThemesTab() {
           className="h-8 pl-8 text-xs"
         />
       </div>
+      {error && items.length > 0 && <p className="text-2xs text-destructive">{error}</p>}
       {error && items.length === 0 ? (
         <div className="rounded-lg border border-border/40 bg-muted/10 p-3 text-center">
           <p className="text-xs text-muted-foreground">{error}</p>
