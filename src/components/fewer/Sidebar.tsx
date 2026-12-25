@@ -22,6 +22,9 @@ import {
   Images,
   PanelLeft,
   PanelRight,
+  Ellipsis,
+  Sparkles,
+  CirclePlay,
 } from "lucide-react";
 import type { EdgeStyle } from "@/lib/fewer/types";
 import { defaultDirection } from "@/store/slices/layoutSlice";
@@ -45,15 +48,20 @@ import { useActiveLeaf } from "@/hooks/use-active-leaf";
 import { NON_DOCKABLE_SECTIONS } from "./sectionRegistry";
 import { startSectionDrag } from "./SectionDragLayer";
 import { can } from "@/lib/fewer/tiers";
-import { moveSection } from "@/lib/fewer/sidebarOrder";
+import { isMorePanel, moveSectionInGroup, partitionSidebarOrder } from "@/lib/fewer/sidebarOrder";
 import { useReorderAnimation } from "@/hooks/use-reorder-animation";
+
+/** "More panels" open state is per device, not an account setting (T-407). */
+const MORE_PANELS_OPEN_KEY = "fewer-sidebar-more-open";
 
 interface SidebarProps {
   onOpenDirectory: () => void;
   onRequireAuth: () => void;
+  /** Loads the sample graph; shown in the first-run card when provided. */
+  onLoadSample?: () => void;
 }
 
-export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
+export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: SidebarProps) {
   const { toast } = useToast();
   const activeLeaf = useActiveLeaf();
   const { nodes, edges, hiddenIds } = useGraphData();
@@ -70,7 +78,26 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
   const savedGraphsExpandTrigger = useGraphStore((s) => s.savedGraphsExpandTrigger);
   const sidebarOrder = useGraphStore((s) => s.sidebarOrder);
   const setSidebarOrder = useGraphStore((s) => s.setSidebarOrder);
+  const sidebarShowAllPanels = useGraphStore((s) => s.sidebarShowAllPanels);
+  const setSidebarShowAllPanels = useGraphStore((s) => s.setSidebarShowAllPanels);
+  const tutorialDismissed = useGraphStore((s) => s.tutorialDismissed);
   const tier = useGraphStore((s) => s.tier);
+
+  // More panels open state: hydrated after mount so SSR and the first client
+  // render agree, then remembered per device.
+  const [morePanelsOpen, setMorePanelsOpen] = useState(false);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(MORE_PANELS_OPEN_KEY) === "true") setMorePanelsOpen(true);
+    } catch { /* ignore */ }
+  }, []);
+  const handleMorePanelsOpenChange = (next: boolean) => {
+    setMorePanelsOpen(next);
+    try {
+      localStorage.setItem(MORE_PANELS_OPEN_KEY, next ? "true" : "false");
+    } catch { /* ignore */ }
+  };
+  const startTour = () => window.dispatchEvent(new Event("fewer-restart-tutorial"));
 
   // Section ids currently docked in an area: these get hidden from sidebar
   const dockedIds = useMemo(() => sectionsDockedInTree(panelTree), [panelTree]);
@@ -117,9 +144,11 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
               if (dir === 0) return;
               e.preventDefault();
               const current = useGraphStore.getState().sidebarOrder;
-              const idx = current.indexOf(id);
+              const groupIds = current.filter((x) => isMorePanel(x) === isMorePanel(id));
+              const idx = groupIds.indexOf(id);
               if (idx === -1) return;
-              animateReorder(() => useGraphStore.getState().setSidebarOrder(moveSection(current, id, idx + dir)));
+              const next = moveSectionInGroup(current, id, idx + dir);
+              if (next !== current) animateReorder(() => useGraphStore.getState().setSidebarOrder(next));
             },
           },
         };
@@ -148,11 +177,12 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
 
   // Build section nodes keyed by id, then render in sidebarOrder
   const sections: Record<string, React.ReactNode> = {};
+  const ruleCount = ruleSets.reduce((n, s) => n + s.rules.length, 0);
 
   if (!dockedIds.has("file")) {
     sections.file = (
       <CollapsibleSection
-        title="File & Actions"
+        title="Files & Import"
         icon={HardDrive}
         defaultOpen
         info="Import a folder, an archive, a link or a GitHub repo, add a single file or folder card by hand, clear the canvas, or reopen a recent folder."
@@ -206,11 +236,10 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
 
   if (can("savedGraphs", tier) && !dockedIds.has("directories")) {
     sections.directories = (
-      <div ref={dirRef} data-section-id="directories">
+      <div ref={dirRef}>
         <CollapsibleSection
-          title="Your Directories"
+          title="Saved Graphs"
           icon={FolderOpen}
-          defaultOpen
           forceOpen={savedGraphsExpandTrigger}
           info="Your saved graphs: Save updates the open directory in place, Save as copy makes a new one, then reopen, rename, share or delete a saved graph later."
           {...dragProps("directories")}
@@ -240,7 +269,6 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
       <CollapsibleSection
         title="Layout"
         icon={SlidersHorizontal}
-        defaultOpen
         info="How the tree flows and orders: vertical (top to bottom), horizontal (left to right), upward or reverse, plus the sort order, Crown Shyness spacing and display depth. With several panes open these edit the focused pane only. Organize re-runs the layout with the spacing you have set."
         {...dragProps("layout")}
       >
@@ -252,7 +280,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
   if (!dockedIds.has("edges")) {
     sections.edges = (
       <CollapsibleSection
-        title="Connections & Style"
+        title="Connection Style"
         icon={Spline}
         defaultOpen={false}
         info="How connections are drawn: solid, dashed or dotted."
@@ -285,7 +313,6 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
 
   // T-272: automation rules. Pro, like tags, because a rule can tag cards.
   if (can("rules", tier) && !dockedIds.has("rules")) {
-    const ruleCount = ruleSets.reduce((n, s) => n + s.rules.length, 0);
     sections.rules = (
       <CollapsibleSection
         title="Rules"
@@ -305,7 +332,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
     sections.analytics = (
       <AnimatedConditional show={can("graphAnalytics", tier) && nodes.length > 0} delay={100}>
         <CollapsibleSection
-          title="Graph Analytics"
+          title="Graph Stats"
           icon={Layers}
           defaultOpen={false}
           info="What is on the canvas right now: cards by type, depth, and the tags in use."
@@ -375,6 +402,20 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
     );
   }
 
+  // Only sections that will actually paint count toward the sidebar lists and
+  // the More panels badge. Graph Stats keeps its AnimatedConditional mount but
+  // is left out until there is a graph to summarize.
+  const orderedIds = sidebarOrder.filter((id) => {
+    if (!sections[id]) return false;
+    if (id === "analytics") return can("graphAnalytics", tier) && nodes.length > 0;
+    return true;
+  });
+  const { primary, more } = partitionSidebarOrder(orderedIds);
+  const renderSection = (id: AreaEditor, group: string) => (
+    <div key={id} data-section-id={id} data-section-group={group}>{sections[id]}</div>
+  );
+  const showQuickStart = nodes.length === 0 && tutorialDismissed;
+
   return (
     <aside
       className={cn(
@@ -395,9 +436,75 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
       </div>
 
       <div data-sidebar-sections className="flex-1 flex flex-col gap-3 overflow-y-auto overflow-x-hidden pr-0.5 gm-scroll w-full min-w-0">
-        {sidebarOrder.filter((id) => sections[id]).map((id) => (
-          <div key={id} data-section-id={id}>{sections[id]}</div>
-        ))}
+        {showQuickStart && (
+          <div data-quick-start className="w-full min-w-0 rounded-xl border border-primary/30 bg-primary/5 p-3">
+            <p className="text-xs font-semibold text-foreground">Start here</p>
+            <p className="pt-1 text-2xs leading-relaxed text-muted-foreground">
+              Open a folder to see its tree, or try the sample first.
+            </p>
+            <div className="flex flex-col gap-1.5 pt-2.5">
+              <Button size="sm" className="w-full gap-1.5 text-xs" onClick={onOpenDirectory}>
+                <FolderOpen className="h-3.5 w-3.5" /> Import a folder
+              </Button>
+              {onLoadSample && (
+                <Button size="sm" variant="outline" className="w-full gap-1.5 text-xs" onClick={onLoadSample}>
+                  <Sparkles className="h-3.5 w-3.5" /> Load sample
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" className="w-full gap-1.5 text-xs text-muted-foreground" onClick={startTour}>
+                <CirclePlay className="h-3.5 w-3.5" /> Take the tour
+              </Button>
+            </div>
+          </div>
+        )}
+        {sidebarShowAllPanels ? (
+          <>
+            {orderedIds.map((id) => renderSection(id, "all"))}
+            <button
+              type="button"
+              onClick={() => setSidebarShowAllPanels(false)}
+              className="flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-2xs text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              Group panels
+            </button>
+          </>
+        ) : (
+          <>
+            {primary.map((id) => renderSection(id, "primary"))}
+            {more.length > 0 && (
+              <CollapsibleSection
+                title="More panels"
+                icon={Ellipsis}
+                badge={String(more.length)}
+                open={morePanelsOpen}
+                onOpenChange={handleMorePanelsOpenChange}
+                info="Connections, tags, rules, graph stats and disk usage, folded away until you need them."
+                headerAction={
+                  <button
+                    type="button"
+                    onClick={() => setSidebarShowAllPanels(true)}
+                    className="rounded px-1.5 py-0.5 text-2xs text-muted-foreground hover:bg-muted/50 hover:text-foreground cursor-pointer"
+                  >
+                    Show all
+                  </button>
+                }
+              >
+                <div className="flex w-full min-w-0 flex-col gap-3">
+                  {more.map((id) => renderSection(id, "more"))}
+                </div>
+              </CollapsibleSection>
+            )}
+          </>
+        )}
+        {!showQuickStart && (
+          <button
+            type="button"
+            onClick={startTour}
+            className="mt-1 flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-2xs text-muted-foreground hover:text-foreground cursor-pointer"
+          >
+            <CirclePlay className="h-3.5 w-3.5" /> New here? Take the tour
+          </button>
+        )}
       </div>
     </aside>
   );

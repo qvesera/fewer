@@ -4,6 +4,7 @@
  * panes, with top/bottom stacking a row under or over the pane that was split.
  */
 import { test, expect, type Page } from "@playwright/test";
+import { openMorePanels } from "./morePanels";
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -50,6 +51,8 @@ test("a sidebar section docks on any edge of any pane, in open-pane order", asyn
   await dragGripTo(page, "layout", box.x + box.width - 12, box.y + box.height / 2);
   await expect.poll(() => leafEditors(page)).toEqual(["graph", "layout"]);
 
+  // Connection Style lives in the More panels group (T-407): reveal it first.
+  await openMorePanels(page);
   // Left edge of the layout pane: inserted between graph and layout.
   box = await leafBox(page, 1);
   await dragGripTo(page, "edges", box.x + 12, box.y + box.height / 2);
@@ -83,6 +86,8 @@ test("a crowded 8-pane dock ends at the workspace edge instead of overflowing it
   await openProCanvas(page);
 
   // Dock seven sections, each onto the right edge of the rightmost pane.
+  // Most of them live in the More panels group (T-407): open it once up front.
+  await openMorePanels(page);
   const sections = ["file", "directories", "layout", "edges", "tags", "analytics", "rules"];
   for (let i = 0; i < sections.length; i++) {
     const last = await page.locator("[data-leaf-id]").last().boundingBox();

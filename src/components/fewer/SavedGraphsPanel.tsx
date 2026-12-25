@@ -926,7 +926,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
         </DialogContent>
       </Dialog>
 
-      {/* Unlock dialog: decrypt saved graphs without leaving Your Directories */}
+      {/* Unlock dialog: decrypt saved graphs without leaving Saved Graphs */}
       <E2eeUnlockDialog open={unlockOpen} onOpenChange={setUnlockOpen} />
 
       {/* History dialog */}

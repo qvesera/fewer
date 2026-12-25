@@ -57,7 +57,7 @@ describe("TreeRenderer leaf chrome", () => {
     expect(header.className).toContain("min-w-0");
     expect(header.className).toContain("overflow-hidden");
 
-    const trigger = leaf.querySelector('button[title="Connections & Style"]') as HTMLElement;
+    const trigger = leaf.querySelector('button[title="Connection Style"]') as HTMLElement;
     expect(trigger).toBeTruthy();
     const tokens = trigger.className.split(/\s+/);
     expect(tokens).toContain("min-w-0");

@@ -17,6 +17,9 @@ export type DialogsSliceCreator = StateCreator<
     exportOpen: boolean;
     sidebarOpen: boolean;
     sidebarOrder: AreaEditor[];
+    /** T-407: show every sidebar section flat instead of folding the Pro tools
+     *  under "More panels". Synced with the account settings. */
+    sidebarShowAllPanels: boolean;
     advancedOpen: boolean;
     themeEditorOpen: boolean;
     bugReportOpen: boolean;
@@ -52,6 +55,7 @@ export type DialogsSliceCreator = StateCreator<
     setExportOpen: (open: boolean) => void;
     setSidebarOpen: (open: boolean) => void;
     setSidebarOrder: (order: AreaEditor[]) => void;
+    setSidebarShowAllPanels: (show: boolean) => void;
     setAdvancedOpen: (open: boolean) => void;
     setThemeEditorOpen: (open: boolean) => void;
     setBugReportOpen: (open: boolean) => void;
@@ -88,6 +92,7 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
   exportOpen: false,
   sidebarOpen: true,
   sidebarOrder: normalizeSidebarOrder(undefined),
+  sidebarShowAllPanels: false,
   advancedOpen: false,
   themeEditorOpen: false,
   bugReportOpen: false,
@@ -121,6 +126,7 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
   setExportOpen: (open) => set({ exportOpen: open }),
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
   setSidebarOrder: (order) => set({ sidebarOrder: order }),
+  setSidebarShowAllPanels: (show) => set({ sidebarShowAllPanels: show }),
   setAdvancedOpen: (open) => set({ advancedOpen: open }),
   setThemeEditorOpen: (open) => set({ themeEditorOpen: open }),
   setBugReportOpen: (open) => set({ bugReportOpen: open }),

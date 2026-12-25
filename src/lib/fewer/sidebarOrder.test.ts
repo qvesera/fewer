@@ -1,8 +1,11 @@
 import { describe, it, expect } from "bun:test";
 import {
   DEFAULT_SIDEBAR_ORDER,
-  normalizeSidebarOrder,
+  isMorePanel,
   moveSection,
+  moveSectionInGroup,
+  normalizeSidebarOrder,
+  partitionSidebarOrder,
   insertIndexForY,
   type SectionRect,
   type AreaEditor,
@@ -124,5 +127,42 @@ describe("sidebarOrder", () => {
     it("returns rects.length when below last midpoint", () => {
       expect(insertIndexForY(rects, 280)).toBe(3);
     });
+  });
+});
+
+describe("sidebar groups (T-407)", () => {
+  it("keeps the Pro tools in More panels and the essentials primary", () => {
+    for (const id of ["edges", "tags", "rules", "analytics", "usage"] as AreaEditor[]) {
+      expect(isMorePanel(id)).toBe(true);
+    }
+    for (const id of ["file", "directories", "gallery", "layout", "hidden", "deleted"] as AreaEditor[]) {
+      expect(isMorePanel(id)).toBe(false);
+    }
+  });
+
+  it("partitions the order and keeps the user's order inside each group", () => {
+    const order: AreaEditor[] = ["rules", "file", "analytics", "layout", "edges", "tags"];
+    expect(partitionSidebarOrder(order)).toEqual({
+      primary: ["file", "layout"],
+      more: ["rules", "analytics", "edges", "tags"],
+    });
+  });
+
+  it("moves inside a group without disturbing the other group's slots", () => {
+    const order: AreaEditor[] = ["file", "edges", "layout", "tags", "rules", "gallery"];
+    const moved = moveSectionInGroup(order, "rules", 0);
+    expect(moved).toEqual(["file", "rules", "layout", "edges", "tags", "gallery"]);
+  });
+
+  it("keeps primary reorder inside primary slots", () => {
+    const order: AreaEditor[] = ["file", "edges", "layout", "tags", "gallery"];
+    const moved = moveSectionInGroup(order, "gallery", 0);
+    expect(moved).toEqual(["gallery", "edges", "file", "tags", "layout"]);
+  });
+
+  it("returns the same array for an unknown id or unchanged index", () => {
+    const order: AreaEditor[] = ["file", "edges"];
+    expect(moveSectionInGroup(order, "rules", 0)).toBe(order);
+    expect(moveSectionInGroup(order, "file", 0)).toBe(order);
   });
 });
