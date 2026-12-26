@@ -11999,5 +11999,11 @@ tasks:
     note: "Depth colours: level slots take gradients (migration keeps gradient fields, per-level -gradient vars + pre-paint, cardBgCss gradient-first chain, ink measured over the average tint, shared From/To stop editor and Solid/Gradient switch on depth rows) and all 26 presets ship a computed depth ramp (depthColorsFor); docs, changelog, reseed; 392 component + unit tests, lint/tsc/build green"
     proof: ["8b06c2e7"]
     effort: {commits: 1, files: 15, insertions: 543, deletions: 168}
-  spent_min: 1
-  session_count: 1
+  - start: "2026-12-26T20:30:41Z"
+    end: "2026-12-26T20:33:15Z"
+    measured: true
+    note: "Dropped the Depth tab explainer paragraph; dialog tests, tsc and lint green"
+    proof: ["0a5ff599"]
+    effort: {commits: 1, files: 1, insertions: 0, deletions: 5}
+  spent_min: 4
+  session_count: 2
