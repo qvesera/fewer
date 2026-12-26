@@ -92,6 +92,25 @@ All theme colors are exposed as `--fewer-*` CSS variables:
 | `--fewer-folder-bg-gradient`  | Folder card background gradient (only when enabled, else unset) |
 | `--fewer-file-bg-gradient`    | File card background gradient (only when enabled, else unset) |
 
+### Card colors by level
+
+A card's body can follow its depth in the tree instead of using one color for
+every folder and one for every file. Under **Card Colors by Level** the editor
+shows five slots for folders and five for files: **Top** (level 0), **1**, **2**,
+**3**, and **4+**, which paints that level and everything deeper. Pick a slot to
+open its picker, or **Use Folder Body** / **Use File Body** to clear it again.
+
+An unset slot inherits the flat Folder Body or File Body color, so a theme that
+never opens this section paints exactly as before. The level is read from the
+card's own parent chain, so a card moved under a different folder changes color
+straight away. The same colors reach SVG and PNG export, and each set slot shows
+the same contrast badge as the flat slots (measured against that level's tint as
+painted).
+
+Each set slot is exposed as `--fewer-folder-bg-l0` … `--fewer-folder-bg-l4` and
+`--fewer-file-bg-l0` … `--fewer-file-bg-l4`; the variable is only set while that
+level has a color of its own.
+
 ### Gradients
 
 Canvas background, folder body, and file body slots support an optional
