@@ -861,11 +861,6 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
 
         {tab === "depth" ? (
           <div className="space-y-2">
-            <p className="text-2xs leading-snug text-muted-foreground/70">
-              A card&apos;s body follows its depth in the tree. Unset levels keep the flat body colour,
-              and 4+ paints that level and everything deeper. Text and icons adjust to each card
-              colour automatically.
-            </p>
             {(["folder", "file"] as const).map((kind) => (
               <div key={kind} className="space-y-1">
                 <Label className="text-2xs text-muted-foreground/70">
