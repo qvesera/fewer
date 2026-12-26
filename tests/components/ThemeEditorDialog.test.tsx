@@ -385,5 +385,47 @@ describe("ThemeEditorDialog", () => {
     expect(title().className).toContain("outline-primary/70");
     expect(icon().className).not.toContain("opacity-40");
   });
-});
 
+  test("the gradient editor edits both stops, swaps them, and Solid turns it off (T-408)", async () => {
+    const user = userEvent.setup();
+    openDialog();
+    render(<ThemeEditorDialog />);
+    await user.click(screen.getByRole("tab", { name: "Folder cards" }));
+    await user.click(screen.getByRole("button", { name: /Folder Body/ }));
+
+    // Gradient on: an end colour is suggested and both stops are listed.
+    await user.click(screen.getByRole("tab", { name: /^gradient$/i }));
+    await waitFor(() => expect(useGraphStore.getState().customTheme.folderBg.gradientTo).toBeTruthy());
+    expect(screen.getByRole("button", { name: /^From\b/ })).toBeDefined();
+    expect(screen.getByRole("button", { name: /^To\b/ })).toBeDefined();
+
+    // To stop
+    await user.click(screen.getByRole("button", { name: /^To\b/ }));
+    fireEvent.change(screen.getByLabelText("To colour"), { target: { value: "112233" } });
+    await waitFor(() => expect(useGraphStore.getState().customTheme.folderBg.gradientTo).toBe("#112233"));
+    expect(useGraphStore.getState().customTheme.folderBg.color).toBe(initial.customTheme.folderBg.color);
+
+    // From stop
+    await user.click(screen.getByRole("button", { name: /^From\b/ }));
+    fireEvent.change(screen.getByLabelText("From colour"), { target: { value: "445566" } });
+    await waitFor(() => expect(useGraphStore.getState().customTheme.folderBg.color).toBe("#445566"));
+    expect(useGraphStore.getState().customTheme.folderBg.gradientTo).toBe("#112233");
+
+    // Swap
+    await user.click(screen.getByRole("button", { name: "Swap the two gradient colours" }));
+    await waitFor(() => {
+      const s = useGraphStore.getState().customTheme.folderBg;
+      expect(s.color).toBe("#112233");
+      expect(s.gradientTo).toBe("#445566");
+    });
+
+    // Opacity is stated to cover both stops, and the stop picker has no alpha strip.
+    expect(screen.getByLabelText("Opacity (both colours)")).toBeDefined();
+    expect(document.querySelector(".react-colorful__alpha")).toBeNull();
+
+    // Solid is the real off switch.
+    await user.click(screen.getByRole("tab", { name: /^solid$/i }));
+    await waitFor(() => expect(useGraphStore.getState().customTheme.folderBg.gradientTo).toBeUndefined());
+    expect(screen.getByLabelText("Colour hex")).toBeDefined();
+  });
+});

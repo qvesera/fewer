@@ -125,10 +125,17 @@ level has a color of its own.
 ### Gradients
 
 Canvas background, folder body, and file body slots support an optional
-two-stop **linear gradient**. Expand the slot in the Custom Theme Editor and
-click **Add** under *Gradient* to enable it, and a second color picker lets you
-choose the endpoint while the slider sets the angle. Click **On** again to
-remove it.
+two-stop **linear gradient**. Open the slot in the Custom Theme Editor and
+choose **Gradient** beside **Solid**; an end colour is suggested from the start
+colour so the control shows a gradient straight away.
+
+In gradient mode the editor lists both stops as **From** and **To** (each with
+its own swatch and hex). Click one to pick which stop the colour picker and hex
+field below edit, and use the swap button to exchange the two. The preview bar
+shows the gradient at the current **Angle**. **Opacity (both colours)** covers
+the whole gradient: a slot has one opacity, applied to both stops. Choosing
+**Solid** turns the gradient off (the endpoint is cleared, and undo brings it
+back).
 
 Gradient-capable slots expose a `-gradient` companion CSS variable alongside
 the solid `--fewer-*` variable. UI surfaces opt in explicitly:

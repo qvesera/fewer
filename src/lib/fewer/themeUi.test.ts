@@ -15,6 +15,7 @@ import {
   redoTheme,
   slotLabel,
   slotPreviewParts,
+  swapGradientStops,
   themeIdentity,
   themeIdentityLabel,
   themeKey,
@@ -238,5 +239,16 @@ describe("preview highlighting (keep and dim)", () => {
         for (const p of slotPreviewParts(levelSlotId(kind, slot))) expect(all.has(p)).toBe(true);
       }
     }
+  });
+});
+
+describe("swapGradientStops", () => {
+  it("exchanges the two stops and leaves opacity and angle alone", () => {
+    const slot = { color: "#112233", opacity: 0.4, gradientTo: "#aabbcc", gradientAngle: 90 };
+    expect(swapGradientStops(slot)).toEqual({ color: "#aabbcc", gradientTo: "#112233" });
+  });
+
+  it("does nothing for a slot with no gradient", () => {
+    expect(swapGradientStops({ color: "#112233", opacity: 1 })).toEqual({});
   });
 });

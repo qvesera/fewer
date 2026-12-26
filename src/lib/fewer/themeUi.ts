@@ -3,6 +3,7 @@ import {
   DEFAULT_CUSTOM_THEME,
   THEME_COLOR_META,
   type CustomTheme,
+  type CustomThemeColor,
   type ThemeColorMeta,
 } from "./types";
 import { THEME_PRESETS, type ThemePreset } from "./themePresets";
@@ -363,4 +364,11 @@ export function fixAllContrast(theme: CustomTheme): { theme: CustomTheme; fixed:
     fixed++;
   }
   return { theme: next as unknown as CustomTheme, fixed };
+}
+
+/* ----------------------------- gradient stops ------------------------------ */
+
+/** Swap a slot's two gradient stops (the angle and the shared opacity stay). */
+export function swapGradientStops(slot: CustomThemeColor): Partial<CustomThemeColor> {
+  return slot.gradientTo ? { color: slot.gradientTo, gradientTo: slot.color } : {};
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { HexAlphaColorPicker, HexColorInput } from "react-colorful";
+import { ArrowLeftRight } from "lucide-react";
+import { HexAlphaColorPicker, HexColorInput, HexColorPicker } from "react-colorful";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { clampOpacity, suggestGradientEnd, toCssValue } from "@/lib/fewer/themeColors";
@@ -17,7 +18,7 @@ import {
   slotContrast,
   type PaletteKey,
 } from "@/lib/fewer/themeEditor";
-import { parseLevelSlotId, slotLabel, type SlotId } from "@/lib/fewer/themeUi";
+import { parseLevelSlotId, slotLabel, swapGradientStops, type SlotId } from "@/lib/fewer/themeUi";
 
 export interface ThemeSlotEditorProps {
   theme: CustomTheme;
@@ -77,29 +78,36 @@ export function ThemeSlotEditor({ theme, slotId, onSlotChange, onLevelChange, on
 function HexOpacityRow({
   slot,
   onChange,
+  showHex = true,
+  opacityLabel = "Opacity",
 }: {
   slot: CustomThemeColor;
   onChange: (patch: Partial<CustomThemeColor>) => void;
+  /** Hide the hex field when a stop control above already edits the colour. */
+  showHex?: boolean;
+  opacityLabel?: string;
 }) {
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1">
-          <HexColorInput
-            color={slot.color}
-            onChange={(c) => onChange({ color: c.startsWith("#") ? c : `#${c}` })}
-            prefixed
-            aria-label="Colour hex"
-            className="w-full rounded-md border border-border bg-background px-2 py-1 pl-5 font-mono text-xs text-foreground"
-          />
-          <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-2xs text-muted-foreground">#</span>
+      {showHex && (
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <HexColorInput
+              color={slot.color}
+              onChange={(c) => onChange({ color: c.startsWith("#") ? c : `#${c}` })}
+              prefixed
+              aria-label="Colour hex"
+              className="w-full rounded-md border border-border bg-background px-2 py-1 pl-5 font-mono text-xs text-foreground"
+            />
+            <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-2xs text-muted-foreground">#</span>
+          </div>
+          <span className="shrink-0 rounded-md border border-border bg-background px-2 py-1 font-mono text-2xs tabular-nums text-foreground/70">
+            {Math.round(slot.opacity * 100)}%
+          </span>
         </div>
-        <span className="shrink-0 rounded-md border border-border bg-background px-2 py-1 font-mono text-2xs tabular-nums text-foreground/70">
-          {Math.round(slot.opacity * 100)}%
-        </span>
-      </div>
+      )}
       <div className="flex items-center gap-2">
-        <Label className="shrink-0 text-2xs text-muted-foreground">Opacity</Label>
+        <Label className="shrink-0 text-2xs text-muted-foreground">{opacityLabel}</Label>
         <input
           type="range"
           min={0}
@@ -107,10 +115,15 @@ function HexOpacityRow({
           step={1}
           value={Math.round(slot.opacity * 100)}
           onChange={(e) => onChange({ opacity: clampOpacity(Number(e.target.value) / 100) })}
-          aria-label="Opacity"
+          aria-label={opacityLabel}
           className="flex-1 cursor-pointer accent-foreground"
-          title="Opacity"
+          title={opacityLabel}
         />
+        {!showHex && (
+          <span className="shrink-0 rounded-md border border-border bg-background px-2 py-0.5 font-mono text-2xs tabular-nums text-foreground/70">
+            {Math.round(slot.opacity * 100)}%
+          </span>
+        )}
       </div>
     </div>
   );
@@ -185,11 +198,15 @@ function FlatSlotEditor({
 }) {
   const key = meta.key as PaletteKey;
   const slot = theme[key];
-  const [mode, setMode] = useState<"solid" | "gradient">(isGradientOn(slot) ? "gradient" : "solid");
+  const gradientCapable = !!meta.gradientCssVar;
+  // The mode is the slot's own state: a gradient exists while it has an end
+  // colour, so the switch can never disagree with the swatch, the preview or
+  // the canvas (the old local view toggle left a gradient painted under Solid).
+  const isGradient = gradientCapable && isGradientOn(slot);
+  const [activeStop, setActiveStop] = useState<"from" | "to">("from");
   const measured = slotContrast(theme, key);
   const fix = measured && measured.ratio < measured.target ? fixSlotContrast(theme, key) : null;
   const set = (patch: Partial<CustomThemeColor>) => onChange(key, patch);
-  const gradientCapable = !!meta.gradientCssVar;
 
   return (
     <div id="theme-slot-editor" className={PANEL}>
@@ -208,69 +225,116 @@ function FlatSlotEditor({
         )}
         {gradientCapable && (
           <div className="ml-auto flex shrink-0 rounded-md border border-border/60 p-0.5" role="tablist" aria-label="Colour style">
-            {(["solid", "gradient"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="tab"
-                aria-selected={mode === m}
-                onClick={() => {
-                  setMode(m);
-                  if (m === "gradient" && !isGradientOn(slot)) {
-                    set({ gradientTo: suggestGradientEnd(slot.color), gradientAngle: 135 });
-                  }
-                }}
-                className={cn(
-                  "rounded px-1.5 py-0.5 text-2xs capitalize transition-colors",
-                  mode === m ? "bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {m}
-              </button>
-            ))}
+            {(["solid", "gradient"] as const).map((m) => {
+              const active = isGradient === (m === "gradient");
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    if (m === "gradient") {
+                      if (!isGradientOn(slot)) {
+                        set({ gradientTo: suggestGradientEnd(slot.color), gradientAngle: slot.gradientAngle ?? 135 });
+                      }
+                      setActiveStop("from");
+                    } else if (isGradientOn(slot)) {
+                      set({ gradientTo: null, gradientAngle: 135 });
+                    }
+                  }}
+                  className={cn(
+                    "rounded px-1.5 py-0.5 text-2xs capitalize transition-colors",
+                    active ? "bg-primary/15 text-foreground" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {m}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
 
-      {mode === "gradient" && gradientCapable && isGradientOn(slot) ? (
+      {isGradient ? (
         <div className="space-y-2.5">
+          {/* The two stops: one of them is what the picker below edits. */}
+          <div className="flex items-center gap-1.5">
+            {(["from", "to"] as const).map((stop) => {
+              const hex = stop === "from" ? slot.color : (slot.gradientTo ?? slot.color);
+              const active = activeStop === stop;
+              return (
+                <button
+                  key={stop}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setActiveStop(stop)}
+                  title={stop === "from" ? "Edit the gradient's first colour" : "Edit the gradient's second colour"}
+                  className={cn(
+                    "flex min-w-0 flex-1 items-center gap-1.5 rounded-md border px-1.5 py-1 text-2xs transition-colors",
+                    active
+                      ? "border-primary/60 bg-primary/10 text-foreground"
+                      : "border-border/40 bg-background/40 text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <span className="font-medium">{stop === "from" ? "From" : "To"}</span>
+                  <span
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 rounded border border-border"
+                    style={{ background: hex }}
+                  />
+                  <span className="ml-auto truncate font-mono tabular-nums">{hex}</span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => set(swapGradientStops(slot))}
+              title="Swap the two colours"
+              aria-label="Swap the two gradient colours"
+              className="shrink-0 rounded-md border border-border p-1 text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <ArrowLeftRight className="h-3 w-3" />
+            </button>
+          </div>
+
           <div
-            className="h-5 w-full rounded-md border border-border"
+            className="h-8 w-full rounded-md border border-border"
             style={{ background: toCssValue(slot) }}
             title="Gradient preview"
           />
+
           <div className="rounded-lg overflow-hidden">
-            <HexAlphaColorPicker
-              color={colorOpacityToHexAlpha(slot.gradientTo!, slot.opacity)}
-              onChange={(c) => {
-                const next = hexAlphaToColorOpacity(c, slot.opacity);
-                set({ gradientTo: next.color, opacity: next.opacity });
-              }}
+            {/* Opaque picker: an alpha strip here used to move the slot's one
+                opacity, which applies to both stops. */}
+            <HexColorPicker
+              color={activeStop === "from" ? slot.color : slot.gradientTo!}
+              onChange={(c) =>
+                set(activeStop === "from" ? { color: c } : { gradientTo: normalizeGradientEnd(c) })
+              }
               style={{ width: "100%", height: 130 }}
             />
           </div>
+
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
               <HexColorInput
-                color={slot.gradientTo!}
-                onChange={(c) => set({ gradientTo: normalizeGradientEnd(c) })}
+                color={activeStop === "from" ? slot.color : slot.gradientTo!}
+                onChange={(c) =>
+                  set(
+                    activeStop === "from"
+                      ? { color: c.startsWith("#") ? c : `#${c}` }
+                      : { gradientTo: normalizeGradientEnd(c) },
+                  )
+                }
                 prefixed
-                aria-label="Gradient end colour"
+                aria-label={activeStop === "from" ? "From colour" : "To colour"}
                 className="w-full rounded-md border border-border bg-background px-2 py-1 pl-5 font-mono text-xs text-foreground"
               />
               <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-2xs text-muted-foreground">#</span>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                set({ gradientTo: null, gradientAngle: 135 });
-                setMode("solid");
-              }}
-              className="shrink-0 rounded-md border border-border px-1.5 py-1 text-2xs text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Remove
-            </button>
           </div>
+
           <div className="flex items-center gap-2">
             <Label className="shrink-0 text-2xs text-muted-foreground">Angle</Label>
             <input
@@ -299,7 +363,12 @@ function FlatSlotEditor({
         </div>
       )}
 
-      <HexOpacityRow slot={slot} onChange={set} />
+      <HexOpacityRow
+        slot={slot}
+        onChange={set}
+        showHex={!isGradient}
+        opacityLabel={isGradient ? "Opacity (both colours)" : "Opacity"}
+      />
     </div>
   );
 }
