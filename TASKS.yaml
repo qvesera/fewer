@@ -8055,7 +8055,7 @@ tasks:
   session_count: 1
 - id: "T-278"
   title: "In-app gallery browser: browse and open gallery graphs and themes from a dock panel"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: 1
@@ -11880,7 +11880,7 @@ tasks:
   session_count: 1
 - id: "T-407"
   title: "Beginner-friendly sidebar: essentials, More panels, copy pass and tour link"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: 1
