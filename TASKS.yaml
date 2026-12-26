@@ -11958,5 +11958,11 @@ tasks:
     note: "Theme dialog rework (A1): identity header with dirty dot, whole-theme undo/redo, pinned preview with slot highlighting, Canvas/Folder/File/Depth tabs, quiet slot rows, anchored editor with real opacity slider and Solid/Gradient switch, contrast audit with Fix all, reset confirmation; per-section undo removed; docs + README + changelog + reseed; 3112 unit/component tests, lint/tsc/build green"
     proof: ["18d1d7e5"]
     effort: {commits: 1, files: 13, insertions: 1737, deletions: 1100}
-  spent_min: 6
-  session_count: 1
+  - start: "2026-12-26T19:07:10Z"
+    end: "2026-12-26T19:19:32Z"
+    measured: true
+    note: "Preview highlight fix: ancestor-aware dim (previewKeep/previewDim), canvas never faded, outline highlight (works on the selection ring), selection stays outlined while hovering, folder1Footer part dropped; 18 dialog tests + 24 themeUi tests, lint/tsc/build green"
+    proof: ["fe0500d0"]
+    effort: {commits: 1, files: 5, insertions: 214, deletions: 15}
+  spent_min: 18
+  session_count: 2
