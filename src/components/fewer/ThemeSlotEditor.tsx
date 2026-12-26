@@ -56,13 +56,7 @@ const PANEL = "shrink-0 space-y-2.5 border-t border-border/40 bg-background/60 p
  * instead of two stacked pickers, and opacity is a real slider.
  */
 export function ThemeSlotEditor({ theme, slotId, onSlotChange, onLevelChange, onFix }: ThemeSlotEditorProps) {
-  if (!slotId) {
-    return (
-      <div id="theme-slot-editor" className="shrink-0 border-t border-border/40 px-3 py-4 text-center text-2xs text-muted-foreground/70">
-        Select a colour above to edit it. Changes apply to the canvas as you go.
-      </div>
-    );
-  }
+  if (!slotId) return null;
   const level = parseLevelSlotId(slotId);
   if (level) {
     return <LevelSlotEditor theme={theme} kind={level.kind} slot={level.slot} onChange={onLevelChange} />;

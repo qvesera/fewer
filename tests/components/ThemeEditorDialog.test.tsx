@@ -128,8 +128,10 @@ describe("ThemeEditorDialog", () => {
 
     fireEvent.keyDown(window, { key: "Escape" });
     await waitFor(() => {
-      expect(document.querySelector("#theme-slot-editor")?.textContent).toContain("Select a colour");
+      // the empty editor renders nothing at all (no hint panel under the list)
+      expect(document.querySelector("#theme-slot-editor")).toBeNull();
     });
+    expect(row.getAttribute("aria-expanded")).toBe("false");
     // the dialog itself is still open
     expect(dialog()).not.toBeNull();
   });
