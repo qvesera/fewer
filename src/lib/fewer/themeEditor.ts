@@ -1,6 +1,6 @@
 import { THEME_COLOR_META, type ThemeColorMeta, type CustomTheme, type CustomThemeColor } from "./types";
-import { compositeColor, contrastRatio, ensureContrastTinted, mixHex } from "./themeColors";
-import { cardLevelColor } from "./cardLevels";
+import { compositeColor, contrastRatio, ensureContrastTinted, mixHex, canvasSurfaceHex } from "./themeColors";
+import { cardLevelColor, levelInkOf } from "./cardLevels";
 
 /**
  * Pure logic for the floating theme editor dialog (positioning, docking,
@@ -316,7 +316,7 @@ export const CONTRAST_PAIRS: Partial<
  *  translucent: it can only make the measured contrast look worse, never
  *  better than what is on screen). */
 export function canvasSurface(theme: CustomTheme): string {
-  return compositeColor(theme.background.color, theme.background.opacity, "#000000");
+  return canvasSurfaceHex(theme);
 }
 
 /** A card body as painted: its tint (gradient averaged when one is on) over the
@@ -368,9 +368,9 @@ export function fixSlotContrast(
 
 /**
  * Contrast of a card's own text against one per-level body (T-385), measured
- * as painted: the level tint over the canvas, the same way `slotContrast`
- * judges the flat body. Null when that level is unset (it inherits the flat
- * body, whose own chip already covers it).
+ * as painted: the level tint over the canvas, with the ink the card actually
+ * draws (see `deriveCardInk`, which repairs a token that would fail). Null when
+ * that level is unset: it inherits the flat body, whose own chip covers it.
  */
 export function levelSlotContrast(
   theme: CustomTheme,
@@ -380,11 +380,9 @@ export function levelSlotContrast(
   const body = cardLevelColor(theme, kind, slot);
   if (!body) return null;
   const against: PaletteKey = kind === "folder" ? "folderBg" : "fileBg";
-  const textKey: PaletteKey = kind === "folder" ? "folderText" : "fileText";
   const surface = compositeColor(body.color, body.opacity, canvasSurface(theme));
-  const ink = theme[textKey];
-  const ratio = contrastRatio(compositeColor(ink.color, ink.opacity, surface), surface);
-  if (ratio === null) return null;
+  const ratio = levelInkOf(theme, kind, slot).ratios.text;
+  if (!Number.isFinite(ratio) || ratio <= 0) return null;
   return { ratio, against, target: 4.5, surface };
 }
 

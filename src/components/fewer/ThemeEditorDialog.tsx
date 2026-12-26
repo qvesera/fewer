@@ -160,7 +160,8 @@ function CardLevelColors({
       <Label className="text-2xs font-semibold text-muted-foreground/60">Card Colors by Level</Label>
       <p className="text-2xs leading-snug text-muted-foreground/70">
         Follow the tree depth: top-level cards first, then each level down. Unset levels use the
-        Folder Body or File Body color, and 4+ paints that level and everything deeper.
+        Folder Body or File Body color, and 4+ paints that level and everything deeper. Text, icons
+        and border adjust to each card color, so every level stays readable.
       </p>
       {(["folder", "file"] as const).map((kind) => (
         <div key={kind} className="space-y-1">

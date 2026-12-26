@@ -464,3 +464,22 @@ test("export paints each hierarchy level with its own body color (T-385)", () =>
   const flat = buildGraphSVG(nodes, edges, opts());
   expect(flat.svg).not.toContain('fill="#aa0000"');
 });
+
+test("custom-mode export derives the ink per card body (T-385)", () => {
+  const nodes = [makeNode("r", "root")];
+  // A light folder body with light ink: the export must not paint #f8f9fa text
+  // on it, it must repair the ink the way the canvas does.
+  const lightBody = "rgba(241, 243, 245, 1)";
+  const custom: RenderPalette = {
+    ...palette,
+    folderBg: lightBody,
+    folderText: "#f8f9fa",
+    cardInkAuto: true,
+  };
+  const svg = buildGraphSVG(nodes, [], opts({ palette: custom })).svg;
+  expect(svg).not.toContain('fill="#f8f9fa"');
+
+  // Same palette in light/dark mode: the palette is hand-tuned, left alone.
+  const handTuned = buildGraphSVG(nodes, [], opts({ palette: { ...custom, cardInkAuto: false } })).svg;
+  expect(handTuned).toContain('fill="#f8f9fa"');
+});

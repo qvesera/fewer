@@ -52,6 +52,10 @@ export const createThemeSlice: ThemeSliceCreator = (set, get) => ({
     if (typeof window !== "undefined") localStorage.setItem(STORAGE_THEME, mode);
     if (typeof document !== "undefined") {
       document.documentElement.classList.remove("light", "dark");
+      // Keep the recorded mode honest: the pre-paint script and ThemeProvider
+      // both write data-theme, and the export reads it to know it is painting a
+      // custom theme (custom is the only mode with per-card ink, T-385).
+      document.documentElement.setAttribute("data-theme", mode);
       if (mode !== "custom") {
         document.documentElement.classList.add(mode);
         document.documentElement.style.colorScheme = mode;

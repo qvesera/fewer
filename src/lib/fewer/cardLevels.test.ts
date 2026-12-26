@@ -3,16 +3,21 @@ import {
   CARD_LEVEL_SLOTS,
   cardBgCss,
   cardFillFrom,
+  cardInkVars,
   cardLevelColor,
   cardLevelOf,
   cardLevelSlot,
   cardLevelSlotCss,
   cardLevelVar,
   cardLevelsOf,
+  deriveCardInk,
   hasCardLevelColors,
+  levelInkFromPalette,
+  levelInkOf,
 } from "./cardLevels";
+import { hexToRgb, lumaHex } from "./themeColors";
 import { DEFAULT_CUSTOM_THEME } from "./types";
-import type { CustomTheme, FewerEdge } from "./types";
+import type { CustomTheme, CustomThemeColor, FewerEdge } from "./types";
 
 const edge = (source: string, target: string): FewerEdge =>
   ({ id: `e-${source}-${target}`, source, target, type: "smoothstep" }) as FewerEdge;
@@ -98,5 +103,98 @@ describe("theme level slots", () => {
   test("resolves the slot to a CSS color, null when unset", () => {
     expect(cardLevelSlotCss(themed, "folder", 1)).toBe("rgba(255, 136, 0, 0.4)");
     expect(cardLevelSlotCss(themed, "folder", 0)).toBeNull();
+  });
+});
+
+describe("per-card ink (T-385)", () => {
+  const ink = (o: {
+    body: CustomThemeColor;
+    text?: CustomThemeColor;
+    subtle?: CustomThemeColor;
+    icon?: CustomThemeColor;
+    canvas?: string;
+  }) =>
+    deriveCardInk({
+      body: o.body,
+      text: o.text ?? { color: "#1e293b", opacity: 1 }, // the shipped dark folder ink
+      subtle: o.subtle ?? { color: "#adb5bd", opacity: 1 },
+      icon: o.icon ?? { color: "#ffa94d", opacity: 1 },
+      canvas: o.canvas ?? "#0b0b13",
+    });
+
+  test("a dark body lifts a dark ink that would fail, and keeps its hue", () => {
+    const dark = ink({ body: { color: "#341878", opacity: 0.85 } });
+    expect(dark.ratios.text).toBeGreaterThanOrEqual(4.5);
+    // lightened in place, not replaced by pure white: still a slate, not #fff
+    expect(dark.text).not.toBe("#1e293b");
+    expect(dark.text).not.toBe("#ffffff");
+    const rgb = hexToRgb(dark.text)!;
+    expect(rgb.b).toBeGreaterThan(rgb.r);
+  });
+
+  test("a light body darkens a light ink instead", () => {
+    const light = ink({ body: { color: "#f1f3f5", opacity: 1 }, text: { color: "#f8f9fa", opacity: 1 } });
+    expect(light.ratios.text).toBeGreaterThanOrEqual(4.5);
+    // luma is 0..255 here; the repaired ink lands in the dark half
+    expect(lumaHex(light.text) ?? 255).toBeLessThan(128);
+    // the icon keeps its 3:1 budget, not the text 4.5:1
+    expect(light.ratios.icon).toBeGreaterThanOrEqual(3);
+  });
+
+  test("an ink that already passes is left exactly as it was", () => {
+    const ok = ink({
+      body: { color: "#341878", opacity: 1 },
+      text: { color: "#f8f9fa", opacity: 1 },
+      subtle: { color: "#adb5bd", opacity: 1 },
+      icon: { color: "#ffa94d", opacity: 1 },
+    });
+    expect(ok.text).toBe("#f8f9fa");
+    expect(ok.subtle).toBe("#adb5bd");
+    expect(ok.icon).toBe("#ffa94d");
+  });
+
+  test("the border follows the body hue at the flat 45%", () => {
+    expect(ink({ body: { color: "#341878", opacity: 1 } }).border).toBe("rgba(52, 24, 120, 0.45)");
+  });
+
+  test("levelInkOf caches per theme object, so a selector stays referentially stable", () => {
+    const theme: CustomTheme = {
+      ...DEFAULT_CUSTOM_THEME,
+      background: { color: "#0b0b13", opacity: 1 },
+      cardBgByLevel: { folder: [null, { color: "#341878", opacity: 0.85 }] },
+    };
+    const a = levelInkOf(theme, "folder", 1);
+    expect(levelInkOf(theme, "folder", 1)).toBe(a); // same object
+    expect(a.ratios.text).toBeGreaterThanOrEqual(4.5);
+    // a level with no color of its own uses the flat body's ink
+    expect(levelInkOf(theme, "folder", 2).ratios.text).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test("cardInkVars overrides the tokens the card's children read", () => {
+    const vars = cardInkVars("folder", ink({ body: { color: "#341878", opacity: 1 } }));
+    expect(Object.keys(vars).sort()).toEqual([
+      "--fewer-folder-border",
+      "--fewer-folder-icon",
+      "--fewer-folder-subtle-text",
+      "--fewer-folder-text",
+      "--fewer-text",
+      "--fewer-text-subtle",
+    ]);
+    const fileVars = cardInkVars("file", ink({ body: { color: "#341878", opacity: 1 } }));
+    expect(fileVars["--fewer-file-text"]).toBeTruthy();
+  });
+
+  test("levelInkFromPalette reparses CSS strings and gives up on junk", () => {
+    const fromPalette = levelInkFromPalette({
+      body: "rgba(52, 24, 120, 0.85)",
+      canvas: "#0b0b13",
+      text: "#1e293b",
+      subtle: "rgba(173, 181, 189, 1)",
+      icon: "#ffa94d",
+    });
+    expect(fromPalette?.ratios.text).toBeGreaterThanOrEqual(4.5);
+    expect(
+      levelInkFromPalette({ body: "notacolor", canvas: "#000", text: "#fff", subtle: "#fff", icon: "#fff" }),
+    ).toBeNull();
   });
 });

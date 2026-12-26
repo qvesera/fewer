@@ -216,7 +216,7 @@ docker run -p 3000:3000 fewer
 - **Community theme gallery**: publish your saved themes (attributed to your profile), search themes and authors, apply any theme instantly on the gallery page, and open `#t:` links that set it as your last-used theme
 - **In-app gallery panel**: the sidebar's Gallery section (dockable as a pane) lists community graphs and themes; open a graph onto the canvas, or apply and save a theme (signed in)
 - **Gradient support** for canvas background, folder body, and file body (two-stop linear gradient with angle control)
-- **Card colors by level**: give top-level folders, subfolders, deeper levels and files their own card body color (five depth slots each, 4+ covers everything deeper); unset slots keep the Folder Body or File Body color, and the colors follow a card when it moves
+- **Card colors by level**: give top-level folders, subfolders, deeper levels and files their own card body color (five depth slots each, 4+ covers everything deeper); unset slots keep the Folder Body or File Body color, the colors follow a card when it moves, and text, icons and border adjust to each card body so it stays readable
 - Changes apply instantly to all cards
 
 </details>

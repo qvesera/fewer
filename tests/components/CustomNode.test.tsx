@@ -409,3 +409,34 @@ describe("T-291 disk-usage overlay", () => {
     expect(screen.getAllByText("2.0 KB").length).toBeGreaterThan(0);
   });
 });
+
+// ── Card ink follows the body (T-385) ────────────────────────────────────
+
+describe("card ink follows the body (T-385)", () => {
+  test("custom mode sets the card's ink variables from the body it paints", () => {
+    const nodes = [{ id: "f1", type: "folder", position: { x: 0, y: 0 }, data: FOLDER_DATA }];
+    const { container } = renderNode("f1", FOLDER_DATA, { nodes });
+    act(() =>
+      useGraphStore.setState({
+        themeMode: "custom",
+        customTheme: {
+          ...initial.customTheme,
+          background: { color: "#0b0b13", opacity: 1 },
+          cardBgByLevel: { folder: [null, { color: "#341878", opacity: 0.85 }] },
+        },
+      }),
+    );
+    const card = container.querySelector('[style*="--fewer-folder-text"]') as HTMLElement | null;
+    expect(card).not.toBeNull();
+    // the shipped dark folder ink would be 1.16:1 on this canvas, so it is
+    // repaired and handed to the card's own subtree as a variable
+    const ink = card!.style.getPropertyValue("--fewer-folder-text");
+    expect(ink).not.toBe("");
+    expect(ink).not.toBe("#1e293b");
+    expect(card!.style.getPropertyValue("--fewer-text")).toBe(ink);
+
+    // light/dark modes are hand-tuned palettes: no derived ink is pushed in
+    act(() => useGraphStore.setState({ themeMode: "dark" }));
+    expect(container.querySelector('[style*="--fewer-folder-text"]')).toBeNull();
+  });
+});

@@ -1,7 +1,14 @@
 import type { CustomTheme, CustomThemeColor, FewerEdge } from "./types";
 import { CARD_LEVEL_SLOTS } from "./types";
 import { parentIndexOf } from "./graphIndex";
-import { toCssColor } from "./themeColors";
+import {
+  canvasSurfaceHex,
+  compositeColor,
+  contrastRatio,
+  ensureContrastTinted,
+  parseCssColor,
+  toCssColor,
+} from "./themeColors";
 
 /**
  * Card colors by hierarchy level (T-385).
@@ -97,4 +104,139 @@ export function cardFillFrom(
 ): string {
   const hit = levels?.[slot];
   return typeof hit === "string" && hit.length > 0 ? hit : flat;
+}
+
+/* ------------------------- per-card ink derivation ------------------------- */
+
+/** Text on a card: WCAG AA 4.5:1. Icons and borders: WCAG 1.4.11, 3:1. */
+export const INK_TEXT_TARGET = 4.5;
+export const INK_GLYPH_TARGET = 3;
+
+/** The ink one card body needs. CSS strings, ready to paint. */
+export interface CardInk {
+  text: string;
+  subtle: string;
+  icon: string;
+  border: string;
+  /** Contrast each token reached against the body as painted. */
+  ratios: { text: number; subtle: number; icon: number };
+}
+
+/** A token as painted on `surface`, lightened or darkened (hue kept) only when
+ *  it misses its target. A token that already passes is returned untouched, so
+ *  a level body close to the flat one does not drift the theme's look. */
+function legibleInk(token: CustomThemeColor, surface: string, target: number): { css: string; ratio: number } {
+  const painted = compositeColor(token.color, token.opacity, surface);
+  const ratio = contrastRatio(painted, surface) ?? 0;
+  if (ratio >= target) return { css: toCssColor(token.color, token.opacity), ratio };
+  const fixed = ensureContrastTinted(token.color, token.opacity, surface, target);
+  return { css: toCssColor(fixed.color, token.opacity), ratio: fixed.reached ? fixed.ratio : ratio };
+}
+
+/**
+ * Derive the ink a card body needs (T-385). A user picks card *bodies*; the
+ * text, secondary text, icons and border have to follow, or a dark level body
+ * gets the theme's dark folder ink (the default custom theme shipped 1.16:1
+ * that way).
+ */
+export function deriveCardInk(args: {
+  body: CustomThemeColor;
+  text: CustomThemeColor;
+  subtle: CustomThemeColor;
+  icon: CustomThemeColor;
+  /** The canvas as painted (opaque hex). */
+  canvas: string;
+}): CardInk {
+  const surface = compositeColor(args.body.color, args.body.opacity, args.canvas);
+  const text = legibleInk(args.text, surface, INK_TEXT_TARGET);
+  const subtle = legibleInk(args.subtle, surface, INK_TEXT_TARGET);
+  const icon = legibleInk(args.icon, surface, INK_GLYPH_TARGET);
+  return {
+    text: text.css,
+    subtle: subtle.css,
+    icon: icon.css,
+    // The same rule applyCustomThemeToDOM uses for the flat border: the body
+    // colour at 45%, so a level card's border follows its own hue.
+    border: toCssColor(args.body.color, 0.45),
+    ratios: { text: text.ratio, subtle: subtle.ratio, icon: icon.ratio },
+  };
+}
+
+const inkCache = new WeakMap<CustomTheme, Map<string, CardInk>>();
+
+/**
+ * The ink for one card body: the level's own colour when it has one, else the
+ * flat body. Cached by theme identity (setCustomTheme always stores a new
+ * object), so a store selector can return it without re-rendering every card.
+ */
+export function levelInkOf(theme: CustomTheme, kind: "folder" | "file", slot: number): CardInk {
+  let bySlot = inkCache.get(theme);
+  if (!bySlot) {
+    bySlot = new Map();
+    inkCache.set(theme, bySlot);
+  }
+  const key = `${kind}:${slot}`;
+  const hit = bySlot.get(key);
+  if (hit) return hit;
+  const ink = deriveCardInk({
+    body: cardLevelColor(theme, kind, slot) ?? theme[kind === "folder" ? "folderBg" : "fileBg"],
+    text: theme[kind === "folder" ? "folderText" : "fileText"],
+    subtle: theme[kind === "folder" ? "folderSubtleText" : "fileSubtleText"],
+    icon: theme[kind === "folder" ? "folderIcon" : "fileIcon"],
+    canvas: canvasSurfaceHex(theme),
+  });
+  bySlot.set(key, ink);
+  return ink;
+}
+
+/**
+ * Theme variables to set on a card element so its whole subtree follows one
+ * derived ink: the card's children already read these names (title, path, icon
+ * box, child rows, footer), and custom properties inherit, so overriding them
+ * on the card repaints every descendant without touching a class. Folder cards
+ * also carry the shared text tokens: their child rows are painted with them.
+ */
+export function cardInkVars(kind: "folder" | "file", ink: CardInk): Record<string, string> {
+  const vars: Record<string, string> =
+    kind === "folder"
+      ? {
+          "--fewer-folder-text": ink.text,
+          "--fewer-folder-subtle-text": ink.subtle,
+          "--fewer-folder-icon": ink.icon,
+          "--fewer-folder-border": ink.border,
+        }
+      : {
+          "--fewer-file-text": ink.text,
+          "--fewer-file-subtle-text": ink.subtle,
+          "--fewer-file-icon": ink.icon,
+          "--fewer-file-border": ink.border,
+        };
+  return { ...vars, "--fewer-text": ink.text, "--fewer-text-subtle": ink.subtle };
+}
+
+/**
+ * The same derivation for the export palette, where colours arrive as resolved
+ * CSS strings read off the DOM. Null when one cannot be parsed: the renderer
+ * then keeps the flat palette instead of guessing.
+ */
+export function levelInkFromPalette(args: {
+  body: string;
+  canvas: string;
+  text: string;
+  subtle: string;
+  icon: string;
+}): CardInk | null {
+  const body = parseCssColor(args.body);
+  const canvas = parseCssColor(args.canvas);
+  const text = parseCssColor(args.text);
+  const subtle = parseCssColor(args.subtle);
+  const icon = parseCssColor(args.icon);
+  if (!body || !canvas || !text || !subtle || !icon) return null;
+  return deriveCardInk({
+    body,
+    text,
+    subtle,
+    icon,
+    canvas: compositeColor(canvas.color, canvas.opacity, "#000000"),
+  });
 }

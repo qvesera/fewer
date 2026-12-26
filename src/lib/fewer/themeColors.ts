@@ -270,7 +270,7 @@ function migrateSlot(raw: unknown, def: CustomThemeColor): CustomThemeColor {
   let opacity = def.opacity;
   if (typeof raw === "string") {
     // legacy plain CSS string (e.g. "rgba(...)" or "#hex")
-    const parsed = parseLegacyColor(raw);
+    const parsed = parseCssColor(raw);
     if (parsed) {
       color = parsed.color;
       opacity = parsed.opacity;
@@ -339,8 +339,10 @@ export function migrateCustomTheme(input: unknown): CustomTheme {
   return out;
 }
 
-/** Extract a hex color + opacity from a legacy CSS string (hex or rgba). */
-function parseLegacyColor(value: string): { color: string; opacity: number } | null {
+/** Extract a hex color + opacity from a CSS string (hex or rgba). Used by the
+ *  legacy theme migration and by anything that has to reparse a resolved color
+ *  (the per-card ink derivation and the export palette both do). */
+export function parseCssColor(value: string): { color: string; opacity: number } | null {
   const rgb = hexToRgb(value.trim());
   if (rgb) {
     const color = `#${rgb.r.toString(16).padStart(2, "0")}${rgb.g.toString(16).padStart(2, "0")}${rgb.b.toString(16).padStart(2, "0")}`;
@@ -468,4 +470,13 @@ export function canvasChipStyle(rawBackground: string | undefined): CanvasChipSt
     backgroundColor: `rgba(${Math.min(255, Math.round(r * 0.5 + 128))}, ${Math.min(255, Math.round(g * 0.5 + 128))}, ${Math.min(255, Math.round(b * 0.5 + 128))}, 0.8)`,
     color: "rgba(0, 0, 0, 0.85)",
   };
+}
+/**
+ * The canvas as painted: the theme background at its own opacity over an opaque
+ * backdrop (black: the conservative choice when the background is translucent).
+ * One definition, shared by the editor's contrast badges and the per-card ink
+ * derivation, so a card body is always judged against the same canvas.
+ */
+export function canvasSurfaceHex(theme: CustomTheme): string {
+  return compositeColor(theme.background.color, theme.background.opacity, "#000000");
 }

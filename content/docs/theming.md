@@ -107,6 +107,16 @@ straight away. The same colors reach SVG and PNG export, and each set slot shows
 the same contrast badge as the flat slots (measured against that level's tint as
 painted).
 
+**Text, icons and border follow the card body automatically.** A level color
+changes what the card is painted with, so its ink is derived per card from the
+theme's own tokens: text and secondary text are lifted to at least 4.5:1 and
+icons and borders to at least 3:1 against that card body as painted (lightness
+only, hue kept), and an ink that already passes is left exactly as it was. The
+border takes the card body's own hue instead of the flat folder color. Folder
+text, icon and border slots stay the base ink the derivation starts from, so
+their values in the editor are what every card uses when it reads well on that
+body.
+
 Each set slot is exposed as `--fewer-folder-bg-l0` … `--fewer-folder-bg-l4` and
 `--fewer-file-bg-l0` … `--fewer-file-bg-l4`; the variable is only set while that
 level has a color of its own.

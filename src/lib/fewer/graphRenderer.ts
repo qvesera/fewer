@@ -24,7 +24,7 @@ import {
 import { FEWER_HOME_URL } from "./branding";
 import { colorForTag, tagRingColors, TAG_RING_CAP, TAG_RING_WIDTH, type Tag } from "./tags";
 import { lumaHex } from "./themeColors";
-import { cardFillFrom, cardLevelVar, cardLevelsOf } from "./cardLevels";
+import { cardLevelVar, cardLevelsOf, cardFillFrom, levelInkFromPalette } from "./cardLevels";
 import { ancestorPathHighlight, buildTreeLookups } from "./edgeHighlight";
 
 /* -------------------------------------------------------------------------- */
@@ -55,6 +55,9 @@ export interface RenderPalette {
    *  sets no level color and every card keeps `folderBg` / `fileBg`. */
   folderBgLevels?: string[];
   fileBgLevels?: string[];
+  /** True while a custom theme is active: the canvas derives per-card ink there
+   *  (text, icons, border follow the body), so the export derives it too. */
+  cardInkAuto?: boolean;
 }
 
 export interface GraphRenderOptions {
@@ -895,17 +898,36 @@ export function buildGraphSVG(nodes: FewerNode[], edges: FewerEdge[], o: GraphRe
   const sizeByNode = new Map<string, { w: number; h: number }>();
   for (const n of nodes) sizeByNode.set(n.id, nodeSize(n, o));
   // Card color by hierarchy level (T-385): one pass over the edge tree, so the
-  // export paints the same level colors the canvas does.
+  // export paints the same level colors the canvas does. The ink (text, icons,
+  // border) follows each card body the same way the canvas derives it.
   const levelByNode = cardLevelsOf(nodes, edges);
+  const cardPalette = (kind: "folder" | "file", slot: number): RenderPalette => {
+    const p = o.palette;
+    if (!p.cardInkAuto) return p;
+    const ink = levelInkFromPalette({
+      body: kind === "folder" ? cardFillFrom(p.folderBgLevels, p.folderBg, slot) : cardFillFrom(p.fileBgLevels, p.fileBg, slot),
+      canvas: p.background,
+      text: kind === "folder" ? p.folderText : p.fileText,
+      subtle: kind === "folder" ? p.folderSubtle : p.fileSubtle,
+      icon: kind === "folder" ? p.folderIcon : p.fileIcon,
+    });
+    if (!ink) return p;
+    return kind === "folder"
+      ? { ...p, folderText: ink.text, folderSubtle: ink.subtle, folderIcon: ink.icon, folderBorder: ink.border }
+      : { ...p, fileText: ink.text, fileSubtle: ink.subtle, fileIcon: ink.icon, fileBorder: ink.border };
+  };
 
   const edgesHtml = renderEdgesHtml(connectEdges, edges, nodes, sizeByNode, o);
 
   const nodesHtml = drawableNodes
-    .map((n) =>
-      n.data.type === "folder"
-        ? renderFolderCard(n, edges, nodes, sizeByNode.get(n.id)!, o, levelByNode.get(n.id) ?? 0)
-        : renderFileCard(n, sizeByNode.get(n.id)!, o, levelByNode.get(n.id) ?? 0),
-    )
+    .map((n) => {
+      const slot = levelByNode.get(n.id) ?? 0;
+      const isFolder = n.data.type === "folder";
+      const cardOpts = { ...o, palette: cardPalette(isFolder ? "folder" : "file", slot) };
+      return isFolder
+        ? renderFolderCard(n, edges, nodes, sizeByNode.get(n.id)!, cardOpts, slot)
+        : renderFileCard(n, sizeByNode.get(n.id)!, cardOpts, slot);
+    })
     .join("\n  ");
 
   const font = o.fontFamily || "sans-serif";
@@ -968,6 +990,7 @@ export function readThemePalette(): RenderPalette {
     fileIcon: varOr("--fewer-file-icon", "#e599f7"),
     folderBgLevels: levelVars("folder"),
     fileBgLevels: levelVars("file"),
+    cardInkAuto: document.documentElement.getAttribute("data-theme") === "custom",
   };
 }
 

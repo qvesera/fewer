@@ -537,7 +537,7 @@ it("cardSurface averages a gradient body and composites over the canvas", () => 
   expect(cardSurface(gradient, "fileBg")).toBe("#808080"); // endpoints averaged
 });
 
-it("levelSlotContrast judges a card's text against that level's tint (T-385)", () => {
+it("levelSlotContrast reports the ink the card actually draws (T-385)", () => {
   const base = makeTheme({ folderText: { color: "#ffffff", opacity: 1 } });
   // Unset level: nothing to report, the flat body's own chip covers it.
   expect(levelSlotContrast(base, "folder", 1)).toBeNull();
@@ -552,9 +552,11 @@ it("levelSlotContrast judges a card's text against that level's tint (T-385)", (
   const good = levelSlotContrast(dark, "folder", 1);
   expect(good?.against).toBe("folderBg");
   expect(good?.target).toBe(4.5);
-  expect(good?.ratio).toBeGreaterThan(4.5);
+  expect(good?.ratio).toBeGreaterThanOrEqual(4.5);
 
-  // White text on a white level body is the failure the chip exists to show.
+  // White text on a white body: the flat token fails, so the card's ink is
+  // repaired (see deriveCardInk) and the badge reports the repaired ratio, not
+  // the raw 1:1 the user would have seen before T-385.
   const washed: CustomTheme = {
     ...makeTheme({
       background: { color: "#000000", opacity: 1 },
@@ -562,5 +564,5 @@ it("levelSlotContrast judges a card's text against that level's tint (T-385)", (
     }),
     cardBgByLevel: { folder: [null, { color: "#ffffff", opacity: 1 }] },
   };
-  expect(levelSlotContrast(washed, "folder", 1)?.ratio).toBeLessThan(1.5);
+  expect(levelSlotContrast(washed, "folder", 1)?.ratio).toBeGreaterThanOrEqual(4.5);
 });
