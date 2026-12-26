@@ -1,5 +1,6 @@
-import { THEME_COLOR_META, type ThemeColorMeta, type CustomTheme, type CustomThemeColor } from "./types";
-import { compositeColor, contrastRatio, ensureContrastTinted, mixHex } from "./themeColors";
+import type { CustomTheme, CustomThemeColor } from "./types";
+import { compositeColor, contrastRatio, ensureContrastTinted, mixHex, canvasSurfaceHex } from "./themeColors";
+import { cardLevelColor, levelInkOf } from "./cardLevels";
 
 /**
  * Pure logic for the floating theme editor dialog (positioning, docking,
@@ -8,7 +9,7 @@ import { compositeColor, contrastRatio, ensureContrastTinted, mixHex } from "./t
  * globals (window/document) into these functions' parameters.
  */
 
-export const DIALOG_WIDTH = 360;
+export const DIALOG_WIDTH = 420;
 export const TOP_OFFSET = 80; // navbar + toolbar
 
 /** Rect describing the canvas area the editor may occupy/dock to. */
@@ -106,110 +107,6 @@ export function colorOpacityToHexAlpha(color: string, opacity: number): string {
 }
 
 // ---------------------------------------------------------------------------
-// Per-section undo (pure logic, unit-tested in themeEditor.test.ts)
-// ---------------------------------------------------------------------------
-
-/** Max undo steps retained per editor section. */
-export const SECTION_UNDO_LIMIT = 50;
-/** Edits closer together than this (ms) coalesce into a single undo step. */
-export const SECTION_UNDO_COALESCE_MS = 600;
-
-/** Compare a single slot's editable fields (incl. gradient). */
-function slotEquals(a: CustomThemeColor, b: CustomThemeColor): boolean {
-  return a.color === b.color && a.opacity === b.opacity && a.gradientTo === b.gradientTo && a.gradientAngle === b.gradientAngle;
-}
-
-/** True when any slot in `section` differs between `prev` and `next`. */
-export function sectionDiffers(
-  section: { keys: ThemeColorMeta[] },
-  prev: CustomTheme,
-  next: CustomTheme,
-): boolean {
-  return section.keys.some((m) => !slotEquals(prev[m.key] as CustomThemeColor, next[m.key] as CustomThemeColor));
-}
-
-/** Snapshot of one section's slots (the undoable unit). */
-export function snapshotSection(
-  section: { keys: ThemeColorMeta[] },
-  theme: CustomTheme,
-): Partial<CustomTheme> {
-  const snap: Partial<CustomTheme> = {};
-  for (const m of section.keys) snap[m.key] = { ...(theme[m.key] as CustomThemeColor) };
-  return snap;
-}
-
-/**
- * Record theme changes into per-section undo stacks.
- *
- * - A change pushed onto a section's stack is the state *before* the change,
- *   so undoing restores it.
- * - Edits within `SECTION_UNDO_COALESCE_MS` of the previous edit coalesce into
- *   one step (keeps a picker drag from flooding history).
- * - When `undoing` is true, nothing is pushed: undo itself must not be
- *   undoable.
- *
- * Returns the (possibly new) stacks + last-change timestamps. Inputs are never
- * mutated (pure).
- */
-export function recordSectionChange(
-  sections: { title: string; keys: ThemeColorMeta[] }[],
-  prev: CustomTheme,
-  next: CustomTheme,
-  stacks: Record<string, Partial<CustomTheme>[]>,
-  lastChangeAt: Record<string, number>,
-  now: number,
-  undoing: boolean,
-): {
-  stacks: Record<string, Partial<CustomTheme>[]>;
-  lastChangeAt: Record<string, number>;
-  changed: boolean;
-} {
-  if (undoing) return { stacks, lastChangeAt, changed: false };
-
-  const nextStacks: Record<string, Partial<CustomTheme>[]> = {};
-  const nextLast: Record<string, number> = { ...lastChangeAt };
-  let changed = false;
-
-  for (const section of sections) {
-    const stack = stacks[section.title] ?? [];
-    nextStacks[section.title] = stack;
-
-    if (!sectionDiffers(section, prev, next)) continue;
-    changed = true;
-
-    const last = lastChangeAt[section.title] ?? 0;
-    if (now - last <= SECTION_UNDO_COALESCE_MS) continue; // coalesce into previous step
-
-    const snapped = [...stack, snapshotSection(section, prev)];
-    if (snapped.length > SECTION_UNDO_LIMIT) snapped.shift();
-    nextStacks[section.title] = snapped;
-    nextLast[section.title] = now;
-  }
-
-  return { stacks: nextStacks, lastChangeAt: nextLast, changed };
-}
-
-/** Number of undoable steps currently stored for a section. */
-export function sectionUndoDepth(
-  sectionTitle: string,
-  stacks: Record<string, Partial<CustomTheme>[]>,
-): number {
-  return stacks[sectionTitle]?.length ?? 0;
-}
-
-/**
- * Pop the most recent snapshot off a section's undo stack. Returns the
- * snapshot to apply plus the remaining stack. Pure, input untouched.
- */
-export function popSectionUndo(
-  stack: Partial<CustomTheme>[],
-): { snapshot: Partial<CustomTheme> | undefined; stack: Partial<CustomTheme>[] } {
-  if (stack.length === 0) return { snapshot: undefined, stack };
-  const snapshot = stack[stack.length - 1];
-  return { snapshot, stack: stack.slice(0, -1) };
-}
-
-// ---------------------------------------------------------------------------
 //  Slot inspection helpers (pure: no React/store)
 // ---------------------------------------------------------------------------
 
@@ -273,7 +170,7 @@ export function classifyThemeApiError(
  */
 export type PaletteKey = Exclude<
   keyof CustomTheme,
-  "nodeBg" | "nodeBorder" | "headerBg" | "headerText" | "icon" | "accent"
+  "nodeBg" | "nodeBorder" | "headerBg" | "headerText" | "icon" | "accent" | "cardBgByLevel"
 >;
 
 /**
@@ -315,7 +212,7 @@ export const CONTRAST_PAIRS: Partial<
  *  translucent: it can only make the measured contrast look worse, never
  *  better than what is on screen). */
 export function canvasSurface(theme: CustomTheme): string {
-  return compositeColor(theme.background.color, theme.background.opacity, "#000000");
+  return canvasSurfaceHex(theme);
 }
 
 /** A card body as painted: its tint (gradient averaged when one is on) over the
@@ -365,8 +262,22 @@ export function fixSlotContrast(
   return ensureContrastTinted(slot.color, slot.opacity, measured.surface, measured.target);
 }
 
-export const THEME_EDITOR_SECTIONS: { title: string; keys: ThemeColorMeta[] }[] = [
-  { title: "Canvas & Text", keys: THEME_COLOR_META.filter((m) => ["background", "defaultText", "subtleText", "itemHover", "handle", "edge", "selectRing"].includes(m.key)) },
-  { title: "Folders", keys: THEME_COLOR_META.filter((m) => m.key.startsWith("folder")) },
-  { title: "Files", keys: THEME_COLOR_META.filter((m) => m.key.startsWith("file")) },
-];
+/**
+ * Contrast of a card's own text against one per-level body (T-385), measured
+ * as painted: the level tint over the canvas, with the ink the card actually
+ * draws (see `deriveCardInk`, which repairs a token that would fail). Null when
+ * that level is unset: it inherits the flat body, whose own chip covers it.
+ */
+export function levelSlotContrast(
+  theme: CustomTheme,
+  kind: "folder" | "file",
+  slot: number,
+): SlotContrast | null {
+  const body = cardLevelColor(theme, kind, slot);
+  if (!body) return null;
+  const against: PaletteKey = kind === "folder" ? "folderBg" : "fileBg";
+  const surface = compositeColor(body.color, body.opacity, canvasSurface(theme));
+  const ratio = levelInkOf(theme, kind, slot).ratios.text;
+  if (!Number.isFinite(ratio) || ratio <= 0) return null;
+  return { ratio, against, target: 4.5, surface };
+}

@@ -377,3 +377,23 @@ test("ensureContrastTinted measures the CANDIDATE as painted", () => {
   expect(tooFaint.color).toBe("#ffffff");
   expect(tooFaint.ratio).toBeLessThan(4.5);
 });
+
+test("migrateCustomTheme keeps per-level card bodies and drops the rest", () => {
+  const migrated = migrateCustomTheme({
+    cardBgByLevel: {
+      folder: [null, { color: "#ff8800", opacity: 0.4 }, { color: "nope", opacity: 1 }],
+      file: [{ color: "#123456", opacity: 9 }],
+    },
+  });
+  expect(migrated.cardBgByLevel?.folder?.[0]).toBeNull();
+  expect(migrated.cardBgByLevel?.folder?.[1]).toEqual({ color: "#ff8800", opacity: 0.4 });
+  expect(migrated.cardBgByLevel?.folder?.[2]).toBeNull();
+  // opacity is clamped, like every other slot
+  expect(migrated.cardBgByLevel?.file?.[0]).toEqual({ color: "#123456", opacity: 1 });
+});
+
+test("migrateCustomTheme leaves cardBgByLevel off when nothing is set", () => {
+  expect(migrateCustomTheme({}).cardBgByLevel).toBeUndefined();
+  expect(migrateCustomTheme({ cardBgByLevel: { folder: [null, null] } }).cardBgByLevel).toBeUndefined();
+  expect(migrateCustomTheme({ cardBgByLevel: "nope" }).cardBgByLevel).toBeUndefined();
+});

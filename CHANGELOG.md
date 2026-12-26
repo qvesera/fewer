@@ -15,11 +15,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Encrypted graph membership invites no longer carry the graph key in the email link: every account with encryption on publishes an identity key (ECDH P-256, private half wrapped under the account key) and the owner's browser wraps the graph key to each member's public key, so a member opens a shared encrypted graph once their account has encryption on and People with access wraps keys for members who have none yet
 - Sidebar is beginner-friendly by default: Files & Import, Layout, Saved Graphs and Gallery stay in front while Connection Style, Tags, Rules, Graph Stats and Disk Usage fold under a More panels group (remembered per device); section labels are plainer, grips and info tips appear on hover or focus, and only Files & Import starts open
+- Custom theme dialog rebuilt for orientation: the header names the theme on screen (preset, saved theme or default) with a dot for unsaved changes and adds Undo and Redo (Ctrl+Z and Ctrl+Shift+Z), a live preview shows what each colour slot paints and rings the parts a hovered or selected slot touches, tabs (Canvas, Folder cards, File cards, Depth) replace one long scroll, a single anchored editor holds the picker, hex field and an Opacity slider so opening a slot no longer pushes rows around, Solid and Gradient are a switch instead of two stacked pickers, a contrast audit lists failing pairs with Fix all, and Reset asks before wiping the theme
+- Gradient editor edits both stops: the panel lists From and To (click one to pick which the picker and hex field edit, with a swap button), the picker no longer carries an alpha strip that silently moved the slot's one opacity (labelled Opacity (both colours)), and Solid now turns the gradient off instead of only switching the view
 
 ### Added
 
 - In-app gallery panel: a Gallery section in the sidebar (also dockable as a pane) lists the community graphs and themes; Open loads a gallery graph onto the canvas, and themes can be applied or saved from the same panel (signed in).
 - Show all sidebar panels in Settings -> Appearance to list every section flat (or use Group panels in the sidebar), a Start here card on an empty canvas (Import a folder, Load sample, Take the tour), and a New here? Take the tour link in the sidebar footer
+- Card colors by level: the Custom Theme Editor can give top-level folders, subfolders, deeper levels and files their own card body color (five depth slots each, with 4+ painting that level and everything deeper). An unset slot keeps the Folder Body or File Body color, a card moved under another folder picks up its new level's color at once, and SVG and PNG export paint the same colors
+
+### Fixed
+
+- Custom theme cards keep their text readable on every card body: text, secondary text, icon and border are derived per card from the body it paints (lightness only, hue kept, 4.5:1 for text and 3:1 for icons), so a dark or light level color no longer inherits the flat folder ink (the default custom theme's folder title measured 1.16:1 on its own canvas), card borders follow each level hue, and SVG and PNG export paint the same derived colors
 
 ## [0.13.0] - 2026-12-25
 
