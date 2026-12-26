@@ -441,3 +441,26 @@ test("a folder footer names its subtree bytes when the overlay supplies them", (
   expect(plain.svg).toContain("1 item");
   expect(plain.svg).not.toContain("1 item ·");
 });
+
+test("export paints each hierarchy level with its own body color (T-385)", () => {
+  const nodes = [
+    makeNode("r", "root"),
+    makeNode("f1", "sub", { x: 300, w: 240 }),
+    makeNode("leaf", "index.ts", { type: "file", x: 600, w: 220 }),
+  ];
+  const edges = [makeEdge("e0", "r", "f1"), makeEdge("e1", "f1", "leaf")];
+  const leveled: RenderPalette = {
+    ...palette,
+    folderBgLevels: ["#aa0000", "#00bb00"],
+    fileBgLevels: ["", "", "#0000cc"],
+  };
+  const { svg } = buildGraphSVG(nodes, edges, opts({ palette: leveled }));
+  // root folder = slot 0, sub folder = slot 1, file = slot 2 of the file list
+  expect(svg).toContain('fill="#aa0000"');
+  expect(svg).toContain('fill="#00bb00"');
+  expect(svg).toContain('fill="#0000cc"');
+
+  // No level colors = the flat body, exactly as before.
+  const flat = buildGraphSVG(nodes, edges, opts());
+  expect(flat.svg).not.toContain('fill="#aa0000"');
+});

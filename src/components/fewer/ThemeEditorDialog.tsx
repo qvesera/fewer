@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RotateCcw, Palette, Save, X, GripVertical, Minus, Trash2, Loader2, Check, Pencil, Undo2, Globe } from "lucide-react";
 import { toCssColor, toCssValue, suggestGradientEnd } from "@/lib/fewer/themeColors";
-import { type CustomTheme, type CustomThemeColor, type SavedTheme } from "@/lib/fewer/types";
+import { type CustomTheme, type CustomThemeColor, type SavedTheme, CARD_LEVEL_SLOTS } from "@/lib/fewer/types";
+import { cardLevelColor } from "@/lib/fewer/cardLevels";
 import { cn } from "@/lib/utils";
 import type { ThemesBackend } from "@/lib/fewer/themesData";
 import { HexAlphaColorPicker, HexColorInput } from "react-colorful";
@@ -36,6 +37,7 @@ import {
   sectionUndoDepth,
   slotContrast,
   fixSlotContrast,
+  levelSlotContrast,
   type PaletteKey,
 } from "@/lib/fewer/themeEditor";
 
@@ -85,6 +87,161 @@ function ContrastControls({
         </button>
       )}
     </>
+  );
+}
+
+/** Contrast ratio chip, shared by the flat-slot controls and the level slots. */
+function contrastChipClass(pass: boolean): string {
+  return cn(
+    "shrink-0 rounded-sm border px-1 py-px text-2xs font-semibold tabular-nums",
+    pass
+      ? "border-border/60 bg-muted/40 text-muted-foreground"
+      : "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-400",
+  );
+}
+
+/** Human name for a card level slot; the last one overflows. */
+const LEVEL_LABELS = ["Top", "1", "2", "3", "4+"];
+
+const HEX6 = /^#[0-9a-fA-F]{6}$/;
+
+/** Hex field for one level slot: keeps the typed draft locally so a partial
+ *  value ("#12") never reaches the theme (which would drop the slot). */
+function LevelHexInput({ color, onCommit }: { color: string; onCommit: (color: string) => void }) {
+  const [draft, setDraft] = useState(color);
+  useEffect(() => setDraft(color), [color]);
+  return (
+    <div className="flex items-center gap-2">
+      <input
+        type="text"
+        value={draft}
+        onChange={(e) => {
+          const next = e.target.value;
+          setDraft(next);
+          if (HEX6.test(next.trim())) onCommit(next.trim());
+        }}
+        aria-label="Card color by level"
+        className="w-24 rounded-md border border-border bg-background px-1.5 py-1 font-mono text-2xs text-foreground"
+      />
+      <span className="text-2xs text-muted-foreground/70">#RRGGBB</span>
+    </div>
+  );
+}
+
+/**
+ * Card colors by hierarchy level (T-385): a strip of depth slots per card kind,
+ * each optional. An unset slot inherits the flat Folder Body / File Body color,
+ * so a theme that never opens this section keeps painting exactly as before.
+ */
+function CardLevelColors({
+  theme,
+  expanded,
+  onToggle,
+  onChange,
+}: {
+  theme: CustomTheme;
+  expanded: string | null;
+  onToggle: (key: string | null) => void;
+  onChange: (kind: "folder" | "file", slot: number, value: CustomThemeColor | null) => void;
+}) {
+  const active = expanded?.startsWith("level:") ? expanded.split(":") : null;
+  const activeKind = active ? (active[1] as "folder" | "file") : null;
+  const activeSlot = active ? Number(active[2]) : -1;
+  const activeColor =
+    activeKind && activeSlot >= 0
+      ? cardLevelColor(theme, activeKind, activeSlot) ??
+        theme[activeKind === "folder" ? "folderBg" : "fileBg"]
+      : null;
+  const measured =
+    activeKind && activeSlot >= 0 ? levelSlotContrast(theme, activeKind, activeSlot) : null;
+
+  return (
+    <div className="space-y-1.5">
+      <Label className="text-2xs font-semibold text-muted-foreground/60">Card Colors by Level</Label>
+      <p className="text-2xs leading-snug text-muted-foreground/70">
+        Follow the tree depth: top-level cards first, then each level down. Unset levels use the
+        Folder Body or File Body color, and 4+ paints that level and everything deeper.
+      </p>
+      {(["folder", "file"] as const).map((kind) => (
+        <div key={kind} className="space-y-1">
+          <Label className="text-2xs text-muted-foreground/70">
+            {kind === "folder" ? "Folder cards" : "File cards"}
+          </Label>
+          <div className="flex gap-1">
+            {Array.from({ length: CARD_LEVEL_SLOTS }, (_, slot) => {
+              const key = `level:${kind}:${slot}`;
+              const slotColor = cardLevelColor(theme, kind, slot);
+              const flat = theme[kind === "folder" ? "folderBg" : "fileBg"];
+              const swatch = slotColor ?? flat;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => onToggle(expanded === key ? null : key)}
+                  title={
+                    slotColor
+                      ? `${kind === "folder" ? "Folder" : "File"} cards at level ${LEVEL_LABELS[slot]}: ${slotColor.color} at ${slotColor.opacity}`
+                      : `Level ${LEVEL_LABELS[slot]} inherits the flat ${kind === "folder" ? "Folder" : "File"} Body color`
+                  }
+                  aria-label={`${kind === "folder" ? "Folder" : "File"} cards at level ${LEVEL_LABELS[slot]}`}
+                  aria-pressed={expanded === key}
+                  className={cn(
+                    "flex flex-1 flex-col items-center gap-1 rounded-md border px-1 py-1 text-2xs transition-colors",
+                    expanded === key
+                      ? "border-primary/60 bg-primary/10"
+                      : "border-border/40 bg-background/40 hover:bg-background/60",
+                    slotColor ? "" : "border-dashed",
+                  )}
+                >
+                  <span
+                    className="h-4 w-full rounded-sm border border-border"
+                    style={{ background: toCssValue(swatch), opacity: slotColor ? 1 : 0.5 }}
+                  />
+                  <span className="text-muted-foreground/70">{LEVEL_LABELS[slot]}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      {activeKind && activeSlot >= 0 && activeColor && (
+        <div className="rounded-lg border border-border/40 bg-background/60 p-3 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <Label className="text-2xs font-medium text-foreground/80">
+              {activeKind === "folder" ? "Folder" : "File"} cards, level {LEVEL_LABELS[activeSlot]}
+            </Label>
+            <div className="flex items-center gap-1.5">
+              {measured && (
+                <span
+                  title={`Contrast ${measured.ratio.toFixed(2)}:1: measured on the surface as painted (${measured.surface}). WCAG target ${measured.target}:1`}
+                  className={contrastChipClass(measured.ratio >= measured.target)}
+                >
+                  {measured.ratio.toFixed(1)}:1
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => onChange(activeKind, activeSlot, null)}
+                className="rounded-md border border-border px-1.5 py-0.5 text-2xs text-muted-foreground transition-colors hover:text-foreground"
+              >
+                Use {activeKind === "folder" ? "Folder" : "File"} Body
+              </button>
+            </div>
+          </div>
+          <div className="rounded-lg overflow-hidden">
+            <HexAlphaColorPicker
+              color={colorOpacityToHexAlpha(activeColor.color, activeColor.opacity)}
+              onChange={(c) => onChange(activeKind, activeSlot, hexAlphaToColorOpacity(c, activeColor.opacity))}
+              style={{ width: "100%", height: 160 }}
+            />
+          </div>
+          <LevelHexInput
+            color={activeColor.color}
+            onCommit={(color) => onChange(activeKind, activeSlot, { color, opacity: activeColor.opacity })}
+          />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -379,6 +536,21 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
       handleChange(key, { ...current, ...patch });
     },
     [customTheme, handleChange],
+  );
+
+  /** Set (or clear, with null) one hierarchy level's card body. The list is
+   *  padded to the full slot count so an index never shifts. */
+  const setLevelColor = useCallback(
+    (kind: "folder" | "file", slot: number, value: CustomThemeColor | null) => {
+      const current = customTheme.cardBgByLevel ?? {};
+      const list: (CustomThemeColor | null)[] = Array.from(
+        { length: CARD_LEVEL_SLOTS },
+        (_, i) => current[kind]?.[i] ?? null,
+      );
+      list[slot] = value;
+      commitCustomTheme({ cardBgByLevel: { ...current, [kind]: list } });
+    },
+    [customTheme, commitCustomTheme],
   );
 
   const toggleGradient = useCallback(
@@ -960,6 +1132,12 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
             </div>
           </div>
         ))}
+        <CardLevelColors
+          theme={customTheme}
+          expanded={expandedPicker}
+          onToggle={setExpandedPicker}
+          onChange={setLevelColor}
+        />
       </div>
     </div>
   );

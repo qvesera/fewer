@@ -1,5 +1,6 @@
 import { THEME_COLOR_META, type ThemeColorMeta, type CustomTheme, type CustomThemeColor } from "./types";
 import { compositeColor, contrastRatio, ensureContrastTinted, mixHex } from "./themeColors";
+import { cardLevelColor } from "./cardLevels";
 
 /**
  * Pure logic for the floating theme editor dialog (positioning, docking,
@@ -273,7 +274,7 @@ export function classifyThemeApiError(
  */
 export type PaletteKey = Exclude<
   keyof CustomTheme,
-  "nodeBg" | "nodeBorder" | "headerBg" | "headerText" | "icon" | "accent"
+  "nodeBg" | "nodeBorder" | "headerBg" | "headerText" | "icon" | "accent" | "cardBgByLevel"
 >;
 
 /**
@@ -363,6 +364,28 @@ export function fixSlotContrast(
   if (!measured) return null;
   const slot = theme[key];
   return ensureContrastTinted(slot.color, slot.opacity, measured.surface, measured.target);
+}
+
+/**
+ * Contrast of a card's own text against one per-level body (T-385), measured
+ * as painted: the level tint over the canvas, the same way `slotContrast`
+ * judges the flat body. Null when that level is unset (it inherits the flat
+ * body, whose own chip already covers it).
+ */
+export function levelSlotContrast(
+  theme: CustomTheme,
+  kind: "folder" | "file",
+  slot: number,
+): SlotContrast | null {
+  const body = cardLevelColor(theme, kind, slot);
+  if (!body) return null;
+  const against: PaletteKey = kind === "folder" ? "folderBg" : "fileBg";
+  const textKey: PaletteKey = kind === "folder" ? "folderText" : "fileText";
+  const surface = compositeColor(body.color, body.opacity, canvasSurface(theme));
+  const ink = theme[textKey];
+  const ratio = contrastRatio(compositeColor(ink.color, ink.opacity, surface), surface);
+  if (ratio === null) return null;
+  return { ratio, against, target: 4.5, surface };
 }
 
 export const THEME_EDITOR_SECTIONS: { title: string; keys: ThemeColorMeta[] }[] = [

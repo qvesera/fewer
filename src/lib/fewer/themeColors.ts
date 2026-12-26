@@ -1,6 +1,6 @@
 import OpenColor from "open-color";
 import type { CustomTheme, CustomThemeColor } from "./types";
-import { THEME_COLOR_META, DEFAULT_CUSTOM_THEME } from "./types";
+import { THEME_COLOR_META, DEFAULT_CUSTOM_THEME, CARD_LEVEL_SLOTS } from "./types";
 
 /** Full Open Color palette, keyed by family name. */
 export const OPEN_COLOR: Record<string, string[]> = {
@@ -294,6 +294,33 @@ function migrateSlot(raw: unknown, def: CustomThemeColor): CustomThemeColor {
 }
 
 /**
+ * Coerce the optional per-level card backgrounds (T-385): keep only slots that
+ * carry a parsable hex color, drop everything else. Returns undefined when no
+ * slot is set, so a theme that never used them serializes exactly as before.
+ */
+function migrateLevelSlots(raw: unknown): (CustomThemeColor | null)[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: (CustomThemeColor | null)[] = [];
+  let any = false;
+  for (let i = 0; i < CARD_LEVEL_SLOTS; i++) {
+    const entry = raw[i];
+    if (!entry || typeof entry !== "object") {
+      out.push(null);
+      continue;
+    }
+    const c = (entry as { color?: unknown }).color;
+    const o = (entry as { opacity?: unknown }).opacity;
+    if (typeof c !== "string" || !hexToRgb(c)) {
+      out.push(null);
+      continue;
+    }
+    out.push({ color: c, opacity: typeof o === "number" ? clampOpacity(o) : 1 });
+    any = true;
+  }
+  return any ? out : undefined;
+}
+
+/**
  * Coerce an unknown (possibly legacy plain-string) custom theme into the
  * structured `{ color, opacity }` shape, filling gaps from defaults.
  */
@@ -302,6 +329,12 @@ export function migrateCustomTheme(input: unknown): CustomTheme {
   const src = (input ?? {}) as Record<string, unknown>;
   for (const meta of THEME_COLOR_META) {
     out[meta.key] = migrateSlot(src[meta.key], DEFAULT_CUSTOM_THEME[meta.key]);
+  }
+  const levels = (src.cardBgByLevel ?? {}) as Record<string, unknown>;
+  const folder = migrateLevelSlots(levels.folder);
+  const file = migrateLevelSlots(levels.file);
+  if (folder || file) {
+    out.cardBgByLevel = { ...(folder ? { folder } : {}), ...(file ? { file } : {}) };
   }
   return out;
 }
