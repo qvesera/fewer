@@ -1,5 +1,6 @@
 import { THEME_COLOR_META, type ThemeColorMeta, type CustomTheme, type CustomThemeColor } from "./types";
-import { compositeColor, contrastRatio, ensureContrastTinted, mixHex } from "./themeColors";
+import { compositeColor, contrastRatio, ensureContrastTinted, mixHex, canvasSurfaceHex } from "./themeColors";
+import { cardLevelColor, levelInkOf } from "./cardLevels";
 
 /**
  * Pure logic for the floating theme editor dialog (positioning, docking,
@@ -273,7 +274,7 @@ export function classifyThemeApiError(
  */
 export type PaletteKey = Exclude<
   keyof CustomTheme,
-  "nodeBg" | "nodeBorder" | "headerBg" | "headerText" | "icon" | "accent"
+  "nodeBg" | "nodeBorder" | "headerBg" | "headerText" | "icon" | "accent" | "cardBgByLevel"
 >;
 
 /**
@@ -315,7 +316,7 @@ export const CONTRAST_PAIRS: Partial<
  *  translucent: it can only make the measured contrast look worse, never
  *  better than what is on screen). */
 export function canvasSurface(theme: CustomTheme): string {
-  return compositeColor(theme.background.color, theme.background.opacity, "#000000");
+  return canvasSurfaceHex(theme);
 }
 
 /** A card body as painted: its tint (gradient averaged when one is on) over the
@@ -363,6 +364,26 @@ export function fixSlotContrast(
   if (!measured) return null;
   const slot = theme[key];
   return ensureContrastTinted(slot.color, slot.opacity, measured.surface, measured.target);
+}
+
+/**
+ * Contrast of a card's own text against one per-level body (T-385), measured
+ * as painted: the level tint over the canvas, with the ink the card actually
+ * draws (see `deriveCardInk`, which repairs a token that would fail). Null when
+ * that level is unset: it inherits the flat body, whose own chip covers it.
+ */
+export function levelSlotContrast(
+  theme: CustomTheme,
+  kind: "folder" | "file",
+  slot: number,
+): SlotContrast | null {
+  const body = cardLevelColor(theme, kind, slot);
+  if (!body) return null;
+  const against: PaletteKey = kind === "folder" ? "folderBg" : "fileBg";
+  const surface = compositeColor(body.color, body.opacity, canvasSurface(theme));
+  const ratio = levelInkOf(theme, kind, slot).ratios.text;
+  if (!Number.isFinite(ratio) || ratio <= 0) return null;
+  return { ratio, against, target: 4.5, surface };
 }
 
 export const THEME_EDITOR_SECTIONS: { title: string; keys: ThemeColorMeta[] }[] = [

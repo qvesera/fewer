@@ -1,5 +1,6 @@
 import {
   NODE_ITEM_HEIGHT,
+  CARD_LEVEL_SLOTS,
   edgeDashPattern,
   type FewerNode,
   type FewerEdge,
@@ -23,6 +24,7 @@ import {
 import { FEWER_HOME_URL } from "./branding";
 import { colorForTag, tagRingColors, TAG_RING_CAP, TAG_RING_WIDTH, type Tag } from "./tags";
 import { lumaHex } from "./themeColors";
+import { cardLevelVar, cardLevelsOf, cardFillFrom, levelInkFromPalette } from "./cardLevels";
 import { ancestorPathHighlight, buildTreeLookups } from "./edgeHighlight";
 
 /* -------------------------------------------------------------------------- */
@@ -49,6 +51,13 @@ export interface RenderPalette {
   fileText: string;
   fileSubtle: string;
   fileIcon: string;
+  /** Per-level card bodies (T-385), index = level slot; absent means the theme
+   *  sets no level color and every card keeps `folderBg` / `fileBg`. */
+  folderBgLevels?: string[];
+  fileBgLevels?: string[];
+  /** True while a custom theme is active: the canvas derives per-card ink there
+   *  (text, icons, border follow the body), so the export derives it too. */
+  cardInkAuto?: boolean;
 }
 
 export interface GraphRenderOptions {
@@ -588,6 +597,7 @@ function renderCollapsedFolderCard(
   childCount: number,
   size: { w: number; h: number },
   o: GraphRenderOptions,
+  level: number,
 ): string {
   const p = o.palette;
   const x = n.position.x;
@@ -604,7 +614,7 @@ function renderCollapsedFolderCard(
   return `<g${n.data.dimmed ? " opacity=\"0.4\"" : ""}>
     ${selRing}
     ${ring}
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${FILE_RADIUS}" fill="${p.folderBg}" stroke="${escapeXml(stroke)}" stroke-width="${strokeWidth}" filter="url(#filter-folder-shadow)"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${FILE_RADIUS}" fill="${escapeXml(cardFillFrom(p.folderBgLevels, p.folderBg, level))}" stroke="${escapeXml(stroke)}" stroke-width="${strokeWidth}" filter="url(#filter-folder-shadow)"/>
     ${n.data.symlink?.broken ? `<rect x="${x + 1}" y="${y + 1}" width="${w - 2}" height="${h - 2}" rx="${FILE_RADIUS - 1}" fill="none" stroke="#fbbf24" stroke-width="1.5" opacity="0.55"/>` : ""}
     <g transform="translate(${x + 20}, ${y + (h - 20) / 2})">${iconSvg(n.data.symlink ? "folder-symlink" : n.data.isRoot ? "folder-open" : "folder", 20, p.folderIcon)}</g>
     <text x="${x + 60}" y="${y + 16}" font-size="14" font-weight="600" fill="${escapeXml(textColor)}">${escapeXml(truncateToWidth(n.data.label, w - 96, 14, 600))}</text>
@@ -622,6 +632,7 @@ function renderFolderCard(
   nodes: FewerNode[],
   size: { w: number; h: number },
   o: GraphRenderOptions,
+  level: number,
 ): string {
   const p = o.palette;
   const x = n.position.x;
@@ -632,7 +643,7 @@ function renderFolderCard(
 
   const rows = sortedChildRows(n.id, nodes, edges);
   if (isCollapsedNode(n, o)) {
-    return renderCollapsedFolderCard(n, rows.length, size, o);
+    return renderCollapsedFolderCard(n, rows.length, size, o, level);
   }
   const visibleRows = Math.min(rows.length, maxVisibleRows(h));
 
@@ -671,7 +682,7 @@ function renderFolderCard(
   return `<g${n.data.dimmed ? " opacity=\"0.4\"" : ""}>
     ${selRing}
     ${ring}
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${FOLDER_RADIUS}" fill="${p.folderBg}" stroke="${escapeXml(stroke)}" stroke-width="${strokeWidth}" filter="url(#filter-folder-shadow)"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${FOLDER_RADIUS}" fill="${escapeXml(cardFillFrom(p.folderBgLevels, p.folderBg, level))}" stroke="${escapeXml(stroke)}" stroke-width="${strokeWidth}" filter="url(#filter-folder-shadow)"/>
     ${n.data.symlink?.broken ? `<rect x="${x + 1}" y="${y + 1}" width="${w - 2}" height="${h - 2}" rx="${FOLDER_RADIUS - 1}" fill="none" stroke="#fbbf24" stroke-width="1.5" opacity="0.55"/>` : ""}
     <g transform="translate(${x + 12}, ${y + 18})">${iconSvg(rootIcon, 16, p.folderIcon)}</g>
     <text x="${x + 36}" y="${y + 20}" font-size="14" font-weight="600" fill="${escapeXml(textColor)}">${escapeXml(truncateToWidth(n.data.label, w - 48 - dotsW, 14, 600))}</text>
@@ -684,7 +695,7 @@ function renderFolderCard(
   </g>`;
 }
 
-function renderFileCard(n: FewerNode, size: { w: number; h: number }, o: GraphRenderOptions): string {
+function renderFileCard(n: FewerNode, size: { w: number; h: number }, o: GraphRenderOptions, level: number): string {
   const p = o.palette;
   const x = n.position.x;
   const y = n.position.y;
@@ -729,7 +740,7 @@ function renderFileCard(n: FewerNode, size: { w: number; h: number }, o: GraphRe
   return `<g${n.data.dimmed ? " opacity=\"0.4\"" : ""}>
     ${selRing}
     ${ring}
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${FILE_RADIUS}" fill="${p.fileBg}" stroke="${escapeXml(stroke)}" stroke-width="${strokeWidth}" filter="url(#${filterId})"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${FILE_RADIUS}" fill="${escapeXml(cardFillFrom(p.fileBgLevels, p.fileBg, level))}" stroke="${escapeXml(stroke)}" stroke-width="${strokeWidth}" filter="url(#${filterId})"/>
     ${n.data.symlink?.broken ? `<rect x="${x + 1}" y="${y + 1}" width="${w - 2}" height="${h - 2}" rx="${FILE_RADIUS - 1}" fill="none" stroke="#fbbf24" stroke-width="1.5" opacity="0.55"/>` : ""}
     <g transform="translate(${iconX}, ${iconY})">${iconSvg(icon, 20, p.fileIcon)}</g>
     <text x="${textX}" y="${labelBaseline}" font-size="14" font-weight="600" fill="${escapeXml(textColor)}">${escapeXml(label)}</text>
@@ -886,15 +897,37 @@ export function buildGraphSVG(nodes: FewerNode[], edges: FewerEdge[], o: GraphRe
 
   const sizeByNode = new Map<string, { w: number; h: number }>();
   for (const n of nodes) sizeByNode.set(n.id, nodeSize(n, o));
+  // Card color by hierarchy level (T-385): one pass over the edge tree, so the
+  // export paints the same level colors the canvas does. The ink (text, icons,
+  // border) follows each card body the same way the canvas derives it.
+  const levelByNode = cardLevelsOf(nodes, edges);
+  const cardPalette = (kind: "folder" | "file", slot: number): RenderPalette => {
+    const p = o.palette;
+    if (!p.cardInkAuto) return p;
+    const ink = levelInkFromPalette({
+      body: kind === "folder" ? cardFillFrom(p.folderBgLevels, p.folderBg, slot) : cardFillFrom(p.fileBgLevels, p.fileBg, slot),
+      canvas: p.background,
+      text: kind === "folder" ? p.folderText : p.fileText,
+      subtle: kind === "folder" ? p.folderSubtle : p.fileSubtle,
+      icon: kind === "folder" ? p.folderIcon : p.fileIcon,
+    });
+    if (!ink) return p;
+    return kind === "folder"
+      ? { ...p, folderText: ink.text, folderSubtle: ink.subtle, folderIcon: ink.icon, folderBorder: ink.border }
+      : { ...p, fileText: ink.text, fileSubtle: ink.subtle, fileIcon: ink.icon, fileBorder: ink.border };
+  };
 
   const edgesHtml = renderEdgesHtml(connectEdges, edges, nodes, sizeByNode, o);
 
   const nodesHtml = drawableNodes
-    .map((n) =>
-      n.data.type === "folder"
-        ? renderFolderCard(n, edges, nodes, sizeByNode.get(n.id)!, o)
-        : renderFileCard(n, sizeByNode.get(n.id)!, o),
-    )
+    .map((n) => {
+      const slot = levelByNode.get(n.id) ?? 0;
+      const isFolder = n.data.type === "folder";
+      const cardOpts = { ...o, palette: cardPalette(isFolder ? "folder" : "file", slot) };
+      return isFolder
+        ? renderFolderCard(n, edges, nodes, sizeByNode.get(n.id)!, cardOpts, slot)
+        : renderFileCard(n, sizeByNode.get(n.id)!, cardOpts, slot);
+    })
     .join("\n  ");
 
   const font = o.fontFamily || "sans-serif";
@@ -931,6 +964,14 @@ export function readThemePalette(): RenderPalette {
   const root = document.documentElement;
   const cs = getComputedStyle(root);
   const varOr = (name: string, fallback: string): string => (cs.getPropertyValue(name) || "").trim() || fallback;
+  // Per-level card bodies (T-385): read from the same CSS variables the canvas
+  // reads, so an export matches what is on screen by construction.
+  const levelVars = (kind: "folder" | "file"): string[] | undefined => {
+    const out = Array.from({ length: CARD_LEVEL_SLOTS }, (_, slot) =>
+      (cs.getPropertyValue(cardLevelVar(kind, slot)) || "").trim(),
+    );
+    return out.some(Boolean) ? out : undefined;
+  };
   return {
     background: varOr("--fewer-background", "#0b0b13"),
     text: varOr("--fewer-text", "#f8f9fa"),
@@ -947,6 +988,9 @@ export function readThemePalette(): RenderPalette {
     fileText: varOr("--fewer-file-text", "#f8f9fa"),
     fileSubtle: varOr("--fewer-file-subtle-text", "#adb5bd"),
     fileIcon: varOr("--fewer-file-icon", "#e599f7"),
+    folderBgLevels: levelVars("folder"),
+    fileBgLevels: levelVars("file"),
+    cardInkAuto: document.documentElement.getAttribute("data-theme") === "custom",
   };
 }
 

@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - In-app gallery panel: a Gallery section in the sidebar (also dockable as a pane) lists the community graphs and themes; Open loads a gallery graph onto the canvas, and themes can be applied or saved from the same panel (signed in).
 - Show all sidebar panels in Settings -> Appearance to list every section flat (or use Group panels in the sidebar), a Start here card on an empty canvas (Import a folder, Load sample, Take the tour), and a New here? Take the tour link in the sidebar footer
+- Card colors by level: the Custom Theme Editor can give top-level folders, subfolders, deeper levels and files their own card body color (five depth slots each, with 4+ painting that level and everything deeper). An unset slot keeps the Folder Body or File Body color, a card moved under another folder picks up its new level's color at once, and SVG and PNG export paint the same colors
+
+### Fixed
+
+- Custom theme cards keep their text readable on every card body: text, secondary text, icon and border are derived per card from the body it paints (lightness only, hue kept, 4.5:1 for text and 3:1 for icons), so a dark or light level color no longer inherits the flat folder ink (the default custom theme's folder title measured 1.16:1 on its own canvas), card borders follow each level hue, and SVG and PNG export paint the same derived colors
 
 ## [0.13.0] - 2026-12-25
 

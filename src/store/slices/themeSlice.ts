@@ -4,6 +4,8 @@ import type { GraphState } from "./types";
 import type { ThemeMode, CustomTheme, CustomThemeColor } from "@/lib/fewer/types";
 import { DEFAULT_CUSTOM_THEME, THEME_COLOR_META } from "@/lib/fewer/types";
 import { toCssColor, toGradientCss, migrateCustomTheme, deriveShadcnVars } from "@/lib/fewer/themeColors";
+import { CARD_LEVEL_SLOTS } from "@/lib/fewer/types";
+import { cardLevelSlotCss, cardLevelVar } from "@/lib/fewer/cardLevels";
 
 const STORAGE_THEME = "fewer-theme";
 const STORAGE_CUSTOM = "fewer-custom-theme";
@@ -50,6 +52,10 @@ export const createThemeSlice: ThemeSliceCreator = (set, get) => ({
     if (typeof window !== "undefined") localStorage.setItem(STORAGE_THEME, mode);
     if (typeof document !== "undefined") {
       document.documentElement.classList.remove("light", "dark");
+      // Keep the recorded mode honest: the pre-paint script and ThemeProvider
+      // both write data-theme, and the export reads it to know it is painting a
+      // custom theme (custom is the only mode with per-card ink, T-385).
+      document.documentElement.setAttribute("data-theme", mode);
       if (mode !== "custom") {
         document.documentElement.classList.add(mode);
         document.documentElement.style.colorScheme = mode;
@@ -106,6 +112,17 @@ export function applyCustomThemeToDOM(theme: CustomTheme) {
   root.style.setProperty("--fewer-folder-border", toCssColor(theme.folderBg.color, 0.45));
   root.style.setProperty("--fewer-file-border", toCssColor(theme.fileBg.color, 0.45));
 
+  // Per-level card backgrounds (T-385): set the slots the theme overrides and
+  // drop the rest, so clearing a level falls back to the flat body at once.
+  for (const kind of ["folder", "file"] as const) {
+    for (let slot = 0; slot < CARD_LEVEL_SLOTS; slot++) {
+      const cssVar = cardLevelVar(kind, slot);
+      const value = cardLevelSlotCss(theme, kind, slot);
+      if (value) root.style.setProperty(cssVar, value);
+      else root.style.removeProperty(cssVar);
+    }
+  }
+
   // Map custom theme to shadcn/ui CSS variables for all UI elements
   for (const [cssVar, value] of deriveShadcnVars(theme)) {
     root.style.setProperty(cssVar, value);
@@ -118,6 +135,9 @@ export function clearCustomThemeFromDOM() {
   for (const meta of THEME_COLOR_META) {
     root.style.removeProperty(meta.cssVar);
     if (meta.gradientCssVar) root.style.removeProperty(meta.gradientCssVar);
+  }
+  for (const kind of ["folder", "file"] as const) {
+    for (let slot = 0; slot < CARD_LEVEL_SLOTS; slot++) root.style.removeProperty(cardLevelVar(kind, slot));
   }
   // Also remove shadcn/ui CSS variables that were set by applyCustomThemeToDOM
   const uiVars = [

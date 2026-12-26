@@ -220,4 +220,24 @@ describe("ThemeEditorDialog", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(false);
     expect(document.documentElement.style.getPropertyValue("--background")).not.toBe("");
   });
+
+  test("card colors by level: a slot is set from its hex field and cleared back (T-385)", async () => {
+    const user = userEvent.setup();
+    openDialog();
+    render(<ThemeEditorDialog />);
+
+    await user.click(screen.getByRole("button", { name: "Folder cards at level 1" }));
+    const hex = screen.getByLabelText("Card color by level") as HTMLInputElement;
+    await user.clear(hex);
+    await user.type(hex, "#ff8800");
+
+    const set = useGraphStore.getState().customTheme.cardBgByLevel?.folder?.[1];
+    expect(set?.color).toBe("#ff8800");
+    // the slot is painted onto the DOM as its own variable
+    expect(document.documentElement.style.getPropertyValue("--fewer-folder-bg-l1")).not.toBe("");
+
+    await user.click(screen.getByRole("button", { name: /Use Folder Body/ }));
+    expect(useGraphStore.getState().customTheme.cardBgByLevel).toBeUndefined();
+    expect(document.documentElement.style.getPropertyValue("--fewer-folder-bg-l1")).toBe("");
+  });
 });

@@ -11254,27 +11254,39 @@ tasks:
   session_count: 0
 - id: "T-385"
   title: "Per-tier card colors: user-chosen colors for main folders, subfolders, files and deeper hierarchy levels"
-  status: "backlog"
+  status: "review"
   type: "feat"
   area: "theme"
   tier: 1
   estimate_min: 960
   estimate_basis: "cli"
   issue: 842
-  pr: null
+  pr: 923
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-22T20:54:17Z"
-  notes: ["2026-12-22T21:02:37Z · #207/T-032 (automatic depth gradient by hierarchy) was closed wontfix; this is the explicit ask: user-chosen colors per hierarchy tier (main folders, subfolders, files, deeper nested levels) instead of one folderBg/fileBg pair. Today CustomTheme in src/lib/fewer/types.ts carries single folder*/file* slots applied as --fewer-* CSS vars; CustomNode paints from them and graphRenderer.ts reads the same vars for SVG/PNG export (around line 940), so per-node colors must reach the export renderer. Two traps: (1) nodes carry data.depth from treeToGraph/addNode, but moveNode in src/store/slices/graph/nodes/creation.ts:438 does not recompute depth for a moved subtree, so colors go stale after a reparent: derive level from the edge tree at render or recompute on move; (2) reuse the themeEditor.ts slotContrast check against each tier color and keep light/dark/custom modes working. UI: a Card colors by level section in ThemeEditorDialog (folder/file per depth with a depth+ overflow slot), defaulting to the current flat colors so existing themes and snapshots are unchanged; the new optional field must round-trip through saved/shared themes and .fwr. Keep tag rings and group frames intact. Reuse the #373 group color picker pattern."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  notes: ["2026-12-22T21:02:37Z · #207/T-032 (automatic depth gradient by hierarchy) was closed wontfix; this is the explicit ask: user-chosen colors per hierarchy tier (main folders, subfolders, files, deeper nested levels) instead of one folderBg/fileBg pair. Today CustomTheme in src/lib/fewer/types.ts carries single folder*/file* slots applied as --fewer-* CSS vars; CustomNode paints from them and graphRenderer.ts reads the same vars for SVG/PNG export (around line 940), so per-node colors must reach the export renderer. Two traps: (1) nodes carry data.depth from treeToGraph/addNode, but moveNode in src/store/slices/graph/nodes/creation.ts:438 does not recompute depth for a moved subtree, so colors go stale after a reparent: derive level from the edge tree at render or recompute on move; (2) reuse the themeEditor.ts slotContrast check against each tier color and keep light/dark/custom modes working. UI: a Card colors by level section in ThemeEditorDialog (folder/file per depth with a depth+ overflow slot), defaulting to the current flat colors so existing themes and snapshots are unchanged; the new optional field must round-trip through saved/shared themes and .fwr. Keep tag rings and group frames intact. Reuse the #373 group color picker pattern.", "2026-12-26T12:01:57Z · v0.14.0 train: per-tier card colors, scope and traps are in the 2026-12-22 note on this row"]
+  sessions:
+  - start: "2026-12-26T12:07:27Z"
+    end: "2026-12-26T12:27:51Z"
+    measured: true
+    note: "Card colors by level: 5 depth slots per kind (4+ overflow), edge-tree level (no stale data.depth), DOM vars + pre-paint script, graphRenderer export fill, editor section with per-slot contrast, docs + changelog + migration 0101 reseed; 3099 unit/component tests, lint/tsc/build green"
+    proof: ["8ca4026e", "375cbec3"]
+    effort: {commits: 2, files: 18, insertions: 4455, deletions: 15}
+  - start: "2026-12-26T13:58:00Z"
+    end: "2026-12-26T14:32:59Z"
+    measured: true
+    note: "Contrast follow-up: per-card ink derived from the card body (4.5:1 text, 3:1 icons, body-hue border), canvas via inherited custom properties, export via per-card palette, data-theme kept in sync, docs/changelog/reseed; 3108 tests, lint/tsc/build green"
+    proof: ["73df14ec"]
+    effort: {commits: 1, files: 15, insertions: 400, deletions: 34}
+  spent_min: 55
+  session_count: 2
 - id: "T-386"
   title: "Release 0.11.0: cut the changelog, bump the version and promote dev to main"
   status: "done"
