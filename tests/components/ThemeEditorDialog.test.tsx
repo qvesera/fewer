@@ -334,4 +334,56 @@ describe("ThemeEditorDialog", () => {
     });
     expect(document.documentElement.style.getPropertyValue("--fewer-folder-bg-l1")).toBe("");
   });
+
+  test("hovering a row lights its parts without fading the preview root (T-408)", async () => {
+    const user = userEvent.setup();
+    openDialog();
+    render(<ThemeEditorDialog />);
+    await user.click(screen.getByRole("tab", { name: "Folder cards" }));
+    const root = () => document.querySelector('[data-part="canvas"]') as HTMLElement;
+    const title = () => document.querySelector('[data-part="folder0Title"]') as HTMLElement;
+    const file = () => document.querySelector('[data-part="file"]') as HTMLElement;
+
+    // nothing highlighted: nothing faded
+    expect(root().className).not.toContain("opacity-40");
+    expect(file().className).not.toContain("opacity-40");
+
+    fireEvent.mouseEnter(screen.getByRole("button", { name: /Folder Text/ }));
+    await waitFor(() => expect(title().className).toContain("outline-primary"));
+    // the titles stay at full strength, their ancestors are not faded, and the
+    // unrelated card is the part that sits back
+    expect(title().className).not.toContain("opacity-40");
+    expect(root().className).not.toContain("opacity-40");
+    expect((document.querySelector('[data-part="folder0"]') as HTMLElement).className).not.toContain("opacity-40");
+    expect(file().className).toContain("opacity-40");
+
+    fireEvent.mouseLeave(screen.getByRole("button", { name: /Folder Text/ }));
+    await waitFor(() => expect(file().className).not.toContain("opacity-40"));
+    expect(title().className).not.toContain("outline-primary");
+  });
+
+  test("the selected slot stays outlined while another row is hovered", async () => {
+    const user = userEvent.setup();
+    openDialog();
+    render(<ThemeEditorDialog />);
+    await user.click(screen.getByRole("tab", { name: "Folder cards" }));
+    const row = screen.getByRole("button", { name: /Folder Text/ });
+    await user.click(row);
+    // clicking focuses the row, which previews it; blur leaves the selection as
+    // the only highlight, drawn in its quieter outline
+    fireEvent.blur(row);
+    const title = () => document.querySelector('[data-part="folder0Title"]') as HTMLElement;
+    const icon = () => document.querySelector('[data-part="folder0Icon"]') as HTMLElement;
+    await waitFor(() => expect(title().className).toContain("outline-primary/70"));
+
+    // hovering a sibling row in the same tab previews it without erasing the
+    // outline of the slot still selected in the editor
+    fireEvent.mouseEnter(screen.getByRole("button", { name: /Folder Icon/ }));
+    await waitFor(() => expect(icon().className).toContain("outline-primary"));
+    // the hovered part is the bright outline, the selected one keeps its own
+    expect(icon().className).not.toContain("outline-primary/70");
+    expect(title().className).toContain("outline-primary/70");
+    expect(icon().className).not.toContain("opacity-40");
+  });
 });
+

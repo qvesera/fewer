@@ -457,11 +457,11 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
     });
   }, [commitCustomTheme, toast]);
 
-  const highlightSlot = hoverSlot ?? selectedSlot;
-  const highlightParts = useMemo(
-    () => (highlightSlot ? slotPreviewParts(highlightSlot) : null),
-    [highlightSlot],
+  const selectedParts = useMemo(
+    () => (selectedSlot ? slotPreviewParts(selectedSlot) : null),
+    [selectedSlot],
   );
+  const hoverParts = useMemo(() => (hoverSlot ? slotPreviewParts(hoverSlot) : null), [hoverSlot]);
 
   /* ------------------------ position, drag, minimize ----------------------- */
   useEffect(() => {
@@ -788,7 +788,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
 
       {/* Preview, tabs, audit and rows: the only scrolling part */}
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
-        <ThemePreview theme={customTheme} highlight={highlightParts} />
+        <ThemePreview theme={customTheme} selected={selectedParts} hover={hoverParts} />
 
         <div role="tablist" aria-label="Theme sections" className="flex gap-1">
           {THEME_TABS.map((t) => (

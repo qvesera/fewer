@@ -96,7 +96,6 @@ export type PreviewPart =
   | "folder1Title"
   | "folder1Path"
   | "folder1Icon"
-  | "folder1Footer"
   | "file"
   | "fileIcon"
   | "fileTitle"
@@ -113,7 +112,7 @@ const SLOT_PARTS: Record<PaletteKey, PreviewPart[]> = {
   folderBg: ["folder0", "folder1"],
   folderBorder: ["folder0", "folder1"],
   folderText: ["folder0Title", "folder1Title"],
-  folderSubtleText: ["folder0Path", "folder0Footer", "folder1Path", "folder1Footer"],
+  folderSubtleText: ["folder0Path", "folder0Footer", "folder1Path"],
   folderIcon: ["folder0Icon", "folder1Icon"],
   fileBg: ["file"],
   fileBorder: ["file"],
@@ -136,6 +135,64 @@ export function slotPreviewParts(id: SlotId): PreviewPart[] {
     return level.slot === PREVIEW_DEPTHS.file ? ["file"] : [];
   }
   return SLOT_PARTS[id as PaletteKey] ?? [];
+}
+
+/* --------------------- preview nesting and highlighting -------------------- */
+
+/**
+ * How the preview parts nest. Fading a part fades everything drawn inside it,
+ * so a highlighted slot's ancestors have to stay lit: hovering Folder Text must
+ * not fade the folder card (or the canvas) that holds the titles.
+ */
+const PREVIEW_PART_PARENT: Record<Exclude<PreviewPart, "canvas">, PreviewPart> = {
+  folder0: "canvas",
+  edge: "canvas",
+  file: "canvas",
+  selectRing: "canvas",
+  folder0Icon: "folder0",
+  folder0Title: "folder0",
+  folder0Path: "folder0",
+  folder0Row: "folder0",
+  folder0Footer: "folder0",
+  handle: "folder0",
+  folder1: "folder0",
+  folder0RowLabel: "folder0Row",
+  folder0RowMeta: "folder0Row",
+  folder1Icon: "folder1",
+  folder1Title: "folder1",
+  folder1Path: "folder1",
+  fileIcon: "file",
+  fileTitle: "file",
+  fileMeta: "file",
+};
+
+export const PREVIEW_PARTS: PreviewPart[] = ["canvas", ...(Object.keys(PREVIEW_PART_PARENT) as PreviewPart[])];
+
+/** What stays at full strength: the highlighted parts and every ancestor. */
+export function previewKeep(parts: PreviewPart[]): Set<PreviewPart> {
+  const keep = new Set<PreviewPart>();
+  for (const p of parts) {
+    let cur: PreviewPart | undefined = p;
+    while (cur && !keep.has(cur)) {
+      keep.add(cur);
+      cur = cur === "canvas" ? undefined : PREVIEW_PART_PARENT[cur];
+    }
+  }
+  return keep;
+}
+
+/**
+ * What fades: the top-most parts outside the keep set. Fading only the top of a
+ * subtree keeps the fade at one step (children inherit it once) and the canvas
+ * root is never faded, so the rest of the preview stays readable.
+ */
+export function previewDim(parts: PreviewPart[]): PreviewPart[] {
+  if (parts.length === 0) return [];
+  const keep = previewKeep(parts);
+  return PREVIEW_PARTS.filter((p) => {
+    if (p === "canvas" || keep.has(p)) return false;
+    return keep.has(PREVIEW_PART_PARENT[p]);
+  });
 }
 
 /* --------------------------- theme identity ------------------------------- */

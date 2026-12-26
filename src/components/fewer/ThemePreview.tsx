@@ -5,26 +5,46 @@ import type { CustomTheme } from "@/lib/fewer/types";
 import { toCssValue } from "@/lib/fewer/themeColors";
 import { cardLevelColor, levelInkOf } from "@/lib/fewer/cardLevels";
 import { cn } from "@/lib/utils";
-import type { PreviewPart } from "@/lib/fewer/themeUi";
+import { previewDim, type PreviewPart } from "@/lib/fewer/themeUi";
+
+const DIM_CLASS = "opacity-40";
 
 /**
  * Live preview for the Custom Theme dialog (T-408): a miniature tree painted
  * from the theme on screen, so a slot name means something before you try it.
- * Every piece carries a `data-part`; the row hovered or selected highlights the
- * pieces it paints. Bodies and ink go through the same helpers the canvas uses
- * (level body, then the derived ink), so depth cards look like the real cards.
+ * Every piece carries a `data-part`. The selected slot's pieces stay outlined
+ * while another row is only hovered, and fading is decided by `previewDim`: it
+ * never lands on an ancestor of a highlighted piece (the old bug that dimmed
+ * the whole preview from the canvas root), so the titles under a ring are
+ * always at full strength. Bodies and ink go through the same helpers the
+ * canvas uses (level body, then the derived ink).
  */
 export function ThemePreview({
   theme,
-  highlight,
+  selected,
+  hover,
 }: {
   theme: CustomTheme;
-  highlight?: PreviewPart[] | null;
+  selected?: PreviewPart[] | null;
+  hover?: PreviewPart[] | null;
 }) {
-  const active = !!highlight && highlight.length > 0;
+  const selectedParts = selected ?? [];
+  const hoverParts = hover ?? [];
+  const dim = new Set(previewDim([...new Set([...selectedParts, ...hoverParts])]));
   const part = (id: PreviewPart) => ({ "data-part": id });
+  // Outline rather than ring: the selection-ring piece paints its own inline
+  // box-shadow, which a ring class would be lost under.
   const pcls = (id: PreviewPart, base: string) =>
-    cn(base, "transition", active && (highlight!.includes(id) ? "ring-2 ring-primary/70" : "opacity-35"));
+    cn(
+      base,
+      "transition",
+      dim.has(id) && DIM_CLASS,
+      hoverParts.includes(id)
+        ? "outline outline-2 outline-offset-1 outline-primary"
+        : selectedParts.includes(id)
+          ? "outline outline-2 outline-offset-1 outline-primary/70"
+          : null,
+    );
 
   const ink0 = levelInkOf(theme, "folder", 0);
   const ink1 = levelInkOf(theme, "folder", 1);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   EMPTY_THEME_HISTORY,
+  PREVIEW_PARTS,
   THEME_HISTORY_COALESCE_MS,
   THEME_HISTORY_LIMIT,
   THEME_TABS,
@@ -8,6 +9,8 @@ import {
   fixAllContrast,
   levelSlotId,
   parseLevelSlotId,
+  previewDim,
+  previewKeep,
   pushThemeHistory,
   redoTheme,
   slotLabel,
@@ -16,6 +19,7 @@ import {
   themeIdentityLabel,
   themeKey,
   undoTheme,
+  type PreviewPart,
   type ThemeHistory,
 } from "./themeUi";
 import { DEFAULT_CUSTOM_THEME, THEME_COLOR_META, type CustomTheme } from "./types";
@@ -170,3 +174,69 @@ describe("contrast audit", () => {
   });
 });
 
+
+describe("preview highlighting (keep and dim)", () => {
+  const P = (...parts: PreviewPart[]) => parts;
+
+  it("keeps the highlighted parts and every ancestor", () => {
+    expect([...previewKeep(P("folder0Title"))].sort()).toEqual(["canvas", "folder0", "folder0Title"]);
+    expect([...previewKeep(P("folder0RowLabel"))].sort()).toEqual([
+      "canvas",
+      "folder0",
+      "folder0Row",
+      "folder0RowLabel",
+    ]);
+  });
+
+  it("dims only the top-most parts outside the keep set", () => {
+    // Folder Text paints both titles: the canvas, both folder cards and the
+    // titles stay lit; everything else fades, once, at the top of its subtree.
+    expect(previewDim(slotPreviewParts("folderText")).sort()).toEqual([
+      "edge",
+      "file",
+      "folder0Footer",
+      "folder0Icon",
+      "folder0Path",
+      "folder0Row",
+      "folder1Icon",
+      "folder1Path",
+      "handle",
+      "selectRing",
+    ]);
+  });
+
+  it("never dims the canvas, and never dims a part inside an already dimmed one", () => {
+    for (const slot of ["folderText", "folderBg", "handle", "fileIcon", "selectRing", "background"]) {
+      const parts = slotPreviewParts(slot);
+      const dim = previewDim(parts);
+      const keep = previewKeep(parts);
+      expect(dim).not.toContain("canvas");
+      expect(dim.some((id) => keep.has(id))).toBe(false);
+      // the fade sits at one step: no dimmed part is an ancestor of another
+      for (const outer of dim) {
+        for (const inner of dim) {
+          if (inner === outer) continue;
+          expect(previewKeep(P(inner)).has(outer)).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("dims nothing when there is nothing to highlight", () => {
+    expect(previewDim([])).toEqual([]);
+    // a depth slot deeper than the preview has no parts at all
+    expect(previewDim(slotPreviewParts(levelSlotId("file", 4)))).toEqual([]);
+  });
+
+  it("keeps every part in the tree, so nothing the dialog can point at is unreachable", () => {
+    const all = new Set(PREVIEW_PARTS);
+    for (const m of THEME_COLOR_META) {
+      for (const p of slotPreviewParts(m.key)) expect(all.has(p)).toBe(true);
+    }
+    for (const kind of ["folder", "file"] as const) {
+      for (let slot = 0; slot < 5; slot++) {
+        for (const p of slotPreviewParts(levelSlotId(kind, slot))) expect(all.has(p)).toBe(true);
+      }
+    }
+  });
+});
