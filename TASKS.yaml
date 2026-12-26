@@ -11254,14 +11254,14 @@ tasks:
   session_count: 0
 - id: "T-385"
   title: "Per-tier card colors: user-chosen colors for main folders, subfolders, files and deeper hierarchy levels"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "theme"
   tier: 1
   estimate_min: 960
   estimate_basis: "cli"
   issue: 842
-  pr: null
+  pr: 923
   internal: false
   milestone: null
   blocked_by: []
