@@ -397,3 +397,23 @@ test("migrateCustomTheme leaves cardBgByLevel off when nothing is set", () => {
   expect(migrateCustomTheme({ cardBgByLevel: { folder: [null, null] } }).cardBgByLevel).toBeUndefined();
   expect(migrateCustomTheme({ cardBgByLevel: "nope" }).cardBgByLevel).toBeUndefined();
 });
+
+test("migrateCustomTheme keeps a depth slot's gradient (T-409)", () => {
+  const migrated = migrateCustomTheme({
+    cardBgByLevel: {
+      folder: [
+        null,
+        { color: "#ff8800", opacity: 0.4, gradientTo: "#2244ff", gradientAngle: 90 },
+        { color: "#123456", opacity: 0.3, gradientTo: "nope", gradientAngle: "x" },
+      ],
+    },
+  });
+  expect(migrated.cardBgByLevel?.folder?.[1]).toEqual({
+    color: "#ff8800",
+    opacity: 0.4,
+    gradientTo: "#2244ff",
+    gradientAngle: 90,
+  });
+  // invalid gradient fields are dropped, the colour survives
+  expect(migrated.cardBgByLevel?.folder?.[2]).toEqual({ color: "#123456", opacity: 0.3 });
+});

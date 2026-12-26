@@ -1,6 +1,6 @@
 import type { CustomTheme, CustomThemeColor } from "./types";
 import { compositeColor, contrastRatio, ensureContrastTinted, mixHex, canvasSurfaceHex } from "./themeColors";
-import { cardLevelColor, levelInkOf } from "./cardLevels";
+import { cardBodyTint, cardLevelColor, levelInkOf } from "./cardLevels";
 
 /**
  * Pure logic for the floating theme editor dialog (positioning, docking,
@@ -276,7 +276,7 @@ export function levelSlotContrast(
   const body = cardLevelColor(theme, kind, slot);
   if (!body) return null;
   const against: PaletteKey = kind === "folder" ? "folderBg" : "fileBg";
-  const surface = compositeColor(body.color, body.opacity, canvasSurface(theme));
+  const surface = compositeColor(cardBodyTint(body), body.opacity, canvasSurface(theme));
   const ratio = levelInkOf(theme, kind, slot).ratios.text;
   if (!Number.isFinite(ratio) || ratio <= 0) return null;
   return { ratio, against, target: 4.5, surface };

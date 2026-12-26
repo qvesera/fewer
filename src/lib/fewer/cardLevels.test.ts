@@ -2,9 +2,12 @@ import { describe, test, expect } from "bun:test";
 import {
   CARD_LEVEL_SLOTS,
   cardBgCss,
+  cardBodyTint,
   cardFillFrom,
   cardInkVars,
   cardLevelColor,
+  cardLevelGradientCss,
+  cardLevelGradientVar,
   cardLevelOf,
   cardLevelSlot,
   cardLevelSlotCss,
@@ -73,8 +76,48 @@ test("cardLevelsOf maps every node to its clamped slot", () => {
 test("cardBgCss falls back to the flat body chain when no slot is given", () => {
   expect(cardBgCss("folder", null)).toBe("var(--fewer-folder-bg-gradient, var(--fewer-folder-bg))");
   expect(cardBgCss("file", 2)).toBe(
-    `var(${cardLevelVar("file", 2)}, var(--fewer-file-bg-gradient, var(--fewer-file-bg)))`,
+    `var(${cardLevelGradientVar("file", 2)}, var(${cardLevelVar("file", 2)}, var(--fewer-file-bg-gradient, var(--fewer-file-bg))))`,
   );
+});
+
+test("a level gradient is published as its own variable and resolves first (T-409)", () => {
+  const themed: CustomTheme = {
+    ...DEFAULT_CUSTOM_THEME,
+    background: { color: "#000000", opacity: 1 },
+    cardBgByLevel: { folder: [null, { color: "#ff8800", opacity: 0.4, gradientTo: "#2244ff", gradientAngle: 90 }] },
+  };
+  expect(cardLevelGradientVar("folder", 1)).toBe("--fewer-folder-bg-l1-gradient");
+  expect(cardLevelGradientCss(themed, "folder", 1)).toBe(
+    "linear-gradient(90deg, rgba(255, 136, 0, 0.4), rgba(34, 68, 255, 0.4))",
+  );
+  // a solid level has no gradient var, and the fallback keeps working
+  expect(cardLevelGradientCss(themed, "folder", 0)).toBeNull();
+  expect(cardLevelGradientCss(themed, "file", 1)).toBeNull();
+});
+
+test("cardBodyTint averages a gradient body and leaves a solid one alone", () => {
+  expect(cardBodyTint({ color: "#112233", opacity: 1 })).toBe("#112233");
+  // the midpoint of the two stops, which is what the contrast badges judge
+  expect(cardBodyTint({ color: "#000000", opacity: 1, gradientTo: "#ffffff" })).toBe("#808080");
+});
+
+test("deriveCardInk judges a gradient body against its average tint", () => {
+  const flat = deriveCardInk({
+    body: { color: "#808080", opacity: 1 },
+    text: { color: "#ffffff", opacity: 1 },
+    subtle: { color: "#ffffff", opacity: 1 },
+    icon: { color: "#ffffff", opacity: 1 },
+    canvas: "#000000",
+  });
+  const gradient = deriveCardInk({
+    body: { color: "#000000", opacity: 1, gradientTo: "#ffffff" },
+    text: { color: "#ffffff", opacity: 1 },
+    subtle: { color: "#ffffff", opacity: 1 },
+    icon: { color: "#ffffff", opacity: 1 },
+    canvas: "#000000",
+  });
+  expect(gradient.text).toBe(flat.text);
+  expect(gradient.ratios.text).toBeCloseTo(flat.ratios.text, 5);
 });
 
 test("cardFillFrom keeps the flat fill when a level is unset or empty", () => {

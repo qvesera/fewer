@@ -430,4 +430,44 @@ describe("ThemeEditorDialog", () => {
     await waitFor(() => expect(useGraphStore.getState().customTheme.folderBg.gradientTo).toBeUndefined());
     expect(screen.getByLabelText("Colour hex")).toBeDefined();
   });
+
+  test("a depth slot takes a gradient too: seed, swap, then Solid clears only the gradient (T-409)", async () => {
+    const user = userEvent.setup();
+    openDialog();
+    render(<ThemeEditorDialog />);
+    await user.click(screen.getByRole("tab", { name: "Depth" }));
+    const row = () => screen.getByRole("button", { name: "Folder Level 1" });
+    await user.click(row());
+
+    // Gradient on: the level slot is created from the flat body plus an end.
+    await user.click(screen.getByRole("tab", { name: /^gradient$/i }));
+    await waitFor(() => {
+      const level = useGraphStore.getState().customTheme.cardBgByLevel?.folder?.[1];
+      expect(level?.color).toBe(initial.customTheme.folderBg.color);
+      expect(level?.gradientTo).toBeTruthy();
+    });
+    expect(row().textContent).toContain("Gradient");
+    // the level's gradient is published as its own variable
+    expect(document.documentElement.style.getPropertyValue("--fewer-folder-bg-l1-gradient")).not.toBe("");
+
+    // Swap the two stops.
+    const before = useGraphStore.getState().customTheme.cardBgByLevel!.folder![1]!;
+    await user.click(screen.getByRole("button", { name: "Swap the two gradient colours" }));
+    await waitFor(() => {
+      const after = useGraphStore.getState().customTheme.cardBgByLevel!.folder![1]!;
+      expect(after.color).toBe(before.gradientTo);
+      expect(after.gradientTo).toBe(before.color);
+    });
+
+    // Solid drops the gradient but keeps the level colour.
+    const kept = useGraphStore.getState().customTheme.cardBgByLevel!.folder![1]!.color;
+    await user.click(screen.getByRole("tab", { name: /^solid$/i }));
+    await waitFor(() => {
+      const level = useGraphStore.getState().customTheme.cardBgByLevel?.folder?.[1];
+      expect(level?.gradientTo).toBeUndefined();
+      expect(level?.color).toBe(kept);
+    });
+    expect(document.documentElement.style.getPropertyValue("--fewer-folder-bg-l1-gradient")).toBe("");
+    expect(row().textContent).not.toContain("Gradient");
+  });
 });

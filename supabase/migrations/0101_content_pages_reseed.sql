@@ -3647,14 +3647,21 @@ body.
 
 Each set slot is exposed as `--fewer-folder-bg-l0` … `--fewer-folder-bg-l4` and
 `--fewer-file-bg-l0` … `--fewer-file-bg-l4`; the variable is only set while that
-level has a color of its own.
+level has a color of its own. A level color takes a gradient too (see below) and
+publishes it as `--fewer-folder-bg-l1-gradient`, the same way the flat slots do.
+
+**Every built-in preset ships a depth ramp.** Level 0 is the preset''s own
+Folder Body / File Body color, and each level deeper keeps that hue while fading
+it toward the preset''s canvas with a little less opacity, so nesting reads as
+distance. Pick a preset and the Depth tab is already populated; edit any row to
+override its level, or clear one back to the flat body.
 
 ### Gradients
 
-Canvas background, folder body, and file body slots support an optional
-two-stop **linear gradient**. Open the slot in the Custom Theme Editor and
-choose **Gradient** beside **Solid**; an end colour is suggested from the start
-colour so the control shows a gradient straight away.
+Canvas background, folder body, file body **and every depth slot** support an
+optional two-stop **linear gradient**. Open the slot in the Custom Theme Editor
+and choose **Gradient** beside **Solid**; an end colour is suggested from the
+start colour so the control shows a gradient straight away.
 
 In gradient mode the editor lists both stops as **From** and **To** (each with
 its own swatch and hex). Click one to pick which stop the colour picker and hex

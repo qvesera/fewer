@@ -887,6 +887,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
                         ariaLabel={`${kind === "folder" ? "Folder" : "File"} ${name}`}
                         swatch={toCssValue(c ?? flat)}
                         valueText={c ? `${c.color} ${Math.round(c.opacity * 100)}%` : "Inherits body"}
+                        badge={c && isGradientOn(c) ? "Gradient" : null}
                         selected={selectedSlot === id}
                         contrast={measured ? { ratio: measured.ratio, target: measured.target } : null}
                         onSelect={(sid) => setSelectedSlot((prev) => (prev === sid ? null : sid))}

@@ -6,8 +6,10 @@ import {
   compositeColor,
   contrastRatio,
   ensureContrastTinted,
+  mixHex,
   parseCssColor,
   toCssColor,
+  toGradientCss,
 } from "./themeColors";
 
 /**
@@ -88,11 +90,36 @@ export function hasCardLevelColors(theme: CustomTheme | null | undefined): boole
   return false;
 }
 
-/** The `background` value for one card: its level's variable when the theme
- *  sets one, else the flat body (keeping that slot's gradient fallback chain). */
+/** The `background` value for one card: its level's gradient when the theme
+ *  sets one, else its level colour, else the flat body (keeping that slot's
+ *  gradient fallback chain). */
 export function cardBgCss(kind: "folder" | "file", slot: number | null): string {
   const flat = `var(--fewer-${kind}-bg-gradient, var(--fewer-${kind}-bg))`;
-  return slot === null ? flat : `var(${cardLevelVar(kind, slot)}, ${flat})`;
+  if (slot === null) return flat;
+  const solid = `var(${cardLevelVar(kind, slot)}, ${flat})`;
+  return `var(${cardLevelGradientVar(kind, slot)}, ${solid})`;
+}
+
+/** Companion variable carrying a level slot's gradient (T-409); only set while
+ *  that level has a gradient, like the flat `-gradient` variables. */
+export function cardLevelGradientVar(kind: "folder" | "file", slot: number): string {
+  return `${cardLevelVar(kind, slot)}-gradient`;
+}
+
+/** A level slot's gradient, or null when it is solid (or unset). */
+export function cardLevelGradientCss(
+  theme: CustomTheme | null | undefined,
+  kind: "folder" | "file",
+  slot: number,
+): string | null {
+  const c = cardLevelColor(theme, kind, slot);
+  return c ? toGradientCss(c) : null;
+}
+
+/** The tint a card body paints as: its colour, or the average of a gradient's
+ *  two ends (the rule the editor's contrast badges already use). */
+export function cardBodyTint(body: CustomThemeColor): string {
+  return body.gradientTo && toGradientCss(body) ? mixHex(body.color, body.gradientTo, 0.5) : body.color;
 }
 
 /** Fill for the export renderer: the level's resolved color, else the flat
@@ -147,7 +174,7 @@ export function deriveCardInk(args: {
   /** The canvas as painted (opaque hex). */
   canvas: string;
 }): CardInk {
-  const surface = compositeColor(args.body.color, args.body.opacity, args.canvas);
+  const surface = compositeColor(cardBodyTint(args.body), args.body.opacity, args.canvas);
   const text = legibleInk(args.text, surface, INK_TEXT_TARGET);
   const subtle = legibleInk(args.subtle, surface, INK_TEXT_TARGET);
   const icon = legibleInk(args.icon, surface, INK_GLYPH_TARGET);

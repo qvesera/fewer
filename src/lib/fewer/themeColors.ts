@@ -295,8 +295,9 @@ function migrateSlot(raw: unknown, def: CustomThemeColor): CustomThemeColor {
 
 /**
  * Coerce the optional per-level card backgrounds (T-385): keep only slots that
- * carry a parsable hex color, drop everything else. Returns undefined when no
- * slot is set, so a theme that never used them serializes exactly as before.
+ * carry a parsable hex color, drop everything else. A slot also carries its own
+ * gradient, like the flat slots do (T-409). Returns undefined when no slot is
+ * set, so a theme that never used them serializes exactly as before.
  */
 function migrateLevelSlots(raw: unknown): (CustomThemeColor | null)[] | undefined {
   if (!Array.isArray(raw)) return undefined;
@@ -314,7 +315,12 @@ function migrateLevelSlots(raw: unknown): (CustomThemeColor | null)[] | undefine
       out.push(null);
       continue;
     }
-    out.push({ color: c, opacity: typeof o === "number" ? clampOpacity(o) : 1 });
+    const slot: CustomThemeColor = { color: c, opacity: typeof o === "number" ? clampOpacity(o) : 1 };
+    const g = (entry as { gradientTo?: unknown }).gradientTo;
+    const a = (entry as { gradientAngle?: unknown }).gradientAngle;
+    if (typeof g === "string" && hexToRgb(g)) slot.gradientTo = g;
+    if (typeof a === "number") slot.gradientAngle = clampAngle(a);
+    out.push(slot);
     any = true;
   }
   return any ? out : undefined;
