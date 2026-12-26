@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Encrypted graph membership invites no longer carry the graph key in the email link: every account with encryption on publishes an identity key (ECDH P-256, private half wrapped under the account key) and the owner's browser wraps the graph key to each member's public key, so a member opens a shared encrypted graph once their account has encryption on and People with access wraps keys for members who have none yet
 - Sidebar is beginner-friendly by default: Files & Import, Layout, Saved Graphs and Gallery stay in front while Connection Style, Tags, Rules, Graph Stats and Disk Usage fold under a More panels group (remembered per device); section labels are plainer, grips and info tips appear on hover or focus, and only Files & Import starts open
+- Custom theme dialog rebuilt for orientation: the header names the theme on screen (preset, saved theme or default) with a dot for unsaved changes and adds Undo and Redo (Ctrl+Z and Ctrl+Shift+Z), a live preview shows what each colour slot paints and rings the parts a hovered or selected slot touches, tabs (Canvas, Folder cards, File cards, Depth) replace one long scroll, a single anchored editor holds the picker, hex field and an Opacity slider so opening a slot no longer pushes rows around, Solid and Gradient are a switch instead of two stacked pickers, a contrast audit lists failing pairs with Fix all, and Reset asks before wiping the theme
 
 ### Added
 

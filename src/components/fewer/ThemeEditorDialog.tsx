@@ -1,251 +1,71 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGraphStore } from "@/store/graphStore";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { RotateCcw, Palette, Save, X, GripVertical, Minus, Trash2, Loader2, Check, Pencil, Undo2, Globe } from "lucide-react";
-import { toCssColor, toCssValue, suggestGradientEnd } from "@/lib/fewer/themeColors";
-import { type CustomTheme, type CustomThemeColor, type SavedTheme, CARD_LEVEL_SLOTS } from "@/lib/fewer/types";
-import { cardLevelColor } from "@/lib/fewer/cardLevels";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { MinimizedDialogPill } from "@/components/ui/dialog";
+import {
+  Check, ChevronDown, Globe, GripVertical, Loader2, Minus, Palette, Pencil, Redo2, RotateCcw, Save, Trash2, Undo2, X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { ThemesBackend } from "@/lib/fewer/themesData";
-import { HexAlphaColorPicker, HexColorInput } from "react-colorful";
+import { toCssValue } from "@/lib/fewer/themeColors";
+import {
+  CARD_LEVEL_SLOTS,
+  DEFAULT_CUSTOM_THEME,
+  type CustomTheme,
+  type CustomThemeColor,
+  type SavedTheme,
+} from "@/lib/fewer/types";
+import { cardLevelColor } from "@/lib/fewer/cardLevels";
 import { THEME_PRESETS } from "@/lib/fewer/themePresets";
 import { can } from "@/lib/fewer/tiers";
+import type { ThemesBackend } from "@/lib/fewer/themesData";
 import { safeText, validateTextField } from "@/lib/fewer/textValidation";
-import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
-import { Checkbox } from "@/components/ui/checkbox";
-import { ChevronDown } from "lucide-react";
-import { MinimizedDialogPill } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
 import { useToast } from "@/hooks/use-toast";
 import {
   TOP_OFFSET,
-  THEME_EDITOR_SECTIONS,
   clampPosition,
-  colorOpacityToHexAlpha,
   dialogWidth,
-  hexAlphaToColorOpacity,
-  isGradientOn,
-  normalizeGradientEnd,
   galleryPublishError,
-  recordSectionChange,
-  popSectionUndo,
-  sectionUndoDepth,
-  slotContrast,
-  fixSlotContrast,
+  isGradientOn,
   levelSlotContrast,
+  slotContrast,
   type PaletteKey,
 } from "@/lib/fewer/themeEditor";
+import {
+  EMPTY_THEME_HISTORY,
+  THEME_TABS,
+  contrastAudit,
+  fixAllContrast,
+  levelSlotId,
+  pushThemeHistory,
+  redoTheme,
+  slotPreviewParts,
+  themeIdentity,
+  themeIdentityLabel,
+  themeKey,
+  undoTheme,
+  type SlotId,
+  type ThemeHistory,
+  type ThemeTabId,
+} from "@/lib/fewer/themeUi";
+import { ThemePreview } from "./ThemePreview";
+import { ThemeSlotRow } from "./ThemeSlotRow";
+import { ThemeSlotEditor } from "./ThemeSlotEditor";
 
 /**
- * Live WCAG ratio for a slot that has a meaningful counterpart (T-215), plus a
- * one-click **Fix** while it is below target. Both the measurement and the fix
- * run on the surface AS PAINTED: a card body is a 0.12–0.18 tint over the
- * canvas, not the opaque accent swatch, so a low badge always means a real
- * on-screen problem, and Fix edits only lightness (hue preserved) in the
- * direction away from that surface. `reached: false` hides Fix: better no button
- * than one that pretends to have landed.
+ * The Custom Theme dialog (rebuilt in T-408). Orientation first: the header
+ * names the theme and carries undo/redo, the preview shows what the slots
+ * paint, tabs replace one long scroll, and one anchored editor edits the
+ * selected slot so opening a slot never moves the rows. Everything still
+ * applies live to the canvas.
  */
-function ContrastControls({
-  theme,
-  slotKey,
-  onFix,
-}: {
-  theme: CustomTheme;
-  slotKey: PaletteKey;
-  onFix: (color: string) => void;
-}) {
-  const measured = slotContrast(theme, slotKey);
-  if (!measured) return null;
-  const pass = measured.ratio >= measured.target;
-  const fix = pass ? null : fixSlotContrast(theme, slotKey);
-  return (
-    <>
-      <span
-        title={`Contrast ${measured.ratio.toFixed(2)}:1: measured on the surface as painted (${measured.surface}), not the raw swatch. WCAG target ${measured.target}:1`}
-        className={cn(
-          "shrink-0 rounded-sm border px-1 py-px text-2xs font-semibold tabular-nums",
-          pass
-            ? "border-border/60 bg-muted/40 text-muted-foreground"
-            : "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-400",
-        )}
-      >
-        {measured.ratio.toFixed(1)}:1
-      </span>
-      {!pass && fix?.reached && (
-        <button
-          type="button"
-          onClick={() => onFix(fix.color)}
-          title={`Adjust this colour to ${measured.target}:1 as painted (${measured.surface}), lightness only, hue preserved`}
-          className="shrink-0 rounded-sm border border-amber-500/50 bg-amber-500/15 px-1.5 py-0.5 text-2xs font-semibold text-amber-700 transition-colors hover:bg-amber-500/30 dark:text-amber-400"
-        >
-          Fix
-        </button>
-      )}
-    </>
-  );
-}
-
-/** Contrast ratio chip, shared by the flat-slot controls and the level slots. */
-function contrastChipClass(pass: boolean): string {
-  return cn(
-    "shrink-0 rounded-sm border px-1 py-px text-2xs font-semibold tabular-nums",
-    pass
-      ? "border-border/60 bg-muted/40 text-muted-foreground"
-      : "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-400",
-  );
-}
-
-/** Human name for a card level slot; the last one overflows. */
-const LEVEL_LABELS = ["Top", "1", "2", "3", "4+"];
-
-const HEX6 = /^#[0-9a-fA-F]{6}$/;
-
-/** Hex field for one level slot: keeps the typed draft locally so a partial
- *  value ("#12") never reaches the theme (which would drop the slot). */
-function LevelHexInput({ color, onCommit }: { color: string; onCommit: (color: string) => void }) {
-  const [draft, setDraft] = useState(color);
-  useEffect(() => setDraft(color), [color]);
-  return (
-    <div className="flex items-center gap-2">
-      <input
-        type="text"
-        value={draft}
-        onChange={(e) => {
-          const next = e.target.value;
-          setDraft(next);
-          if (HEX6.test(next.trim())) onCommit(next.trim());
-        }}
-        aria-label="Card color by level"
-        className="w-24 rounded-md border border-border bg-background px-1.5 py-1 font-mono text-2xs text-foreground"
-      />
-      <span className="text-2xs text-muted-foreground/70">#RRGGBB</span>
-    </div>
-  );
-}
-
-/**
- * Card colors by hierarchy level (T-385): a strip of depth slots per card kind,
- * each optional. An unset slot inherits the flat Folder Body / File Body color,
- * so a theme that never opens this section keeps painting exactly as before.
- */
-function CardLevelColors({
-  theme,
-  expanded,
-  onToggle,
-  onChange,
-}: {
-  theme: CustomTheme;
-  expanded: string | null;
-  onToggle: (key: string | null) => void;
-  onChange: (kind: "folder" | "file", slot: number, value: CustomThemeColor | null) => void;
-}) {
-  const active = expanded?.startsWith("level:") ? expanded.split(":") : null;
-  const activeKind = active ? (active[1] as "folder" | "file") : null;
-  const activeSlot = active ? Number(active[2]) : -1;
-  const activeColor =
-    activeKind && activeSlot >= 0
-      ? cardLevelColor(theme, activeKind, activeSlot) ??
-        theme[activeKind === "folder" ? "folderBg" : "fileBg"]
-      : null;
-  const measured =
-    activeKind && activeSlot >= 0 ? levelSlotContrast(theme, activeKind, activeSlot) : null;
-
-  return (
-    <div className="space-y-1.5">
-      <Label className="text-2xs font-semibold text-muted-foreground/60">Card Colors by Level</Label>
-      <p className="text-2xs leading-snug text-muted-foreground/70">
-        Follow the tree depth: top-level cards first, then each level down. Unset levels use the
-        Folder Body or File Body color, and 4+ paints that level and everything deeper. Text, icons
-        and border adjust to each card color, so every level stays readable.
-      </p>
-      {(["folder", "file"] as const).map((kind) => (
-        <div key={kind} className="space-y-1">
-          <Label className="text-2xs text-muted-foreground/70">
-            {kind === "folder" ? "Folder cards" : "File cards"}
-          </Label>
-          <div className="flex gap-1">
-            {Array.from({ length: CARD_LEVEL_SLOTS }, (_, slot) => {
-              const key = `level:${kind}:${slot}`;
-              const slotColor = cardLevelColor(theme, kind, slot);
-              const flat = theme[kind === "folder" ? "folderBg" : "fileBg"];
-              const swatch = slotColor ?? flat;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => onToggle(expanded === key ? null : key)}
-                  title={
-                    slotColor
-                      ? `${kind === "folder" ? "Folder" : "File"} cards at level ${LEVEL_LABELS[slot]}: ${slotColor.color} at ${slotColor.opacity}`
-                      : `Level ${LEVEL_LABELS[slot]} inherits the flat ${kind === "folder" ? "Folder" : "File"} Body color`
-                  }
-                  aria-label={`${kind === "folder" ? "Folder" : "File"} cards at level ${LEVEL_LABELS[slot]}`}
-                  aria-pressed={expanded === key}
-                  className={cn(
-                    "flex flex-1 flex-col items-center gap-1 rounded-md border px-1 py-1 text-2xs transition-colors",
-                    expanded === key
-                      ? "border-primary/60 bg-primary/10"
-                      : "border-border/40 bg-background/40 hover:bg-background/60",
-                    slotColor ? "" : "border-dashed",
-                  )}
-                >
-                  <span
-                    className="h-4 w-full rounded-sm border border-border"
-                    style={{ background: toCssValue(swatch), opacity: slotColor ? 1 : 0.5 }}
-                  />
-                  <span className="text-muted-foreground/70">{LEVEL_LABELS[slot]}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ))}
-      {activeKind && activeSlot >= 0 && activeColor && (
-        <div className="rounded-lg border border-border/40 bg-background/60 p-3 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <Label className="text-2xs font-medium text-foreground/80">
-              {activeKind === "folder" ? "Folder" : "File"} cards, level {LEVEL_LABELS[activeSlot]}
-            </Label>
-            <div className="flex items-center gap-1.5">
-              {measured && (
-                <span
-                  title={`Contrast ${measured.ratio.toFixed(2)}:1: measured on the surface as painted (${measured.surface}). WCAG target ${measured.target}:1`}
-                  className={contrastChipClass(measured.ratio >= measured.target)}
-                >
-                  {measured.ratio.toFixed(1)}:1
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={() => onChange(activeKind, activeSlot, null)}
-                className="rounded-md border border-border px-1.5 py-0.5 text-2xs text-muted-foreground transition-colors hover:text-foreground"
-              >
-                Use {activeKind === "folder" ? "Folder" : "File"} Body
-              </button>
-            </div>
-          </div>
-          <div className="rounded-lg overflow-hidden">
-            <HexAlphaColorPicker
-              color={colorOpacityToHexAlpha(activeColor.color, activeColor.opacity)}
-              onChange={(c) => onChange(activeKind, activeSlot, hexAlphaToColorOpacity(c, activeColor.opacity))}
-              style={{ width: "100%", height: 160 }}
-            />
-          </div>
-          <LevelHexInput
-            color={activeColor.color}
-            onCommit={(color) => onChange(activeKind, activeSlot, { color, opacity: activeColor.opacity })}
-          />
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend } = {}) {
   const themeEditorOpen = useGraphStore((s) => s.themeEditorOpen);
   const setThemeEditorOpen = useGraphStore((s) => s.setThemeEditorOpen);
@@ -253,38 +73,35 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
   const setCustomTheme = useGraphStore((s) => s.setCustomTheme);
   const resetCustomTheme = useGraphStore((s) => s.resetCustomTheme);
   const setThemeMode = useGraphStore((s) => s.setThemeMode);
-
-  // Any edit made here is a request to see the custom theme: switching to custom
-  // mode is what paints it over the light/dark palettes. setCustomTheme alone
-  // only stores the theme while another mode is active, which made every edit
-  // (preset pick, saved theme, colour change, undo, reset) look like a no-op
-  // when the editor was opened from the command palette in light or dark mode.
-  const commitCustomTheme = useCallback((next: Partial<CustomTheme>) => {
-    setCustomTheme(next);
-    if (useGraphStore.getState().themeMode !== "custom") setThemeMode("custom");
-  }, [setCustomTheme, setThemeMode]);
-  const resetToDefaultTheme = useCallback(() => {
-    resetCustomTheme();
-    if (useGraphStore.getState().themeMode !== "custom") setThemeMode("custom");
-  }, [resetCustomTheme, setThemeMode]);
-  const [expandedPicker, setExpandedPicker] = useState<string | null>(null);
   const { user } = useAuth();
   const tier = useGraphStore((s) => s.tier);
   const profile = useProfile();
   const { toast } = useToast();
 
-  // Saved-to-cloud custom themes (grouped under "Custom" in the preset list).
-  // Lazy-loaded only when the user opens the preset dropdown, not on mount.
+  // Any edit made here is a request to see the custom theme: switching to custom
+  // mode is what paints it over the light/dark palettes.
+  const commitCustomTheme = useCallback(
+    (next: Partial<CustomTheme>) => {
+      setCustomTheme(next);
+      if (useGraphStore.getState().themeMode !== "custom") setThemeMode("custom");
+    },
+    [setCustomTheme, setThemeMode],
+  );
+  const resetToDefaultTheme = useCallback(() => {
+    resetCustomTheme();
+    if (useGraphStore.getState().themeMode !== "custom") setThemeMode("custom");
+  }, [resetCustomTheme, setThemeMode]);
+
+  /* ------------------------------ saved themes ---------------------------- */
   const [savedThemes, setSavedThemes] = useState<SavedTheme[]>([]);
   const [themesLoading, setThemesLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveName, setSaveName] = useState("");
   const [saveOpen, setSaveOpen] = useState(false);
-  const [presetOpen, setPresetOpen] = useState(false);
+  const [themesOpen, setThemesOpen] = useState(false);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
-  // Gallery publishing: opt-in when saving + per-theme publish state. One row
-  // per saved theme in shared_themes; saved_theme_id keys the Set.
+  // Gallery publishing: opt-in when saving + per-theme publish state.
   const [shareGallery, setShareGallery] = useState(false);
   const [galleryTitle, setGalleryTitle] = useState("");
   const [galleryDescription, setGalleryDescription] = useState("");
@@ -296,11 +113,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
   const requireGalleryProfile = (): boolean => {
     const err = galleryPublishError(profile.first_name, profile.username);
     if (!err) return true;
-    toast({
-      title: "Profile required",
-      description: err,
-      variant: "destructive",
-    });
+    toast({ title: "Profile required", description: err, variant: "destructive" });
     window.dispatchEvent(new Event("fewer-open-settings-account"));
     return false;
   };
@@ -348,18 +161,20 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
     }
   }, [user, toast]);
 
+  // The header names the theme on screen, so the saved list has to be loaded
+  // when the dialog opens, not only when its menu is opened.
+  useEffect(() => {
+    if (themeEditorOpen) void loadThemes();
+  }, [themeEditorOpen, loadThemes]);
+
   const handleSaveTheme = async () => {
-    if (!user) return;
+    if (!user && !localThemes) return;
     const nameError = validateTextField(saveName, { label: "Name", max: 200, required: true });
     if (nameError) {
       toast({ title: "Could not save theme", description: nameError, variant: "destructive" });
       return;
     }
     const name = safeText(saveName);
-    // One skeleton for both destinations (they differed only in the body):
-    // save, close, clear, reload, then per-destination toast/publish, in that
-    // exact order, and with each destination's own catch default (library
-    // failures describe nothing new, account failures fall back to a generic).
     setSaving(true);
     try {
       let savedId = "";
@@ -377,6 +192,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
       }
       setSaveOpen(false);
       setSaveName("");
+      setBaselineKey(themeKey(customTheme));
       await loadThemes();
       if (localThemes) {
         toast({ title: "Theme saved", description: `"${name}" saved to the theme library.` });
@@ -393,7 +209,6 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
     } catch (err) {
       let msg: string | undefined;
       if (err instanceof Error) msg = err.message;
-      // Library failures describe nothing new; account failures fall back to a generic.
       else if (!localThemes) msg = "Could not save theme";
       toast({ title: "Could not save", description: msg, variant: "destructive" });
     } finally {
@@ -414,8 +229,6 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Publish failed");
-      // Reload shares so the editor stays in sync even if the saved theme name
-      // was edited since the last publish.
       setSharedIds((prev) => new Set(prev).add(id));
       toast({
         title: "Published to the gallery",
@@ -454,7 +267,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
       try {
         await localThemes.remove(id);
         setSavedThemes((themes) => themes.filter((t) => t.id !== id));
-        toast({ title: "Deleted", description: `\"${name}\" removed.` });
+        toast({ title: "Deleted", description: `"${name}" removed.` });
       } catch {
         toast({ title: "Could not delete", variant: "destructive" });
       }
@@ -472,18 +285,19 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
   };
 
   const handleRenameTheme = async (id: string) => {
+    const nameError = validateTextField(renameValue, { label: "Name", max: 200 });
+    if (nameError) {
+      toast({ title: "Could not rename theme", description: nameError, variant: "destructive" });
+      return;
+    }
+    const theme = savedThemes.find((t) => t.id === id);
+    if (!theme) return;
+    const name = safeText(renameValue);
+    if (!name || name === theme.name) {
+      setRenamingId(null);
+      return;
+    }
     if (localThemes) {
-      const nameError = validateTextField(renameValue, { label: "Name", max: 200 });
-      if (nameError) {
-        toast({ title: "Could not rename theme", description: nameError, variant: "destructive" });
-        return;
-      }
-      const name = safeText(renameValue);
-      const theme = savedThemes.find((t) => t.id === id);
-      if (!theme || !name || name === theme.name) {
-        setRenamingId(null);
-        return;
-      }
       try {
         const updated = await localThemes.save(name, theme.theme, id);
         setSavedThemes((themes) => themes.map((t) => (t.id === id ? updated : t)));
@@ -494,18 +308,6 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
       return;
     }
     if (!user) return;
-    const nameError = validateTextField(renameValue, { label: "Name", max: 200 });
-    if (nameError) {
-      toast({ title: "Could not rename theme", description: nameError, variant: "destructive" });
-      return;
-    }
-    const name = safeText(renameValue);
-    const theme = savedThemes.find((t) => t.id === id);
-    if (!theme) return;
-    if (!name || name === theme.name) {
-      setRenamingId(null);
-      return;
-    }
     try {
       // Rename only (upsert with existing id): preserve the saved theme data.
       const res = await fetch("/api/themes", {
@@ -524,26 +326,115 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
     }
   };
 
-  const handleChange = (key: keyof CustomTheme, value: CustomThemeColor) => {
-    // Merge with the current slot so partial updates (e.g. the main color
-    // picker's {color, opacity}) never drop the slot's gradient fields.
-    commitCustomTheme({ [key]: { ...customTheme[key], ...value } } as Partial<CustomTheme>);
-  };
+  /* ------------------------------- ui state -------------------------------- */
+  const [tab, setTab] = useState<ThemeTabId>("canvas");
+  const [selectedSlot, setSelectedSlot] = useState<SlotId | null>(null);
+  const [hoverSlot, setHoverSlot] = useState<SlotId | null>(null);
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [minimized, setMinimized] = useState(false);
+  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const dragStartRef = useRef({ x: 0, y: 0, posX: 0, posY: 0 });
 
-  /** Patch a slot, preserving gradient fields and opacity unless overridden. */
-  const patchSlot = useCallback(
-    (key: keyof CustomTheme, patch: Partial<CustomThemeColor>) => {
-      const current = customTheme[key];
-      handleChange(key, { ...current, ...patch });
+  /* --------------------------- identity and dirty -------------------------- */
+  const identity = useMemo(() => themeIdentity(customTheme, savedThemes), [customTheme, savedThemes]);
+  const [baselineKey, setBaselineKey] = useState(() => themeKey(customTheme));
+  const dirty = themeKey(customTheme) !== baselineKey;
+
+  /* -------------------------------- history -------------------------------- */
+  const [history, setHistory] = useState<ThemeHistory>(EMPTY_THEME_HISTORY);
+  const lastChangeAtRef = useRef(0);
+  const prevThemeRef = useRef(customTheme);
+  const applyingRef = useRef(false);
+
+  useEffect(() => {
+    const prev = prevThemeRef.current;
+    if (prev === customTheme) return;
+    prevThemeRef.current = customTheme;
+    if (applyingRef.current) {
+      applyingRef.current = false;
+      return;
+    }
+    const next = pushThemeHistory(history, prev, Date.now(), lastChangeAtRef.current);
+    lastChangeAtRef.current = next.lastAt;
+    setHistory(next.history);
+    // `history` is not a dependency on purpose: undo/redo set it and the theme
+    // together, and the applyingRef guard skips their customTheme change.
+  }, [customTheme]);
+
+  const undo = useCallback(() => {
+    const res = undoTheme(history, customTheme);
+    if (!res) return;
+    setHistory(res.history);
+    lastChangeAtRef.current = 0;
+    applyingRef.current = true;
+    commitCustomTheme(res.theme);
+  }, [history, customTheme, commitCustomTheme]);
+
+  const redo = useCallback(() => {
+    const res = redoTheme(history, customTheme);
+    if (!res) return;
+    setHistory(res.history);
+    lastChangeAtRef.current = 0;
+    applyingRef.current = true;
+    commitCustomTheme(res.theme);
+  }, [history, customTheme, commitCustomTheme]);
+
+  const canUndo = history.past.length > 0;
+  const canRedo = history.future.length > 0;
+
+  // Escape closes the open slot editor first, then the dialog. Ctrl+Z /
+  // Ctrl+Shift+Z undo and redo the theme (global shortcuts are already off
+  // while any dialog is open, and an input owns its own undo).
+  useEffect(() => {
+    if (!themeEditorOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (selectedSlot) setSelectedSlot(null);
+        else setThemeEditorOpen(false);
+        return;
+      }
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      e.preventDefault();
+      if (e.shiftKey) redo();
+      else undo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [themeEditorOpen, selectedSlot, undo, redo, setThemeEditorOpen]);
+
+  const applyTheme = useCallback(
+    (theme: CustomTheme) => {
+      commitCustomTheme(theme);
+      setBaselineKey(themeKey(theme));
+      setSelectedSlot(null);
     },
-    [customTheme, handleChange],
+    [commitCustomTheme],
   );
 
-  /** Set (or clear, with null) one hierarchy level's card body. The list is
-   *  padded to the full slot count so an index never shifts. */
+  const resetAll = useCallback(() => {
+    resetToDefaultTheme();
+    setBaselineKey(themeKey(DEFAULT_CUSTOM_THEME));
+    setSelectedSlot(null);
+    setResetOpen(false);
+  }, [resetToDefaultTheme]);
+
+  /* ------------------------------ slot edits -------------------------------- */
+  const handleSlotChange = useCallback(
+    (key: PaletteKey, patch: Partial<CustomThemeColor>) => {
+      const current = useGraphStore.getState().customTheme[key];
+      commitCustomTheme({ [key]: { ...current, ...patch } } as Partial<CustomTheme>);
+    },
+    [commitCustomTheme],
+  );
+
   const setLevelColor = useCallback(
     (kind: "folder" | "file", slot: number, value: CustomThemeColor | null) => {
-      const current = customTheme.cardBgByLevel ?? {};
+      const current = useGraphStore.getState().customTheme.cardBgByLevel ?? {};
       const list: (CustomThemeColor | null)[] = Array.from(
         { length: CARD_LEVEL_SLOTS },
         (_, i) => current[kind]?.[i] ?? null,
@@ -551,107 +442,48 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
       list[slot] = value;
       commitCustomTheme({ cardBgByLevel: { ...current, [kind]: list } });
     },
-    [customTheme, commitCustomTheme],
+    [commitCustomTheme],
   );
 
-  const toggleGradient = useCallback(
-    (key: keyof CustomTheme) => {
-      const current = customTheme[key];
-      const has = Boolean(current.gradientTo && current.gradientTo.length > 0);
-      if (has) {
-        patchSlot(key, { gradientTo: null, gradientAngle: 135 });
-      } else {
-        // Suggest a sensible endpoint (darker for light colors, lighter for dark).
-        patchSlot(key, { gradientTo: suggestGradientEnd(current.color), gradientAngle: 135 });
-      }
-    },
-    [customTheme, patchSlot],
+  /* -------------------------------- audit ----------------------------------- */
+  const audit = useMemo(() => contrastAudit(customTheme), [customTheme]);
+  const fixAll = useCallback(() => {
+    const { theme, fixed } = fixAllContrast(useGraphStore.getState().customTheme);
+    if (!fixed) return;
+    commitCustomTheme(theme);
+    toast({
+      title: "Contrast fixed",
+      description: `${fixed} colour${fixed === 1 ? "" : "s"} adjusted to reach its target.`,
+    });
+  }, [commitCustomTheme, toast]);
+
+  const highlightSlot = hoverSlot ?? selectedSlot;
+  const highlightParts = useMemo(
+    () => (highlightSlot ? slotPreviewParts(highlightSlot) : null),
+    [highlightSlot],
   );
 
-  const updateGradientEnd = useCallback(
-    (key: keyof CustomTheme, c: string) => {
-      patchSlot(key, { gradientTo: normalizeGradientEnd(c) });
-    },
-    [patchSlot],
-  );
-
-  const handleColorChange = (key: string, c: string) => {
-    handleChange(key as keyof CustomTheme, hexAlphaToColorOpacity(c, customTheme[key as keyof CustomTheme].opacity));
-  };
-
-  const getColorWithAlpha = (key: string) => {
-    const theme = customTheme[key as keyof CustomTheme];
-    return colorOpacityToHexAlpha(theme.color, theme.opacity);
-  };
-
-  const isGradientOnKey = (key: string) =>
-    isGradientOn(customTheme[key as keyof CustomTheme]);
-
-  // --- per-section undo -------------------------------------------------
-  // Diff-based: an effect watches the store's customTheme and records a
-  // snapshot of each section *before* it changes. Coalescing collapses a
-  // picker drag into one step. History lives in component state, the dialog
-  // instance stays mounted (FewerApp renders it unconditionally), so undo
-  // survives open/close/minimize within the session.
-  const [sectionStacks, setSectionStacks] = useState<Record<string, Partial<CustomTheme>[]>>({});
-  const prevThemeRef = useRef(customTheme);
-  const lastChangeAtRef = useRef<Record<string, number>>({});
-  const undoingRef = useRef(false);
-
+  /* ------------------------ position, drag, minimize ----------------------- */
   useEffect(() => {
-    const prev = prevThemeRef.current;
-    if (prev === customTheme) return;
-    const { stacks } = recordSectionChange(
-      THEME_EDITOR_SECTIONS,
-      prev,
-      customTheme,
-      sectionStacks,
-      lastChangeAtRef.current,
-      Date.now(),
-      undoingRef.current,
+    setPosition(
+      clampPosition(
+        Math.max(0, window.innerWidth - dialogWidth(window.innerWidth) - 20),
+        Math.max(TOP_OFFSET, window.innerHeight / 2 - 280),
+        window.innerWidth,
+        window.innerHeight,
+      ),
     );
-    lastChangeAtRef.current = {}; // reset burst timers after any change
-    prevThemeRef.current = customTheme;
-    setSectionStacks(stacks);
-  }, [customTheme, sectionStacks]);
-
-  const undoSection = useCallback(
-    (sectionTitle: string) => {
-      const currentStack = sectionStacks[sectionTitle] ?? [];
-      const { snapshot, stack } = popSectionUndo(currentStack);
-      if (!snapshot) return;
-      undoingRef.current = true;
-      lastChangeAtRef.current[sectionTitle] = 0; // next real edit starts a fresh burst
-      setSectionStacks((s) => ({ ...s, [sectionTitle]: stack }));
-      commitCustomTheme(snapshot);
-      // Release on next tick so the resulting store change isn't recorded.
-      queueMicrotask(() => { undoingRef.current = false; });
-    },
-    [sectionStacks, commitCustomTheme],
-  );
-
-  // Position + minimize + drag state
-  const [position, setPosition] = useState({ x: 0, y: 0 });
-  const [minimized, setMinimized] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const dragStartRef = useRef({ x: 0, y: 0, posX: 0, posY: 0 });
-
-  useEffect(() => {
-    setPosition(clampPosition(
-      Math.max(0, window.innerWidth - dialogWidth(window.innerWidth) - 20),
-      Math.max(TOP_OFFSET, window.innerHeight / 2 - 250),
-      window.innerWidth,
-      window.innerHeight,
-    ));
   }, []);
 
-  const handlePointerDown = useCallback((e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest("button, input, [role='slider']")) return;
-    setIsDragging(true);
-    dragStartRef.current = { x: e.clientX, y: e.clientY, posX: position.x, posY: position.y };
-    e.preventDefault();
-  }, [position]);
+  const handlePointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      if ((e.target as HTMLElement).closest("button, input, [role='slider'], [role='tab']")) return;
+      setIsDragging(true);
+      dragStartRef.current = { x: e.clientX, y: e.clientY, posX: position.x, posY: position.y };
+      e.preventDefault();
+    },
+    [position],
+  );
 
   useEffect(() => {
     if (!isDragging) return;
@@ -673,83 +505,224 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
   }, [isDragging]);
 
   const handleMinimize = useCallback(() => {
-    // minimize = close + remember: drop open state so the toolbar button's
-    // setThemeEditorOpen(true) becomes a real false->true transition later.
-    setMinimized(true)
-    setThemeEditorOpen(false)
-  }, [])
+    // minimize = close + remember: the toolbar button's setThemeEditorOpen(true)
+    // then reads as a real false->true transition later.
+    setMinimized(true);
+    setThemeEditorOpen(false);
+  }, [setThemeEditorOpen]);
 
-  // Un-minimize on any genuine open transition (e.g. the toolbar button reopens).
-  // Must run before the early returns below (rules-of-hooks).
+  // Un-minimize on any genuine open transition. Must run before the early
+  // returns below (rules-of-hooks).
   useEffect(() => {
-    if (themeEditorOpen) setMinimized(false)
-  }, [themeEditorOpen])
+    if (themeEditorOpen) setMinimized(false);
+  }, [themeEditorOpen]);
 
-  // Minimized: small docked pill (draggable, snaps to edges). Check this BEFORE
-  // the !themeEditorOpen guard so the pill survives the close.
   if (minimized) {
     return (
       <MinimizedDialogPill
         icon={<Palette className="h-3.5 w-3.5" />}
         label="Theme"
-        onRestore={() => { setMinimized(false); setThemeEditorOpen(true); }}
+        onRestore={() => {
+          setMinimized(false);
+          setThemeEditorOpen(true);
+        }}
       />
-    )
+    );
   }
 
-  if (!themeEditorOpen) return null
+  if (!themeEditorOpen) return null;
 
-  // Group presets by category
-  const groupedPresets = THEME_PRESETS.reduce((acc, preset) => {
-    if (!acc[preset.category]) acc[preset.category] = [];
-    acc[preset.category].push(preset);
-    return acc;
-  }, {} as Record<string, typeof THEME_PRESETS>);
+  const groupedPresets = THEME_PRESETS.reduce(
+    (acc, preset) => {
+      if (!acc[preset.category]) acc[preset.category] = [];
+      acc[preset.category].push(preset);
+      return acc;
+    },
+    {} as Record<string, typeof THEME_PRESETS>,
+  );
 
-  // Full dialog
+  const activeTab = THEME_TABS.find((t) => t.id === tab) ?? THEME_TABS[0];
+
   return (
     <div
       ref={dialogRef}
+      data-theme-editor=""
       className="fixed z-50 flex flex-col rounded-2xl border border-border/60 bg-background/95 backdrop-blur-xl shadow-2xl overflow-hidden"
       style={{ left: position.x, top: position.y, width: dialogWidth(window.innerWidth), maxHeight: "85vh", touchAction: "none" }}
     >
-      {/* Header - draggable */}
+      {/* Header: theme identity, undo/redo, save, reset, minimize, close */}
       <div
-        className="flex items-center justify-between border-b border-border/40 px-3 py-2 cursor-grab select-none"
+        className="flex items-center justify-between gap-1 border-b border-border/40 px-2 py-1.5 cursor-grab select-none"
         onPointerDown={handlePointerDown}
       >
-        <div className="flex items-center gap-2">
-          <GripVertical className="h-4 w-4 text-muted-foreground/50" />
-          <Label className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-            <Palette className="h-3.5 w-3.5" />
-            Custom Theme
-          </Label>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <GripVertical className="h-4 w-4 shrink-0 text-muted-foreground/50" />
+          <Popover
+            open={themesOpen}
+            onOpenChange={(open) => {
+              setThemesOpen(open);
+              if (open) void loadThemes();
+            }}
+          >
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                title="Themes"
+                className="flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-background/60"
+              >
+                <Palette className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{themeIdentityLabel(identity)}</span>
+                {dirty && (
+                  <span
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500"
+                    title="Unsaved changes"
+                    aria-label="Unsaved changes"
+                  />
+                )}
+                <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[calc(min(420px,100vw-16px)-24px)] p-1.5 max-h-[320px] overflow-y-auto" align="start">
+              <div className="mb-1.5">
+                <div className="flex items-center justify-between px-2 py-1 text-2xs font-semibold text-muted-foreground/40">
+                  <span>Saved</span>
+                  {themesLoading && <Loader2 className="h-2.5 w-2.5 animate-spin" />}
+                </div>
+                {can("savedThemes", tier) && savedThemes.length > 0 ? (
+                  savedThemes.map((t) => (
+                    <div key={t.id} className="group flex w-full items-center gap-2 rounded-md px-2 py-1 text-2xs text-left">
+                      <div className="flex shrink-0 gap-0.5">
+                        <div className="h-2.5 w-2.5 rounded-full" style={{ background: t.theme.folderIcon?.color }} />
+                        <div className="h-2.5 w-2.5 rounded-full" style={{ background: t.theme.fileIcon?.color }} />
+                        <div className="h-2.5 w-2.5 rounded-full" style={{ background: t.theme.background?.color }} />
+                      </div>
+                      {renamingId === t.id ? (
+                        <Input
+                          value={renameValue}
+                          onChange={(e) => setRenameValue(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") void handleRenameTheme(t.id);
+                            if (e.key === "Escape") setRenamingId(null);
+                          }}
+                          autoFocus
+                          onClick={(e) => e.stopPropagation()}
+                          className="h-6 min-w-0 flex-1 px-1.5 text-xs"
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            applyTheme(t.theme);
+                            setThemesOpen(false);
+                          }}
+                          className="flex min-w-0 flex-1 items-center gap-1 text-left"
+                          title={`Apply "${t.name}"`}
+                        >
+                          <span className="truncate text-foreground/80">{t.name}</span>
+                        </button>
+                      )}
+                      {renamingId === t.id ? (
+                        <>
+                          <button type="button" onClick={() => void handleRenameTheme(t.id)} className="shrink-0 rounded p-0.5 text-green-500 transition-colors hover:bg-foreground/10" title="Save name">
+                            <Check className="h-3 w-3" />
+                          </button>
+                          <button type="button" onClick={() => setRenamingId(null)} className="shrink-0 rounded p-0.5 text-muted-foreground transition-colors hover:bg-foreground/10" title="Cancel">
+                            <X className="h-3 w-3" />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          {!localThemes && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (sharingId != null) return;
+                                if (sharedIds.has(t.id)) void unpublishTheme(t.id, t.name);
+                                else void publishTheme(t.id, t.name);
+                              }}
+                              className={cn(
+                                "shrink-0 rounded p-0.5 transition-colors",
+                                sharingId === t.id
+                                  ? "animate-pulse text-muted-foreground"
+                                  : sharedIds.has(t.id)
+                                    ? "text-green-600 hover:bg-green-500/10"
+                                    : "text-muted-foreground/50 hover:text-foreground",
+                              )}
+                              title={
+                                sharedIds.has(t.id)
+                                  ? `"${t.name}" is in the gallery: click to unshare`
+                                  : `Publish "${t.name}" to the gallery`
+                              }
+                            >
+                              <Globe className="h-3 w-3" />
+                            </button>
+                          )}
+                          <button type="button" onClick={() => { setRenamingId(t.id); setRenameValue(t.name); }} className="shrink-0 rounded p-0.5 text-muted-foreground/50 transition-colors hover:text-foreground" title="Rename">
+                            <Pencil className="h-3 w-3" />
+                          </button>
+                          <button type="button" onClick={() => void handleDeleteTheme(t.id, t.name)} className="shrink-0 rounded p-0.5 text-muted-foreground/50 transition-colors hover:text-destructive" title={`Delete "${t.name}"`}>
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  ))
+                ) : (
+                  <div className="flex items-center gap-1.5 px-2 py-1.5 text-2xs text-muted-foreground/60">
+                    {user || localThemes ? "No saved themes yet. Use Save to store one." : "Sign in to sync custom themes to your account."}
+                  </div>
+                )}
+              </div>
+              {Object.entries(groupedPresets).map(([category, presets]) => (
+                <div key={category} className="mb-1.5">
+                  <div className="px-2 py-1 text-2xs font-semibold text-muted-foreground/40">{category}</div>
+                  {presets.map((preset) => (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      onClick={() => {
+                        applyTheme(preset.theme);
+                        setThemesOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-2xs transition-colors hover:bg-muted/50"
+                    >
+                      <div className="flex shrink-0 gap-0.5">
+                        <div className="h-2.5 w-2.5 rounded-full" style={{ background: preset.theme.folderIcon.color }} />
+                        <div className="h-2.5 w-2.5 rounded-full" style={{ background: preset.theme.fileIcon.color }} />
+                        <div className="h-2.5 w-2.5 rounded-full" style={{ background: preset.theme.background.color }} />
+                      </div>
+                      <span className="text-foreground/80">{preset.name}</span>
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </PopoverContent>
+          </Popover>
         </div>
-        <div className="flex items-center gap-1">
+
+        <div className="flex shrink-0 items-center gap-0.5">
+          <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z)" aria-label="Undo">
+            <Undo2 className="h-3 w-3" />
+          </Button>
+          <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
+            <Redo2 className="h-3 w-3" />
+          </Button>
           <Popover open={saveOpen} onOpenChange={setSaveOpen}>
             <PopoverTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 gap-1 px-2 text-2xs"
-                disabled={saving}
-                title="Save this theme to your account"
-              >
+              <Button variant="ghost" size="sm" className="h-6 gap-1 px-2 text-2xs" disabled={saving} title="Save this theme to your account" aria-label="Save theme">
                 {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
                 Save
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-72 p-2 space-y-2" align="start" sideOffset={4}>
-              <Label className="text-2xs font-medium text-muted-foreground">
-                Save custom theme
-              </Label>
+              <Label className="text-2xs font-medium text-muted-foreground">Save custom theme</Label>
               <Input
                 value={saveName}
                 onChange={(e) => setSaveName(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
-                    handleSaveTheme();
+                    void handleSaveTheme();
                   }
                 }}
                 placeholder="Theme name…"
@@ -759,10 +732,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
               {user && (
                 <>
                   <label className="flex cursor-pointer items-center gap-2">
-                    <Checkbox
-                      checked={shareGallery}
-                      onCheckedChange={(checked) => setShareGallery(checked === true)}
-                    />
+                    <Checkbox checked={shareGallery} onCheckedChange={(checked) => setShareGallery(checked === true)} />
                     <span className="text-2xs text-foreground/80">Share to the community gallery</span>
                   </label>
                   {shareGallery && (
@@ -783,363 +753,189 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
                   )}
                 </>
               )}
-              <Button size="sm" className="w-full h-8 text-xs" disabled={saving} onClick={handleSaveTheme}>
+              <Button size="sm" className="w-full h-8 text-xs" disabled={saving} onClick={() => void handleSaveTheme()}>
                 {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
                 {localThemes ? "Save theme" : user && shareGallery ? "Save & publish" : "Save to account"}
               </Button>
             </PopoverContent>
           </Popover>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 gap-1 px-2 text-2xs"
-            onClick={resetToDefaultTheme}
-            title="Reset to the default custom theme"
-          >
-            <RotateCcw className="h-3 w-3" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 w-6 p-0"
-            onClick={handleMinimize}
-            title="Minimize to dock"
-          >
+          <Popover open={resetOpen} onOpenChange={setResetOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="sm" className="h-6 w-6 p-0" title="Reset to the default custom theme" aria-label="Reset to the default custom theme">
+                <RotateCcw className="h-3 w-3" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-56 p-2 space-y-2" align="end">
+              <p className="text-2xs text-muted-foreground">Reset every colour, gradient and depth colour to the default theme?</p>
+              <div className="flex justify-end gap-1.5">
+                <Button variant="ghost" size="sm" className="h-7 text-2xs" onClick={() => setResetOpen(false)}>
+                  Cancel
+                </Button>
+                <Button size="sm" className="h-7 text-2xs" onClick={resetAll}>
+                  Reset
+                </Button>
+              </div>
+            </PopoverContent>
+          </Popover>
+          <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={handleMinimize} title="Minimize to dock" aria-label="Minimize">
             <Minus className="h-3.5 w-3.5" />
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 w-6 p-0"
-            onClick={() => setThemeEditorOpen(false)}
-          >
+          <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => setThemeEditorOpen(false)} title="Close" aria-label="Close">
             <X className="h-3.5 w-3.5" />
           </Button>
         </div>
       </div>
 
-      {/* Content - scrollable */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-3">
-        {/* Preset Themes */}
-        <div className="space-y-1.5">
-          <Label className="text-2xs font-semibold text-muted-foreground/60">
-            Preset Themes
-          </Label>
-          <Popover
-            open={presetOpen}
-            onOpenChange={(open) => {
-              setPresetOpen(open);
-              if (open) loadThemes();
-            }}
-          >
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                className="flex w-full items-center justify-between rounded-lg border border-border/40 bg-background/60 px-2.5 py-1.5 text-2xs text-foreground hover:bg-background/80 transition-colors"
-              >
-                <span>Select a theme preset...</span>
-                <ChevronDown className="h-3 w-3 text-muted-foreground" />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[calc(min(360px,100vw-16px)-24px)] p-1.5 max-h-[300px] overflow-y-auto" align="start">
-              {/* Saved-to-cloud themes, grouped under "Custom" */}
-              <div key="custom" className="mb-1.5">
-                <div className="flex items-center justify-between px-2 py-1 text-2xs font-semibold text-muted-foreground/40">
-                  <span>Custom</span>
-                  {themesLoading && <Loader2 className="h-2.5 w-2.5 animate-spin" />}
-                </div>
-                {can("savedThemes", tier) && savedThemes.length > 0 ? (
-                  savedThemes.map((t) => (
-                    <div
-                      key={t.id}
-                      className="group flex w-full items-center gap-2 rounded-md px-2 py-1 text-2xs text-left"
-                    >
-                      <div className="flex gap-0.5 shrink-0">
-                        <div className="h-2.5 w-2.5 rounded-full" style={{ background: t.theme.folderIcon?.color }} />
-                        <div className="h-2.5 w-2.5 rounded-full" style={{ background: t.theme.fileIcon?.color }} />
-                        <div className="h-2.5 w-2.5 rounded-full" style={{ background: t.theme.background?.color }} />
-                      </div>
-                      {renamingId === t.id ? (
-                        <Input
-                          value={renameValue}
-                          onChange={(e) => setRenameValue(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") handleRenameTheme(t.id);
-                            if (e.key === "Escape") setRenamingId(null);
-                          }}
-                          autoFocus
-                          onClick={(e) => e.stopPropagation()}
-                          className="h-6 flex-1 min-w-0 text-xs px-1.5"
-                        />
-                      ) : (
-                        <button
-                          onClick={() => commitCustomTheme(t.theme)}
-                          className="flex flex-1 min-w-0 items-center gap-1 text-left"
-                          title={`Apply "${t.name}"`}
-                        >
-                          <span className="truncate text-foreground/80">{t.name}</span>
-                        </button>
-                      )}
-                      {renamingId === t.id ? (
-                        <>
-                          <button
-                            onClick={() => handleRenameTheme(t.id)}
-                            className="shrink-0 rounded p-0.5 text-green-500 hover:bg-foreground/10 transition-colors"
-                            title="Save name"
-                          >
-                            <Check className="h-3 w-3" />
-                          </button>
-                          <button
-                            onClick={() => setRenamingId(null)}
-                            className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-foreground/10 transition-colors"
-                            title="Cancel"
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          {!localThemes && (
-                          <button
-                            onClick={() => {
-                              const shared = sharedIds.has(t.id);
-                              if (sharingId == null) {
-                                if (shared) unpublishTheme(t.id, t.name);
-                                else publishTheme(t.id, t.name);
-                              }
-                            }}
-                            className={`shrink-0 rounded p-0.5 transition-colors ${
-                              sharingId === t.id
-                                ? "text-muted-foreground animate-pulse"
-                                : sharedIds.has(t.id)
-                                  ? "text-green-600 hover:bg-green-500/10"
-                                  : "text-muted-foreground/50 hover:text-foreground"
-                            }`}
-                            title={
-                              sharedIds.has(t.id)
-                                ? `"${t.name}" is in the gallery: click to unshare`
-                                : `Publish "${t.name}" to the gallery`
-                            }
-                          >
-                            <Globe className="h-3 w-3" />
-                          </button>
-                          )}
-                          <button
-                            onClick={() => { setRenamingId(t.id); setRenameValue(t.name); }}
-                            className="shrink-0 rounded p-0.5 text-muted-foreground/50 hover:text-foreground transition-colors"
-                            title="Rename"
-                          >
-                            <Pencil className="h-3 w-3" />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteTheme(t.id, t.name)}
-                            className="shrink-0 rounded p-0.5 text-muted-foreground/50 hover:text-destructive transition-colors"
-                            title={`Delete "${t.name}"`}
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  ))
-                ) : (
-                  <div className="flex items-center gap-1.5 px-2 py-1.5 text-2xs text-muted-foreground/60">
-                    {user || localThemes ? "No saved themes yet. Use Save to store one." : "Sign in to sync custom themes to your account."}
-                  </div>
-                )}
-              </div>
-              {Object.entries(groupedPresets).map(([category, presets]) => (
-                <div key={category} className="mb-1.5">
-                  <div className="px-2 py-1 text-2xs font-semibold text-muted-foreground/40">
-                    {category}
-                  </div>
-                  {presets.map((preset) => (
-                    <button
-                      key={preset.name}
-                      onClick={() => commitCustomTheme(preset.theme)}
-                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-2xs hover:bg-muted/50 transition-colors text-left"
-                    >
-                      <div className="flex gap-0.5 shrink-0">
-                        <div className="h-2.5 w-2.5 rounded-full" style={{ background: preset.theme.folderIcon.color }} />
-                        <div className="h-2.5 w-2.5 rounded-full" style={{ background: preset.theme.fileIcon.color }} />
-                        <div className="h-2.5 w-2.5 rounded-full" style={{ background: preset.theme.background.color }} />
-                      </div>
-                      <span className="text-foreground/80">{preset.name}</span>
-                    </button>
-                  ))}
-                </div>
-              ))}
-            </PopoverContent>
-          </Popover>
+      {/* Preview, tabs, audit and rows: the only scrolling part */}
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+        <ThemePreview theme={customTheme} highlight={highlightParts} />
+
+        <div role="tablist" aria-label="Theme sections" className="flex gap-1">
+          {THEME_TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => {
+                setTab(t.id);
+                setSelectedSlot(null);
+              }}
+              className={cn(
+                "flex-1 rounded-md border px-1.5 py-1 text-2xs font-medium transition-colors",
+                tab === t.id
+                  ? "border-primary/60 bg-primary/10 text-foreground"
+                  : "border-border/40 text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {t.title}
+            </button>
+          ))}
         </div>
-        {THEME_EDITOR_SECTIONS.map((section) => (
-          <div key={section.title} className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <Label className="text-2xs font-semibold text-muted-foreground/60">
-                {section.title}
-              </Label>
+
+        {audit.length > 0 && (
+          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2 py-1.5">
+            <div className="flex items-center gap-2 text-2xs">
+              <span className="font-semibold text-amber-700 dark:text-amber-400">
+                {audit.length} pair{audit.length === 1 ? "" : "s"} below target
+              </span>
               <button
                 type="button"
-                onClick={() => undoSection(section.title)}
-                disabled={sectionUndoDepth(section.title, sectionStacks) === 0}
-                title={`Undo changes to ${section.title}`}
-                className="rounded-md p-0.5 text-muted-foreground/60 transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
+                onClick={fixAll}
+                className="ml-auto rounded border border-amber-500/50 px-1.5 py-0.5 font-semibold text-amber-700 hover:bg-amber-500/20 dark:text-amber-400"
               >
-                <Undo2 className="h-3 w-3" />
+                Fix all
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuditOpen((v) => !v)}
+                aria-expanded={auditOpen}
+                className="rounded px-1 py-0.5 text-muted-foreground hover:text-foreground"
+              >
+                {auditOpen ? "Hide" : "Show"}
               </button>
             </div>
-            <div className="space-y-1.5">
-              {section.keys.map((meta) => (
-                <div key={meta.key}>
-                  <div
-                    className="flex items-center justify-between gap-2 rounded-lg border border-border/40 bg-background/40 px-2 py-1.5 cursor-pointer hover:bg-background/60 transition-colors"
-                    onClick={() => setExpandedPicker(expandedPicker === meta.key ? null : meta.key)}
-                  >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <div
-                        className="h-5 w-5 shrink-0 rounded-md border border-border"
-                        style={{ background: toCssValue(customTheme[meta.key]) }}
-                        title={`${meta.label}: ${meta.description}`}
-                      />
-                      <Label
-                        className="truncate text-2xs font-medium text-foreground/80"
-                        title={`${meta.label}: ${meta.description}`}
+            {auditOpen && (
+              <ul className="mt-1.5 space-y-1">
+                {audit.map((f) => (
+                  <li key={f.id} className="flex items-center gap-2 text-2xs text-foreground/80">
+                    <span className="truncate">{f.label}</span>
+                    <span className="shrink-0 tabular-nums text-amber-700 dark:text-amber-400">
+                      {f.ratio.toFixed(1)}:1 / {f.target}:1
+                    </span>
+                    {f.fix && (
+                      <button
+                        type="button"
+                        onClick={() => handleSlotChange(f.id as PaletteKey, { color: f.fix as string })}
+                        className="ml-auto shrink-0 rounded border border-amber-500/50 px-1.5 py-0.5 font-semibold text-amber-700 hover:bg-amber-500/20 dark:text-amber-400"
                       >
-                        {meta.label}
-                      </Label>
-                      {meta.gradientCssVar && isGradientOnKey(meta.key) && (
-                        <span className="shrink-0 rounded-sm border border-border/60 bg-muted/40 px-1 py-px text-2xs font-semibold text-muted-foreground">
-                          Gradient
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                      <ContrastControls
-                        theme={customTheme}
-                        slotKey={meta.key as PaletteKey}
-                        onFix={(color) =>
-                          handleChange(meta.key, { color, opacity: customTheme[meta.key].opacity })
-                        }
-                      />
-                      <input
-                        type="text"
-                        value={customTheme[meta.key].color}
-                        onChange={(e) =>
-                          handleChange(meta.key, { color: e.target.value, opacity: customTheme[meta.key].opacity })
-                        }
-                        className="w-20 rounded-md border border-border bg-background px-1.5 py-1 font-mono text-2xs text-foreground"
-                      />
-                    </div>
-                  </div>
-                  {expandedPicker === meta.key && (
-                    <div className="mt-2 rounded-lg border border-border/40 bg-background/60 p-3 space-y-3">
-                      <div className="rounded-lg overflow-hidden">
-                        <HexAlphaColorPicker
-                          color={getColorWithAlpha(meta.key)}
-                          onChange={(c) => handleColorChange(meta.key, c)}
-                          style={{ width: "100%", height: 160 }}
-                        />
-                      </div>
-                      {meta.gradientCssVar && (
-                        <div className="space-y-2 rounded-lg border border-border/40 bg-background/40 p-2">
-                          <div className="flex items-center justify-between">
-                            <Label className="text-2xs font-semibold text-muted-foreground/60">
-                              Gradient
-                            </Label>
-                            <button
-                              type="button"
-                              onClick={() => toggleGradient(meta.key)}
-                              className={`rounded-md border px-2 py-0.5 text-2xs font-medium transition-colors ${
-                                isGradientOnKey(meta.key)
-                                  ? "border-border/60 bg-foreground/5 text-foreground"
-                                  : "border-border/40 text-muted-foreground hover:text-foreground"
-                              }`}
-                            >
-                              {isGradientOnKey(meta.key) ? "On" : "Add"}
-                            </button>
-                          </div>
-                          {isGradientOnKey(meta.key) && (
-                            <div className="space-y-3">
-                              <div
-                                className="h-4 w-full rounded-md border border-border"
-                                style={{ background: toCssValue(customTheme[meta.key]) }}
-                                title="Gradient preview"
-                              />
-                              <div className="rounded-lg overflow-hidden">
-                                <HexAlphaColorPicker
-                                  color={colorOpacityToHexAlpha(
-                                    customTheme[meta.key].gradientTo!,
-                                    customTheme[meta.key].opacity,
-                                  )}
-                                  onChange={(c) => updateGradientEnd(meta.key, c)}
-                                  style={{ width: "100%", height: 160 }}
-                                />
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <div className="relative flex-1">
-                                  <HexColorInput
-                                    color={customTheme[meta.key].gradientTo!}
-                                    onChange={(c) => updateGradientEnd(meta.key, c)}
-                                    prefixed
-                                    className="w-full rounded-md border border-border bg-background px-2 py-1.5 pl-5 font-mono text-xs text-foreground"
-                                  />
-                                  <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-2xs text-muted-foreground">
-                                    #
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <Label className="shrink-0 text-2xs text-muted-foreground">
-                                  Angle
-                                </Label>
-                                <input
-                                  type="range"
-                                  min={0}
-                                  max={360}
-                                  step={15}
-                                  value={customTheme[meta.key].gradientAngle ?? 135}
-                                  onChange={(e) =>
-                                    patchSlot(meta.key, { gradientAngle: Number(e.target.value) })
-                                  }
-                                  className="flex-1 cursor-pointer accent-foreground"
-                                  title="Gradient angle (degrees)"
-                                />
-                                <span className="shrink-0 w-10 text-right font-mono text-xs tabular-nums text-foreground/70">
-                                  {customTheme[meta.key].gradientAngle ?? 135}°
-                                </span>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                      <div className="flex items-center gap-2">
-                        <div className="relative flex-1">
-                          <HexColorInput
-                            color={customTheme[meta.key].color}
-                            onChange={(c) => handleChange(meta.key, { color: c, opacity: customTheme[meta.key].opacity })}
-                            prefixed
-                            className="w-full rounded-md border border-border bg-background px-2 py-1.5 pl-5 font-mono text-xs text-foreground"
-                          />
-                          <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-2xs text-muted-foreground">#</span>
-                        </div>
-                        <span className="shrink-0 rounded-md border border-border bg-background px-2 py-1.5 font-mono text-xs tabular-nums text-foreground/70">
-                          {Math.round(customTheme[meta.key].opacity * 100)}%
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
+                        Fix
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-        ))}
-        <CardLevelColors
-          theme={customTheme}
-          expanded={expandedPicker}
-          onToggle={setExpandedPicker}
-          onChange={setLevelColor}
-        />
+        )}
+
+        {tab === "depth" ? (
+          <div className="space-y-2">
+            <p className="text-2xs leading-snug text-muted-foreground/70">
+              A card&apos;s body follows its depth in the tree. Unset levels keep the flat body colour,
+              and 4+ paints that level and everything deeper. Text and icons adjust to each card
+              colour automatically.
+            </p>
+            {(["folder", "file"] as const).map((kind) => (
+              <div key={kind} className="space-y-1">
+                <Label className="text-2xs text-muted-foreground/70">
+                  {kind === "folder" ? "Folder cards" : "File cards"}
+                </Label>
+                <div className="space-y-1">
+                  {Array.from({ length: CARD_LEVEL_SLOTS }, (_, slot) => {
+                    const id = levelSlotId(kind, slot);
+                    const c = cardLevelColor(customTheme, kind, slot);
+                    const flat = customTheme[kind === "folder" ? "folderBg" : "fileBg"];
+                    const measured = c ? levelSlotContrast(customTheme, kind, slot) : null;
+                    const name =
+                      slot === 0 ? "Top level" : slot === CARD_LEVEL_SLOTS - 1 ? `Level ${slot} and deeper` : `Level ${slot}`;
+                    return (
+                      <ThemeSlotRow
+                        key={id}
+                        id={id}
+                        label={name}
+                        ariaLabel={`${kind === "folder" ? "Folder" : "File"} ${name}`}
+                        swatch={toCssValue(c ?? flat)}
+                        valueText={c ? `${c.color} ${Math.round(c.opacity * 100)}%` : "Inherits body"}
+                        selected={selectedSlot === id}
+                        contrast={measured ? { ratio: measured.ratio, target: measured.target } : null}
+                        onSelect={(sid) => setSelectedSlot((prev) => (prev === sid ? null : sid))}
+                        onHover={setHoverSlot}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-1">
+            {activeTab.keys.map((meta) => {
+              const key = meta.key as PaletteKey;
+              const slot = customTheme[key];
+              const measured = slotContrast(customTheme, key);
+              return (
+                <ThemeSlotRow
+                  key={key}
+                  id={key}
+                  label={meta.label}
+                  description={meta.description}
+                  swatch={toCssValue(slot)}
+                  valueText={`${slot.color} ${Math.round(slot.opacity * 100)}%`}
+                  badge={meta.gradientCssVar && isGradientOn(slot) ? "Gradient" : null}
+                  selected={selectedSlot === key}
+                  contrast={measured ? { ratio: measured.ratio, target: measured.target } : null}
+                  onSelect={(sid) => setSelectedSlot((prev) => (prev === sid ? null : sid))}
+                  onHover={setHoverSlot}
+                />
+              );
+            })}
+          </div>
+        )}
       </div>
+
+      <ThemeSlotEditor
+        theme={customTheme}
+        slotId={selectedSlot}
+        onSlotChange={handleSlotChange}
+        onLevelChange={setLevelColor}
+        onFix={(k, color) => handleSlotChange(k, { color })}
+      />
+
     </div>
   );
 }
+
+
+
+

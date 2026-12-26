@@ -3568,25 +3568,26 @@ Each preset is hand-tuned with Open Color values for consistent, accessible cont
 
 ## Custom Theme Editor
 
-Access via Settings → Appearance → Custom Theme (signed-in accounts), or from the command palette (Ctrl+K, then **Theme editor**). Every edit applies as soon as it is made: picking a preset or a saved theme, changing a colour, undoing a section or resetting the palette switches the app to the Custom theme, so an edit made while Light or Dark is active is visible straight away.
+Access via Settings → Appearance → Custom Theme (signed-in accounts), or from the command palette (Ctrl+K, then **Theme editor**). Every edit applies as soon as it is made: picking a preset or a saved theme, changing a colour, undoing or resetting the palette switches the app to the Custom theme, so an edit made while Light or Dark is active is visible straight away.
 
-### Sections
+### What the dialog shows
 
-Colors are grouped into three sections:
-
-- **Canvas & Text**: background, primary/secondary text, hover, handles, connections
-- **Folders**: body, text, secondary text, border, icon
-- **Files**: body, text, secondary text, border, icon
+- **Header**: the theme on screen''s name (a preset, a saved theme, or "Default theme" / "Custom theme"), an amber dot while there are unsaved changes, **Undo** and **Redo** (also Ctrl+Z and Ctrl+Shift+Z while the dialog is open), **Save**, **Reset** (asks first), minimize and close. Click the name to open the themes menu: your saved themes with apply, rename, delete and gallery publish, then the built-in presets by category.
+- **Live preview**: a small tree (a top-level folder, a subfolder, a file card, a child row, a connection and a selection ring) painted from the theme as it stands, so every slot shows what it colours. Hovering or selecting a slot rings the parts of the preview it paints. Depth cards in the preview use the same derived ink the canvas uses.
+- **Tabs**: **Canvas** (background, hover, primary and secondary text, connection line, handle, selection ring), **Folder cards** (body, text, secondary text, icon), **File cards**, and **Depth** (card colours per hierarchy level). Tabs keep the list short instead of one long scroll.
+- **Rows**: one line per colour: swatch, name, WCAG badge and a `#hex NN%` readout. Click a row to edit it.
+- **Anchored editor**: the selected slot opens in a fixed panel at the bottom of the dialog, so the list never moves. It holds the picker, a hex field, an **Opacity** slider, and, for background, folder body and file body, a **Solid / Gradient** switch (gradient end colour and angle live in the same panel). A level slot also shows the text colour it will get, and **Use Folder body** / **Use File body** clears it back to the flat body.
+- **Contrast audit**: when any pair is below its target, a strip under the tabs counts them; **Show** lists each with its ratio and a **Fix**, and **Fix all** repairs every slot that can reach its target.
 
 ### Per-Color Opacity
 
-Each color has an independent opacity slider with live preview swatch. The editor uses a full `HexAlphaColorPicker` with gradient panel, hue strip, and alpha channel.
+Each color has an independent opacity, set with the **Opacity** slider in the anchored editor or the alpha channel of the `HexAlphaColorPicker`. The row readout shows the current percentage.
 
 ### Contrast badges and Fix
 
 Some slots show a WCAG ratio badge: 4.5:1 for text, 3:1 for icons, borders, handles and rings (WCAG 1.4.11). The number is measured **on the surface as painted**, never on the raw swatch: a card body is a tint (12–18% opacity) over the canvas, so "Folder Text" is judged against the folder card you actually see, and edges/handles/rings against the canvas itself. The badge''s tooltip names the exact colour it measured against, so a low number always means a real on-screen problem.
 
-**Fix** appears only while a slot is below target. It moves lightness alone (hue and saturation are preserved) in the direction the surface needs (a dark card gets lighter ink, a light one gets darker), and the edit lands in the per-section undo stack. When no such edit inside a small budget can reach the target, Fix is hidden rather than applying a colour that would not have landed.
+**Fix** appears only while a slot is below target. It moves lightness alone (hue and saturation are preserved) in the direction the surface needs (a dark card gets lighter ink, a light one gets darker), and the change is one undo step. When no such edit inside a small budget can reach the target, Fix is hidden rather than applying a colour that would not have landed. The contrast audit''s **Fix all** does the same for every slot that can be repaired.
 
 ### Draggable & Minimizable
 
@@ -3622,10 +3623,10 @@ All theme colors are exposed as `--fewer-*` CSS variables:
 ### Card colors by level
 
 A card''s body can follow its depth in the tree instead of using one color for
-every folder and one for every file. Under **Card Colors by Level** the editor
-shows five slots for folders and five for files: **Top** (level 0), **1**, **2**,
-**3**, and **4+**, which paints that level and everything deeper. Pick a slot to
-open its picker, or **Use Folder Body** / **Use File Body** to clear it again.
+every folder and one for every file. The **Depth** tab lists five levels for
+folders and five for files: **Top level**, **Level 1**, **Level 2**, **Level 3**
+and **Level 4 and deeper**, which paints that level and everything deeper. Pick a
+row to edit it; **Use Folder body** / **Use File body** clears it again.
 
 An unset slot inherits the flat Folder Body or File Body color, so a theme that
 never opens this section paints exactly as before. The level is read from the

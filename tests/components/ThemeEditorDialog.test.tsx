@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 // Mock boundaries: auth, profile, toast, and fetch.
@@ -45,6 +45,10 @@ function openDialog() {
 function signIn() {
   signedIn = true;
 }
+/** The dialog root, or null when it is not on screen. */
+function dialog(): HTMLElement | null {
+  return document.querySelector("[data-theme-editor]");
+}
 
 beforeEach(() => {
   signedIn = false;
@@ -62,6 +66,7 @@ afterEach(() => {
   // setThemeMode writes theme classes and CSS variables onto <html>; the DOM is
   // shared across component suites, so put it back.
   document.documentElement.className = "";
+  document.documentElement.removeAttribute("data-theme");
   document.documentElement.style.cssText = "";
 });
 
@@ -71,10 +76,15 @@ describe("ThemeEditorDialog", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  test("renders the floating dialog when open", () => {
+  test("renders the floating dialog with the theme's name and a preview", () => {
     openDialog();
     render(<ThemeEditorDialog />);
-    expect(screen.getByText("Custom Theme")).toBeDefined();
+    expect(dialog()).not.toBeNull();
+    // the header names the theme on screen
+    expect(screen.getByTitle("Themes").textContent).toContain("Default theme");
+    // and the preview paints what the slots mean
+    expect(document.querySelector('[data-part="folder0"]')).not.toBeNull();
+    expect(screen.getByRole("tab", { name: "Canvas" })).toBeDefined();
   });
 
   test("minimize shows a dock pill and clicking it restores the dialog", async () => {
@@ -84,7 +94,86 @@ describe("ThemeEditorDialog", () => {
     await user.click(screen.getByTitle("Minimize to dock"));
     expect(screen.getByText("Theme")).toBeDefined();
     await user.click(screen.getByText("Theme"));
-    expect(screen.getByText("Custom Theme")).toBeDefined();
+    expect(dialog()).not.toBeNull();
+  });
+
+  test("tabs swap the slot list without a long scroll", async () => {
+    const user = userEvent.setup();
+    openDialog();
+    render(<ThemeEditorDialog />);
+    // Canvas tab first
+    expect(screen.getByRole("button", { name: /Canvas Background/ })).toBeDefined();
+    expect(screen.queryByRole("button", { name: /Folder Body/ })).toBeNull();
+
+    await user.click(screen.getByRole("tab", { name: "Folder cards" }));
+    expect(screen.getByRole("button", { name: /Folder Body/ })).toBeDefined();
+    expect(screen.queryByRole("button", { name: /Canvas Background/ })).toBeNull();
+
+    await user.click(screen.getByRole("tab", { name: "Depth" }));
+    expect(screen.getByRole("button", { name: "Folder Top level" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "File Level 4 and deeper" })).toBeDefined();
+  });
+
+  test("selecting a slot opens the anchored editor; Escape closes it first", async () => {
+    const user = userEvent.setup();
+    openDialog();
+    render(<ThemeEditorDialog />);
+    const row = screen.getByRole("button", { name: /Primary Text/ });
+    expect(row.getAttribute("aria-expanded")).toBe("false");
+
+    await user.click(row);
+    expect(row.getAttribute("aria-expanded")).toBe("true");
+    expect(document.querySelector("#theme-slot-editor")).not.toBeNull();
+    expect(screen.getByLabelText("Colour hex")).toBeDefined();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => {
+      expect(document.querySelector("#theme-slot-editor")?.textContent).toContain("Select a colour");
+    });
+    // the dialog itself is still open
+    expect(dialog()).not.toBeNull();
+  });
+
+  test("the opacity slider sets the slot's opacity", async () => {
+    const user = userEvent.setup();
+    openDialog();
+    render(<ThemeEditorDialog />);
+    await user.click(screen.getByRole("button", { name: /Connection Line/ }));
+    const slider = screen.getByLabelText("Opacity") as HTMLInputElement;
+    fireEvent.change(slider, { target: { value: "40" } });
+    expect(useGraphStore.getState().customTheme.edge.opacity).toBe(0.4);
+  });
+
+  test("undo and redo step the whole theme", async () => {
+    const user = userEvent.setup();
+    openDialog();
+    render(<ThemeEditorDialog />);
+    await user.click(screen.getByRole("button", { name: /Primary Text/ }));
+    fireEvent.change(screen.getByLabelText("Colour hex"), { target: { value: "123456" } });
+    await waitFor(() => expect(useGraphStore.getState().customTheme.defaultText.color).toBe("#123456"));
+
+    const undo = screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement;
+    const redo = screen.getByRole("button", { name: "Redo" }) as HTMLButtonElement;
+    await waitFor(() => expect(undo.disabled).toBe(false));
+    await user.click(undo);
+    await waitFor(() =>
+      expect(useGraphStore.getState().customTheme.defaultText.color).toBe(initial.customTheme.defaultText.color),
+    );
+    await waitFor(() => expect(redo.disabled).toBe(false));
+    await user.click(redo);
+    await waitFor(() => expect(useGraphStore.getState().customTheme.defaultText.color).toBe("#123456"));
+  });
+
+  test("the contrast audit lists failing pairs and Fix all repairs them", async () => {
+    const user = userEvent.setup();
+    openDialog();
+    render(<ThemeEditorDialog />);
+    expect(screen.getByText(/pair(s)? below target/)).toBeDefined();
+    const before = useGraphStore.getState().customTheme.folderText.color;
+    await user.click(screen.getByRole("button", { name: "Fix all" }));
+    await waitFor(() => {
+      expect(useGraphStore.getState().customTheme.folderText.color).not.toBe(before);
+    });
   });
 
   test("saving with an empty name shows a validation toast", async () => {
@@ -106,7 +195,7 @@ describe("ThemeEditorDialog", () => {
     signIn();
     fetchResponses["/api/themes"] = {
       status: 200,
-      body: { theme: { id: "new-1", name: "Sunset", theme: {} } },
+      body: { theme: { id: "new-1", name: "Sunset", theme: {} }, themes: [] },
     };
     fetchResponses["/api/themes/share"] = { status: 200, body: { shares: [] } };
     openDialog();
@@ -118,9 +207,7 @@ describe("ThemeEditorDialog", () => {
     await userEvent.setup().type(screen.getByPlaceholderText("Theme name\u2026"), "Sunset");
     await userEvent.setup().click(screen.getByText("Save to account"));
     await waitFor(() => {
-      expect(
-        requests.some((r) => r.url === "/api/themes" && r.init?.method === "POST"),
-      ).toBe(true);
+      expect(requests.some((r) => r.url === "/api/themes" && r.init?.method === "POST")).toBe(true);
     });
     await waitFor(() => {
       const calls = toast.mock.calls.flat();
@@ -132,7 +219,7 @@ describe("ThemeEditorDialog", () => {
     signIn();
     fetchResponses["/api/themes"] = {
       status: 200,
-      body: { theme: { id: "new-1", name: "Test", theme: {} } },
+      body: { theme: { id: "new-1", name: "Test", theme: {} }, themes: [] },
     };
     fetchResponses["/api/themes/share"] = { status: 200, body: { shares: [] } };
     let accountEventFired = false;
@@ -146,8 +233,7 @@ describe("ThemeEditorDialog", () => {
       expect(screen.getByPlaceholderText("Theme name\u2026")).toBeDefined();
     });
     await userEvent.setup().type(screen.getByPlaceholderText("Theme name\u2026"), "Gallery Theme");
-    const checkbox = screen.getByRole("checkbox");
-    await userEvent.setup().click(checkbox);
+    await userEvent.setup().click(screen.getByRole("checkbox"));
     await userEvent.setup().click(screen.getByText("Save & publish"));
     await waitFor(() => {
       expect(accountEventFired).toBe(true);
@@ -158,7 +244,7 @@ describe("ThemeEditorDialog", () => {
     });
   });
 
-  test("fetch error shows a destructive toast", async () => {
+  test("a save failure shows a destructive toast", async () => {
     signIn();
     fetchResponses["/api/themes"] = { status: 500, body: { error: "Server crashed" } };
     fetchResponses["/api/themes/share"] = { status: 200, body: { shares: [] } };
@@ -172,26 +258,26 @@ describe("ThemeEditorDialog", () => {
     await userEvent.setup().click(screen.getByText("Save to account"));
     await waitFor(() => {
       const calls = toast.mock.calls.flat();
-      expect(calls.some((c: any) => c.variant === "destructive")).toBe(true);
+      expect(calls.some((c: any) => c.title === "Could not save" && c.variant === "destructive")).toBe(true);
     });
   });
 
-  test("preset dropdown lists built-in presets when opened", async () => {
+  test("the themes menu lists built-in presets", async () => {
     openDialog();
     render(<ThemeEditorDialog />);
-    await userEvent.setup().click(screen.getByText("Select a theme preset..."));
+    await userEvent.setup().click(screen.getByTitle("Themes"));
     await waitFor(() => {
       expect(screen.getByText("Catppuccin Mocha")).toBeDefined();
     });
   });
 
-  test("picking a preset while in light mode applies it: theme switches to custom", async () => {
+  test("picking a preset while in light mode applies it, names it, and clears the dirty dot", async () => {
     act(() => useGraphStore.getState().setThemeMode("light"));
     expect(document.documentElement.classList.contains("light")).toBe(true);
     openDialog();
     render(<ThemeEditorDialog />);
     const user = userEvent.setup();
-    await user.click(screen.getByText("Select a theme preset..."));
+    await user.click(screen.getByTitle("Themes"));
     await waitFor(() => {
       expect(screen.getByText("Catppuccin Mocha")).toBeDefined();
     });
@@ -203,16 +289,24 @@ describe("ThemeEditorDialog", () => {
     expect(document.documentElement.classList.contains("light")).toBe(false);
     expect(document.documentElement.classList.contains("dark")).toBe(false);
     expect(document.documentElement.style.getPropertyValue("--background")).not.toBe("");
+    // the header now names the preset, and it is not marked dirty
+    expect(screen.getByTitle("Themes").textContent).toContain("Catppuccin Mocha");
+    expect(screen.queryByLabelText("Unsaved changes")).toBeNull();
   });
 
-  test("reset while in dark mode applies the default custom theme", async () => {
+  test("reset asks first, then applies the default custom theme", async () => {
+    const user = userEvent.setup();
     act(() => useGraphStore.getState().setThemeMode("dark"));
     useGraphStore.setState({
       customTheme: { ...initial.customTheme, background: { color: "#123456", opacity: 1 } },
     });
     openDialog();
     render(<ThemeEditorDialog />);
-    await userEvent.setup().click(screen.getByTitle("Reset to the default custom theme"));
+    await user.click(screen.getByTitle("Reset to the default custom theme"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Reset" })).toBeDefined());
+    // still untouched until confirmed
+    expect(useGraphStore.getState().customTheme.background.color).toBe("#123456");
+    await user.click(screen.getByRole("button", { name: "Reset" }));
 
     const s = useGraphStore.getState();
     expect(s.themeMode).toBe("custom");
@@ -221,23 +315,23 @@ describe("ThemeEditorDialog", () => {
     expect(document.documentElement.style.getPropertyValue("--background")).not.toBe("");
   });
 
-  test("card colors by level: a slot is set from its hex field and cleared back (T-385)", async () => {
+  test("depth colors: a slot is set from the editor and cleared back (T-385)", async () => {
     const user = userEvent.setup();
     openDialog();
     render(<ThemeEditorDialog />);
-
-    await user.click(screen.getByRole("button", { name: "Folder cards at level 1" }));
-    const hex = screen.getByLabelText("Card color by level") as HTMLInputElement;
-    await user.clear(hex);
-    await user.type(hex, "#ff8800");
-
-    const set = useGraphStore.getState().customTheme.cardBgByLevel?.folder?.[1];
-    expect(set?.color).toBe("#ff8800");
+    await user.click(screen.getByRole("tab", { name: "Depth" }));
+    await user.click(screen.getByRole("button", { name: "Folder Level 1" }));
+    fireEvent.change(screen.getByLabelText("Colour hex"), { target: { value: "ff8800" } });
+    await waitFor(() => {
+      expect(useGraphStore.getState().customTheme.cardBgByLevel?.folder?.[1]?.color).toBe("#ff8800");
+    });
     // the slot is painted onto the DOM as its own variable
     expect(document.documentElement.style.getPropertyValue("--fewer-folder-bg-l1")).not.toBe("");
 
-    await user.click(screen.getByRole("button", { name: /Use Folder Body/ }));
-    expect(useGraphStore.getState().customTheme.cardBgByLevel).toBeUndefined();
+    await user.click(screen.getByRole("button", { name: /Use Folder body/i }));
+    await waitFor(() => {
+      expect(useGraphStore.getState().customTheme.cardBgByLevel).toBeUndefined();
+    });
     expect(document.documentElement.style.getPropertyValue("--fewer-folder-bg-l1")).toBe("");
   });
 });
