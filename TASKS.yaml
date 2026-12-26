@@ -11964,5 +11964,11 @@ tasks:
     note: "Preview highlight fix: ancestor-aware dim (previewKeep/previewDim), canvas never faded, outline highlight (works on the selection ring), selection stays outlined while hovering, folder1Footer part dropped; 18 dialog tests + 24 themeUi tests, lint/tsc/build green"
     proof: ["fe0500d0"]
     effort: {commits: 1, files: 5, insertions: 214, deletions: 15}
-  spent_min: 18
-  session_count: 2
+  - start: "2026-12-26T19:37:36Z"
+    end: "2026-12-26T19:50:42Z"
+    measured: true
+    note: "Gradient editor: From/To stops with a swap button, opaque picker, Solid really clears the gradient, opacity labelled as covering both stops; empty slot editor no longer renders a hint strip; docs, changelog and reseed updated; 3114 unit/component tests, lint/tsc/build green"
+    proof: ["c4ccb751", "966a90cb"]
+    effort: {commits: 2, files: 7, insertions: 222, deletions: 80}
+  spent_min: 31
+  session_count: 3
