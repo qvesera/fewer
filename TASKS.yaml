@@ -11931,3 +11931,32 @@ tasks:
     effort: {commits: 1, files: 1, insertions: 8, deletions: 8}
   spent_min: 31
   session_count: 3
+- id: "T-408"
+  title: "Custom theme dialog rework: theme identity, live preview, tabs, anchored slot editor, opacity slider, theme undo/redo, contrast audit"
+  status: "triaged"
+  type: "feat"
+  area: "ux"
+  tier: 1
+  estimate_min: 900
+  estimate_basis: "cli"
+  issue: 924
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-26T15:39:53Z"
+  notes: ["2026-12-26T15:40:35Z · A1 scope: identity header, pinned preview with slot highlighting, tabs (Canvas/Folder/File/Depth), anchored slot editor with a real opacity slider, theme-wide undo/redo, contrast audit with Fix all, depth tab rework; replaces per-section undo. Stacked on T-385 (PR #923) since it rewrites the same file."]
+  sessions:
+  - start: "2026-12-26T15:52:35Z"
+    end: "2026-12-26T15:58:20Z"
+    measured: true
+    note: "Theme dialog rework (A1): identity header with dirty dot, whole-theme undo/redo, pinned preview with slot highlighting, Canvas/Folder/File/Depth tabs, quiet slot rows, anchored editor with real opacity slider and Solid/Gradient switch, contrast audit with Fix all, reset confirmation; per-section undo removed; docs + README + changelog + reseed; 3112 unit/component tests, lint/tsc/build green"
+    proof: ["18d1d7e5"]
+    effort: {commits: 1, files: 13, insertions: 1737, deletions: 1100}
+  spent_min: 6
+  session_count: 1
