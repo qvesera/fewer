@@ -11972,3 +11972,32 @@ tasks:
     effort: {commits: 2, files: 7, insertions: 222, deletions: 80}
   spent_min: 31
   session_count: 3
+- id: "T-409"
+  title: "Depth colours: gradients on depth slots and computed depth ramps in the preset themes"
+  status: "triaged"
+  type: "feat"
+  area: "theme"
+  tier: 1
+  estimate_min: 600
+  estimate_basis: "cli"
+  issue: 926
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-26T20:11:20Z"
+  notes: ["2026-12-26T20:12:02Z · Depth slots take gradients (migrate keeps gradient fields, per-level gradient vars + pre-paint, editor reuses the From/To stop editor, ink averaged over the gradient) and every preset gets a computed cardBgByLevel ramp (level 0 = flat body, deeper fades toward the canvas). Stacked on PR #925."]
+  sessions:
+  - start: "2026-12-26T20:20:51Z"
+    end: "2026-12-26T20:21:34Z"
+    measured: true
+    note: "Depth colours: level slots take gradients (migration keeps gradient fields, per-level -gradient vars + pre-paint, cardBgCss gradient-first chain, ink measured over the average tint, shared From/To stop editor and Solid/Gradient switch on depth rows) and all 26 presets ship a computed depth ramp (depthColorsFor); docs, changelog, reseed; 392 component + unit tests, lint/tsc/build green"
+    proof: ["8b06c2e7"]
+    effort: {commits: 1, files: 15, insertions: 543, deletions: 168}
+  spent_min: 1
+  session_count: 1
