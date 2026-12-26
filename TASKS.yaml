@@ -11974,14 +11974,14 @@ tasks:
   session_count: 3
 - id: "T-409"
   title: "Depth colours: gradients on depth slots and computed depth ramps in the preset themes"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "theme"
   tier: 1
   estimate_min: 600
   estimate_basis: "cli"
   issue: 926
-  pr: null
+  pr: 927
   internal: false
   milestone: null
   blocked_by: []
