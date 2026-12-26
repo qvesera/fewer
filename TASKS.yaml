@@ -11933,14 +11933,14 @@ tasks:
   session_count: 3
 - id: "T-408"
   title: "Custom theme dialog rework: theme identity, live preview, tabs, anchored slot editor, opacity slider, theme undo/redo, contrast audit"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 1
   estimate_min: 900
   estimate_basis: "cli"
   issue: 924
-  pr: null
+  pr: 925
   internal: false
   milestone: null
   blocked_by: []
