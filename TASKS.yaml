@@ -11279,8 +11279,14 @@ tasks:
     note: "Card colors by level: 5 depth slots per kind (4+ overflow), edge-tree level (no stale data.depth), DOM vars + pre-paint script, graphRenderer export fill, editor section with per-slot contrast, docs + changelog + migration 0101 reseed; 3099 unit/component tests, lint/tsc/build green"
     proof: ["8ca4026e", "375cbec3"]
     effort: {commits: 2, files: 18, insertions: 4455, deletions: 15}
-  spent_min: 20
-  session_count: 1
+  - start: "2026-12-26T13:58:00Z"
+    end: "2026-12-26T14:32:59Z"
+    measured: true
+    note: "Contrast follow-up: per-card ink derived from the card body (4.5:1 text, 3:1 icons, body-hue border), canvas via inherited custom properties, export via per-card palette, data-theme kept in sync, docs/changelog/reseed; 3108 tests, lint/tsc/build green"
+    proof: ["73df14ec"]
+    effort: {commits: 1, files: 15, insertions: 400, deletions: 34}
+  spent_min: 55
+  session_count: 2
 - id: "T-386"
   title: "Release 0.11.0: cut the changelog, bump the version and promote dev to main"
   status: "done"
