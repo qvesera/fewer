@@ -1,4 +1,6 @@
-import type { CustomTheme, CustomThemeColor } from "./types";
+import type { CardBgLevels, CustomTheme, CustomThemeColor } from "./types";
+import { CARD_LEVEL_SLOTS } from "./types";
+import { clampOpacity, mixHex } from "./themeColors";
 
 export interface ThemePreset {
   name: string;
@@ -11,7 +13,37 @@ function c(color: string, opacity: number = 1): CustomThemeColor {
   return { color, opacity };
 }
 
-export const THEME_PRESETS: ThemePreset[] = [
+/** How far each deeper level's body moves toward the canvas. */
+const DEPTH_TINT_STEP = 0.12;
+/** How much of the flat body's opacity each deeper level gives up. */
+const DEPTH_OPACITY_FADE = 0.1;
+
+/**
+ * A depth ramp for one card body (T-409): level 0 is the preset's flat body and
+ * each level deeper keeps the same hue, fading it toward the canvas and giving
+ * up a little opacity, so nesting reads as distance without changing the
+ * preset's character. The same rule works on light and dark themes because it
+ * always mixes toward that preset's own background.
+ */
+export function depthColorsForBody(body: CustomThemeColor, background: CustomThemeColor): CustomThemeColor[] {
+  return Array.from({ length: CARD_LEVEL_SLOTS }, (_, level) => {
+    if (level === 0) return { color: body.color, opacity: body.opacity };
+    return {
+      color: mixHex(body.color, background.color, DEPTH_TINT_STEP * level),
+      opacity: clampOpacity(body.opacity * (1 - DEPTH_OPACITY_FADE * level)),
+    };
+  });
+}
+
+/** The depth ramp a preset ships: folders and files both fade with depth. */
+export function depthColorsFor(theme: CustomTheme): CardBgLevels {
+  return {
+    folder: depthColorsForBody(theme.folderBg, theme.background),
+    file: depthColorsForBody(theme.fileBg, theme.background),
+  };
+}
+
+const RAW_PRESETS: ThemePreset[] = [
   // ═══════════════════════════════════════════════════════════════════════════
   // CATPUCCIN
   // ═══════════════════════════════════════════════════════════════════════════
@@ -680,3 +712,15 @@ export const THEME_PRESETS: ThemePreset[] = [
     },
   },
 ];
+
+/**
+ * The presets with a computed depth ramp attached (T-409): every preset ships
+ * card colors per hierarchy level, and one that sets its own `cardBgByLevel`
+ * keeps it as written.
+ */
+export const THEME_PRESETS: ThemePreset[] = RAW_PRESETS.map((preset) => ({
+  ...preset,
+  theme: preset.theme.cardBgByLevel
+    ? preset.theme
+    : { ...preset.theme, cardBgByLevel: depthColorsFor(preset.theme) },
+}));
