@@ -655,9 +655,15 @@ export function FewerApp() {
       {/* The skip link in layout.tsx targets this landmark: tabindex -1 so
           focus lands inside the workspace, not back at the document top. */}
       <main id="main-content" tabIndex={-1} className="flex min-h-0 flex-1">
-        {/* Sidebar wrapper: positioned by sidebarSide */}
+        {/* Sidebar wrapper: positioned by sidebarSide. Only one Sidebar mounts per
+            device (T-413): the desktop wrapper on desktop, the overlay on mobile.
+            Both used to mount unconditionally, so every panel's mount fetch ran
+            twice while only one copy was visible. The `md:` (768px) CSS
+            breakpoints match useDevice's MOBILE_BREAKPOINT, so the JS gate and
+            the CSS can never disagree about which wrapper is on screen. */}
+        {!device.isMobile && (
         <div
-          className="relative hidden sm:block shrink-0 min-h-0 overflow-hidden"
+          className="relative hidden md:block shrink-0 min-h-0 overflow-hidden"
           style={{
             width: sidebarOpen ? sidebarWidth : 0,
             order: sidebarSide === "right" ? 999 : 0,
@@ -680,11 +686,13 @@ export function FewerApp() {
             />
           )}
         </div>
+        )}
 
         {/* Mobile sidebar overlay */}
+        {device.isMobile && (
         <div
           className={cn(
-            "sm:hidden fixed inset-0 z-40 flex transition-[opacity,visibility] duration-300 ease-out",
+            "md:hidden fixed inset-0 z-40 flex transition-[opacity,visibility] duration-300 ease-out",
             sidebarOpen ? "visible opacity-100" : "invisible opacity-0",
           )}
         >
@@ -708,6 +716,7 @@ export function FewerApp() {
           />
           </div>
         </div>
+        )}
 
         {/* Tree-based layout: all areas including canvas */}
         <TreeRenderer

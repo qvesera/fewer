@@ -12106,3 +12106,32 @@ tasks:
     effort: {commits: 1, files: 36, insertions: 4166, deletions: 473}
   spent_min: 17
   session_count: 1
+- id: "T-413"
+  title: "Share Saved and Gallery fetches: keep tabs mounted, combine graph reads, cache listings across dock and sidebar"
+  status: "review"
+  type: "perf"
+  area: "ux"
+  tier: 1
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 934
+  pr: 935
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#934"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-27T12:58:36Z"
+  notes: []
+  sessions:
+  - start: "2026-12-27T12:58:39Z"
+    end: "2026-12-27T13:22:54Z"
+    measured: true
+    note: "Saved and Gallery tabs kept mounted (visited tabs hidden, not unmounted), galleryData.ts and savedGraphsCache.ts shared caches with TTL/in-flight dedupe/write-through, GraphsBackend.listAll (one GET /api/graphs) cuts a Saved load from 3 to 2 requests, one Sidebar per device, GALLERY_CHANGED_EVENT on publish/unshare/theme publish; tests, docs, changelog, 0105 reseed; 2777 + 415 tests, lint/tsc/build green"
+    proof: ["d414eabb", "#935"]
+    effort: {commits: 1, files: 19, insertions: 4828, deletions: 77}
+  spent_min: 24
+  session_count: 1

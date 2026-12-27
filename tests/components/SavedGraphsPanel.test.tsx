@@ -36,6 +36,8 @@ mock.module("@/lib/fewer/snapshot", () => ({
 mock.module("@/components/fewer/VersionHistoryDialog", () => ({ VersionHistoryDialog: () => null }));
 
 const { SavedGraphsPanel } = await import("@/components/fewer/SavedGraphsPanel");
+const { invalidateSavedGraphsCache } = await import("@/lib/fewer/savedGraphsCache");
+const { GRAPHS_CHANGED_EVENT } = await import("@/lib/fewer/memberModel");
 const { useGraphStore } = await import("@/store/graphStore");
 const initial = useGraphStore.getInitialState();
 
@@ -60,6 +62,8 @@ const savedRow = (over: Record<string, unknown> = {}) => ({
 const oneNode = [{ id: "n1", position: { x: 0, y: 0 }, data: { label: "root", type: "folder" } }];
 
 beforeEach(() => {
+  // The listing cache is module scope and survives across tests (T-413).
+  invalidateSavedGraphsCache();
   graphs = [];
   trashRows = [];
   sharedRows = [];
@@ -377,5 +381,39 @@ describe("Saved graphs panel: share path", () => {
       ),
     );
     expect(requests.filter((r) => r.url === "/api/share" && r.init?.method === "POST")).toHaveLength(0);
+  });
+});
+
+describe("shared listing cache (T-413)", () => {
+  test("one GET /api/graphs plus one Trash request per load, and a remount inside the TTL asks for nothing", async () => {
+    useGraphStore.setState({ ...initial, tier: "free", nodes: [], edges: [] }, true);
+    graphs = [savedRow({ id: "g1", name: "One" })];
+    const first = render(<SavedGraphsPanel onRequireAuth={onRequireAuth} />);
+    await waitFor(() => expect(screen.getByText("One")).toBeTruthy());
+    // T-413: live + shared ride one request; Trash is the only second call.
+    expect(requests.filter((r) => r.url === "/api/graphs")).toHaveLength(1);
+    expect(requests.filter((r) => r.url === "/api/graphs?trash=1")).toHaveLength(1);
+
+    first.unmount();
+    cleanup();
+    requests.length = 0;
+    render(<SavedGraphsPanel onRequireAuth={onRequireAuth} />);
+    await waitFor(() => expect(screen.getByText("One")).toBeTruthy());
+    // No listing request on the remount (other suites can leak a signed-in
+    // auth mock, which adds /api/profile and /api/e2ee calls: count only the
+    // graph endpoints).
+    expect(requests.filter((r) => r.url.startsWith("/api/graphs")).map((r) => r.url)).toEqual([]);
+  });
+
+  test("GRAPHS_CHANGED_EVENT forces a refetch even inside the TTL", async () => {
+    useGraphStore.setState({ ...initial, tier: "free", nodes: [], edges: [] }, true);
+    graphs = [savedRow({ id: "g1", name: "One" })];
+    render(<SavedGraphsPanel onRequireAuth={onRequireAuth} />);
+    await waitFor(() => expect(screen.getByText("One")).toBeTruthy());
+    requests.length = 0;
+    graphs = [savedRow({ id: "g1", name: "One" }), savedRow({ id: "g2", name: "Two" })];
+    act(() => { window.dispatchEvent(new Event(GRAPHS_CHANGED_EVENT)); });
+    await waitFor(() => expect(screen.getByText("Two")).toBeTruthy());
+    expect(requests.filter((r) => r.url === "/api/graphs")).toHaveLength(1);
   });
 });
