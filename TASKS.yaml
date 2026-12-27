@@ -12007,3 +12007,32 @@ tasks:
     effort: {commits: 1, files: 1, insertions: 0, deletions: 5}
   spent_min: 4
   session_count: 2
+- id: "T-410"
+  title: "Auto depth colours: generate card colours per level from the base colours (gradients included), presets switch to auto"
+  status: "triaged"
+  type: "feat"
+  area: "theme"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 928
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-27T06:39:46Z"
+  notes: ["2026-12-27T06:39:55Z · cardBgByLevel.auto flag; depthRamp.ts generator (gradients inherit, both stops fade toward background); effectiveCardLevelColor + cardBodyCss so cards paint auto levels from the theme; Depth tab switch, Auto/Custom badges, Follow auto; presets ship auto: true. Stacked on PR #927."]
+  sessions:
+  - start: "2026-12-27T06:55:01Z"
+    end: "2026-12-27T06:57:04Z"
+    measured: true
+    note: "Auto depth colours: cardBgByLevel.auto flag, depthRamp.ts generator (gradients inherit, both stops fade), effectiveCardLevelColor + cardBodyCss so cards paint from the theme, Depth tab switch with Auto/Custom badges and Follow auto, presets ship auto: true; docs, changelog, reseed; 394 component + unit tests, lint/tsc/build green"
+    proof: ["13441566"]
+    effort: {commits: 1, files: 22, insertions: 574, deletions: 188}
+  spent_min: 2
+  session_count: 1
