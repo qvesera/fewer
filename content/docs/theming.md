@@ -243,7 +243,7 @@ Three connection styles available:
 2. **Angled**: sharp corners with configurable radius
 3. **Straight**: direct lines
 
-Adjust via sidebar Connections section or cycle with layout controls.
+Adjust via the Layout section (sidebar or docked pane), or cycle with layout controls.
 
 ## Connection Motion
 
@@ -255,7 +255,7 @@ Optional motion effects:
 
 ## Connection Pattern & Weight
 
-The Connection Style section (sidebar or Settings → Appearance) also controls:
+The Connection Style control (in the Layout section, or in Settings → Appearance) is not the only part of connection styling:
 
 - **Pattern**: solid, dashed, or dotted
 - **Line Thickness**: 0.5px to 6px slider

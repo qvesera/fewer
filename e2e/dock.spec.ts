@@ -51,17 +51,17 @@ test("a sidebar section docks on any edge of any pane, in open-pane order", asyn
   await dragGripTo(page, "layout", box.x + box.width - 12, box.y + box.height / 2);
   await expect.poll(() => leafEditors(page)).toEqual(["graph", "layout"]);
 
-  // Connection Style lives in the More panels group (T-407): reveal it first.
+  // Rules lives in the More panels group (T-407): reveal it first.
   await openMorePanels(page);
   // Left edge of the layout pane: inserted between graph and layout.
   box = await leafBox(page, 1);
-  await dragGripTo(page, "edges", box.x + 12, box.y + box.height / 2);
-  await expect.poll(() => leafEditors(page)).toEqual(["graph", "edges", "layout"]);
+  await dragGripTo(page, "rules", box.x + 12, box.y + box.height / 2);
+  await expect.poll(() => leafEditors(page)).toEqual(["graph", "rules", "layout"]);
 
   // Bottom edge of the middle pane: a row stacked under that pane only.
   box = await leafBox(page, 1);
   await dragGripTo(page, "tags", box.x + box.width / 2, box.y + box.height - 12);
-  await expect.poll(() => leafEditors(page)).toEqual(["graph", "edges", "tags", "layout"]);
+  await expect.poll(() => leafEditors(page)).toEqual(["graph", "rules", "tags", "layout"]);
   const tagsBox = await leafBox(page, 2);
   expect(tagsBox.y).toBeGreaterThan(box.y + box.height / 2);
 });
@@ -88,7 +88,7 @@ test("a crowded 8-pane dock ends at the workspace edge instead of overflowing it
   // Dock seven sections, each onto the right edge of the rightmost pane.
   // Most of them live in the More panels group (T-407): open it once up front.
   await openMorePanels(page);
-  const sections = ["file", "directories", "layout", "edges", "tags", "analytics", "rules"];
+  const sections = ["file", "directories", "layout", "gallery", "tags", "analytics", "rules"];
   for (let i = 0; i < sections.length; i++) {
     const last = await page.locator("[data-leaf-id]").last().boundingBox();
     await dragGripTo(page, sections[i], last!.x + last!.width - 12, last!.y + last!.height / 2);

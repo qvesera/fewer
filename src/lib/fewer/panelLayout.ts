@@ -28,13 +28,11 @@ export const AREA_EDITOR_LABELS: Record<AreaEditor, string> = {
   file: "Files & Import",
   directories: "Saved Graphs",
   layout: "Layout",
-  edges: "Connection Style",
   hidden: "Hidden Cards",
   deleted: "Recently Deleted",
   tags: "Tags",
   rules: "Rules",
   analytics: "Graph Stats",
-  usage: "Disk Usage",
   gallery: "Gallery",
 };
 
@@ -67,7 +65,7 @@ interface LayoutSnapshot {
 const STORAGE_KEY = "fewer:panelLayout";
 
 const VALID_EDITORS: Set<string> = new Set([
-  "graph", "file", "directories", "layout", "edges", "hidden", "deleted", "tags", "rules", "analytics", "usage", "gallery",
+  "graph", "file", "directories", "layout", "hidden", "deleted", "tags", "rules", "analytics", "gallery",
 ]);
 const VALID_SIDES: Set<string> = new Set(["left", "right"]);
 

@@ -34,13 +34,13 @@ test("the sidebar keeps the essentials in front and folds the Pro tools under Mo
   await expect(moreHeader(page)).toHaveAttribute("aria-expanded", "false");
   await expect(moreHeader(page)).toContainText("More panels");
 
-  // Opening More reveals the tools: the Connection Style disclosure inside it
-  // becomes clickable (a clipped child would swallow the click).
+  // Opening More reveals the tools: the Rules disclosure inside it becomes
+  // clickable (a clipped child would swallow the click).
   await openMorePanels(page);
   await expect(moreHeader(page)).toHaveAttribute("aria-expanded", "true");
-  const styleHeader = sidebar(page).locator('[data-section-id="edges"] [role="button"][aria-expanded]').first();
-  await styleHeader.click();
-  await expect(styleHeader).toHaveAttribute("aria-expanded", "true");
+  const rulesHeader = sidebar(page).locator('[data-section-id="rules"] [role="button"][aria-expanded]').first();
+  await rulesHeader.click();
+  await expect(rulesHeader).toHaveAttribute("aria-expanded", "true");
 
   // The open choice survives a reload.
   await page.reload();

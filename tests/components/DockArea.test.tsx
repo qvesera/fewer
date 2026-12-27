@@ -46,7 +46,7 @@ afterEach(cleanup);
 
 describe("DockArea scroll container", () => {
   // Editors with no availability gate, always render content.
-  for (const editor of ["layout", "edges", "file"]) {
+  for (const editor of ["layout", "hidden", "file"]) {
     test(`${editor} leaf renders data-leaf-scroll with overflow-y-auto`, () => {
       const { container } = renderLeaf(editor);
       const el = container.querySelector("[data-leaf-scroll]");
@@ -83,28 +83,32 @@ describe("DockArea scroll container", () => {
     expect(el!.className).toContain("overflow-y-auto");
   });
 
-  test("T-291: usage leaf renders the Disk Usage pane when the graph carries sizes", () => {
-    const { container } = renderLeaf("usage", {
+  test("T-411: the analytics leaf renders the merged Graph Stats pane (stats + disk usage)", () => {
+    const { container } = renderLeaf("analytics", {
       nodes: [
         { id: "root", type: "folder", position: { x: 0, y: 0 }, data: { label: "root", path: "/root", type: "folder" } },
-        { id: "f", type: "file", position: { x: 0, y: 0 }, data: { label: "a.bin", path: "/root/a.bin", type: "file", size: 2048 } },
+        { id: "f", type: "file", position: { x: 0, y: 0 }, data: { label: "a.bin", path: "/root/a.bin", type: "file", size: 2048, category: "binary" } },
       ],
       edges: [{ id: "e1", source: "root", target: "f" }],
     });
     const el = container.querySelector("[data-leaf-scroll]");
     expect(el).not.toBeNull();
     expect(container.textContent).toContain("Total size");
+    expect(container.textContent).toContain("Folders");
+    expect(container.textContent).toContain("Files");
+    expect(container.textContent).toContain("By category");
     expect(container.querySelector("#disk-usage-sizing")).not.toBeNull();
   });
 
-  test("T-291: usage leaf renders the Disk Usage pane's no-sizes state on a graph with no sizes", () => {
-    const { container } = renderLeaf("usage", {
+  test("T-411: the analytics leaf renders the no-sizes state, not unavailable", () => {
+    const { container } = renderLeaf("analytics", {
       nodes: [{ id: "root", type: "folder", position: { x: 0, y: 0 }, data: { label: "root", path: "/root", type: "folder" } }],
     });
     const el = container.querySelector("[data-leaf-scroll]");
     expect(el).not.toBeNull();
     expect(container.textContent).toContain("No sizes");
     expect(container.textContent).not.toContain("unavailable");
+    expect((container.querySelector("#disk-usage-sizing") as HTMLButtonElement).disabled).toBe(true);
   });
 
   test("Recently Deleted docked with nothing kept renders its empty state, not unavailable", () => {
@@ -126,12 +130,6 @@ describe("DockArea scroll container", () => {
     expect(container.querySelector("[data-leaf-scroll]")).not.toBeNull();
     expect(container.textContent).toContain("Open a graph to see its stats.");
     expect(container.textContent).not.toContain("unavailable");
-  });
-
-  test("Disk Usage docked on an empty graph renders its empty state", () => {
-    const { container } = renderLeaf("usage");
-    expect(container.querySelector("[data-leaf-scroll]")).not.toBeNull();
-    expect(container.textContent).toContain("Open a graph to see disk usage.");
   });
 
   test("capability gate stays: Rules docked below Pro still says unavailable", () => {

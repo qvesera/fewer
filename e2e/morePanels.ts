@@ -2,7 +2,8 @@ import { expect, type Page } from "@playwright/test";
 
 /**
  * T-407: open the sidebar's "More panels" group so a secondary section
- * (Connection Style, Tags, Rules, Graph Stats, Disk Usage) is on screen.
+ * (Tags, Rules, Graph Stats) is on screen. Connection Style folded into
+ * Layout and Disk Usage into Graph Stats (T-411).
  * No-op when the group is not rendered (e.g. a saved layout hides every child).
  */
 export async function openMorePanels(page: Page): Promise<void> {

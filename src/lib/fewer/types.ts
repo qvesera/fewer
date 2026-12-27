@@ -157,6 +157,8 @@ export interface DirectoryStats {
   /** Nodes whose data.symlink is set (links to dirs count as folders, files as files). */
   totalSymlinks: number;
   byCategory: Record<FileCategory, number>;
+  /** Sum of file sizes per category (same buckets as `byCategory`). */
+  bytesByCategory: Record<FileCategory, number>;
 }
 
 export interface ExportSettings {

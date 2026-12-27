@@ -4,21 +4,18 @@ import { useMemo, useState, useEffect, useRef } from "react";
 import { useGraphStore } from "@/store/graphStore";
 import { useGraphData, useLayoutConfig, useUiState, useViewState, useDialogState, useStoreActions } from "@/store/hooks";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
   FolderOpen,
   Trash2,
   Layers,
   HardDrive,
   SlidersHorizontal,
-  Spline,
   FilePlus,
   FolderPlus,
   EyeOff,
   History,
   Tag as TagIcon,
   Workflow,
-  Database,
   Images,
   PanelLeft,
   PanelRight,
@@ -26,14 +23,11 @@ import {
   Sparkles,
   CirclePlay,
 } from "lucide-react";
-import type { EdgeStyle } from "@/lib/fewer/types";
 import { defaultDirection } from "@/store/slices/layoutSlice";
 import { CollapsibleSection, AnimatedConditional } from "./CollapsibleSection";
 import { HiddenNodesPanel } from "./HiddenNodesPanel";
 import { LayoutControls } from "./LayoutControls";
 import { StatsPanel, SavedGraphsPanel, TagsPanel, RulesPanel, RecentlyDeletedPanel, GalleryPanel } from ".";
-import { DiskUsagePanel } from "./DiskUsagePanel";
-import { hasDiskSizes } from "@/lib/fewer/diskUsage";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -41,7 +35,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { SlidingToggle } from "../ui/sliding-toggle";
 import { sectionsDockedInTree } from "@/lib/fewer/panelTree";
 import type { AreaEditor } from "@/lib/fewer/panelLayout";
 import { useActiveLeaf } from "@/hooks/use-active-leaf";
@@ -65,11 +58,11 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
   const { toast } = useToast();
   const activeLeaf = useActiveLeaf();
   const { nodes, edges, hiddenIds } = useGraphData();
-  const { direction, edgeStyle } = useLayoutConfig();
+  const { direction } = useLayoutConfig();
   const { selectedNodeIds } = useUiState();
   const { panelTree } = useViewState();
   const { sidebarSide, setSidebarSide, setClearCanvasConfirmOpen } = useDialogState();
-  const { setDirection, setEdgeStyle, deleteNodes } = useStoreActions();
+  const { setDirection, deleteNodes } = useStoreActions();
   const tags = useGraphStore((s) => s.tags);
   const ruleSets = useGraphStore((s) => s.ruleSets) as { rules: unknown[] }[];
   const clearedSnapshots = useGraphStore((s) => (s.clearedSnapshots?.length ?? 0) as number);
@@ -152,12 +145,6 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
             },
           },
         };
-
-  const availableEdgeStyles = useMemo(() => [
-    { value: "curved" as EdgeStyle, label: "Curved" },
-    { value: "straight" as EdgeStyle, label: "Straight" },
-    { value: "angled" as EdgeStyle, label: "Angled" },
-  ], []);
 
   const handleAddNode = (type: "file" | "folder") => {
     const selectedFolderId = selectedNodeIds.length === 1
@@ -269,29 +256,10 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
       <CollapsibleSection
         title="Layout"
         icon={SlidersHorizontal}
-        info="How the tree flows and orders: vertical (top to bottom), horizontal (left to right), upward or reverse, plus the sort order, Crown Shyness spacing and display depth. With several panes open these edit the focused pane only. Organize re-runs the layout with the spacing you have set."
+        info="How the tree flows and orders: vertical (top to bottom), horizontal (left to right), upward or reverse, how connections are drawn (curved, straight or angled), plus the sort order, Crown Shyness spacing and display depth. With several panes open these edit the focused pane only. Organize re-runs the layout with the spacing you have set."
         {...dragProps("layout")}
       >
         <LayoutControls />
-      </CollapsibleSection>
-    );
-  }
-
-  if (!dockedIds.has("edges")) {
-    sections.edges = (
-      <CollapsibleSection
-        title="Connection Style"
-        icon={Spline}
-        defaultOpen={false}
-        info="How connections are drawn: solid, dashed or dotted."
-        {...dragProps("edges")}
-      >
-        <div className="flex flex-col gap-3 w-full min-w-0">
-          <div className="space-y-1.5 w-full min-w-0">
-            <Label className="text-xs font-medium text-muted-foreground">Style</Label>
-            <SlidingToggle options={availableEdgeStyles} value={activeLeaf?.resolved.edgeStyle ?? edgeStyle} onValueChange={(v) => { if (activeLeaf) useGraphStore.getState().updateViewSettings(activeLeaf.leafId, { edgeStyle: v as EdgeStyle }); else setEdgeStyle(v as EdgeStyle); }} />
-          </div>
-        </div>
       </CollapsibleSection>
     );
   }
@@ -330,33 +298,17 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
 
   if (!dockedIds.has("analytics")) {
     sections.analytics = (
-      <AnimatedConditional show={can("graphAnalytics", tier) && nodes.length > 0} delay={100}>
+      <AnimatedConditional show={nodes.length > 0} delay={100}>
         <CollapsibleSection
           title="Graph Stats"
           icon={Layers}
           defaultOpen={false}
-          info="What is on the canvas right now: cards by type, depth, and the tags in use."
+          info="What is on the canvas right now and where the bytes are: folders and files, cards by type and tag (click one to filter the focused pane), and the disk-usage ranking with the switch that sizes folder cards by it."
           {...dragProps("analytics")}
         >
           <StatsPanel />
         </CollapsibleSection>
       </AnimatedConditional>
-    );
-  }
-
-  // T-291: the pane is only meaningful where files report sizes (a folder,
-  // archive or index import); a pasted tree or script has nothing to rank.
-  if (!dockedIds.has("usage") && hasDiskSizes(nodes)) {
-    sections.usage = (
-      <CollapsibleSection
-        title="Disk Usage"
-        icon={Database}
-        defaultOpen={false}
-        info="Where the bytes are: folders and files ranked by size, and the switch that sizes folder cards by their disk usage."
-        {...dragProps("usage")}
-      >
-        <DiskUsagePanel />
-      </CollapsibleSection>
     );
   }
 
@@ -407,7 +359,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
   // is left out until there is a graph to summarize.
   const orderedIds = sidebarOrder.filter((id) => {
     if (!sections[id]) return false;
-    if (id === "analytics") return can("graphAnalytics", tier) && nodes.length > 0;
+    if (id === "analytics") return nodes.length > 0;
     return true;
   });
   const { primary, more } = partitionSidebarOrder(orderedIds);
@@ -478,7 +430,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
                 badge={String(more.length)}
                 open={morePanelsOpen}
                 onOpenChange={handleMorePanelsOpenChange}
-                info="Connections, tags, rules, graph stats and disk usage, folded away until you need them."
+                info="Tags, rules and graph stats, folded away until you need them."
                 headerAction={
                   <button
                     type="button"

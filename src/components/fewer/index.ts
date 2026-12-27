@@ -26,7 +26,6 @@ export { Sidebar } from "./Sidebar";
 export { StatsPanel } from "./StatsPanel";
 export { GalleryPanel } from "./GalleryPanel";
 export { RecentlyDeletedPanel } from "./RecentlyDeletedPanel";
-export { DiskUsagePanel } from "./DiskUsagePanel";
 export { ThemeProvider } from "./ThemeProvider";
 export { TutorialDialog } from "./TutorialDialog";
 export { SavedGraphsPanel } from "./SavedGraphsPanel";

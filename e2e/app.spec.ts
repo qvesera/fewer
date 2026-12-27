@@ -969,17 +969,17 @@ test("sidebar sections and settings explain themselves on hover (T-173)", async 
   await page.goto("/app?tier=pro");
 
   // Sidebar: each section carries an About tip; hovering it shows the sentence
-  // without opening the section it explains. Connection Style sits in the More
-  // panels group (T-407) and starts folded, so "still closed" is provable. The
+  // without opening the section it explains. Rules sits in the More panels
+  // group (T-407) and starts folded, so "still closed" is provable. The
   // header's accessible name carries its drag label, so it is found by its
   // section id.
   await openMorePanels(page);
   const sectionHeader = page
-    .locator('[data-section-id="edges"] [role="button"][aria-expanded]')
+    .locator('[data-section-id="rules"] [role="button"][aria-expanded]')
     .first();
   await expect(sectionHeader).toHaveAttribute("aria-expanded", "false");
-  await page.getByRole("button", { name: "About Connection Style" }).hover();
-  await expect(page.getByRole("tooltip")).toContainText(/solid, dashed or dotted/);
+  await page.getByRole("button", { name: "About Rules" }).hover();
+  await expect(page.getByRole("tooltip")).toContainText(/If a card matches a rule/);
   await expect(sectionHeader).toHaveAttribute("aria-expanded", "false");
 
   // Settings: the explainers are off the panel - sr-only, wired to their

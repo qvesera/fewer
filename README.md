@@ -126,7 +126,7 @@ docker run -p 3000:3000 fewer
 - **4 layout directions**: Top→Bottom, Left→Right, Bottom→Top, Right→Left, and the view re-fits to the whole graph when you switch, or after Organize
 - **3 connection styles**: Curved, Angled (adjustable radius), Straight
 - **Custom Reingold-Tilford layout** with type-aware dimensions and crown-shyness spacing (subtree gaps scale with depth + size)
-- **Disk usage**: folder sizes roll up from the files under them, ranked in the Disk Usage pane; one switch turns on the overlay that sizes folder cards by their bytes and labels their total
+- **Disk usage**: folder sizes roll up from the files under them, ranked in the Graph Stats pane; one switch turns on the overlay that sizes folder cards by their bytes and labels their total
 - **Sibling sort**: order children by Name, Size, Type, or Tag (asc/desc); applies recursively
 - **Tags** *(Pro)*: assign named, colored tags to folders and files. Tagged cards show a permanent highlight ring with each tag's color split evenly around the border; filter the canvas by tag from the Ctrl+F filter row, manage tags in the sidebar, and assign via right-click → Tags
 - **Auto-organize into folders**: one action groups the selected file cards (or every card when nothing is selected) into folders by tag or by file category, reusing a folder that already has that name; the whole run is one undo step. In the canvas context menu under **Organize into folders** and in the command palette

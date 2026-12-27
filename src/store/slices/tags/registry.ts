@@ -7,7 +7,7 @@ import { TAG_PALETTE } from "@/lib/fewer/tags";
 import type { FewerNode, HistoryOp } from "@/lib/fewer/types";
 import type { GraphState } from "../types";
 import { captureViewState, viewStateOp } from "../historySlice";
-import { withTagIds, tagFilterHiddenNodeIds, mergeTagHiddenLayers } from "./shared";
+import { stripTagFromViewSettings, withTagIds, tagFilterHiddenNodeIds, mergeTagHiddenLayers } from "./shared";
 
 /** Pick the next palette color by cycling through TAG_PALETTE. */
 function nextColor(existing: Tag[]): string {
@@ -86,6 +86,9 @@ export function buildRegistryMethods(
         tagFilter: nextFilter,
         tagFilterHiddenIds: nextHidden,
         hiddenIds: finalHidden,
+        // A pane that filtered by this tag (T-355) must stop naming it: an id
+        // with no tag behind it hides every card in that pane.
+        viewSettings: stripTagFromViewSettings(state.viewSettings, id),
         nodes,
         graphVersion: get().graphVersion + 1,
       });
