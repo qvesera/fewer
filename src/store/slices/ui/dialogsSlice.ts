@@ -4,7 +4,7 @@ import type { GraphState } from "../types";
 import type { ExportSettings } from "@/lib/fewer/types";
 import type { ImportOptions } from "@/lib/fewer/importOptions";
 import { DEFAULT_IMPORT_OPTIONS } from "@/lib/fewer/importOptions";
-import { TUTORIAL_STORAGE_KEY, TUTORIAL_BEGINNER_DONE_KEY } from "@/lib/fewer/tutorial";
+import { TUTORIAL_STORAGE_KEY, TUTORIAL_BEGINNER_DONE_KEY, TUTORIAL_GOALS_DONE_KEY, TUTORIAL_STEP_KEY, TUTORIAL_TIPS_KEY } from "@/lib/fewer/tutorial";
 
 import { normalizeSidebarOrder, type AreaEditor } from "@/lib/fewer/sidebarOrder";
 
@@ -28,7 +28,6 @@ export type DialogsSliceCreator = StateCreator<
     /** Ctrl/Cmd+K fuzzy launcher over the app's own actions (T-292). */
     commandPaletteOpen: boolean;
 
-    tutorialOpen: boolean;
     importFlowOpen: boolean;
     addChildOpen: boolean;
     addStandaloneOpen: boolean;
@@ -45,7 +44,9 @@ export type DialogsSliceCreator = StateCreator<
     importOptions: ImportOptions;
     tutorialBeginnerDone: string[];
     tutorialDismissed: boolean;
-    tutorialDemoStep: number;
+    tutorialStepId: string | null;
+    tutorialGoalsDone: string[];
+    tutorialTipsSeen: string[];
     rightClickDetected: boolean;
 
     setSearchOpen: (open: boolean) => void;
@@ -61,7 +62,6 @@ export type DialogsSliceCreator = StateCreator<
     setAuthOpen: (open: boolean) => void;
     setCommandPaletteOpen: (open: boolean) => void;
 
-    setTutorialOpen: (open: boolean) => void;
     setImportFlowOpen: (open: boolean) => void;
     setAddChildOpen: (open: boolean) => void;
     setAddStandaloneOpen: (open: boolean) => void;
@@ -76,8 +76,10 @@ export type DialogsSliceCreator = StateCreator<
     setImportOptions: (options: ImportOptions) => void;
     markTutorialBeginnerStep: (id: string) => void;
     unmarkTutorialBeginnerStep: (id: string) => void;
+    markTutorialGoal: (id: string) => void;
     setTutorialDismissed: () => void;
-    setTutorialDemoStep: (step: number) => void;
+    setTutorialStepId: (id: string | null) => void;
+    markTutorialTipSeen: (id: string) => void;
     setRightClickDetected: () => void;
     resetTutorial: () => void;
   }
@@ -97,7 +99,6 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
   authOpen: false,
   passkeyOnboardingOpen: false,
   commandPaletteOpen: false,
-  tutorialOpen: false,
   importFlowOpen: false,
   addChildOpen: false,
   addStandaloneOpen: false,
@@ -114,7 +115,9 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
 
   tutorialBeginnerDone: [] as string[],
   tutorialDismissed: false,
-  tutorialDemoStep: 0,
+  tutorialStepId: null as string | null,
+  tutorialGoalsDone: [] as string[],
+  tutorialTipsSeen: [] as string[],
   rightClickDetected: false,
 
   setSearchOpen: (open) => set({ searchOpen: open }),
@@ -130,7 +133,6 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
   setAuthOpen: (open) => set({ authOpen: open }),
   setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
   setPasskeyOnboardingOpen: (open) => set({ passkeyOnboardingOpen: open }),
-  setTutorialOpen: (open) => set({ tutorialOpen: open }),
   setImportFlowOpen: (open) => set({ importFlowOpen: open }),
   setAddChildOpen: (open) => set({ addChildOpen: open }),
   setAddStandaloneOpen: (open) => set({ addStandaloneOpen: open }),
@@ -158,16 +160,52 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
     set({ tutorialBeginnerDone: next });
     if (typeof window !== "undefined") { try { localStorage.setItem(TUTORIAL_BEGINNER_DONE_KEY, JSON.stringify(next)); } catch { /* ignore */ } }
   },
+  markTutorialGoal: (id) => {
+    const done = get().tutorialGoalsDone;
+    if (done.includes(id)) return;
+    const next = [...done, id];
+    set({ tutorialGoalsDone: next });
+    if (typeof window !== "undefined") { try { localStorage.setItem(TUTORIAL_GOALS_DONE_KEY, JSON.stringify(next)); } catch { /* ignore */ } }
+  },
   setTutorialDismissed: () => {
     set({ tutorialDismissed: true });
     if (typeof window !== "undefined") { try { localStorage.setItem(TUTORIAL_STORAGE_KEY, "true"); } catch { /* ignore */ } }
   },
-  setTutorialDemoStep: (step) => set({ tutorialDemoStep: step }),
-  setRightClickDetected: () => set({ rightClickDetected: true }),
-  resetTutorial: () => {
-    set({ tutorialBeginnerDone: [], tutorialDismissed: false, tutorialDemoStep: 0, rightClickDetected: false });
+  setTutorialStepId: (id) => {
+    set({ tutorialStepId: id });
     if (typeof window !== "undefined") {
-      try { localStorage.removeItem(TUTORIAL_STORAGE_KEY); localStorage.removeItem(TUTORIAL_BEGINNER_DONE_KEY); } catch { /* ignore */ }
+      try {
+        if (id) localStorage.setItem(TUTORIAL_STEP_KEY, id);
+        else localStorage.removeItem(TUTORIAL_STEP_KEY);
+      } catch { /* ignore */ }
+    }
+  },
+  markTutorialTipSeen: (id) => {
+    const seen = get().tutorialTipsSeen;
+    if (seen.includes(id)) return;
+    const next = [...seen, id];
+    set({ tutorialTipsSeen: next });
+    if (typeof window !== "undefined") { try { localStorage.setItem(TUTORIAL_TIPS_KEY, JSON.stringify(next)); } catch { /* ignore */ } }
+  },
+  setRightClickDetected: () => set({ rightClickDetected: true }),
+  // Replaying the tour clears the six core steps, the step pointer, the
+  // dismissal and the tips. Goal ticks stay: they record things the user
+  // actually did in the app.
+  resetTutorial: () => {
+    set({
+      tutorialBeginnerDone: [],
+      tutorialDismissed: false,
+      tutorialStepId: null,
+      tutorialTipsSeen: [],
+      rightClickDetected: false,
+    });
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.removeItem(TUTORIAL_STORAGE_KEY);
+        localStorage.removeItem(TUTORIAL_BEGINNER_DONE_KEY);
+        localStorage.removeItem(TUTORIAL_STEP_KEY);
+        localStorage.removeItem(TUTORIAL_TIPS_KEY);
+      } catch { /* ignore */ }
     }
   },
 });
@@ -190,7 +228,6 @@ export function isAnyDialogOpen(s: GraphState): boolean {
     s.shareOpen ||
     s.authOpen ||
     s.passkeyOnboardingOpen ||
-    s.tutorialOpen ||
     s.importFlowOpen ||
     s.addChildOpen ||
     s.addStandaloneOpen ||

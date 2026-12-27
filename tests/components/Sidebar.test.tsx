@@ -252,4 +252,16 @@ describe("Sidebar flat sections (T-412)", () => {
       window.removeEventListener("fewer-restart-tutorial", listener);
     }
   });
+
+  test("the footer goals link asks the app to open the goal browser", () => {
+    const listener = mock(() => {});
+    window.addEventListener("fewer-open-tutorial-goals", listener);
+    try {
+      renderSidebar(withGraph);
+      act(() => screen.getByRole("button", { name: /What else I can do/ }).click());
+      expect(listener).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener("fewer-open-tutorial-goals", listener);
+    }
+  });
 });

@@ -29,6 +29,7 @@ import {
   Bug,
   Keyboard,
   RefreshCw,
+  Sparkles,
   Github,
   Globe,
   Mouse,
@@ -89,6 +90,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { ThemeEditorDialog, Logo, CloudPanel } from ".";
 import { WatchedIndexesPanel } from "./WatchedIndexesPanel";
 import { collectSettingsExport, settingsExportFilename } from "@/lib/fewer/settingsExport";
+import { FEWER_OPEN_TUTORIAL_GOALS } from "@/lib/fewer/tutorial";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -1904,8 +1906,17 @@ function HelpTab() {
     }, 200);
   };
 
+  const handleOpenGoals = () => {
+    useGraphStore.getState().setSettingsOpen(false);
+    // Same exit-animation wait as the restart path above.
+    setTimeout(() => {
+      window.dispatchEvent(new Event(FEWER_OPEN_TUTORIAL_GOALS));
+    }, 200);
+  };
+
   const learnActions = [
     { label: "Restart Interactive Tutorial", icon: RefreshCw, onClick: handleRestartTutorial },
+    { label: "What else I can do", icon: Sparkles, onClick: handleOpenGoals },
     { label: "Blog", icon: Newspaper, onClick: () => window.open("/blog", "_blank", "noreferrer") },
     {
       label: "Documentation",

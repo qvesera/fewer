@@ -39,7 +39,7 @@ export function LayoutControls() {
   useEffect(() => setShynessPreview(shyness), [shyness]);
 
   return (
-    <div className="flex flex-col gap-3 w-full min-w-0">
+    <div className="flex flex-col gap-3 w-full min-w-0" data-tutorial="layout">
       <LayoutPicker
         direction={direction}
         onPick={(d) => actions.setDirection(d)}

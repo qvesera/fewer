@@ -230,6 +230,12 @@ describe("buildPaletteCommands", () => {
     ]);
   });
 
+  test("the goals row dispatches the goal browser event", () => {
+    const commands = buildPaletteCommands(store(), view);
+    row(commands, "panel.tutorialGoals").run();
+    expect(events).toEqual(["fewer-open-tutorial-goals"]);
+  });
+
   test("saving as a guest opens auth instead of dispatching a save", () => {
     const calls: Calls = {};
     const commands = buildPaletteCommands(store({ tier: "guest" }, calls), view);

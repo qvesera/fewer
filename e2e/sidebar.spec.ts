@@ -60,5 +60,7 @@ test("an empty canvas offers a Start here card, and the footer opens the tour", 
   await expect(card).toHaveCount(0);
 
   await sidebar(page).getByRole("button", { name: /New here\? Take the tour/ }).click();
-  await expect(page.getByRole("button", { name: "Start Tutorial" })).toBeVisible();
+  // Loading the sample already ticked the first core step (T-415 auto-detects
+  // steps), so replaying the tour resumes at the next step, not the welcome.
+  await expect(page.locator("[data-tutorial-card]")).toBeVisible();
 });

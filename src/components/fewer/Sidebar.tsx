@@ -38,6 +38,7 @@ import { useActiveLeaf } from "@/hooks/use-active-leaf";
 import { NON_DOCKABLE_SECTIONS } from "./sectionRegistry";
 import { startSectionDrag } from "./SectionDragLayer";
 import { can } from "@/lib/fewer/tiers";
+import { FEWER_OPEN_TUTORIAL_GOALS } from "@/lib/fewer/tutorial";
 import { moveSection } from "@/lib/fewer/sidebarOrder";
 import { useReorderAnimation } from "@/hooks/use-reorder-animation";
 
@@ -68,6 +69,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
   const tier = useGraphStore((s) => s.tier);
 
   const startTour = () => window.dispatchEvent(new Event("fewer-restart-tutorial"));
+  const openGoals = () => window.dispatchEvent(new Event(FEWER_OPEN_TUTORIAL_GOALS));
 
   // Section ids currently docked in an area: these get hidden from sidebar
   const dockedIds = useMemo(() => sectionsDockedInTree(panelTree), [panelTree]);
@@ -343,29 +345,41 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
               Open a folder to see its tree, or try the sample first.
             </p>
             <div className="flex flex-col gap-1.5 pt-2.5">
-              <Button size="sm" className="w-full gap-1.5 text-xs" onClick={onOpenDirectory}>
+              <Button size="sm" className="w-full gap-1.5 text-xs" onClick={onOpenDirectory} data-tutorial="import">
                 <FolderOpen className="h-3.5 w-3.5" /> Import a folder
               </Button>
               {onLoadSample && (
-                <Button size="sm" variant="outline" className="w-full gap-1.5 text-xs" onClick={onLoadSample}>
+                <Button size="sm" variant="outline" className="w-full gap-1.5 text-xs" onClick={onLoadSample} data-tutorial="sample-button">
                   <Sparkles className="h-3.5 w-3.5" /> Load sample
                 </Button>
               )}
               <Button size="sm" variant="ghost" className="w-full gap-1.5 text-xs text-muted-foreground" onClick={startTour}>
                 <CirclePlay className="h-3.5 w-3.5" /> Take the tour
               </Button>
+              <Button size="sm" variant="ghost" className="w-full gap-1.5 text-xs text-muted-foreground" onClick={openGoals}>
+                <Sparkles className="h-3.5 w-3.5" /> What else I can do
+              </Button>
             </div>
           </div>
         )}
         {orderedIds.map((id) => renderSection(id))}
         {!showQuickStart && (
-          <button
-            type="button"
-            onClick={startTour}
-            className="mt-1 flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-2xs text-muted-foreground hover:text-foreground cursor-pointer"
-          >
-            <CirclePlay className="h-3.5 w-3.5" /> New here? Take the tour
-          </button>
+          <div className="mt-1 flex flex-col items-stretch gap-0.5">
+            <button
+              type="button"
+              onClick={startTour}
+              className="flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-2xs text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <CirclePlay className="h-3.5 w-3.5" /> New here? Take the tour
+            </button>
+            <button
+              type="button"
+              onClick={openGoals}
+              className="flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-2xs text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <Sparkles className="h-3.5 w-3.5" /> What else I can do
+            </button>
+          </div>
         )}
       </div>
     </aside>
