@@ -12137,7 +12137,7 @@ tasks:
   session_count: 1
 - id: "T-415"
   title: "Tutorial overhaul: spotlight, grouped goals, contextual tips"
-  status: "in-progress"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 2
@@ -12169,10 +12169,10 @@ tasks:
     proof: ["59fc7785"]
     effort: {commits: 1, files: 17, insertions: 680, deletions: 236}
   - start: "2026-12-27T18:50:21Z"
-    end: null
+    end: "2026-12-27T19:02:14Z"
     measured: true
-    note: ""
-    proof: []
-    effort: null
-  spent_min: 39
+    note: "Tutorial card yields to dialogs, drops below the dialog layer, goal views capped and compacted, restart resets drag, tests and docs"
+    proof: ["df314d27"]
+    effort: {commits: 1, files: 5, insertions: 123, deletions: 16}
+  spent_min: 51
   session_count: 3
