@@ -4,7 +4,7 @@ import type { GraphState } from "../types";
 import type { ExportSettings } from "@/lib/fewer/types";
 import type { ImportOptions } from "@/lib/fewer/importOptions";
 import { DEFAULT_IMPORT_OPTIONS } from "@/lib/fewer/importOptions";
-import { TUTORIAL_STORAGE_KEY, TUTORIAL_BEGINNER_DONE_KEY, TUTORIAL_STEP_KEY, TUTORIAL_TIPS_KEY } from "@/lib/fewer/tutorial";
+import { TUTORIAL_STORAGE_KEY, TUTORIAL_BEGINNER_DONE_KEY, TUTORIAL_GOALS_DONE_KEY, TUTORIAL_STEP_KEY, TUTORIAL_TIPS_KEY } from "@/lib/fewer/tutorial";
 
 import { normalizeSidebarOrder, type AreaEditor } from "@/lib/fewer/sidebarOrder";
 
@@ -45,6 +45,7 @@ export type DialogsSliceCreator = StateCreator<
     tutorialBeginnerDone: string[];
     tutorialDismissed: boolean;
     tutorialStepId: string | null;
+    tutorialGoalsDone: string[];
     tutorialTipsSeen: string[];
     rightClickDetected: boolean;
 
@@ -75,6 +76,7 @@ export type DialogsSliceCreator = StateCreator<
     setImportOptions: (options: ImportOptions) => void;
     markTutorialBeginnerStep: (id: string) => void;
     unmarkTutorialBeginnerStep: (id: string) => void;
+    markTutorialGoal: (id: string) => void;
     setTutorialDismissed: () => void;
     setTutorialStepId: (id: string | null) => void;
     markTutorialTipSeen: (id: string) => void;
@@ -114,6 +116,7 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
   tutorialBeginnerDone: [] as string[],
   tutorialDismissed: false,
   tutorialStepId: null as string | null,
+  tutorialGoalsDone: [] as string[],
   tutorialTipsSeen: [] as string[],
   rightClickDetected: false,
 
@@ -157,6 +160,13 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
     set({ tutorialBeginnerDone: next });
     if (typeof window !== "undefined") { try { localStorage.setItem(TUTORIAL_BEGINNER_DONE_KEY, JSON.stringify(next)); } catch { /* ignore */ } }
   },
+  markTutorialGoal: (id) => {
+    const done = get().tutorialGoalsDone;
+    if (done.includes(id)) return;
+    const next = [...done, id];
+    set({ tutorialGoalsDone: next });
+    if (typeof window !== "undefined") { try { localStorage.setItem(TUTORIAL_GOALS_DONE_KEY, JSON.stringify(next)); } catch { /* ignore */ } }
+  },
   setTutorialDismissed: () => {
     set({ tutorialDismissed: true });
     if (typeof window !== "undefined") { try { localStorage.setItem(TUTORIAL_STORAGE_KEY, "true"); } catch { /* ignore */ } }
@@ -178,6 +188,9 @@ export const createDialogsSlice: DialogsSliceCreator = (set, get) => ({
     if (typeof window !== "undefined") { try { localStorage.setItem(TUTORIAL_TIPS_KEY, JSON.stringify(next)); } catch { /* ignore */ } }
   },
   setRightClickDetected: () => set({ rightClickDetected: true }),
+  // Replaying the tour clears the six core steps, the step pointer, the
+  // dismissal and the tips. Goal ticks stay: they record things the user
+  // actually did in the app.
   resetTutorial: () => {
     set({
       tutorialBeginnerDone: [],

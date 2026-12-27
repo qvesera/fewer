@@ -17,6 +17,7 @@ function seedStore(extra: Record<string, any> = {}) {
     useGraphStore.setState({
       ...initial,
       tutorialBeginnerDone: [],
+      tutorialGoalsDone: [],
       tutorialDismissed: false,
       tutorialStepId: null,
       tutorialTipsSeen: [],
@@ -98,7 +99,7 @@ describe("TutorialDialog actions", () => {
   });
 });
 
-describe("TutorialDialog resume and completion", () => {
+describe("TutorialDialog goal browser", () => {
   const CORE = ["load-sample", "explore-nodes", "right-click", "search", "shortcuts", "export"];
 
   test("resumes at the stored step without the welcome card", async () => {
@@ -110,21 +111,80 @@ describe("TutorialDialog resume and completion", () => {
     expect(bodyText()).not.toContain("Start Tutorial");
   });
 
-  test("completing the core shows the completion panel and keeps optional goals folded", async () => {
+  test("completing the core shows Try next and a quiet goals link, no counters", async () => {
     seedStore({ tutorialBeginnerDone: CORE, tutorialStepId: "export" });
     render(<TutorialDialog />);
     await waitFor(() => {
       expect(bodyText()).toContain("You're set");
     });
-    expect(bodyText()).toContain("More to try");
-    // Optional groups stay folded until asked for.
+    expect(bodyText()).toContain("Try next");
+    expect(bodyText()).toContain("What else I can do?");
+    expect(bodyText()).toContain("Another");
+    expect(bodyText()).not.toContain("More to try");
+    expect(bodyText()).not.toContain("0/1");
+    // Groups live behind the link, not on the completion view.
     expect(bodyText()).not.toContain("Shape it");
+  });
 
-    act(() => { clickByText("More to try"); });
+  test("the goals view lists groups, drills into one, and goes back", async () => {
+    seedStore({ tutorialBeginnerDone: CORE, tutorialStepId: "export" });
+    render(<TutorialDialog />);
+    await waitFor(() => expect(bodyText()).toContain("You're set"));
+
+    act(() => { clickByText("What else I can do?"); });
     await waitFor(() => expect(bodyText()).toContain("Shape it"));
+    expect(bodyText()).toContain("Edit, organise and export");
+    expect(bodyText()).not.toContain("0 done");
 
     act(() => { clickByText("Shape it"); });
     await waitFor(() => expect(bodyText()).toContain("Group cards"));
+
+    act(() => { clickByText("← Back"); });
+    await waitFor(() => expect(bodyText()).toContain("Keep & share"));
+  });
+
+  test("a detected goal ticks tutorialGoalsDone, never the core list", async () => {
+    seedStore({ tutorialBeginnerDone: CORE, tutorialStepId: "export" });
+    render(<TutorialDialog />);
+    await waitFor(() => expect(bodyText()).toContain("You're set"));
+    act(() => { useGraphStore.setState({ groups: [{ id: "g1", title: "G", note: "", memberIds: ["a"] }] }); });
+    await waitFor(() => expect(state().tutorialGoalsDone).toContain("groups"));
+    expect(state().tutorialBeginnerDone).toEqual(CORE);
+  });
+
+  test("restarting the tour keeps goal ticks", async () => {
+    seedStore({
+      tutorialDismissed: true,
+      tutorialBeginnerDone: ["search"],
+      tutorialGoalsDone: ["groups"],
+    });
+    const { rerender } = render(<TutorialDialog restartKey={0} />);
+    expect(state().tutorialDismissed).toBe(true);
+    rerender(<TutorialDialog restartKey={1} />);
+    expect(state().tutorialBeginnerDone).toEqual([]);
+    expect(state().tutorialGoalsDone).toEqual(["groups"]);
+  });
+
+  test("the goals event opens the goal browser even after the tour was dismissed", async () => {
+    seedStore({ tutorialDismissed: true, tutorialBeginnerDone: CORE, tutorialStepId: "export" });
+    render(<TutorialDialog />);
+    await waitFor(() => expect(bodyText()).toBe(""));
+    act(() => {
+      window.dispatchEvent(new Event("fewer-open-tutorial-goals"));
+    });
+    await waitFor(() => expect(bodyText()).toContain("What else I can do?"));
+    expect(bodyText()).toContain("Shape it");
+  });
+
+  test("pro goals are hidden for non-Pro users", async () => {
+    seedStore({ tutorialBeginnerDone: CORE, tutorialStepId: "export", tier: "free" });
+    render(<TutorialDialog />);
+    await waitFor(() => expect(bodyText()).toContain("You're set"));
+    act(() => { clickByText("What else I can do?"); });
+    await waitFor(() => expect(bodyText()).toContain("Shape it"));
+    act(() => { clickByText("Shape it"); });
+    await waitFor(() => expect(bodyText()).toContain("Group cards"));
+    expect(bodyText()).not.toContain("Tag a card");
   });
 
   test("Show me runs the step's reveal when the target is not on screen", async () => {

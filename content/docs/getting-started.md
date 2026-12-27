@@ -42,14 +42,25 @@ off screen (a closed sidebar, a phone), a **Show me** button opens the right
 panel instead. Finishing a step moves you on, and the card remembers where you
 stopped, so a reload resumes rather than restarting.
 
-Once the six core steps are done, **More to try** opens optional goals for the
-rest of the app, each with its own **Show me** link and a guide:
+Once the six core steps are done, the card shows **Try next** with one goal at a
+time (press **Another** to cycle) and a **What else I can do?** link that opens
+the goal browser. The browser has one row per group:
 
-- **Open & look around**: import a folder, file, URL, repo or ZIP from the sidebar
-- **Shape it**: edit a card (F2, Alt+N, Delete, Ctrl+Z), navigate with arrow keys, open the command palette (Ctrl+K), change the layout (Ctrl+L, Alt+R, Space), hide and reveal cards (H, Shift+H), group cards, tag a card (Pro), export a script (Script or Changes)
-- **Keep & share**: save to your account (Alt+S), share a link, change the theme, automation rules (Pro), watch a public index (Pro), split the canvas (Pro)
+- **Shape it**: open your own data (folder, file, URL, repo or ZIP), edit a card (F2, Alt+N, Delete, Ctrl+Z), open the command palette (Ctrl+K), change the layout (Ctrl+L, Alt+R, Space), hide and reveal cards (H, Shift+H), group cards, export a script (Script or Changes)
+- **Keep & share**: save to your account (Alt+S), share a link, change the theme
 
-Pro goals carry a Pro badge; none of them blocks you from finishing the tour.
+A row with a **Show me** action opens the right panel. Rows that the app can
+detect show a check once you have done them: go through the app, not a
+checkbox, and nothing to tick by hand. Pro goals (tags, rules, watch, split
+panes) are hidden on the free tier; Pro users see them in the same groups.
+
+Goal ticks and core progress are stored separately, so **Restart Interactive
+Tutorial** replays the six core steps without clearing goals you already
+completed.
+
+Open the goal browser any time without replaying the tour: **What else I can
+do** sits in the sidebar footer, in **Settings → Learn**, in the command
+palette, and on the welcome card for returning visitors.
 
 Restart the tour any time from **Settings → Learn**, the sidebar **Take the tour**
 link, or the command palette row **Replay the tutorial**.

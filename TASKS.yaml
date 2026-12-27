@@ -12137,7 +12137,7 @@ tasks:
   session_count: 1
 - id: "T-415"
   title: "Tutorial overhaul: spotlight, grouped goals, contextual tips"
-  status: "review"
+  status: "in-progress"
   type: "feat"
   area: "ux"
   tier: 2
@@ -12162,5 +12162,11 @@ tasks:
     note: "Tutorial overhaul: spotlight, optional goal groups, contextual tips, welcome rewrite; tests, lint, tsc and build green"
     proof: ["7dd05c07"]
     effort: {commits: 1, files: 20, insertions: 1416, deletions: 194}
+  - start: "2026-12-27T15:36:57Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 23
-  session_count: 1
+  session_count: 2

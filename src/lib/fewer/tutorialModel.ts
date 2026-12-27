@@ -1,5 +1,5 @@
 // Pure helpers for TutorialDialog and TutorialTips.
-import type { ContextualTip, TutorialChecklistItem } from "@/lib/fewer/tutorial";
+import { CORE_STEP_IDS, type ContextualTip, type TutorialChecklistItem } from "@/lib/fewer/tutorial";
 
 /** Should this item be marked done given the current store state? */
 export function isStepComplete(
@@ -43,6 +43,42 @@ export function resolveStartStep(
   if (stepId && items.some((item) => item.id === stepId)) return stepId;
   const firstOpen = items.find((item) => !doneIds.includes(item.id));
   return (firstOpen ?? items[0]).id;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Goal browser                                                              */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * One suggestion for the completion view: the undone goal at `offset`,
+ * wrapping around the undone list. null when every goal is done.
+ */
+export function pickSuggestion(
+  items: TutorialChecklistItem[],
+  doneIds: string[],
+  offset = 0,
+): TutorialChecklistItem | null {
+  const undone = items.filter((item) => !doneIds.includes(item.id));
+  if (undone.length === 0) return null;
+  const idx = ((offset % undone.length) + undone.length) % undone.length;
+  return undone[idx];
+}
+
+/**
+ * One-time migration: the first version of the tutorial kept goal ticks in the
+ * core done list. Split a stored list into core ids and goal ids so existing
+ * progress survives the move to a separate goal list.
+ */
+export function splitTutorialProgress(
+  storedCore: unknown,
+  storedGoals: unknown,
+): { core: string[]; goals: string[] } {
+  const toIds = (v: unknown): string[] =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  const coreIn = toIds(storedCore);
+  const core = coreIn.filter((id) => CORE_STEP_IDS.includes(id));
+  const moved = coreIn.filter((id) => !CORE_STEP_IDS.includes(id));
+  return { core, goals: Array.from(new Set([...moved, ...toIds(storedGoals)])) };
 }
 
 /* -------------------------------------------------------------------------- */

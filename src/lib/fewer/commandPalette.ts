@@ -9,6 +9,7 @@ import {
   FEWER_SAVE_GRAPH,
   FEWER_SAVE_GRAPH_AS,
 } from "./keyboardShortcuts";
+import { FEWER_OPEN_TUTORIAL_GOALS } from "./tutorial";
 
 /**
  * The command palette's catalog (T-292, ranked search in T-341).
@@ -222,6 +223,8 @@ export function buildPaletteCommands(s: PaletteStore, view: PaletteViewActions):
       run: () => s.setSidebarOpen(!s.sidebarOpen) },
     { id: "panel.tutorial", title: "Replay the tutorial", group: "Panels", keywords: "onboarding walkthrough help",
       run: () => dispatchFewerEvent("fewer-restart-tutorial") },
+    { id: "panel.tutorialGoals", title: "What else I can do", group: "Panels", keywords: "goals features tutorial onboarding",
+      run: () => dispatchFewerEvent(FEWER_OPEN_TUTORIAL_GOALS) },
 
     // ── Import and save ──────────────────────────────────────────────────
     { id: "io.import", title: "Import a folder, file or URL", group: "Import and save", shortcut: ["Alt", "I"], keywords: "open load zip archive cloud",

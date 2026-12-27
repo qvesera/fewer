@@ -3,9 +3,11 @@ import {
   clampBox,
   isStepComplete,
   nextStepId,
+  pickSuggestion,
   pickTip,
   resolveStartStep,
   shouldAutoDismiss,
+  splitTutorialProgress,
 } from "./tutorialModel";
 import type { TutorialChecklistItem } from "./tutorial";
 
@@ -124,6 +126,50 @@ describe("clampBox", () => {
     expect(clampBox({ left: 10, top: 10, width: 0, height: 40 }, viewport)).toBeNull();
     expect(clampBox({ left: 1200, top: 10, width: 100, height: 40 }, viewport)).toBeNull();
     expect(clampBox({ left: -300, top: 10, width: 100, height: 40 }, viewport)).toBeNull();
+  });
+});
+
+describe("pickSuggestion", () => {
+  const goal = (id: string) => ({ id, group: "shape" as const, icon: null as any, label: id, description: id });
+  const items = [goal("a"), goal("b"), goal("c")] as TutorialChecklistItem[];
+
+  test("picks the first undone goal", () => {
+    expect(pickSuggestion(items, [])?.id).toBe("a");
+    expect(pickSuggestion(items, ["a"])?.id).toBe("b");
+  });
+  test("offset walks the undone list and wraps", () => {
+    expect(pickSuggestion(items, [], 1)?.id).toBe("b");
+    expect(pickSuggestion(items, [], 2)?.id).toBe("c");
+    expect(pickSuggestion(items, [], 3)?.id).toBe("a");
+    expect(pickSuggestion(items, ["b"], 1)?.id).toBe("c");
+  });
+  test("skips done goals when picking by offset", () => {
+    expect(pickSuggestion(items, ["a", "c"], 0)?.id).toBe("b");
+  });
+  test("null when everything is done", () => {
+    expect(pickSuggestion(items, ["a", "b", "c"])).toBeNull();
+  });
+});
+
+describe("splitTutorialProgress", () => {
+  test("keeps core ids in core and moves non-core ids into goals", () => {
+    expect(splitTutorialProgress(["search", "groups", "export"], [])).toEqual({
+      core: ["search", "export"],
+      goals: ["groups"],
+    });
+  });
+  test("merges moved ids with stored goals without duplicates", () => {
+    expect(splitTutorialProgress(["load-sample", "tags", "search"], ["tags", "theme"])).toEqual({
+      core: ["load-sample", "search"],
+      goals: ["tags", "theme"],
+    });
+  });
+  test("tolerates missing or malformed values", () => {
+    expect(splitTutorialProgress(null, undefined)).toEqual({ core: [], goals: [] });
+    expect(splitTutorialProgress(["search", 42], "nope")).toEqual({
+      core: ["search"],
+      goals: [],
+    });
   });
 });
 

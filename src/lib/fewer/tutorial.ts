@@ -48,13 +48,13 @@ export interface TutorialChecklistItem {
   icon: ComponentType<{ className?: string }>;
   /** Exact-match store watch (core steps). null = manual check. */
   watchState?: { key: string; value: unknown } | null;
-  /** Predicate over store state plus `tutorialBaseline`. Wins over watchState. */
+  /** Predicate over store state. Wins over watchState. */
   when?: (state: Record<string, unknown>) => boolean;
-  /** CSS selector for the spotlight ring. null = no highlight. */
+  /** CSS selector for the spotlight ring (core steps). null = no highlight. */
   targetSelector?: string | null;
-  /** What "Show me" does when the target is not on screen. */
+  /** What "Show me" does: opens the panel for this row. */
   reveal?: TutorialReveal;
-  /** Gated feature: badged for non-Pro users. */
+  /** Gated feature: hidden from non-Pro users in the goal browser. */
   tier?: "pro";
   /** Keyboard-only goal: dropped on touch devices. */
   desktopOnly?: boolean;
@@ -63,14 +63,10 @@ export interface TutorialChecklistItem {
 export interface TutorialGroup {
   id: TutorialGroupId;
   title: string;
+  /** One-line summary shown on the goal browser's group row. */
+  blurb: string;
   docsHref: string;
   items: TutorialChecklistItem[];
-}
-
-/** Captured when the tutorial card opens: the "changed since" yardstick. */
-export interface TutorialBaseline {
-  dataSource: unknown;
-  direction: unknown;
 }
 
 export interface ContextualTip {
@@ -82,11 +78,7 @@ export interface ContextualTip {
   when: (state: Record<string, unknown>) => boolean;
 }
 
-type S = Record<string, unknown>;
-
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-const baselineOf = (s: S): TutorialBaseline | null =>
-  (s.tutorialBaseline as TutorialBaseline | null | undefined) ?? null;
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null;
 
@@ -174,11 +166,8 @@ function shapeItems(isTouch: boolean): TutorialChecklistItem[] {
         ? "Import a folder, a file, a URL or a ZIP from the sidebar"
         : "Import a folder, a file, a URL, a repo or a ZIP from the sidebar",
       icon: FolderOpen,
-      when: (s) => {
-        const b = baselineOf(s);
-        return b !== null && s.dataSource !== b.dataSource;
-      },
-      targetSelector: '[data-tutorial="import"]',
+      when: (s) =>
+        typeof s.dataSource === "string" && s.dataSource !== "" && s.dataSource !== "sample",
       reveal: "import",
     },
     {
@@ -189,15 +178,6 @@ function shapeItems(isTouch: boolean): TutorialChecklistItem[] {
         ? "Long-press to rename, add or delete a card. Ctrl+Z undoes it"
         : "Press F2 to rename, Alt+N to add, Delete to remove. Ctrl+Z undoes any edit",
       icon: Pencil,
-      when: (s) => s.renamingId !== null || arr(s.past).length > 0,
-    },
-    {
-      id: "keyboard-nav",
-      group: "shape",
-      label: "Navigate by keyboard",
-      description: "Arrow keys walk parent, child and sibling. Space fits the whole graph",
-      icon: Keyboard,
-      desktopOnly: true,
     },
     {
       id: "command-palette",
@@ -206,7 +186,6 @@ function shapeItems(isTouch: boolean): TutorialChecklistItem[] {
       description: "Press Ctrl+K to run any action or change a setting",
       icon: Command,
       when: (s) => s.commandPaletteOpen === true,
-      targetSelector: '[data-tutorial="palette"]',
       reveal: "palette",
     },
     {
@@ -215,11 +194,6 @@ function shapeItems(isTouch: boolean): TutorialChecklistItem[] {
       label: "Change the layout",
       description: "Ctrl+L cycles direction, Alt+R re-lays it out, Space fits it",
       icon: LayoutGrid,
-      when: (s) => {
-        const b = baselineOf(s);
-        return b !== null && s.direction !== b.direction;
-      },
-      targetSelector: '[data-tutorial="layout"]',
       reveal: "layout",
     },
     {
@@ -229,7 +203,6 @@ function shapeItems(isTouch: boolean): TutorialChecklistItem[] {
       description: "Press H to hide a card, Shift+H brings everything back",
       icon: EyeOff,
       when: (s) => arr(s.independentlyHiddenIds).length > 0,
-      targetSelector: '[data-tutorial="hidden-chip"]',
     },
     {
       id: "groups",
@@ -261,7 +234,6 @@ function shapeItems(isTouch: boolean): TutorialChecklistItem[] {
         const fmt = (s.exportSettings as { format?: string } | undefined)?.format;
         return fmt === "script" || fmt === "changes";
       },
-      targetSelector: '[data-tutorial="export"]',
       reveal: "export",
     },
   ];
@@ -346,26 +318,55 @@ export function getBeginnerChecklist(isTouch = false): TutorialChecklistItem[] {
   return filterForDevice(basicsItems(isTouch), isTouch);
 }
 
+/** Stable ids of the core steps (all devices); everything else is a goal. */
+export const CORE_STEP_IDS: readonly string[] = [
+  "load-sample",
+  "explore-nodes",
+  "right-click",
+  "search",
+  "shortcuts",
+  "export",
+];
+
+/**
+ * The goal browser's groups: core excluded, Pro goals shown only to Pro
+ * users, desktop-only goals dropped on touch.
+ */
+export function getGoalGroups(isTouch = false, isPro = true): TutorialGroup[] {
+  return getTutorialGroups(isTouch)
+    .slice(1)
+    .map((group) => ({
+      ...group,
+      items: filterForDevice(group.items, isTouch).filter(
+        (item) => isPro || item.tier !== "pro",
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
+}
+
 /** The core tour plus the optional groups, each device-filtered. */
 export function getTutorialGroups(isTouch = false): TutorialGroup[] {
   return [
     {
       id: "basics",
       title: "Open & look around",
+      blurb: "The six core moves",
       docsHref: "/docs/getting-started",
       items: filterForDevice(basicsItems(isTouch), isTouch),
     },
     {
       id: "shape",
       title: "Shape it",
+      blurb: "Edit, organise and export",
       docsHref: "/docs/graph-features",
-      items: filterForDevice(shapeItems(isTouch), isTouch),
+      items: shapeItems(isTouch),
     },
     {
       id: "keep",
       title: "Keep & share",
+      blurb: "Save, share and theme it",
       docsHref: "/docs/import-export",
-      items: filterForDevice(keepItems(), isTouch),
+      items: keepItems(),
     },
   ];
 }
@@ -432,5 +433,9 @@ export const DEMO_KEYFRAMES = `
 
 export const TUTORIAL_STORAGE_KEY = "fewer-tutorial-dismissed";
 export const TUTORIAL_BEGINNER_DONE_KEY = "fewer-tutorial-beginner-done";
+export const TUTORIAL_GOALS_DONE_KEY = "fewer-tutorial-goals-done";
 export const TUTORIAL_STEP_KEY = "fewer-tutorial-step";
 export const TUTORIAL_TIPS_KEY = "fewer-tutorial-tips-seen";
+
+/** Opens the tutorial card straight on the goal browser. */
+export const FEWER_OPEN_TUTORIAL_GOALS = "fewer-open-tutorial-goals";

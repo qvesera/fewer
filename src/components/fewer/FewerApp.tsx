@@ -30,7 +30,8 @@ import { cloudFeature } from "@/lib/fewer/features";
 import { devTierOverride } from "@/lib/fewer/devTier";
 import { installE2EStoreHook } from "@/lib/fewer/e2eStoreHook";
 import { SEARCH_HISTORY_KEY } from "@/lib/fewer/searchHistory";
-import { TUTORIAL_STORAGE_KEY, TUTORIAL_BEGINNER_DONE_KEY, TUTORIAL_STEP_KEY, TUTORIAL_TIPS_KEY } from "@/lib/fewer/tutorial";
+import { TUTORIAL_STORAGE_KEY, TUTORIAL_BEGINNER_DONE_KEY, TUTORIAL_GOALS_DONE_KEY, TUTORIAL_STEP_KEY, TUTORIAL_TIPS_KEY } from "@/lib/fewer/tutorial";
+import { splitTutorialProgress } from "@/lib/fewer/tutorialModel";
 import { applySnapshot, loadGraphLocal, saveGraphLocal, pruneNodeForSave } from "@/lib/fewer/snapshot";
 import { listClearedSnapshots } from "@/lib/fewer/clearedCanvas";
 import { saveHistoryLocal, loadHistoryLocal, clearHistoryLocal } from "@/lib/fewer/historyStorage";
@@ -118,9 +119,24 @@ export function FewerApp() {
     const searchHistory = (() => {
       try { const v = sessionStorage.getItem(SEARCH_HISTORY_KEY); return v ? JSON.parse(v) as string[] : []; } catch { return []; }
     })();
-    const tutorialBeginnerDone = (() => {
+    const storedCore = (() => {
       try { const v = localStorage.getItem(TUTORIAL_BEGINNER_DONE_KEY); return v ? JSON.parse(v) : []; } catch { return []; }
     })();
+    const storedGoals = (() => {
+      try { const v = localStorage.getItem(TUTORIAL_GOALS_DONE_KEY); return v ? JSON.parse(v) : []; } catch { return []; }
+    })();
+    // One-time split: earlier builds kept goal ticks in the core done list.
+    const { core: tutorialBeginnerDone, goals: tutorialGoalsDone } =
+      splitTutorialProgress(storedCore, storedGoals);
+    if (
+      JSON.stringify(tutorialBeginnerDone) !== JSON.stringify(storedCore) ||
+      JSON.stringify(tutorialGoalsDone) !== JSON.stringify(storedGoals)
+    ) {
+      try {
+        localStorage.setItem(TUTORIAL_BEGINNER_DONE_KEY, JSON.stringify(tutorialBeginnerDone));
+        localStorage.setItem(TUTORIAL_GOALS_DONE_KEY, JSON.stringify(tutorialGoalsDone));
+      } catch { /* ignore */ }
+    }
     const tutorialDismissed = (() => {
       try { return localStorage.getItem(TUTORIAL_STORAGE_KEY) === "true"; } catch { return false; }
     })();
@@ -131,7 +147,7 @@ export function FewerApp() {
       try { const v = localStorage.getItem(TUTORIAL_TIPS_KEY); return v ? JSON.parse(v) as string[] : []; } catch { return []; }
     })();
 
-    useGraphStore.setState({ searchHistory, tutorialBeginnerDone, tutorialDismissed, tutorialStepId, tutorialTipsSeen });
+    useGraphStore.setState({ searchHistory, tutorialBeginnerDone, tutorialGoalsDone, tutorialDismissed, tutorialStepId, tutorialTipsSeen });
   }, []);
 
   // A ?ref=CODE link (settings → Invite friends) prefills the signup form and

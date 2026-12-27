@@ -9,9 +9,7 @@ import {
   BookOpen,
   GripHorizontal,
   Minus,
-  ChevronDown,
   ChevronRight,
-  Crown,
 } from "lucide-react";
 import { MinimizedDialogPill, useDialogDrag } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -19,15 +17,19 @@ import { useGraphStore } from "@/store/graphStore";
 import { useDarkBackground } from "@/hooks/use-dark-background";
 import {
   DEMO_KEYFRAMES,
-  getTutorialGroups,
-  type TutorialBaseline,
+  FEWER_OPEN_TUTORIAL_GOALS,
+  getBeginnerChecklist,
+  getGoalGroups,
   type TutorialChecklistItem,
+  type TutorialGroup,
+  type TutorialGroupId,
   type TutorialReveal,
 } from "@/lib/fewer/tutorial";
 import { useDevice } from "@/hooks/use-device";
 import {
   isStepComplete,
   nextStepId,
+  pickSuggestion,
   resolveStartStep,
   shouldAutoDismiss,
 } from "@/lib/fewer/tutorialModel";
@@ -42,15 +44,12 @@ function ChecklistItem({
   item,
   done,
   darkCard,
-  pro = false,
   onToggle,
 }: {
   item: TutorialChecklistItem;
   done: boolean;
   /** Overlay renders a dark inverted card (light page background). */
   darkCard: boolean;
-  /** Show the Pro badge (gated goal, user is not Pro). */
-  pro?: boolean;
   onToggle: () => void;
 }) {
   const Icon = item.icon;
@@ -92,12 +91,6 @@ function ChecklistItem({
           )}
         >
           {item.label}
-          {pro && item.tier === "pro" && (
-            <span className="ml-1.5 inline-flex items-center gap-0.5 align-middle rounded-full bg-primary/15 px-1.5 py-0.5 text-2xs font-semibold text-primary">
-              <Crown className="h-2.5 w-2.5" />
-              Pro
-            </span>
-          )}
         </div>
         <div
           className={cn(
@@ -139,6 +132,102 @@ function runReveal(key: TutorialReveal): void {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Goal browser rows                                                         */
+/* -------------------------------------------------------------------------- */
+
+/** One goal: a flat row, no checkbox. The row opens the reveal when it has one. */
+function GoalRow({
+  item,
+  done,
+  darkCard,
+  onOpen,
+}: {
+  item: TutorialChecklistItem;
+  done: boolean;
+  darkCard: boolean;
+  onOpen?: () => void;
+}) {
+  const Icon = item.icon;
+  const content = (
+    <>
+      <span
+        className={cn(
+          "flex h-7 w-7 shrink-0 items-center justify-center rounded-md",
+          darkCard ? "bg-white/5" : "bg-zinc-950/5",
+        )}
+      >
+        <Icon className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs font-medium">{item.label}</span>
+        <span
+          className={cn(
+            "mt-0.5 block text-2xs",
+            darkCard ? "text-zinc-100/60" : "text-zinc-900/60",
+          )}
+        >
+          {item.description}
+        </span>
+      </span>
+      {done ? (
+        <span className="flex shrink-0 items-center gap-1 text-2xs opacity-60">
+          <Check className="h-3 w-3 text-green-400" aria-hidden="true" />
+          <span className="sr-only">Done</span>
+        </span>
+      ) : onOpen ? (
+        <span className="shrink-0 text-2xs opacity-60">Show me ›</span>
+      ) : null}
+    </>
+  );
+
+  if (!onOpen) {
+    return <div className="flex items-start gap-3 px-1 py-2">{content}</div>;
+  }
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cn(
+        "flex w-full items-center gap-3 rounded-lg px-1 py-2 text-left transition-colors",
+        darkCard ? "hover:bg-white/5" : "hover:bg-zinc-950/5",
+      )}
+    >
+      {content}
+    </button>
+  );
+}
+
+/** One group on the goal browser's first screen. */
+function GroupRow({
+  group,
+  doneCount,
+  onOpen,
+}: {
+  group: TutorialGroup;
+  doneCount: number;
+  onOpen: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex w-full items-center gap-3 rounded-lg border border-current/10 px-2.5 py-2 text-left transition-colors hover:bg-current/5"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs font-semibold">{group.title}</span>
+        <span className="mt-0.5 block text-2xs opacity-60">{group.blurb}</span>
+      </span>
+      {doneCount > 0 && (
+        <span className="shrink-0 text-2xs tabular-nums opacity-60">
+          {`${doneCount} done`}
+        </span>
+      )}
+      <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden="true" />
+    </button>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Portal wrapper: renders children to document.body                        */
 /* -------------------------------------------------------------------------- */
 
@@ -153,23 +242,28 @@ function Portal({ children }: { children: React.ReactNode }) {
 /*  Main Tutorial Dialog                                                      */
 /* -------------------------------------------------------------------------- */
 
+type TutorialView = "wizard" | "done" | "goals" | "group";
+
 export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
   const { isTouch } = useDevice();
-  const groups = useMemo(() => getTutorialGroups(isTouch), [isTouch]);
-  const basics = groups[0].items;
-  const optionalGroups = groups.slice(1);
-  const allItems = useMemo(() => groups.flatMap((g) => g.items), [groups]);
+  const basics = useMemo(() => getBeginnerChecklist(isTouch), [isTouch]);
+  const userIsPro = useGraphStore((s) => s.tier === "pro");
+  const groups = useMemo(() => getGoalGroups(isTouch, userIsPro), [isTouch, userIsPro]);
+  const allGoalItems = useMemo(() => groups.flatMap((g) => g.items), [groups]);
 
   const doneList = useGraphStore((s) => s.tutorialBeginnerDone);
+  const goalsDone = useGraphStore((s) => s.tutorialGoalsDone);
   const tutorialDismissed = useGraphStore((s) => s.tutorialDismissed);
   const tutorialStepId = useGraphStore((s) => s.tutorialStepId);
-  const userIsPro = useGraphStore((s) => s.tier === "pro");
 
   const [open, setOpen] = useState(true);
   const [started, setStarted] = useState(false);
   const [minimized, setMinimized] = useState(false);
-  const [showOptional, setShowOptional] = useState(false);
-  const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
+  const [forceOpen, setForceOpen] = useState(false);
+  const [view, setView] = useState<TutorialView>("wizard");
+  const [openGroupId, setOpenGroupId] = useState<TutorialGroupId | null>(null);
+  const [goalsBack, setGoalsBack] = useState<"done" | "wizard">("done");
+  const [suggestionOffset, setSuggestionOffset] = useState(0);
   const { ref, offset, onDragStart } = useDialogDrag();
 
   // Invert against the real page background: dark card on light pages,
@@ -178,45 +272,63 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
   // early returns below.)
   const darkCard = !useDarkBackground();
 
-  // Yardstick for the "changed since you opened this" goals (import, layout).
-  const baselineRef = useRef<TutorialBaseline | null>(null);
-  useEffect(() => {
-    const s = useGraphStore.getState();
-    baselineRef.current = { dataSource: s.dataSource, direction: s.direction };
-  }, [restartKey]);
-
   // Restart when restartKey changes
   useEffect(() => {
     if (restartKey > 0) {
       useGraphStore.getState().resetTutorial();
       setOpen(true);
       setStarted(false);
-      setShowOptional(false);
       setMinimized(false);
+      setForceOpen(false);
+      setView("wizard");
+      setOpenGroupId(null);
+      setSuggestionOffset(0);
     }
   }, [restartKey]);
+
+  // "What else I can do" from outside (sidebar, Settings, command palette):
+  // open the goal browser directly, without replaying the core tour.
+  useEffect(() => {
+    const handleOpenGoals = () => {
+      const s = useGraphStore.getState();
+      const coreNow = basics.every((i) => s.tutorialBeginnerDone.includes(i.id));
+      setForceOpen(true);
+      setOpen(true);
+      setMinimized(false);
+      setStarted(true);
+      setGoalsBack(coreNow ? "done" : "wizard");
+      setView("goals");
+      setOpenGroupId(null);
+    };
+    window.addEventListener(FEWER_OPEN_TUTORIAL_GOALS, handleOpenGoals);
+    return () => window.removeEventListener(FEWER_OPEN_TUTORIAL_GOALS, handleOpenGoals);
+  }, [basics]);
 
   // Un-minimize on any genuine open transition (e.g. the restart button reopens).
   useEffect(() => {
     if (open) setMinimized(false);
   }, [open]);
 
-  // Auto-detect every goal (core and optional) in one pass per store change.
+  // Auto-detect both lists in one pass per store change: core ticks land in
+  // tutorialBeginnerDone, goal ticks in tutorialGoalsDone.
   useEffect(() => {
     const unsubscribe = useGraphStore.subscribe((state) => {
-      const augmented = {
-        ...(state as unknown as Record<string, unknown>),
-        tutorialBaseline: baselineRef.current,
-      };
-      for (const item of allItems) {
+      const plain = state as unknown as Record<string, unknown>;
+      for (const item of basics) {
         if (state.tutorialBeginnerDone.includes(item.id)) continue;
-        if (isStepComplete(augmented, item, state.tutorialBeginnerDone)) {
+        if (isStepComplete(plain, item, state.tutorialBeginnerDone)) {
           useGraphStore.getState().markTutorialBeginnerStep(item.id);
+        }
+      }
+      for (const item of allGoalItems) {
+        if (state.tutorialGoalsDone.includes(item.id)) continue;
+        if (isStepComplete(plain, item, state.tutorialGoalsDone)) {
+          useGraphStore.getState().markTutorialGoal(item.id);
         }
       }
     });
     return () => unsubscribe();
-  }, [allItems]);
+  }, [basics, allGoalItems]);
 
   const resuming = tutorialStepId !== null || doneList.length > 0;
   const showWelcome = !started && !resuming;
@@ -226,12 +338,28 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
   const current = basics[stepIndex];
   const coreDone = basics.every((i) => doneList.includes(i.id));
   const doneCount = basics.filter((i) => doneList.includes(i.id)).length;
-  const optionalItems = optionalGroups.flatMap((g) => g.items);
-  const optionalDone = optionalItems.filter((i) => doneList.includes(i.id)).length;
+
+  const openGroup = groups.find((g) => g.id === openGroupId) ?? null;
+  const activeView: TutorialView =
+    view === "goals"
+      ? "goals"
+      : view === "group" && openGroup
+        ? "group"
+        : coreDone
+          ? "done"
+          : "wizard";
+
+  const suggestion = pickSuggestion(allGoalItems, goalsDone, suggestionOffset);
+
+  const openGoals = (back: "done" | "wizard") => {
+    setGoalsBack(back);
+    setOpenGroupId(null);
+    setView("goals");
+  };
 
   // Spotlight on the current step's control, when it is on screen.
   const box = useTargetBox(
-    showWelcome || coreDone || minimized ? null : current?.targetSelector,
+    showWelcome || activeView !== "wizard" || minimized ? null : current?.targetSelector,
     true,
   );
 
@@ -242,7 +370,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
   useEffect(() => {
     const prev = prevDoneRef.current;
     prevDoneRef.current = doneList;
-    if (showWelcome || coreDone) return;
+    if (showWelcome || activeView !== "wizard") return;
     if (!current) return;
     const justDone = doneList.includes(current.id) && !prev.includes(current.id);
     if (!justDone) return;
@@ -253,11 +381,12 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
       useGraphStore.getState().setTutorialStepId(next);
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [doneList, current, basics, coreDone, showWelcome]);
+  }, [doneList, current, basics, activeView, showWelcome]);
 
   const handleDismiss = () => {
     useGraphStore.getState().setTutorialDismissed();
     setOpen(false);
+    setForceOpen(false);
   };
 
   const handleStart = () => {
@@ -286,7 +415,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
   if (!open && !minimized) {
     return null;
   }
-  if (shouldAutoDismiss(useGraphStore.getState().tutorialDismissed, restartKey)) {
+  if (!forceOpen && shouldAutoDismiss(tutorialDismissed, restartKey)) {
     return null;
   }
 
@@ -389,6 +518,17 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
         Explore on my own
       </button>
 
+      <button
+        type="button"
+        onClick={() => {
+          setStarted(true);
+          openGoals("wizard");
+        }}
+        className="block w-full py-1 text-center text-2xs text-muted-foreground/60 hover:text-foreground transition-colors"
+      >
+        Already know the basics? What else I can do
+      </button>
+
       <a
         href="/docs"
         target="_blank"
@@ -470,135 +610,158 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
           </button>
         </div>
 
-        <div className="mb-3 flex items-center gap-2">
-          <div className="flex-1 h-1.5 rounded-full bg-current/20 overflow-hidden">
-            <div
-              className="h-full rounded-full transition-[width] duration-500 bg-gradient-to-r from-primary to-primary"
-              style={{ width: `${(doneCount / basics.length) * 100}%` }}
-            />
+        {activeView === "wizard" && (
+          <div className="mb-3 flex items-center gap-2">
+            <div className="flex-1 h-1.5 rounded-full bg-current/20 overflow-hidden">
+              <div
+                className="h-full rounded-full transition-[width] duration-500 bg-gradient-to-r from-primary to-primary"
+                style={{ width: `${(doneCount / basics.length) * 100}%` }}
+              />
+            </div>
+            <span className="text-2xs tabular-nums opacity-60">
+              {`${doneCount}/${basics.length}`}
+            </span>
           </div>
-          <span className="text-2xs tabular-nums opacity-60">
-            {`${doneCount}/${basics.length}`}
-          </span>
-        </div>
+        )}
 
-        {coreDone ? (
+        {activeView === "done" && (
           /* ── Completion ── */
           <div className="space-y-3">
             <div>
               <p className="text-xs font-bold">You&apos;re set</p>
               <p className="mt-0.5 text-2xs opacity-60">
-                You know the core moves. Everything else is optional.
+                The core moves are done. Everything else is optional.
               </p>
             </div>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="flex-1 text-2xs !border-current/20 !bg-transparent !text-current hover:!bg-current/10 hover:!text-current"
-                onClick={() => useGraphStore.getState().setShortcutsOpen(true)}
-              >
-                Shortcuts
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="flex-1 text-2xs !border-current/20 !bg-transparent !text-current hover:!bg-current/10 hover:!text-current"
-                onClick={() => window.open("/docs", "_blank", "noreferrer")}
-              >
-                Docs
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                className="flex-1 text-2xs bg-gradient-to-r from-primary to-primary text-primary-foreground"
-                onClick={handleDismiss}
-              >
-                <Check className="h-3 w-3 mr-1" />
-                Close
-              </Button>
-            </div>
 
-            <button
-              type="button"
-              aria-expanded={showOptional}
-              onClick={() => setShowOptional((v) => !v)}
-              className="flex w-full items-center gap-1.5 rounded-lg border border-current/10 px-2.5 py-2 text-left text-2xs font-semibold transition-colors hover:bg-current/5"
-            >
-              {showOptional ? (
-                <ChevronDown className="h-3 w-3 opacity-60" />
-              ) : (
-                <ChevronRight className="h-3 w-3 opacity-60" />
-              )}
-              <span>More to try</span>
-              <span className="ml-auto tabular-nums opacity-60">
-                {`${optionalDone}/${optionalItems.length}`}
-              </span>
-            </button>
-            {showOptional && (
-              <div className="space-y-2">
-                {optionalGroups.map((group) => {
-                  const groupDone = group.items.filter((i) => doneList.includes(i.id)).length;
-                  const expanded = expandedGroup === group.id;
-                  return (
-                    <div key={group.id} className="rounded-lg border border-current/10">
-                      <button
-                        type="button"
-                        aria-expanded={expanded}
-                        onClick={() => setExpandedGroup(expanded ? null : group.id)}
-                        className="flex w-full items-center gap-1.5 px-2.5 py-2 text-left text-2xs font-semibold transition-colors hover:bg-current/5"
-                      >
-                        {expanded ? (
-                          <ChevronDown className="h-3 w-3 opacity-60" />
-                        ) : (
-                          <ChevronRight className="h-3 w-3 opacity-60" />
-                        )}
-                        <span>{group.title}</span>
-                        <span className="ml-auto tabular-nums opacity-60">
-                          {`${groupDone}/${group.items.length}`}
-                        </span>
-                      </button>
-                      {expanded && (
-                        <div className="space-y-2 px-2 pb-2">
-                          {group.items.map((item) => (
-                            <div key={item.id}>
-                              <ChecklistItem
-                                item={item}
-                                done={doneList.includes(item.id)}
-                                darkCard={darkCard}
-                                pro={!userIsPro}
-                                onToggle={() => handleMarkDone(item.id)}
-                              />
-                              {item.reveal && !doneList.includes(item.id) && (
-                                <button
-                                  type="button"
-                                  onClick={() => runReveal(item.reveal!)}
-                                  className="mt-1 ml-11 text-2xs underline-offset-2 opacity-60 transition-opacity hover:underline hover:opacity-100"
-                                >
-                                  Show me
-                                </button>
-                              )}
-                            </div>
-                          ))}
-                          <a
-                            href={group.docsHref}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="block pl-11 text-2xs opacity-60 transition-opacity hover:opacity-100"
-                          >
-                            Read the guide
-                          </a>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+            {suggestion && (
+              <div className="rounded-lg border border-current/10 p-2">
+                <p className="mb-1 px-1 text-2xs font-semibold uppercase tracking-wider opacity-50">
+                  Try next
+                </p>
+                <GoalRow
+                  item={suggestion}
+                  done={false}
+                  darkCard={darkCard}
+                  onOpen={
+                    suggestion.reveal
+                      ? () => runReveal(suggestion.reveal!)
+                      : undefined
+                  }
+                />
+                <div className="mt-1 flex justify-end px-1">
+                  <button
+                    type="button"
+                    onClick={() => setSuggestionOffset((o) => o + 1)}
+                    className="rounded px-1.5 py-0.5 text-2xs font-medium opacity-60 transition-opacity hover:opacity-100"
+                  >
+                    Another
+                  </button>
+                </div>
               </div>
             )}
+
+            <Button
+              type="button"
+              size="sm"
+              className="w-full text-2xs bg-gradient-to-r from-primary to-primary text-primary-foreground"
+              onClick={handleDismiss}
+            >
+              <Check className="h-3 w-3 mr-1" />
+              Done
+            </Button>
+
+            <div className="flex items-center justify-center gap-2 text-2xs">
+              <button
+                type="button"
+                onClick={() => useGraphStore.getState().setShortcutsOpen(true)}
+                className="opacity-60 transition-opacity hover:opacity-100 hover:underline"
+              >
+                Shortcuts
+              </button>
+              <span aria-hidden="true" className="opacity-30">·</span>
+              <button
+                type="button"
+                onClick={() => window.open("/docs", "_blank", "noreferrer")}
+                className="opacity-60 transition-opacity hover:opacity-100 hover:underline"
+              >
+                Docs
+              </button>
+              <span aria-hidden="true" className="opacity-30">·</span>
+              <button
+                type="button"
+                onClick={() => openGoals("done")}
+                className="opacity-60 transition-opacity hover:opacity-100 hover:underline"
+              >
+                What else I can do?
+              </button>
+            </div>
           </div>
-        ) : (
+        )}
+
+        {activeView === "goals" && (
+          /* ── Goal browser: group list ── */
+          <div className="space-y-3" aria-live="polite">
+            <button
+              type="button"
+              onClick={() => setView(goalsBack)}
+              className="text-2xs opacity-60 transition-opacity hover:opacity-100"
+            >
+              ← Back
+            </button>
+            <p className="text-xs font-bold">What else I can do?</p>
+            <div className="space-y-1.5">
+              {groups.map((group) => (
+                <GroupRow
+                  key={group.id}
+                  group={group}
+                  doneCount={group.items.filter((i) => goalsDone.includes(i.id)).length}
+                  onOpen={() => {
+                    setOpenGroupId(group.id);
+                    setView("group");
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeView === "group" && openGroup && (
+          /* ── Goal browser: one group ── */
+          <div className="space-y-3" aria-live="polite">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setView("goals")}
+                className="text-2xs opacity-60 transition-opacity hover:opacity-100"
+              >
+                ← Back
+              </button>
+              <a
+                href={openGroup.docsHref}
+                target="_blank"
+                rel="noreferrer"
+                className="text-2xs opacity-60 transition-opacity hover:opacity-100"
+              >
+                Read the guide
+              </a>
+            </div>
+            <p className="text-xs font-bold">{openGroup.title}</p>
+            <div className="space-y-0.5">
+              {openGroup.items.map((item) => (
+                <GoalRow
+                  key={item.id}
+                  item={item}
+                  done={goalsDone.includes(item.id)}
+                  darkCard={darkCard}
+                  onOpen={item.reveal ? () => runReveal(item.reveal!) : undefined}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeView === "wizard" && (
           /* ── Step-through wizard ── */
           <div className="space-y-3">
             <div aria-live="polite">
@@ -643,7 +806,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
                   type="button"
                   size="sm"
                   className="flex-1 text-2xs bg-gradient-to-r from-primary to-primary text-primary-foreground"
-                  onClick={handleDismiss}
+                  onClick={() => handleMarkDone(current.id)}
                 >
                   <Check className="h-3 w-3 mr-1" />
                   Done
