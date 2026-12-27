@@ -33,6 +33,7 @@ import { useE2ee } from "@/hooks/use-e2ee";
 import {
   MIN_PASSPHRASE,
   adoptAdk,
+  decryptAllVersions,
   disableE2ee,
   downloadRecoveryCode,
   enableE2ee,
@@ -342,10 +343,20 @@ export function E2eePanel() {
         });
         return;
       }
+      // History rows store the save-time envelope verbatim, so they have to be
+      // decrypted while the key is still in memory: dropping the key first
+      // strands every snapshot written while encryption was on.
+      const versions = await decryptAllVersions();
       await disableE2ee();
       setDisableOpen(false);
       setDisableSecret("");
-      toast({ title: "Encryption off", description: "Graphs are stored as plaintext again." });
+      toast({
+        title: "Encryption off",
+        description:
+          versions.failed > 0
+            ? `Graphs are plaintext again. ${versions.failed} older snapshot${versions.failed === 1 ? "" : "s"} could not be decrypted and can no longer be opened.`
+            : "Graphs and version history are stored as plaintext again.",
+      });
     });
 
   return (
@@ -617,9 +628,10 @@ export function E2eePanel() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Turn off encryption?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Every saved graph is decrypted and stored as plaintext again, and every
-                  passkey that unlocks them is revoked. This cannot be undone: turning it
-                  back on starts from a new key and a new passphrase.
+                  Every saved graph and its version history is decrypted and stored as
+                  plaintext again, and every passkey that unlocks them is revoked. This
+                  cannot be undone: turning it back on starts from a new key and a new
+                  passphrase.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <div className="space-y-1.5">

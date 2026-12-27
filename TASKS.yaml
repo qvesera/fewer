@@ -12205,3 +12205,38 @@ tasks:
     effort: {commits: 1, files: 5, insertions: 123, deletions: 16}
   spent_min: 51
   session_count: 3
+- id: "T-416"
+  title: "Sharing and E2EE fixes: invite link path, member share gating, encrypted version restore"
+  status: "review"
+  type: "fix"
+  area: "security"
+  tier: null
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 941
+  pr: 943
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#941"
+  time_source: "measured"
+  reporter: "qvesera"
+  assignee: "qvesera"
+  created_at: "2026-12-27T19:32:20Z"
+  notes: ["2026-12-27T20:39:41Z · adopted at intake from GitHub (open)"]
+  sessions:
+  - start: "2026-12-27T20:39:42Z"
+    end: "2026-12-27T20:40:28Z"
+    measured: true
+    note: "rebase prep: re-attach under a fresh id after dev took T-414/T-415"
+    proof: []
+    effort: {commits: 0, files: 0, insertions: 0, deletions: 0}
+  - start: "2026-12-27T20:40:30Z"
+    end: "2026-12-27T20:44:04Z"
+    measured: true
+    note: "Rebased the sharing/E2EE fixes onto dev after T-414/T-415 were taken, renumbered the row to T-416, regenerated the docs reseed over the merged docs tree; tests, lint, tsc, build and migrations verify green"
+    proof: ["a5619b07", "#943"]
+    effort: {commits: 1, files: 25, insertions: 4557, deletions: 69}
+  spent_min: 5
+  session_count: 2

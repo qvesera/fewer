@@ -156,6 +156,13 @@ a second way into the same key, so turning encryption off revokes them too). It
 refuses if any graph fails to decrypt, so a half-converted account is not left
 behind.
 
+**Version history is decrypted in the same pass**, including snapshots of graphs
+in Trash, so restoring an older version keeps working after encryption is off.
+A snapshot sealed under an older per-graph key generation (before removing a
+member rotated the key) can no longer be opened by anyone: it stays in the list
+and the restore dialog says it cannot be opened instead of pointing at an unlock
+that no longer exists.
+
 Because it cannot be undone, the button asks twice: a confirmation dialog, then
 the **passphrase** (or recovery code). The passphrase is checked by actually
 unwrapping the key, so a wrong or mistyped one stops there with nothing changed

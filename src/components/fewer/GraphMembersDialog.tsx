@@ -56,12 +56,14 @@ export function GraphMembersDialog({
   const [role, setRole] = useState<MemberRole>("viewer");
   const [busy, setBusy] = useState(false);
 
+  const [memberRole, setMemberRole] = useState<MemberRole | null | undefined>(undefined);
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const payload = await backend.listMembers(graph.id);
       setMembers(payload.members ?? []);
       setInvites(payload.invites ?? []);
+      setMemberRole(payload.role ?? null);
     } catch (err) {
       toast({
         title: "Could not load members",
@@ -104,7 +106,13 @@ export function GraphMembersDialog({
     void load().then(() => wrapPendingKeys());
   }, [load, wrapPendingKeys]);
 
+  // The listing answers the caller's own role (null for the owner), so the
+  // dialog refuses to offer invite or role controls to a member even if it is
+  // opened some other way; the API refuses them too.
+  const isOwner = memberRole === null;
+
   const handleInvite = async () => {
+    if (!isOwner) return;
     const address = normalizeMemberEmail(email);
     if (!address) {
       toast({ title: "Enter a valid email address", variant: "destructive" });
@@ -151,6 +159,7 @@ export function GraphMembersDialog({
   };
 
   const handleRole = async (userId: string, next: MemberRole) => {
+    if (!isOwner) return;
     try {
       await backend.setMemberRole(graph.id, userId, next);
       await load();
@@ -160,6 +169,7 @@ export function GraphMembersDialog({
   };
 
   const handleRemove = async (userId: string) => {
+    if (!isOwner) return;
     try {
       await backend.removeMember(graph.id, userId);
       // T-373: rotate the per-graph key so the removed member's copy no longer
@@ -191,6 +201,7 @@ export function GraphMembersDialog({
   };
 
   const handleRevoke = async (token: string) => {
+    if (!isOwner) return;
     try {
       await backend.revokeInvite(graph.id, token);
       await load();
@@ -208,39 +219,43 @@ export function GraphMembersDialog({
             People with access to “{graph.name}”
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Members open this graph from their own sidebar. Viewers can read it, editors can save to it.
+            {isOwner
+              ? "Members open this graph from their own sidebar. Viewers can read it, editors can save to it."
+              : "Only the owner can invite people or change access."}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="member-email" className="text-xs font-medium">Invite by email</Label>
-            <div className="flex items-center gap-1.5">
-              <Input
-                id="member-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") void handleInvite(); }}
-                placeholder="ada@example.com"
-                className="h-8 text-xs"
-              />
-              <Select value={role} onValueChange={(v) => setRole(v === "editor" ? "editor" : "viewer")}>
-                <SelectTrigger aria-label="Role" className="h-8 w-28 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {MEMBER_ROLES.map((r) => (
-                    <SelectItem key={r} value={r}>{roleLabel(r)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button size="sm" onClick={() => void handleInvite()} disabled={busy} className="h-8 gap-1.5 cursor-pointer">
-                {busy && <Loader2 className="h-3 w-3 animate-spin" />}
-                Invite
-              </Button>
+          {isOwner && (
+            <div className="space-y-1.5">
+              <Label htmlFor="member-email" className="text-xs font-medium">Invite by email</Label>
+              <div className="flex items-center gap-1.5">
+                <Input
+                  id="member-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") void handleInvite(); }}
+                  placeholder="ada@example.com"
+                  className="h-8 text-xs"
+                />
+                <Select value={role} onValueChange={(v) => setRole(v === "editor" ? "editor" : "viewer")}>
+                  <SelectTrigger aria-label="Role" className="h-8 w-28 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MEMBER_ROLES.map((r) => (
+                      <SelectItem key={r} value={r}>{roleLabel(r)}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button size="sm" onClick={() => void handleInvite()} disabled={busy} className="h-8 gap-1.5 cursor-pointer">
+                  {busy && <Loader2 className="h-3 w-3 animate-spin" />}
+                  Invite
+                </Button>
+              </div>
             </div>
-          </div>
+          )}
 
           {loading ? (
             <div className="flex items-center justify-center py-3 text-muted-foreground">
@@ -256,24 +271,32 @@ export function GraphMembersDialog({
                 return (
                   <div key={m.user_id} className="flex items-center gap-1.5 rounded-lg border border-border/30 bg-muted/10 p-1.5">
                     <span className="truncate text-xs flex-1 min-w-0">{name}</span>
-                    <Select value={m.role} onValueChange={(v) => void handleRole(m.user_id, v === "editor" ? "editor" : "viewer")}>
-                      <SelectTrigger aria-label={`Role for ${name}`} className="h-6 w-24 text-2xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {MEMBER_ROLES.map((r) => (
-                          <SelectItem key={r} value={r}>{roleLabel(r)}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <button
-                      type="button"
-                      onClick={() => void handleRemove(m.user_id)}
-                      className="h-5 w-5 shrink-0 flex items-center justify-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer"
-                      title={`Remove ${name}`}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
+                    {isOwner ? (
+                      <>
+                        <Select value={m.role} onValueChange={(v) => void handleRole(m.user_id, v === "editor" ? "editor" : "viewer")}>
+                          <SelectTrigger aria-label={`Role for ${name}`} className="h-6 w-24 text-2xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {MEMBER_ROLES.map((r) => (
+                              <SelectItem key={r} value={r}>{roleLabel(r)}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <button
+                          type="button"
+                          onClick={() => void handleRemove(m.user_id)}
+                          className="h-5 w-5 shrink-0 flex items-center justify-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                          title={`Remove ${name}`}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </>
+                    ) : (
+                      <span className="rounded bg-foreground/10 px-1 py-0.5 text-2xs text-muted-foreground">
+                        {roleLabel(m.role)}
+                      </span>
+                    )}
                   </div>
                 );
               })}
@@ -283,7 +306,7 @@ export function GraphMembersDialog({
                     {inv.email}
                     <span className="ml-1 text-2xs text-muted-foreground/60">invited · {roleLabel(inv.role)}</span>
                   </span>
-                  {inv.token && (
+                  {isOwner && inv.token && (
                     <button
                       type="button"
                       onClick={() => void handleRevoke(inv.token as string)}

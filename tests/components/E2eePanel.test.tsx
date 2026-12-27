@@ -19,6 +19,7 @@ mock.module("@/hooks/use-e2ee", () => ({
 const unlockE2ee = mock(async (_pass: string) => false);
 const unlockWithRecoveryCode = mock(async (_code: string) => false);
 const rewrapAllGraphs = mock(async (_mode: "seal" | "open") => ({ ok: 0, failed: 0 }));
+const decryptAllVersions = mock(async () => ({ ok: 0, failed: 0 }));
 const disableE2ee = mock(async () => {});
 
 const actualKeys = await import("@/lib/fewer/e2eeKeys");
@@ -27,6 +28,7 @@ mock.module("@/lib/fewer/e2eeKeys", () => ({
   unlockE2ee,
   unlockWithRecoveryCode,
   rewrapAllGraphs,
+  decryptAllVersions,
   disableE2ee,
 }));
 
@@ -49,6 +51,7 @@ beforeEach(() => {
   unlockE2ee.mockClear();
   unlockWithRecoveryCode.mockClear();
   rewrapAllGraphs.mockClear();
+  decryptAllVersions.mockClear();
   disableE2ee.mockClear();
   toast.mockClear();
   e2eeStatus = "unlocked";
@@ -184,6 +187,42 @@ describe("Turning encryption off", () => {
 
     await waitFor(() => expect(disableE2ee).toHaveBeenCalled());
     expect(rewrapAllGraphs).toHaveBeenCalledWith("open");
+  });
+
+  test("version history is decrypted before the key is dropped, and unreadable snapshots are reported", async () => {
+    const order: string[] = [];
+    unlockE2ee.mockImplementation(async (pass: string) => {
+      if (pass !== "Str0ng!Pass") return false;
+      order.push("unlock");
+      return true;
+    });
+    rewrapAllGraphs.mockImplementation(async () => {
+      order.push("graphs");
+      return { ok: 1, failed: 0 };
+    });
+    decryptAllVersions.mockImplementation(async () => {
+      order.push("versions");
+      return { ok: 2, failed: 1 };
+    });
+    disableE2ee.mockImplementation(async () => {
+      order.push("disable");
+    });
+    const dialog = await openDisableDialog();
+    fireEvent.change(within(dialog).getByLabelText(/passphrase or recovery code/i), {
+      target: { value: "Str0ng!Pass" },
+    });
+    fireEvent.click(confirmButton(dialog));
+
+    await waitFor(() => expect(disableE2ee).toHaveBeenCalled());
+    expect(order).toEqual(["unlock", "graphs", "versions", "disable"]);
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "Encryption off",
+          description: expect.stringContaining("1 older snapshot could not be decrypted"),
+        }),
+      ),
+    );
   });
 });
 

@@ -144,6 +144,8 @@ yours, and the people you add open the same graph from their sidebar.
 - The invite link signs the recipient in first if needed, then adds the graph to
   their **Shared with you** list
 - A member can **leave** a shared graph from their own **Shared with you** list
+- Sharing, inviting people, pinning, renaming and trashing stay owner-only: a
+  member sees the graph under **Shared with you** and nowhere else
 - Trashing a graph hides it from members too; restoring it brings it back
 - Shared graphs never count toward the member's own saved graph limit, and the
   owner's pin, trash and restore stay owner-only
