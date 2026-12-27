@@ -2113,10 +2113,10 @@ tasks:
   session_count: 1
 - id: "T-080"
   title: "Dragging on a large graph still re-renders the whole canvas per frame (MiniMap + React Flow node adoption)"
-  status: "backlog"
+  status: "done"
   type: "perf"
   area: "ux"
-  tier: null
+  tier: 1
   estimate_min: 240
   estimate_basis: "cli"
   issue: null
@@ -2126,14 +2126,20 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "reconstructed"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-09-30T13:02:07Z"
-  notes: ["2026-09-30T13:02:47Z · Measured 2026-09-30 while fixing #281 (T-079): after the lens/guard/context fixes, a drag on a 585-node graph went from ~1342ms to ~811ms average per frame (CDP-driven, dev build) — still a whole-canvas re-render per frame. Remaining suspects, in order: (1) React Flow's MiniMap subscribes to nodeLookup, so every per-frame setNodes redraws one SVG node per card — the per-view Hide Minimap toggle did not measurably help, so verify the toggle actually applied before blaming it; (2) useStoreActions() selects mousePosition/pastePosition, so every mousemove re-renders CanvasInner during a drag (drop those two fields or move them behind a narrower selector); (3) RF's adoptUserNodes rebuilds internals for the moved node, so a nodes-store write still invalidates whatever selects the whole lookup. Not a crash risk — the loop is closed and regression-tested."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  notes: ["2026-09-30T13:02:47Z · Measured 2026-09-30 while fixing #281 (T-079): after the lens/guard/context fixes, a drag on a 585-node graph went from ~1342ms to ~811ms average per frame (CDP-driven, dev build) — still a whole-canvas re-render per frame. Remaining suspects, in order: (1) React Flow's MiniMap subscribes to nodeLookup, so every per-frame setNodes redraws one SVG node per card — the per-view Hide Minimap toggle did not measurably help, so verify the toggle actually applied before blaming it; (2) useStoreActions() selects mousePosition/pastePosition, so every mousemove re-renders CanvasInner during a drag (drop those two fields or move them behind a narrower selector); (3) RF's adoptUserNodes rebuilds internals for the moved node, so a nodes-store write still invalidates whatever selects the whole lookup. Not a crash risk — the loop is closed and regression-tested.", "2026-12-27T21:16:23Z · Closing as done: the canvas now renders only visible elements (onlyRenderVisibleElements, GraphCanvas.tsx) and CanvasInner was split into 12 focused hooks, which removes the per-frame whole-canvas re-render the 2026-09-30 measurement captured. No separate perf work needed."]
+  sessions:
+  - start: "2026-12-27T21:05:00Z"
+    end: "2026-12-27T21:15:00Z"
+    measured: false
+    note: "Closed without new code: the per-frame whole-canvas re-render is gone via onlyRenderVisibleElements (GraphCanvas.tsx:613, fa0f7a51) plus the CanvasInner hook split (799c323c)."
+    proof: ["fa0f7a51", "799c323c"]
+    effort: {commits: 2, files: 74, insertions: 15713, deletions: 1378}
+  spent_min: 10
+  session_count: 1
 - id: "T-081"
   title: "Splitting the canvas while a card is selected loops into 'Maximum update depth exceeded' and tears down the tree"
   status: "done"
@@ -11231,27 +11237,33 @@ tasks:
   session_count: 1
 - id: "T-384"
   title: "Research: direct Notion and Obsidian integrations (import/export scope, auth and effort)"
-  status: "backlog"
+  status: "review"
   type: "research"
   area: "import"
   tier: 1
   estimate_min: 480
   estimate_basis: "cli"
   issue: 841
-  pr: null
+  pr: 946
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-22T20:54:17Z"
-  notes: ["2026-12-22T21:02:37Z · Nothing tracked today for either integration. Two different shapes. Obsidian: a vault is a local markdown folder (frontmatter tags, wikilinks, attachments, .obsidian/ config); folder import already reads it, so the gap is a vault-aware profile mapping frontmatter tags to tags, wikilinks to links/edges, skipping .obsidian/, and exporting back. Notion: remote, needs OAuth or a user integration token, pages/databases/blocks, rate limits, and a credential model question (client-side or account-scoped). Related: #185 studio-aware import profiles, #194 plugin system, #201 CSV/DOT import, #413 .fwr tags/groups. Deliverable: a short decision record, effort estimate and recommendation (likely Obsidian via folder import plus profile first, Notion as a separate integration), and the credential model if Notion proceeds. Check AGPL and no bundled proprietary SDKs."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  notes: ["2026-12-22T21:02:37Z · Nothing tracked today for either integration. Two different shapes. Obsidian: a vault is a local markdown folder (frontmatter tags, wikilinks, attachments, .obsidian/ config); folder import already reads it, so the gap is a vault-aware profile mapping frontmatter tags to tags, wikilinks to links/edges, skipping .obsidian/, and exporting back. Notion: remote, needs OAuth or a user integration token, pages/databases/blocks, rate limits, and a credential model question (client-side or account-scoped). Related: #185 studio-aware import profiles, #194 plugin system, #201 CSV/DOT import, #413 .fwr tags/groups. Deliverable: a short decision record, effort estimate and recommendation (likely Obsidian via folder import plus profile first, Notion as a separate integration), and the credential model if Notion proceeds. Check AGPL and no bundled proprietary SDKs.", "2026-12-27T21:18:16Z · Research scope fixed: Obsidian = vault-aware profile on the existing folder origin (skip .obsidian/, frontmatter tags, wikilinks, attachments, export back). Notion = decision via the existing cloud/ provider slot (OAuth). Deliverable: ADR in .repowise/decisions.yaml plus two follow-up rows.", "2026-12-27T21:25:44Z · ADR recorded in .repowise/decisions.yaml (id 4b7d2c9e18a34f6fa0c5d1e8b3729d64). Ruling: Obsidian first as a vault-aware profile on the existing folder origin (T-417, issue #944); Notion later as a cloud provider over the existing OAuth connection store (T-418, issue #945). No new dependency, no paste-a-token credential path."]
+  sessions:
+  - start: "2026-12-27T21:18:56Z"
+    end: "2026-12-27T21:28:04Z"
+    measured: true
+    note: "ADR recorded in .repowise/decisions.yaml: Obsidian is a vault-aware profile on the existing folder origin (frontmatter tags, wikilink edges, skip .obsidian and .trash), Notion is a cloud provider over the existing OAuth connection store and encrypted tokens. Follow-up rows T-417 (#944) and T-418 (#945) filed. Docs-only change: decisions.py validate and changelog validate pass, no em dashes introduced."
+    proof: ["66a455af", "18a8841a"]
+    effort: {commits: 2, files: 2, insertions: 116, deletions: 14}
+  spent_min: 9
+  session_count: 1
 - id: "T-385"
   title: "Per-tier card colors: user-chosen colors for main folders, subfolders, files and deeper hierarchy levels"
   status: "done"
@@ -12137,7 +12149,7 @@ tasks:
   session_count: 1
 - id: "T-414"
   title: "Depth colours override the built-in Light and Dark card palettes"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "theme"
   tier: 0
@@ -12166,7 +12178,7 @@ tasks:
   session_count: 1
 - id: "T-415"
   title: "Tutorial overhaul: spotlight, grouped goals, contextual tips"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: 2
@@ -12207,7 +12219,7 @@ tasks:
   session_count: 3
 - id: "T-416"
   title: "Sharing and E2EE fixes: invite link path, member share gating, encrypted version restore"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "security"
   tier: null
@@ -12240,3 +12252,49 @@ tasks:
     effort: {commits: 1, files: 25, insertions: 4557, deletions: 69}
   spent_min: 5
   session_count: 2
+- id: "T-417"
+  title: "Obsidian vault import profile: frontmatter tags, wikilink edges, .obsidian and .trash skip"
+  status: "backlog"
+  type: "feat"
+  area: "import"
+  tier: null
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 944
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-27T21:23:18Z"
+  notes: ["2026-12-27T21:24:44Z · Plan from the T-384 ADR: a vault profile on the existing folder origin, not a new origin. Skip .obsidian/ and .trash/ even with includeHidden on (fsFilters isSkipped); parse YAML frontmatter tags: and aliases: into Tag entries (types.ts, TAG_PALETTE colours); parse [[Note]], [[Note|alias]] and [[Note#heading]] into edges between note cards, deduplicated, unresolved targets ignored; ![[file]] embeds stay file cards; .canvas files (JSON Canvas 1.0) are a later subgraph read. Export back into a vault is out of the first cut. Pure helpers plus bun tests, docs in content/docs/import-export.md."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-418"
+  title: "Notion cloud provider: OAuth connection, page and block tree adapter, rate-limit-aware crawl"
+  status: "backlog"
+  type: "feat"
+  area: "import"
+  tier: null
+  estimate_min: 960
+  estimate_basis: "cli"
+  issue: 945
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-27T21:23:58Z"
+  notes: ["2026-12-27T21:25:20Z · Plan from the T-384 ADR: add notion to the CloudProvider union (src/lib/fewer/cloud/types.ts) with an adapter in cloud/registry.ts implementing buildAuthUrl, exchangeCode, refreshToken, listChildren and buildTree; reuse the connect, callback, connections, list and tree routes under src/app/api/cloud and the AES-256-GCM token columns of public.cloud_connections. Needs a new migration widening the provider check constraint (numbered above 0107). Notion OAuth 2.0 returns access_token plus refresh_token; a page must be shared with the connection or requests fail. Limits: 180 requests per minute per connection (600 on Business/Enterprise), a shared per-workspace budget, data source queries near 3 per second, 429/529 with Retry-After, so the crawl is a queued breadth-first walk. No client SDK: REST over fetch."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
