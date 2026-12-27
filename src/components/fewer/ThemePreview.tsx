@@ -3,7 +3,7 @@
 import { File as FileIcon, Folder } from "lucide-react";
 import type { CustomTheme } from "@/lib/fewer/types";
 import { toCssValue } from "@/lib/fewer/themeColors";
-import { cardLevelColor, levelInkOf } from "@/lib/fewer/cardLevels";
+import { effectiveCardLevelColor, levelInkOf } from "@/lib/fewer/cardLevels";
 import { cn } from "@/lib/utils";
 import { previewDim, type PreviewPart } from "@/lib/fewer/themeUi";
 
@@ -49,8 +49,8 @@ export function ThemePreview({
   const ink0 = levelInkOf(theme, "folder", 0);
   const ink1 = levelInkOf(theme, "folder", 1);
   const fileInk = levelInkOf(theme, "file", 2);
-  const folderBody = (slot: number) => toCssValue(cardLevelColor(theme, "folder", slot) ?? theme.folderBg);
-  const fileBody = toCssValue(cardLevelColor(theme, "file", 2) ?? theme.fileBg);
+  const folderBody = (slot: number) => toCssValue(effectiveCardLevelColor(theme, "folder", slot) ?? theme.folderBg);
+  const fileBody = toCssValue(effectiveCardLevelColor(theme, "file", 2) ?? theme.fileBg);
 
   return (
     <div

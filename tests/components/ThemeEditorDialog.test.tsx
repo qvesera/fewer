@@ -470,4 +470,49 @@ describe("ThemeEditorDialog", () => {
     expect(document.documentElement.style.getPropertyValue("--fewer-folder-bg-l1-gradient")).toBe("");
     expect(row().textContent).not.toContain("Gradient");
   });
+
+  test("Generate depth colours fills every level, edits pin one, Follow auto releases it (T-410)", async () => {
+    const user = userEvent.setup();
+    openDialog();
+    render(<ThemeEditorDialog />);
+    await user.click(screen.getByRole("tab", { name: "Depth" }));
+    const level1 = () => screen.getByRole("button", { name: "Folder Level 1" });
+    const level2 = () => screen.getByRole("button", { name: "Folder Level 2" });
+    const autoBox = () => screen.getByRole("checkbox", { name: /Generate depth colours/i });
+
+    // auto is off by default: rows inherit the flat body
+    expect(level1().textContent).toContain("Inherits body");
+
+    await user.click(autoBox());
+    await waitFor(() => expect(useGraphStore.getState().customTheme.cardBgByLevel?.auto).toBe(true));
+    // rows show generated colours with an Auto badge, and the level vars for export follow
+    await waitFor(() => expect(level1().textContent).toContain("Auto"));
+    expect(level1().textContent).not.toContain("Inherits body");
+    expect(document.documentElement.style.getPropertyValue("--fewer-folder-bg-l1")).not.toBe("");
+
+    // editing a level pins it as an override on top of auto
+    await user.click(level1());
+    fireEvent.change(screen.getByLabelText("Colour hex"), { target: { value: "112233" } });
+    await waitFor(() => {
+      const s = useGraphStore.getState().customTheme;
+      expect(s.cardBgByLevel?.folder?.[1]?.color).toBe("#112233");
+      expect(s.cardBgByLevel?.auto).toBe(true);
+    });
+    expect(level1().textContent).toContain("Custom");
+
+    // Follow auto releases the override back to the generated colour
+    await user.click(screen.getByRole("button", { name: "Follow auto" }));
+    await waitFor(() => expect(useGraphStore.getState().customTheme.cardBgByLevel?.folder?.[1] ?? null).toBeNull());
+    await waitFor(() => expect(level1().textContent).toContain("Auto"));
+
+    // pin again (the editor is still open on this level), then switch auto off:
+    // generated levels go, the override stays
+    fireEvent.change(screen.getByLabelText("Colour hex"), { target: { value: "445566" } });
+    await waitFor(() => expect(useGraphStore.getState().customTheme.cardBgByLevel?.folder?.[1]?.color).toBe("#445566"));
+    await user.click(autoBox());
+    await waitFor(() => expect(useGraphStore.getState().customTheme.cardBgByLevel?.auto).toBeUndefined());
+    expect(level1().textContent).toContain("#445566");
+    expect(level2().textContent).toContain("Inherits body");
+    expect(document.documentElement.style.getPropertyValue("--fewer-folder-bg-l2")).toBe("");
+  });
 });

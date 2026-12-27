@@ -337,10 +337,15 @@ export function migrateCustomTheme(input: unknown): CustomTheme {
     out[meta.key] = migrateSlot(src[meta.key], DEFAULT_CUSTOM_THEME[meta.key]);
   }
   const levels = (src.cardBgByLevel ?? {}) as Record<string, unknown>;
+  const auto = levels.auto === true;
   const folder = migrateLevelSlots(levels.folder);
   const file = migrateLevelSlots(levels.file);
-  if (folder || file) {
-    out.cardBgByLevel = { ...(folder ? { folder } : {}), ...(file ? { file } : {}) };
+  if (auto || folder || file) {
+    out.cardBgByLevel = {
+      ...(auto ? { auto: true } : {}),
+      ...(folder ? { folder } : {}),
+      ...(file ? { file } : {}),
+    };
   }
   return out;
 }

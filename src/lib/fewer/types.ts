@@ -232,8 +232,15 @@ export interface CustomThemeColor {
  * everything deeper. An absent (null / missing) slot falls back to the flat
  * `folderBg` / `fileBg`, so a theme that never set them looks exactly as it
  * did before.
+ *
+ * `auto` (T-410) generates every level from the flat body instead: level 0 is
+ * the flat body itself and each level deeper keeps the hue while fading toward
+ * the canvas (a gradient on the base is carried through and faded the same
+ * way). Explicit slots in `folder` / `file` still win over the generated ones,
+ * so a theme can run auto and pin single levels.
  */
 export interface CardBgLevels {
+  auto?: boolean;
   folder?: (CustomThemeColor | null)[];
   file?: (CustomThemeColor | null)[];
 }

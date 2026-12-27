@@ -1,67 +1,65 @@
 import { describe, expect, it } from "bun:test";
-import { THEME_PRESETS, depthColorsFor, depthColorsForBody } from "./themePresets";
-import { CARD_LEVEL_SLOTS, THEME_COLOR_META, type CustomThemeColor } from "./types";
-import { deriveCardInk, INK_GLYPH_TARGET, INK_TEXT_TARGET } from "./cardLevels";
-import { hexToRgb, lumaHex, migrateCustomTheme } from "./themeColors";
+import { THEME_PRESETS } from "./themePresets";
+import { depthColorsForBody, generatedCardLevelColor } from "./depthRamp";
+import { CARD_LEVEL_SLOTS, THEME_COLOR_META, type CustomTheme, type CustomThemeColor } from "./types";
+import { deriveCardInk, effectiveCardLevelColor, INK_GLYPH_TARGET, INK_TEXT_TARGET } from "./cardLevels";
+import { lumaHex, migrateCustomTheme } from "./themeColors";
 
-/** Depth colours every preset ships (T-409). */
-describe("preset depth ramps", () => {
-  it("every preset brings five folder and five file levels", () => {
+/** Depth colours every preset ships (T-409), now generated from the flat bodies (T-410). */
+describe("preset depth colours", () => {
+  it("every preset switches depth colours on", () => {
     expect(THEME_PRESETS.length).toBeGreaterThan(20);
-    for (const preset of THEME_PRESETS) {
-      const levels = preset.theme.cardBgByLevel;
-      expect(levels?.folder?.length).toBe(CARD_LEVEL_SLOTS);
-      expect(levels?.file?.length).toBe(CARD_LEVEL_SLOTS);
-    }
-  });
-
-  it("level 0 is the preset's flat body, so top-level cards look unchanged", () => {
-    for (const { theme } of THEME_PRESETS) {
-      expect(theme.cardBgByLevel?.folder?.[0]).toEqual({
-        color: theme.folderBg.color,
-        opacity: theme.folderBg.opacity,
-      });
-      expect(theme.cardBgByLevel?.file?.[0]).toEqual({
-        color: theme.fileBg.color,
-        opacity: theme.fileBg.opacity,
-      });
-    }
-  });
-
-  it("levels stay valid colours, fade with depth, and never rotate hue", () => {
     for (const { name, theme } of THEME_PRESETS) {
+      expect(theme.cardBgByLevel?.auto, name).toBe(true);
+    }
+  });
+
+  it("generates five folder and five file levels, level 0 verbatim", () => {
+    for (const { theme } of THEME_PRESETS) {
       for (const kind of ["folder", "file"] as const) {
-        const ramp = theme.cardBgByLevel![kind]!;
         const flat = kind === "folder" ? theme.folderBg : theme.fileBg;
-        const baseLuma = lumaHex(flat.color) ?? 0;
-        let previousOpacity = flat.opacity;
-        for (let level = 0; level < CARD_LEVEL_SLOTS; level++) {
-          const slot = ramp[level] as CustomThemeColor;
-          expect(slot.color, `${name} ${kind} L${level}`).toMatch(/^#[0-9a-fA-F]{6}$/);
-          expect(slot.opacity, `${name} ${kind} L${level}`).toBeGreaterThan(0);
-          expect(slot.opacity, `${name} ${kind} L${level}`).toBeLessThanOrEqual(previousOpacity);
-          previousOpacity = slot.opacity;
-          if (level > 0) {
-            // fading toward the canvas moves the colour toward the background,
-            // it does not jump to another hue family
-            const bgLuma = lumaHex(theme.background.color) ?? 0;
-            const moved = Math.abs((lumaHex(slot.color) ?? 0) - baseLuma);
-            expect(moved, `${name} ${kind} L${level}`).toBeLessThanOrEqual(Math.abs(bgLuma - baseLuma) + 1);
-            expect(hexToRgb(slot.color)).not.toBeNull();
-          }
-        }
+        const ramp = depthColorsForBody(flat, theme.background);
+        expect(ramp.length).toBe(CARD_LEVEL_SLOTS);
+        expect(ramp[0]).toEqual(flat);
+        // the effective colour of a preset level is the generated one
+        expect(effectiveCardLevelColor(theme, kind, 2)).toEqual(ramp[2]);
       }
     }
   });
 
-  it("derived ink still clears its targets at every depth level", () => {
+  it("levels stay valid colours, fade with depth, and move toward the canvas", () => {
     for (const { name, theme } of THEME_PRESETS) {
       for (const kind of ["folder", "file"] as const) {
-        const ramp = theme.cardBgByLevel![kind]!;
+        const flat = kind === "folder" ? theme.folderBg : theme.fileBg;
+        const ramp = depthColorsForBody(flat, theme.background);
+        const base = lumaHex(flat.color) ?? 0;
+        const canvas = lumaHex(theme.background.color) ?? 0;
         for (let level = 0; level < CARD_LEVEL_SLOTS; level++) {
-          const body = ramp[level] as CustomThemeColor;
+          const slot = ramp[level] as CustomThemeColor;
+          expect(slot.color, `${name} ${kind} L${level}`).toMatch(/^#[0-9a-fA-F]{6}$/);
+          expect(slot.opacity, `${name} ${kind} L${level}`).toBeGreaterThan(0);
+          if (level > 0) {
+            expect(slot.opacity, `${name} ${kind} L${level}`).toBeLessThanOrEqual(ramp[level - 1].opacity);
+            const moved = Math.abs((lumaHex(slot.color) ?? 0) - base);
+            expect(moved, `${name} ${kind} L${level}`).toBeLessThanOrEqual(Math.abs(canvas - base) + 1);
+          }
+        }
+        // deeper is closer to the canvas than shallow
+        const near = Math.abs((lumaHex(ramp[1].color) ?? 0) - canvas);
+        const deep = Math.abs((lumaHex(ramp[CARD_LEVEL_SLOTS - 1].color) ?? 0) - canvas);
+        expect(deep).toBeLessThanOrEqual(near);
+      }
+    }
+  });
+
+  it("derived ink still clears its targets at every generated level", () => {
+    for (const { name, theme } of THEME_PRESETS) {
+      for (const kind of ["folder", "file"] as const) {
+        const flat = kind === "folder" ? theme.folderBg : theme.fileBg;
+        const ramp = depthColorsForBody(flat, theme.background);
+        for (let level = 0; level < CARD_LEVEL_SLOTS; level++) {
           const ink = deriveCardInk({
-            body,
+            body: ramp[level] as CustomThemeColor,
             text: kind === "folder" ? theme.folderText : theme.fileText,
             subtle: kind === "folder" ? theme.folderSubtleText : theme.fileSubtleText,
             icon: kind === "folder" ? theme.folderIcon : theme.fileIcon,
@@ -74,33 +72,25 @@ describe("preset depth ramps", () => {
     }
   });
 
-  it("the ramp survives the theme migration round-trip", () => {
-    for (const { theme } of THEME_PRESETS) {
-      const migrated = migrateCustomTheme(theme);
-      expect(migrated.cardBgByLevel?.folder?.length).toBe(CARD_LEVEL_SLOTS);
-      expect(migrated.cardBgByLevel?.folder?.[2]).toEqual(theme.cardBgByLevel?.folder?.[2]);
-    }
+  it("migration keeps the auto flag, and a pinned override on top of it", () => {
+    const preset = THEME_PRESETS[0];
+    expect(migrateCustomTheme(preset.theme).cardBgByLevel).toEqual({ auto: true });
+
+    const pinned: CustomTheme = {
+      ...preset.theme,
+      cardBgByLevel: { auto: true, folder: [null, { color: "#112233", opacity: 0.5 }] },
+    };
+    const migrated = migrateCustomTheme(pinned);
+    expect(migrated.cardBgByLevel?.auto).toBe(true);
+    expect(migrated.cardBgByLevel?.folder?.[1]).toEqual({ color: "#112233", opacity: 0.5 });
+    // and the pinned level still wins over the generated ramp
+    expect(effectiveCardLevelColor(migrated, "folder", 1)).toEqual({ color: "#112233", opacity: 0.5 });
   });
 
-  it("depthColorsForBody is pure and keeps level 0 exact", () => {
-    const body = { color: "#ff8800", opacity: 0.2 };
-    const bg = { color: "#101010", opacity: 1 };
-    const ramp = depthColorsForBody(body, bg);
-    expect(ramp[0]).toEqual(body);
-    expect(depthColorsForBody(body, bg)).toEqual(ramp); // same input, same ramp
-    // deeper levels sit between the body and the background
-    const base = lumaHex(body.color)!;
-    const canvas = lumaHex(bg.color)!;
-    const deep = lumaHex(ramp[CARD_LEVEL_SLOTS - 1].color)!;
-    expect(Math.abs(deep - canvas)).toBeLessThan(Math.abs(base - canvas));
-  });
-
-  it("each preset gets its own ramp, not a shared one", () => {
-    const a = THEME_PRESETS[0].theme.cardBgByLevel?.folder;
-    const b = THEME_PRESETS[1].theme.cardBgByLevel?.folder;
-    expect(a).not.toBe(b);
-    expect(a?.[1]).not.toEqual(b?.[1]);
-    expect(depthColorsFor(THEME_PRESETS[0].theme).folder?.length).toBe(CARD_LEVEL_SLOTS);
+  it("nothing is generated while auto is off", () => {
+    const off: CustomTheme = { ...THEME_PRESETS[0].theme, cardBgByLevel: { folder: [{ color: "#123456", opacity: 0.5 }] } };
+    expect(generatedCardLevelColor(off, "folder", 1)).toBeNull();
+    expect(effectiveCardLevelColor(off, "folder", 1)).toBeNull();
   });
 
   it("every preset still defines all 17 slots", () => {

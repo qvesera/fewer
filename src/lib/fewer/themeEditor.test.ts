@@ -379,3 +379,17 @@ it("levelSlotContrast reports the ink the card actually draws (T-385)", () => {
   };
   expect(levelSlotContrast(washed, "folder", 1)?.ratio).toBeGreaterThanOrEqual(4.5);
 });
+
+it("levelSlotContrast measures a generated level while auto is on (T-410)", () => {
+  const auto: CustomTheme = {
+    ...makeTheme({
+      background: { color: "#000000", opacity: 1 },
+      folderText: { color: "#ffffff", opacity: 1 },
+      folderBg: { color: "#ff8800", opacity: 0.4 },
+    }),
+    cardBgByLevel: { auto: true },
+  };
+  const measured = levelSlotContrast(auto, "folder", 2);
+  expect(measured).not.toBeNull();
+  expect(measured!.ratio).toBeGreaterThanOrEqual(4.5);
+});

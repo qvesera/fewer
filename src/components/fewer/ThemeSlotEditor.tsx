@@ -6,7 +6,7 @@ import { HexAlphaColorPicker, HexColorInput, HexColorPicker } from "react-colorf
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { clampOpacity, suggestGradientEnd, toCssValue } from "@/lib/fewer/themeColors";
-import { cardLevelColor, levelInkOf } from "@/lib/fewer/cardLevels";
+import { cardLevelColor, effectiveCardLevelColor, levelInkOf } from "@/lib/fewer/cardLevels";
 import { THEME_COLOR_META, type CustomTheme, type CustomThemeColor, type ThemeColorMeta } from "@/lib/fewer/types";
 import {
   colorOpacityToHexAlpha,
@@ -290,15 +290,19 @@ function LevelSlotEditor({
   onChange: (kind: "folder" | "file", slot: number, value: CustomThemeColor | null) => void;
 }) {
   const body = cardLevelColor(theme, kind, index);
+  const effective = effectiveCardLevelColor(theme, kind, index);
+  const depthAuto = !!theme.cardBgByLevel?.auto;
   const flat = theme[kind === "folder" ? "folderBg" : "fileBg"];
-  const slot: CustomThemeColor = body ?? { ...flat };
+  // The editor works on a copy of the generated (or flat) slot, so the first
+  // edit pins this level as an override (T-410).
+  const slot: CustomThemeColor = body ?? effective ?? { ...flat };
   const ink = levelInkOf(theme, kind, index);
-  const measured = body ? levelSlotContrast(theme, kind, index) : null;
+  const measured = effective ? levelSlotContrast(theme, kind, index) : null;
   // A depth slot takes a gradient like a flat one (T-409): Gradient keeps the
   // level colour and seeds an end (creating the slot from the flat body when it
-  // was inheriting), Solid clears only the gradient, and "Use <kind> body"
-  // clears the whole slot back to inheriting.
-  const isGradient = !!body && isGradientOn(body);
+  // was inheriting), Solid clears only the gradient, and the clear button drops
+  // the override back to the generated colour (or the flat body when auto is off).
+  const isGradient = isGradientOn(slot);
   const set = (patch: Partial<CustomThemeColor>) => onChange(kind, index, { ...slot, ...patch });
 
   return (
@@ -320,16 +324,20 @@ function LevelSlotEditor({
         <span aria-hidden="true" className="h-4 w-4 shrink-0 rounded border border-border" style={{ background: toCssValue(slot) }} />
         <span aria-hidden="true" className="h-4 w-4 shrink-0 rounded border border-border" style={{ background: ink.text }} />
         <span className="min-w-0 flex-1 truncate">
-          {body ? "Text and icons adjust to this colour automatically." : "Inherits the flat body colour."}
+          {!effective
+            ? "Inherits the flat body colour."
+            : body
+              ? "Text and icons adjust to this colour automatically."
+              : "Generated from the flat body; edit to pin this level."}
         </span>
         <button
           type="button"
           onClick={() => onChange(kind, index, null)}
           disabled={!body}
-          title="Fall back to the flat card body colour"
+          title={depthAuto ? "Follow the generated colour again" : "Fall back to the flat card body colour"}
           className="shrink-0 rounded-md border border-border px-1.5 py-0.5 text-2xs text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
         >
-          Use {kind === "folder" ? "Folder" : "File"} body
+          {depthAuto ? "Follow auto" : `Use ${kind === "folder" ? "Folder" : "File"} body`}
         </button>
       </div>
       {isGradient ? (

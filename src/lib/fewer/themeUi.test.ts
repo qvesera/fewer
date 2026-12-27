@@ -92,6 +92,15 @@ describe("themeKey and identity", () => {
     expect(themeIdentity(saved.theme, [], [])).toEqual({ name: null, kind: "custom" });
   });
 
+  it("treats auto and a level gradient as changes (T-410)", () => {
+    expect(themeKey(theme({ cardBgByLevel: { auto: true } }))).not.toBe(themeKey(theme()));
+    const solidLevel = theme({ cardBgByLevel: { folder: [null, { color: "#123456", opacity: 0.4 }] } });
+    const gradientLevel = theme({
+      cardBgByLevel: { folder: [null, { color: "#123456", opacity: 0.4, gradientTo: "#654321" }] },
+    });
+    expect(themeKey(gradientLevel)).not.toBe(themeKey(solidLevel));
+  });
+
   it("labels the header", () => {
     expect(themeIdentityLabel({ name: "Ocean", kind: "preset" })).toBe("Ocean");
     expect(themeIdentityLabel({ name: null, kind: "default" })).toBe("Default theme");

@@ -204,15 +204,17 @@ export function themeKey(theme: CustomTheme): string {
     const c = theme[m.key];
     return [c?.color ?? null, c?.opacity ?? null, c?.gradientTo ?? null, c?.gradientAngle ?? null];
   });
+  // Level overrides carry their gradient fields too, and `auto` is part of the
+  // theme: flipping it (or a level's gradient) has to read as a change.
   const levels = (["folder", "file"] as const).map((kind) => {
     const out: unknown[] = [];
     for (let i = 0; i < CARD_LEVEL_SLOTS; i++) {
       const c = cardLevelColor(theme, kind, i);
-      out.push(c ? [c.color, c.opacity] : null);
+      out.push(c ? [c.color, c.opacity, c.gradientTo ?? null, c.gradientAngle ?? null] : null);
     }
     return out;
   });
-  return JSON.stringify({ slots, levels });
+  return JSON.stringify({ slots, levels, auto: !!theme.cardBgByLevel?.auto });
 }
 
 export interface ThemeIdentity {

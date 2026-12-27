@@ -417,3 +417,23 @@ test("migrateCustomTheme keeps a depth slot's gradient (T-409)", () => {
   // invalid gradient fields are dropped, the colour survives
   expect(migrated.cardBgByLevel?.folder?.[2]).toEqual({ color: "#123456", opacity: 0.3 });
 });
+
+test("migrateCustomTheme keeps the auto depth flag (T-410)", () => {
+  expect(migrateCustomTheme({ cardBgByLevel: { auto: true } }).cardBgByLevel).toEqual({ auto: true });
+
+  const pinned = migrateCustomTheme({
+    cardBgByLevel: { auto: true, folder: [null, { color: "#112233", opacity: 0.5 }] },
+  });
+  expect(pinned.cardBgByLevel?.auto).toBe(true);
+  expect(pinned.cardBgByLevel?.folder?.[1]).toEqual({ color: "#112233", opacity: 0.5 });
+
+  // auto: false is dropped, the overrides stay
+  const off = migrateCustomTheme({
+    cardBgByLevel: { auto: false, file: [{ color: "#112233", opacity: 0.5 }] },
+  });
+  expect(off.cardBgByLevel?.auto).toBeUndefined();
+  expect(off.cardBgByLevel?.file?.[0]).toEqual({ color: "#112233", opacity: 0.5 });
+
+  // nothing at all when neither is set
+  expect(migrateCustomTheme({ cardBgByLevel: { auto: false } }).cardBgByLevel).toBeUndefined();
+});

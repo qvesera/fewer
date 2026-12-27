@@ -20,7 +20,7 @@ import {
   type CustomThemeColor,
   type SavedTheme,
 } from "@/lib/fewer/types";
-import { cardLevelColor } from "@/lib/fewer/cardLevels";
+import { cardLevelColor, effectiveCardLevelColor } from "@/lib/fewer/cardLevels";
 import { THEME_PRESETS } from "@/lib/fewer/themePresets";
 import { can } from "@/lib/fewer/tiers";
 import type { ThemesBackend } from "@/lib/fewer/themesData";
@@ -445,6 +445,16 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
     [commitCustomTheme],
   );
 
+  /** Turn generated depth colours on or off (T-410). Explicit level overrides
+   *  stay either way; `auto: false` is dropped by the migration. */
+  const setDepthAuto = useCallback(
+    (on: boolean) => {
+      const current = useGraphStore.getState().customTheme.cardBgByLevel ?? {};
+      commitCustomTheme({ cardBgByLevel: { ...current, auto: on } });
+    },
+    [commitCustomTheme],
+  );
+
   /* -------------------------------- audit ----------------------------------- */
   const audit = useMemo(() => contrastAudit(customTheme), [customTheme]);
   const fixAll = useCallback(() => {
@@ -861,6 +871,13 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
 
         {tab === "depth" ? (
           <div className="space-y-2">
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border/40 bg-background/40 px-2 py-1.5">
+              <Checkbox
+                checked={!!customTheme.cardBgByLevel?.auto}
+                onCheckedChange={(checked) => setDepthAuto(checked === true)}
+              />
+              <span className="text-2xs font-medium text-foreground/80">Generate depth colours</span>
+            </label>
             {(["folder", "file"] as const).map((kind) => (
               <div key={kind} className="space-y-1">
                 <Label className="text-2xs text-muted-foreground/70">
@@ -869,20 +886,33 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
                 <div className="space-y-1">
                   {Array.from({ length: CARD_LEVEL_SLOTS }, (_, slot) => {
                     const id = levelSlotId(kind, slot);
-                    const c = cardLevelColor(customTheme, kind, slot);
+                    const stored = cardLevelColor(customTheme, kind, slot);
+                    const effective = effectiveCardLevelColor(customTheme, kind, slot);
+                    const depthAuto = !!customTheme.cardBgByLevel?.auto;
                     const flat = customTheme[kind === "folder" ? "folderBg" : "fileBg"];
-                    const measured = c ? levelSlotContrast(customTheme, kind, slot) : null;
+                    const measured = effective ? levelSlotContrast(customTheme, kind, slot) : null;
                     const name =
                       slot === 0 ? "Top level" : slot === CARD_LEVEL_SLOTS - 1 ? `Level ${slot} and deeper` : `Level ${slot}`;
+                    const badge = stored
+                      ? depthAuto
+                        ? "Custom"
+                        : isGradientOn(stored)
+                          ? "Gradient"
+                          : null
+                      : effective
+                        ? "Auto"
+                        : null;
                     return (
                       <ThemeSlotRow
                         key={id}
                         id={id}
                         label={name}
                         ariaLabel={`${kind === "folder" ? "Folder" : "File"} ${name}`}
-                        swatch={toCssValue(c ?? flat)}
-                        valueText={c ? `${c.color} ${Math.round(c.opacity * 100)}%` : "Inherits body"}
-                        badge={c && isGradientOn(c) ? "Gradient" : null}
+                        swatch={toCssValue(effective ?? flat)}
+                        valueText={
+                          effective ? `${effective.color} ${Math.round(effective.opacity * 100)}%` : "Inherits body"
+                        }
+                        badge={badge}
                         selected={selectedSlot === id}
                         contrast={measured ? { ratio: measured.ratio, target: measured.target } : null}
                         onSelect={(sid) => setSelectedSlot((prev) => (prev === sid ? null : sid))}

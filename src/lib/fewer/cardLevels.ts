@@ -9,8 +9,10 @@ import {
   mixHex,
   parseCssColor,
   toCssColor,
+  toCssValue,
   toGradientCss,
 } from "./themeColors";
+import { generatedCardLevelColor } from "./depthRamp";
 
 /**
  * Card colors by hierarchy level (T-385).
@@ -58,7 +60,7 @@ export function cardLevelVar(kind: "folder" | "file", slot: number): string {
   return `--fewer-${kind}-bg-l${slot}`;
 }
 
-/** The color of one slot, or null when it is unset (the flat body wins). */
+/** The color of one slot as an EXPLICIT override, or null when it is unset. */
 export function cardLevelColor(
   theme: CustomTheme | null | undefined,
   kind: "folder" | "file",
@@ -69,19 +71,23 @@ export function cardLevelColor(
   return entry && typeof entry.color === "string" ? entry : null;
 }
 
-/** CSS value for one slot, or null when it is unset. */
-export function cardLevelSlotCss(
+/**
+ * The color a card at this level actually paints: the explicit override, else
+ * the generated ramp slot while depth colours are on auto (T-410), else null
+ * (the flat body wins). Every consumer paints and measures from this one.
+ */
+export function effectiveCardLevelColor(
   theme: CustomTheme | null | undefined,
   kind: "folder" | "file",
   slot: number,
-): string | null {
-  const c = cardLevelColor(theme, kind, slot);
-  return c ? toCssColor(c.color, c.opacity) : null;
+): CustomThemeColor | null {
+  if (!theme) return null;
+  return cardLevelColor(theme, kind, slot) ?? generatedCardLevelColor(theme, kind, slot);
 }
 
-/** Whether any level color is set. Cheap guard for the canvas render path: no
- *  theme uses them by default, and the per-card level walk is skipped then. */
+/** Whether depth colours do anything at all: auto on, or any slot overridden. */
 export function hasCardLevelColors(theme: CustomTheme | null | undefined): boolean {
+  if (theme?.cardBgByLevel?.auto) return true;
   for (const kind of ["folder", "file"] as const) {
     for (let i = 0; i < CARD_LEVEL_SLOTS; i++) {
       if (cardLevelColor(theme, kind, i)) return true;
@@ -90,14 +96,26 @@ export function hasCardLevelColors(theme: CustomTheme | null | undefined): boole
   return false;
 }
 
-/** The `background` value for one card: its level's gradient when the theme
- *  sets one, else its level colour, else the flat body (keeping that slot's
- *  gradient fallback chain). */
-export function cardBgCss(kind: "folder" | "file", slot: number | null): string {
-  const flat = `var(--fewer-${kind}-bg-gradient, var(--fewer-${kind}-bg))`;
-  if (slot === null) return flat;
-  const solid = `var(${cardLevelVar(kind, slot)}, ${flat})`;
-  return `var(${cardLevelGradientVar(kind, slot)}, ${solid})`;
+/** CSS value for one slot's solid color, or null when the slot paints nothing. */
+export function cardLevelSlotCss(
+  theme: CustomTheme | null | undefined,
+  kind: "folder" | "file",
+  slot: number,
+): string | null {
+  const c = effectiveCardLevelColor(theme, kind, slot);
+  return c ? toCssColor(c.color, c.opacity) : null;
+}
+
+/** The `background` value for one card, resolved from the theme: its level's
+ *  effective color (gradient included) when there is one, else the flat body
+ *  variables. Cards paint from this directly, so auto depth colours (T-410)
+ *  need nothing pre-computed at boot. */
+export function cardBodyCss(theme: CustomTheme, kind: "folder" | "file", slot: number | null): string {
+  if (slot !== null) {
+    const effective = effectiveCardLevelColor(theme, kind, slot);
+    if (effective) return toCssValue(effective);
+  }
+  return `var(--fewer-${kind}-bg-gradient, var(--fewer-${kind}-bg))`;
 }
 
 /** Companion variable carrying a level slot's gradient (T-409); only set while
@@ -106,13 +124,13 @@ export function cardLevelGradientVar(kind: "folder" | "file", slot: number): str
   return `${cardLevelVar(kind, slot)}-gradient`;
 }
 
-/** A level slot's gradient, or null when it is solid (or unset). */
+/** A level slot's gradient (override or generated), or null when it is solid. */
 export function cardLevelGradientCss(
   theme: CustomTheme | null | undefined,
   kind: "folder" | "file",
   slot: number,
 ): string | null {
-  const c = cardLevelColor(theme, kind, slot);
+  const c = effectiveCardLevelColor(theme, kind, slot);
   return c ? toGradientCss(c) : null;
 }
 
@@ -206,7 +224,7 @@ export function levelInkOf(theme: CustomTheme, kind: "folder" | "file", slot: nu
   const hit = bySlot.get(key);
   if (hit) return hit;
   const ink = deriveCardInk({
-    body: cardLevelColor(theme, kind, slot) ?? theme[kind === "folder" ? "folderBg" : "fileBg"],
+    body: effectiveCardLevelColor(theme, kind, slot) ?? theme[kind === "folder" ? "folderBg" : "fileBg"],
     text: theme[kind === "folder" ? "folderText" : "fileText"],
     subtle: theme[kind === "folder" ? "folderSubtleText" : "fileSubtleText"],
     icon: theme[kind === "folder" ? "folderIcon" : "fileIcon"],

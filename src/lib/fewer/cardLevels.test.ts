@@ -1,7 +1,7 @@
 import { describe, test, expect } from "bun:test";
 import {
   CARD_LEVEL_SLOTS,
-  cardBgCss,
+  cardBodyCss,
   cardBodyTint,
   cardFillFrom,
   cardInkVars,
@@ -14,11 +14,12 @@ import {
   cardLevelVar,
   cardLevelsOf,
   deriveCardInk,
+  effectiveCardLevelColor,
   hasCardLevelColors,
   levelInkFromPalette,
   levelInkOf,
 } from "./cardLevels";
-import { hexToRgb, lumaHex } from "./themeColors";
+import { hexToRgb, lumaHex, toCssValue } from "./themeColors";
 import { DEFAULT_CUSTOM_THEME } from "./types";
 import type { CustomTheme, CustomThemeColor, FewerEdge } from "./types";
 
@@ -73,11 +74,75 @@ test("cardLevelsOf maps every node to its clamped slot", () => {
   expect(levels.get("e")).toBe(CARD_LEVEL_SLOTS - 1); // 5th level overflows into the last slot
 });
 
-test("cardBgCss falls back to the flat body chain when no slot is given", () => {
-  expect(cardBgCss("folder", null)).toBe("var(--fewer-folder-bg-gradient, var(--fewer-folder-bg))");
-  expect(cardBgCss("file", 2)).toBe(
-    `var(${cardLevelGradientVar("file", 2)}, var(${cardLevelVar("file", 2)}, var(--fewer-file-bg-gradient, var(--fewer-file-bg))))`,
+test("cardBodyCss uses the flat body chain when no level colour exists", () => {
+  const plain: CustomTheme = { ...DEFAULT_CUSTOM_THEME };
+  expect(cardBodyCss(plain, "folder", null)).toBe("var(--fewer-folder-bg-gradient, var(--fewer-folder-bg))");
+  expect(cardBodyCss(plain, "file", 2)).toBe("var(--fewer-file-bg-gradient, var(--fewer-file-bg))");
+});
+
+test("cardBodyCss resolves an explicit level override, gradient included", () => {
+  const solid: CustomTheme = {
+    ...DEFAULT_CUSTOM_THEME,
+    cardBgByLevel: { folder: [null, { color: "#ff8800", opacity: 0.4 }] },
+  };
+  expect(cardBodyCss(solid, "folder", 1)).toBe("rgba(255, 136, 0, 0.4)");
+
+  const gradient: CustomTheme = {
+    ...DEFAULT_CUSTOM_THEME,
+    cardBgByLevel: {
+      folder: [null, { color: "#ff8800", opacity: 0.4, gradientTo: "#2244ff", gradientAngle: 90 }],
+    },
+  };
+  expect(cardBodyCss(gradient, "folder", 1)).toBe(
+    "linear-gradient(90deg, rgba(255, 136, 0, 0.4), rgba(34, 68, 255, 0.4))",
   );
+  // an unset level still falls back to the flat chain
+  expect(cardBodyCss(gradient, "folder", 2)).toBe("var(--fewer-folder-bg-gradient, var(--fewer-folder-bg))");
+});
+
+test("auto depth colours generate levels and explicit overrides still win (T-410)", () => {
+  const auto: CustomTheme = {
+    ...DEFAULT_CUSTOM_THEME,
+    background: { color: "#000000", opacity: 1 },
+    folderBg: { color: "#ff8800", opacity: 0.5 },
+    cardBgByLevel: { auto: true, folder: [null, { color: "#00ff00", opacity: 1 }] },
+  };
+  expect(hasCardLevelColors(auto)).toBe(true);
+
+  // level 0 is the flat body itself
+  expect(effectiveCardLevelColor(auto, "folder", 0)).toEqual({ color: "#ff8800", opacity: 0.5 });
+  // the explicit override wins on level 1
+  expect(effectiveCardLevelColor(auto, "folder", 1)).toEqual({ color: "#00ff00", opacity: 1 });
+  // level 2 is generated: mixed toward the canvas, opacity faded
+  const generated = effectiveCardLevelColor(auto, "folder", 2)!;
+  expect(generated.color).not.toBe("#ff8800");
+  expect(generated.opacity).toBeCloseTo(0.5 * (1 - 0.1 * 2), 5);
+  // the slot CSS and the card body both resolve that generated colour
+  expect(cardLevelSlotCss(auto, "folder", 2)).not.toBeNull();
+  expect(cardBodyCss(auto, "folder", 2)).toBe(toCssValue(generated));
+  // a generated gradient follows the base: the file body here stays solid
+  expect(effectiveCardLevelColor(auto, "file", 3)).toBeTruthy();
+
+  // auto off: the generated levels disappear, the override stays
+  const off: CustomTheme = { ...auto, cardBgByLevel: { auto: false, folder: auto.cardBgByLevel!.folder } };
+  expect(effectiveCardLevelColor(off, "folder", 2)).toBeNull();
+  expect(effectiveCardLevelColor(off, "folder", 1)).toEqual({ color: "#00ff00", opacity: 1 });
+  expect(cardBodyCss(off, "folder", 2)).toBe("var(--fewer-folder-bg-gradient, var(--fewer-folder-bg))");
+});
+
+test("a gradient on the base body generates gradient levels that fade the same way (T-410)", () => {
+  const auto: CustomTheme = {
+    ...DEFAULT_CUSTOM_THEME,
+    background: { color: "#000000", opacity: 1 },
+    folderBg: { color: "#ff8800", opacity: 0.6, gradientTo: "#2244ff", gradientAngle: 45 },
+    cardBgByLevel: { auto: true },
+  };
+  const level2 = effectiveCardLevelColor(auto, "folder", 2)!;
+  expect(level2.gradientTo).toBeTruthy();
+  expect(level2.gradientTo).not.toBe("#2244ff"); // faded toward the canvas too
+  expect(level2.gradientAngle).toBe(45);
+  // the generated gradient reaches the level variables the export reads
+  expect(cardLevelGradientCss(auto, "folder", 2)).toContain("linear-gradient(45deg");
 });
 
 test("a level gradient is published as its own variable and resolves first (T-409)", () => {

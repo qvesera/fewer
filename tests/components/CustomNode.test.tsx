@@ -440,3 +440,47 @@ describe("card ink follows the body (T-385)", () => {
     expect(container.querySelector('[style*="--fewer-folder-text"]')).toBeNull();
   });
 });
+
+// ── Auto depth colours (T-410) ───────────────────────────────────────────
+
+describe("auto depth colours (T-410)", () => {
+  test("a nested card paints the generated level colour inline from the theme", async () => {
+    const { effectiveCardLevelColor } = await import("@/lib/fewer/cardLevels");
+    const { toCssValue } = await import("@/lib/fewer/themeColors");
+    const parent = { id: "f1", type: "folder", position: { x: 0, y: 0 }, data: FOLDER_DATA };
+    const child = {
+      id: "c1",
+      type: "folder",
+      position: { x: 0, y: 100 },
+      data: { ...FOLDER_DATA, label: "sub", path: "/src/sub" },
+    };
+    const edges = [{ id: "e1", source: "f1", target: "c1" }];
+    const { container } = renderNode("c1", child.data, { nodes: [parent, child], edges });
+    act(() =>
+      useGraphStore.setState({
+        themeMode: "custom",
+        customTheme: {
+          ...initial.customTheme,
+          background: { color: "#000000", opacity: 1 },
+          folderBg: { color: "#ff8800", opacity: 0.5 },
+          cardBgByLevel: { auto: true },
+        },
+      }),
+    );
+
+    const theme = useGraphStore.getState().customTheme;
+    const level1 = effectiveCardLevelColor(theme, "folder", 1);
+    expect(level1).not.toBeNull();
+    const expected = toCssValue(level1!);
+    // the root var is NOT needed: the card paints the generated colour itself
+    expect(document.documentElement.style.getPropertyValue("--fewer-folder-bg-l1")).toBe("");
+    // jsdom keeps a stale `background` shorthand string on an update but stores
+    // the new colour as backgroundColor, so assert the colour itself.
+    const painted = Array.from(container.querySelectorAll<HTMLElement>("[style]")).some(
+      (el) => el.style.backgroundColor === expected || el.style.background === expected,
+    );
+    expect(painted).toBe(true);
+    // and that is not the flat body it would fall back to
+    expect(expected).not.toBe(toCssValue(theme.folderBg));
+  });
+});

@@ -98,14 +98,25 @@ All theme colors are exposed as `--fewer-*` CSS variables:
 A card's body can follow its depth in the tree instead of using one color for
 every folder and one for every file. The **Depth** tab lists five levels for
 folders and five for files: **Top level**, **Level 1**, **Level 2**, **Level 3**
-and **Level 4 and deeper**, which paints that level and everything deeper. Pick a
-row to edit it; **Use Folder body** / **Use File body** clears it again.
+and **Level 4 and deeper**, which paints that level and everything deeper.
 
-An unset slot inherits the flat Folder Body or File Body color, so a theme that
-never opens this section paints exactly as before. The level is read from the
+**Generate depth colours** at the top of the tab does the work for you: level 0
+is the flat Folder Body / File Body colour, and each level deeper keeps that hue
+while fading it toward the canvas with a little less opacity, so nesting reads
+as distance. The generated colours follow live: change Folder Body, File Body or
+the Canvas Background and every level moves with it, and a gradient on the base
+is carried through (both stops fade the same way, the angle is kept). Every
+built-in preset switches this on.
+
+Rows show what each level paints: **Auto** for a generated colour, **Custom**
+for one you pinned on top of auto (or **Gradient** when auto is off and the slot
+has one), **Inherits body** when auto is off and nothing is set. Pick a row to
+edit it: the first edit pins that level as an override, **Follow auto** drops it
+back to the generated colour, and while auto is off **Use Folder body** /
+**Use File body** clears it to inherit the flat body. The level is read from the
 card's own parent chain, so a card moved under a different folder changes color
-straight away. The same colors reach SVG and PNG export, and each set slot shows
-the same contrast badge as the flat slots (measured against that level's tint as
+straight away. The same colors reach SVG and PNG export, and each row shows the
+same contrast badge as the flat slots (measured against that level's tint as
 painted).
 
 **Text, icons and border follow the card body automatically.** A level color
@@ -118,16 +129,10 @@ text, icon and border slots stay the base ink the derivation starts from, so
 their values in the editor are what every card uses when it reads well on that
 body.
 
-Each set slot is exposed as `--fewer-folder-bg-l0` … `--fewer-folder-bg-l4` and
-`--fewer-file-bg-l0` … `--fewer-file-bg-l4`; the variable is only set while that
-level has a color of its own. A level color takes a gradient too (see below) and
+Each slot that paints is exposed as `--fewer-folder-bg-l0` …
+`--fewer-folder-bg-l4` and `--fewer-file-bg-l0` … `--fewer-file-bg-l4` (with auto
+on, that is every level); a level colour takes a gradient too (see below) and
 publishes it as `--fewer-folder-bg-l1-gradient`, the same way the flat slots do.
-
-**Every built-in preset ships a depth ramp.** Level 0 is the preset's own
-Folder Body / File Body color, and each level deeper keeps that hue while fading
-it toward the preset's canvas with a little less opacity, so nesting reads as
-distance. Pick a preset and the Depth tab is already populated; edit any row to
-override its level, or clear one back to the flat body.
 
 ### Gradients
 
