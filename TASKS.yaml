@@ -12137,14 +12137,14 @@ tasks:
   session_count: 1
 - id: "T-414"
   title: "Depth colours override the built-in Light and Dark card palettes"
-  status: "triaged"
+  status: "review"
   type: "fix"
   area: "theme"
   tier: 0
   estimate_min: 30
   estimate_basis: "cli"
   issue: 937
-  pr: null
+  pr: 938
   internal: false
   milestone: null
   blocked_by: []
