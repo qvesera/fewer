@@ -45,7 +45,7 @@ const noop = () => {};
 
 describe("TreeRenderer leaf chrome", () => {
   test("a leaf header truncates: min-w-0 chain, shrink override, title tooltip, clipped leaf", () => {
-    const edges = makeLeaf(createArea("edges"));
+    const edges = makeLeaf(createArea("analytics"));
     const tree = makeSplit("h", edges, makeLeaf(createArea("deleted")));
     render(<TreeRenderer tree={tree} onOpenImport={noop} onLoadSample={noop} />);
 
@@ -57,7 +57,7 @@ describe("TreeRenderer leaf chrome", () => {
     expect(header.className).toContain("min-w-0");
     expect(header.className).toContain("overflow-hidden");
 
-    const trigger = leaf.querySelector('button[title="Connection Style"]') as HTMLElement;
+    const trigger = leaf.querySelector('button[title="Graph Stats"]') as HTMLElement;
     expect(trigger).toBeTruthy();
     const tokens = trigger.className.split(/\s+/);
     expect(tokens).toContain("min-w-0");
@@ -124,7 +124,7 @@ describe("TreeRenderer leaf chrome", () => {
     const stacked = makeSplit(
       "h",
       makeLeaf(createArea("graph")),
-      makeSplit("v", makeLeaf(createArea("deleted")), makeLeaf(createArea("usage"))),
+      makeSplit("v", makeLeaf(createArea("deleted")), makeLeaf(createArea("analytics"))),
     );
     const r = render(<TreeRenderer tree={stacked} onOpenImport={noop} onLoadSample={noop} />);
     expect(dockGrid(stacked)).toEqual({ cols: 2, rows: 2 });

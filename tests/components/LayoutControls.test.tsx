@@ -114,6 +114,25 @@ describe("LayoutControls", () => {
     expect(screen.getByText("1.0×")).toBeDefined();
   });
 
+  test("T-411: picking a connection style writes the active pane, not the global default", () => {
+    const globalStyle = useGraphStore.getState().edgeStyle;
+    render(<LayoutControls />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Straight" }));
+
+    const s = useGraphStore.getState();
+    expect(s.viewSettings[areaB.id]?.edgeStyle).toBe("straight");
+    expect(s.edgeStyle).toBe(globalStyle);
+  });
+
+  test("T-411: the connection style readout follows the pane's own value", () => {
+    seed({ activeLeafId: areaA.id, viewSettings: { [areaA.id]: { edgeStyle: "angled" } } });
+    render(<LayoutControls />);
+
+    expect(screen.getByRole("button", { name: "Angled" }).className).toContain("text-primary");
+    expect(screen.getByRole("button", { name: "Curved" }).className).not.toContain("text-primary");
+  });
+
   test("Organize re-flows every pane and confirms", () => {
     render(<LayoutControls />);
 

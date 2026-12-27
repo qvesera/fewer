@@ -3,8 +3,8 @@
  */
 import type { GraphState } from "../types";
 import { captureViewState, leafViewStateOp, viewStateOp } from "../historySlice";
-import { activeLeafTarget } from "@/lib/fewer/panelTree";
-import { tagFilterHiddenNodeIds, mergeTagHiddenLayers } from "./shared";
+import { filterWriteTarget } from "@/lib/fewer/panelTree";
+import { clearViewTagFilters, tagFilterHiddenNodeIds, mergeTagHiddenLayers } from "./shared";
 
 export function buildFilterMethods(
   set: (partial: Partial<GraphState>) => void,
@@ -15,7 +15,7 @@ export function buildFilterMethods(
       // A pane can filter by tag on its own (T-355): the view keeps the layer and
       // the resolver replaces the global one with it, so this writes the view and
       // never the store's hiddenIds.
-      const leafId = activeLeafTarget(get());
+      const leafId = filterWriteTarget(get(), "tagFilter");
       if (leafId) {
         get().pushOp(
           leafViewStateOp(
@@ -64,9 +64,15 @@ export function buildFilterMethods(
     },
 
     toggleTagFilter: (id: string) => {
-      const cur = get().tagFilter;
+      // Toggle against what the pane shows right now (its own override, else the
+      // store's layer): an active pane keeps its tag filter in viewSettings.
+      const state = get();
+      const target = filterWriteTarget(state, "tagFilter");
+      const cur = target
+        ? state.viewSettings[target]?.tagFilter ?? state.tagFilter
+        : state.tagFilter;
       const next = cur.includes(id) ? cur.filter((t) => t !== id) : [...cur, id];
-      get().setTagFilter(next);
+      state.setTagFilter(next);
     },
 
     clearTagFilter: () => {
@@ -99,6 +105,9 @@ export function buildFilterMethods(
         tagFilter: [],
         tagFilterHiddenIds: nextTagHidden,
         hiddenIds: finalHidden,
+        // Per-pane tag filters (T-355) follow: a non-Pro account must not keep
+        // filtering by a tag it can no longer clear from any UI.
+        viewSettings: clearViewTagFilters(get().viewSettings),
         graphVersion: get().graphVersion + 1,
       });
       // ponytail: no pushOp: this is a gate-driven reset, not user intent.

@@ -12,11 +12,9 @@ export const DEFAULT_SIDEBAR_ORDER: AreaEditor[] = [
   "directories",
   "gallery",
   "layout",
-  "edges",
   "tags",
   "rules",
   "analytics",
-  "usage",
   "hidden",
   "deleted",
 ];
@@ -30,11 +28,9 @@ export const VALID_SECTION_IDS = new Set<string>(DEFAULT_SIDEBAR_ORDER);
  * have content, so they add no noise and are recovery affordances.
  */
 export const MORE_PANEL_IDS: ReadonlySet<AreaEditor> = new Set([
-  "edges",
   "tags",
   "rules",
   "analytics",
-  "usage",
 ]);
 
 /** True when a section belongs in the "More panels" group. */

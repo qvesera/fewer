@@ -9,12 +9,13 @@ import { RefreshCw } from "lucide-react";
 import { SlidingToggle } from "@/components/ui/sliding-toggle";
 import { LayoutPicker } from "./LayoutPicker";
 import { can } from "@/lib/fewer/tiers";
+import type { EdgeStyle } from "@/lib/fewer/types";
 import { useLayoutSettings } from "@/hooks/use-layout-settings";
 import { useToast } from "@/hooks/use-toast";
 
 /**
- * The per-view layout body: orientation, sort key/direction, Crown Shyness,
- * Max Depth and Organize.
+ * The per-view layout body: orientation, connection style, sort key/direction,
+ * Crown Shyness, Max Depth and Organize.
  *
  * One component behind two surfaces. These controls used to render only in the
  * dock area, and the dock area needs the panel workspace (Pro), so with the
@@ -22,13 +23,16 @@ import { useToast } from "@/hooks/use-toast";
  * controls were unreachable. Rendering the same body in both places keeps them
  * in step and puts them in the default UI.
  *
+ * Connection Style lives here too (T-411): it was its own section for one
+ * three-option toggle, and it follows the same focused-pane rule.
+ *
  * Everything resolves leaf-over-global through useLayoutSettings, the same hook
  * the command palette's setting strip calls (T-365): with a pane active the
  * controls edit THAT view, otherwise the global default (T-353, T-355).
  */
 export function LayoutControls() {
   const { values, actions } = useLayoutSettings();
-  const { direction, sortKey, sortDir, shynessScale: shyness, maxDisplayDepth: maxDepth } = values;
+  const { direction, edgeStyle, sortKey, sortDir, shynessScale: shyness, maxDisplayDepth: maxDepth } = values;
   const tier = useGraphStore((s) => s.tier);
   const { toast } = useToast();
   const [shynessPreview, setShynessPreview] = useState(shyness);
@@ -41,6 +45,18 @@ export function LayoutControls() {
         onPick={(d) => actions.setDirection(d)}
         advancedModeEnabled={can("layoutOrientation", tier)}
       />
+      <div className="space-y-1.5 w-full min-w-0">
+        <Label className="text-xs font-medium text-muted-foreground">Connection Style</Label>
+        <SlidingToggle
+          options={[
+            { value: "curved", label: "Curved" },
+            { value: "straight", label: "Straight" },
+            { value: "angled", label: "Angled" },
+          ]}
+          value={edgeStyle}
+          onValueChange={(style) => actions.setEdgeStyle(style as EdgeStyle)}
+        />
+      </div>
       <div className="space-y-1.5 w-full min-w-0">
         <Label className="text-xs font-medium text-muted-foreground">Sort</Label>
         <SlidingToggle

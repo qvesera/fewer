@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sidebar is beginner-friendly by default: Files & Import, Layout, Saved Graphs and Gallery stay in front while Connection Style, Tags, Rules, Graph Stats and Disk Usage fold under a More panels group (remembered per device); section labels are plainer, grips and info tips appear on hover or focus, and only Files & Import starts open
 - Custom theme dialog rebuilt for orientation: the header names the theme on screen (preset, saved theme or default) with a dot for unsaved changes and adds Undo and Redo (Ctrl+Z and Ctrl+Shift+Z), a live preview shows what each colour slot paints and rings the parts a hovered or selected slot touches, tabs (Canvas, Folder cards, File cards, Depth) replace one long scroll, a single anchored editor holds the picker, hex field and an Opacity slider so opening a slot no longer pushes rows around, Solid and Gradient are a switch instead of two stacked pickers, a contrast audit lists failing pairs with Fix all, and Reset asks before wiping the theme
 - Gradient editor edits both stops: the panel lists From and To (click one to pick which the picker and hex field edit, with a swap button), the picker no longer carries an alpha strip that silently moved the slot's one opacity (labelled Opacity (both colours)), and Solid now turns the gradient off instead of only switching the view
+- Graph Stats and Disk Usage are one panel now: a single column of Total size, Folders, Files, categories and tags followed by the disk-usage ranking, the Folders/Files scope toggle and the Size cards by usage switch, and a saved layout that docked the old Disk Usage pane opens it as Graph Stats
+- Connection Style moved into the Layout section and the docked Layout pane: the one toggle sits with the other per-view layout controls, follows the focused pane, and a saved layout that docked it opens Layout instead
+- Graph Stats splits into three tabs (Folders, Files, Categories) inside one card under the Size cards by usage switch: Folders and Files rank by bytes, and the Categories tab holds the By category and By tag rows with their filtering intact, while the Total size, Folders, Files and Showing X of Y summary stays a separate card above
 
 ### Added
 
@@ -29,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Custom theme cards keep their text readable on every card body: text, secondary text, icon and border are derived per card from the body it paints (lightness only, hue kept, 4.5:1 for text and 3:1 for icons), so a dark or light level color no longer inherits the flat folder ink (the default custom theme's folder title measured 1.16:1 on its own canvas), card borders follow each level hue, and SVG and PNG export paint the same derived colors
+- The Ctrl+F filter chips and the Graph Stats panel show the focused pane's own category and tag filters again: clicking a chip or a category row turns the filter on and off, the active rows show Filtering with a Clear filter button, the summary reads Showing X of Y files with the bytes in view, a restored pane filter is edited instead of the invisible store default, deleting a tag strips it from every pane's filter, and Reveal All (Shift+H) clears a restored pane filter before any click
 
 ## [0.13.0] - 2026-12-25
 

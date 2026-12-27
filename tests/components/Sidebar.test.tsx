@@ -55,8 +55,10 @@ describe("Sidebar rendering", () => {
     expect(screen.getByRole("button", { name: /^Import$/ })).toBeDefined();
   });
 
-  test("Connection Style section renders", () => {
+  test("Connection Style lives inside the Layout section now (T-411)", () => {
     renderSidebar();
+    // No section of its own: the one toggle sits in Layout's body.
+    expect(screen.queryByRole("button", { name: /^Connection Style$/ })).toBeNull();
     expect(screen.getByText("Connection Style")).toBeDefined();
   });
 
@@ -86,16 +88,17 @@ describe("Sidebar rendering", () => {
     expect(screen.getByText("Tags")).toBeDefined();
   });
 
-  test("T-291: Disk Usage section hidden when no file carries a size", () => {
+  test("T-411: Graph Stats section stays visible on a graph with no sizes, and Disk Usage has no section of its own", () => {
     renderSidebar({
       nodes: [
         { id: "n1", type: "folder", position: { x: 0, y: 0 }, data: { label: "src", path: "/src", type: "folder" } },
       ],
     });
+    expect(screen.getByText("Graph Stats")).toBeDefined();
     expect(screen.queryByText("Disk Usage")).toBeNull();
   });
 
-  test("T-291: Disk Usage section visible when files report sizes", () => {
+  test("T-411: Graph Stats section visible when files report sizes", () => {
     renderSidebar({
       nodes: [
         { id: "root", type: "folder", position: { x: 0, y: 0 }, data: { label: "root", path: "/root", type: "folder" } },
@@ -103,7 +106,7 @@ describe("Sidebar rendering", () => {
       ],
       edges: [{ id: "e1", source: "root", target: "f" }],
     });
-    expect(screen.getByText("Disk Usage")).toBeDefined();
+    expect(screen.getByText("Graph Stats")).toBeDefined();
   });
 
   test("Graph Stats hidden in basic mode", () => {
@@ -144,22 +147,22 @@ describe("Sidebar rendering", () => {
 describe("Sidebar info tips (T-173)", () => {
   test("every always-visible section carries an About tip", () => {
     renderSidebar();
-    for (const title of ["Files & Import", "Saved Graphs", "Layout", "Connection Style"]) {
+    for (const title of ["Files & Import", "Saved Graphs", "Layout"]) {
       expect(screen.getByRole("button", { name: `About ${title}` })).toBeDefined();
     }
   });
 
   test("focusing a tip shows its sentence and leaves the section closed", async () => {
     renderSidebar();
-    // Connection Style starts folded, unlike Files & Import, so the assertion
-    // can prove the tip opens nothing.
-    const tip = screen.getByRole("button", { name: "About Connection Style" });
-    const disclosure = screen.getByRole("button", { name: "Connection Style" });
+    // Rules starts folded, unlike Files & Import, so the assertion can prove
+    // the tip opens nothing.
+    const tip = screen.getByRole("button", { name: "About Rules" });
+    const disclosure = screen.getByRole("button", { name: "Rules" });
     expect(disclosure.getAttribute("aria-expanded")).toBe("false");
 
     act(() => tip.focus());
     const content = await screen.findByRole("tooltip");
-    expect(content.textContent).toContain("solid, dashed or dotted");
+    expect(content.textContent).toContain("If a card matches a rule");
 
     // The tip is a sibling of the disclosure, so engaging it opens nothing.
     expect(disclosure.getAttribute("aria-expanded")).toBe("false");
@@ -184,7 +187,8 @@ describe("Sidebar beginner defaults (T-407)", () => {
       const more = [...container.querySelectorAll('[data-section-group="more"]')].map((el) => el.getAttribute("data-section-id"));
       expect(primary).toEqual(expect.arrayContaining(["file", "layout", "directories", "gallery"]));
       expect(primary).not.toContain("rules");
-      expect(more).toEqual(expect.arrayContaining(["analytics", "usage", "rules"]));
+      expect(more).toEqual(expect.arrayContaining(["analytics", "tags", "rules"]));
+      expect(more).not.toContain("usage");
     });
   });
 

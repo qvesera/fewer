@@ -16,13 +16,11 @@ import {
   HardDrive,
   FolderOpen,
   SlidersHorizontal,
-  Spline,
   EyeOff,
   History,
   Tag as TagIcon,
   Workflow,
   Layers,
-  Database,
   Images,
 } from "lucide-react";
 import type { AreaEditor } from "@/lib/fewer/panelLayout";
@@ -75,13 +73,6 @@ export const SECTION_CATALOG: SectionMeta[] = [
     hasContent: () => true,
   },
   {
-    id: "edges",
-    title: "Connection Style",
-    icon: Spline,
-    available: () => true,
-    hasContent: () => true,
-  },
-  {
     id: "hidden",
     title: "Hidden Cards",
     icon: EyeOff,
@@ -118,21 +109,15 @@ export const SECTION_CATALOG: SectionMeta[] = [
     requires: "Pro",
   },
   {
+    // T-411: Graph Stats absorbed Disk Usage (one single-column panel: counts,
+    // categories, tags, the disk-usage ranking and the sizing switch). Free,
+    // and free of a tier gate like the Disk Usage pane was: a graph with
+    // nodes has something to show.
     id: "analytics",
     title: "Graph Stats",
     icon: Layers,
-    available: (s) => can("graphAnalytics", s.tier),
-    hasContent: (s) => s.nodes.length > 0,
-    requires: "Pro",
-  },
-  {
-    // T-291: ranked folder/file bytes plus the card-sizing switch. Free in the
-    // sidebar like File/Hidden; docking it follows the panel workspace tier.
-    id: "usage",
-    title: "Disk Usage",
-    icon: Database,
     available: () => true,
-    hasContent: (s) => s.nodes.length > 0 && !!s.hasSizes,
+    hasContent: (s) => s.nodes.length > 0,
   },
 ];
 

@@ -13,11 +13,13 @@ import { useCallback, useMemo } from "react";
 import { useGraphStore } from "@/store/graphStore";
 import { useActiveLeaf } from "@/hooks/use-active-leaf";
 import type { SortDir, SortKey } from "@/lib/fewer/sorting";
-import type { LayoutDirection } from "@/lib/fewer/types";
+import type { EdgeStyle, LayoutDirection } from "@/lib/fewer/types";
 import type { ViewSettings } from "@/lib/fewer/viewState";
 
 export interface LayoutSettingValues {
   direction: LayoutDirection;
+  /** How connections are drawn (T-411: folded into Layout from its own section). */
+  edgeStyle: EdgeStyle;
   sortKey: SortKey;
   sortDir: SortDir;
   shynessScale: number;
@@ -26,6 +28,7 @@ export interface LayoutSettingValues {
 
 export interface LayoutSettingActions {
   setDirection(direction: LayoutDirection): void;
+  setEdgeStyle(style: EdgeStyle): void;
   setSortKey(key: SortKey): void;
   setSortDir(dir: SortDir): void;
   setShynessScale(scale: number): void;
@@ -41,6 +44,7 @@ export function useLayoutSettings(): { values: LayoutSettingValues; actions: Lay
   const setShynessScaleGlobal = useGraphStore((s) => s.setShynessScale);
   const setMaxDisplayDepthStore = useGraphStore((s) => s.setMaxDisplayDepth);
   const directionGlobal = useGraphStore((s) => s.direction);
+  const edgeStyleGlobal = useGraphStore((s) => s.edgeStyle);
   const sortKeyGlobal = useGraphStore((s) => s.sortKey);
   const sortDirGlobal = useGraphStore((s) => s.sortDir);
   const shynessGlobal = useGraphStore((s) => s.shynessScale);
@@ -48,6 +52,7 @@ export function useLayoutSettings(): { values: LayoutSettingValues; actions: Lay
 
   const leafId = activeLeaf?.leafId ?? null;
   const direction = activeLeaf?.resolved.direction ?? directionGlobal;
+  const edgeStyle = activeLeaf?.resolved.edgeStyle ?? edgeStyleGlobal;
   const sortKey = activeLeaf?.resolved.sortKey ?? sortKeyGlobal;
   const sortDir = activeLeaf?.resolved.sortDir ?? sortDirGlobal;
   const shynessScale = activeLeaf?.resolved.shynessScale ?? shynessGlobal;
@@ -68,6 +73,12 @@ export function useLayoutSettings(): { values: LayoutSettingValues; actions: Lay
       if (leafId) updateViewSettings(leafId, { direction: next });
       else useGraphStore.getState().setDirection(next);
     },
+    // Connections follow the same rule, but never re-flow: a style change only
+    // repaints the edges (updateViewSettings bumps graphVersion for the sync).
+    setEdgeStyle: (style) => {
+      if (leafId) updateViewSettings(leafId, { edgeStyle: style });
+      else useGraphStore.getState().setEdgeStyle(style);
+    },
     setSortKey: (key) => {
       if (key === sortKey) return;
       if (!applyLeafLayout({ sortKey: key })) setSortKeyGlobal(key);
@@ -87,8 +98,8 @@ export function useLayoutSettings(): { values: LayoutSettingValues; actions: Lay
   ]);
 
   const values = useMemo<LayoutSettingValues>(() => ({
-    direction, sortKey, sortDir, shynessScale, maxDisplayDepth,
-  }), [direction, maxDisplayDepth, shynessScale, sortDir, sortKey]);
+    direction, edgeStyle, sortKey, sortDir, shynessScale, maxDisplayDepth,
+  }), [direction, edgeStyle, maxDisplayDepth, shynessScale, sortDir, sortKey]);
 
   return { values, actions };
 }

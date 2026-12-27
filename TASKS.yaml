@@ -12042,3 +12042,38 @@ tasks:
     effort: {commits: 1, files: 10, insertions: 307, deletions: 96}
   spent_min: 57
   session_count: 2
+- id: "T-411"
+  title: "Merge Graph Stats with Disk Usage in one single-column panel, fold Connection Style into Layout, and make filter UI and stats reflect the focused pane's filters"
+  status: "review"
+  type: "feat"
+  area: "ux"
+  tier: 1
+  estimate_min: 360
+  estimate_basis: "cli"
+  issue: 930
+  pr: 931
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-27T08:23:18Z"
+  notes: []
+  sessions:
+  - start: "2026-12-27T08:30:44Z"
+    end: "2026-12-27T08:46:55Z"
+    measured: true
+    note: "Merged Graph Stats and Disk Usage into one single-column panel; folded Connection Style into Layout; filter chips and stats read the focused pane's filters (toggle fix, restored override, undo, tag pruning, Shift+H); tests, docs, changelog, reseed 0102; 3173 tests, lint/tsc/build green"
+    proof: ["621855d2"]
+    effort: {commits: 1, files: 41, insertions: 4845, deletions: 609}
+  - start: "2026-12-27T09:26:43Z"
+    end: "2026-12-27T09:32:46Z"
+    measured: true
+    note: "Graph Stats split into Folders, Files and Categories tabs under the sizing switch: ranking tabs by bytes, Categories tab holds By category and By tag with filtering intact, summary card stays separate; tests, docs, changelog, 0103 reseed; 2770 + 405 tests, lint/tsc/build green"
+    proof: ["3545ec02"]
+    effort: {commits: 1, files: 7, insertions: 4127, deletions: 200}
+  spent_min: 22
+  session_count: 2

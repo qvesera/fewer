@@ -164,13 +164,17 @@ Configurable display depth (default 6 levels) for both import-time and post-impo
 
 ## Connection Styles
 
+Three connection styles draw the tree's edges. Pick one from the **Connection
+Style** control in the **Layout** section (or the docked Layout pane): it
+follows the focused pane like the rest of that section.
+
 ### Curved
 
 Smooth bezier curves. Best for general use.
 
 ### Angled
 
-Sharp corners with configurable radius (0-20px). Adjust via sidebar.
+Sharp corners with configurable radius (0-20px). Adjust via the Layout section.
 
 ### Straight
 
@@ -199,8 +203,9 @@ In Power User mode, Settings → Appearance → **Connection Styling** controls:
 - **Pattern**: solid, dashed or dotted, with the same scope as Motion
 - **Line Thickness**: 0.5px to 6px slider
 
-The sidebar keeps a quick **Style** picker (curved / straight / angled); corner
-radius for angled connections also lives in Connection Styling.
+The sidebar's **Layout** section keeps a quick **Connection Style** picker
+(curved / straight / angled); corner radius for angled connections also lives in
+Connection Styling.
 
 ## Breadcrumb Bar
 
@@ -252,7 +257,7 @@ Fuzzy search across filenames, paths, and extensions.
 
 Split the workspace into two or more areas and every graph view keeps its own settings (hidden cards, collapsed folders, card positions, layout direction, connection style and connection width, plus the sibling sort order, its direction, the Crown Shyness spacing, the category filter, the tag filter and the display depth). Clicking a card, its pane, or its header makes that view the active one, so it owns clicks, selection and keyboard actions.
 
-The layout controls that own those per-view values (layout direction, **Sort** key and direction, **Crown Shyness**, **Max Depth**, and Organize) are in the sidebar's **Layout** section, or in the docked Layout pane if you moved the section out of the sidebar. They always follow the focused pane: with one pane open they edit the workspace defaults, and with several open they edit the pane you clicked last, leaving the other panes as they are. Changing a pane's sort key, direction or spacing re-flows that pane only, and drops its own hand-placed cards, since they were spaced for the old order. The same five values are also editable from the command palette (Ctrl+K): type a setting's name and its slider or toggle appears under the field, writing the same focused pane.
+The layout controls that own those per-view values (layout direction, connection style, **Sort** key and direction, **Crown Shyness**, **Max Depth**, and Organize) are in the sidebar's **Layout** section, or in the docked Layout pane if you moved the section out of the sidebar. They always follow the focused pane: with one pane open they edit the workspace defaults, and with several open they edit the pane you clicked last, leaving the other panes as they are. Changing a pane's sort key, direction or spacing re-flows that pane only, and drops its own hand-placed cards, since they were spaced for the old order. The same five values are also editable from the command palette (Ctrl+K): type a setting's name and its slider or toggle appears under the field, writing the same focused pane.
 
 A category, tag or depth filter set while a pane is active belongs to **that pane**: it replaces the store's filter there rather than piling more hidden cards on top, so one pane can look at images while another looks at code. Reveal All (**Shift+H**) clears the active pane's own filters along with the shared hides, and Settings keeps the defaults every new pane starts from.
 
@@ -270,30 +275,24 @@ Organize (sidebar, **Alt+R**, or the canvas context menu) is the exception: it r
 
 Sort by Name/Size/Type is a lighter touch than Organize: it re-flows the layout in every view but keeps manual card positions, so a hand-placed card stays where you put it and its siblings re-order around it. Set from the Layout panel it applies to the **active view** only (that view then runs its own layout, and Settings holds the default every other view and every new pane starts from); a view that re-orders differently re-flows by itself once, dropping just its own hand-placed cards.
 
-Non-graph panes (Layout, Connection Style, Files & Import, Hidden Cards, Tags, Graph Stats, Disk Usage, Recently Deleted) scroll vertically when the area is too short for the content, so nothing is clipped. Sidebar sections can be reordered by dragging the grip handle (⋮⋮) next to each section title; sections shift as you cross their midpoints, and Escape cancels. Dragging a section outside the sidebar docks it on **any edge of any pane** (Pro only): hover a pane and the outer quarter of its left, right, top or bottom edge shows a preview band with where the new pane will land, and the drop splits that pane along that edge. Dropping on a pane's right edge inserts the new pane after it, its left edge before it, and its top or bottom edge stacks the new pane above or below it, so sections land in the order of the open panes instead of only at the far edges. The new pane takes about a column's width of the pane it split (clamped to 20-50%), panes keep a minimum width of 200px and a minimum height of 140px (scaled down proportionally when the workspace cannot fit those minimums, so the layout always ends at the window edge instead of being cut off), header titles truncate to their column, and a drop in the centre of a pane does nothing. To move a section from the keyboard, focus its grip and press **Alt+↑/↓**. Panel docking and Tags both require Pro.
+Non-graph panes (Layout, Files & Import, Hidden Cards, Tags, Graph Stats, Recently Deleted) scroll vertically when the area is too short for the content, so nothing is clipped. Sidebar sections can be reordered by dragging the grip handle (⋮⋮) next to each section title; sections shift as you cross their midpoints, and Escape cancels. Dragging a section outside the sidebar docks it on **any edge of any pane** (Pro only): hover a pane and the outer quarter of its left, right, top or bottom edge shows a preview band with where the new pane will land, and the drop splits that pane along that edge. Dropping on a pane's right edge inserts the new pane after it, its left edge before it, and its top or bottom edge stacks the new pane above or below it, so sections land in the order of the open panes instead of only at the far edges. The new pane takes about a column's width of the pane it split (clamped to 20-50%), panes keep a minimum width of 200px and a minimum height of 140px (scaled down proportionally when the workspace cannot fit those minimums, so the layout always ends at the window edge instead of being cut off), header titles truncate to their column, and a drop in the centre of a pane does nothing. To move a section from the keyboard, focus its grip and press **Alt+↑/↓**. Panel docking and Tags both require Pro.
 
 ## Sidebar
 
 - **Drag-resizable**: drag the right edge to resize (200-560px)
-- **Beginner-friendly by default**: Files & Import, Layout, Saved Graphs and Gallery stay in front; Connection Style, Tags, Rules, Graph Stats and Disk Usage fold under **More panels**. The group shows how many panels it holds, remembers whether you opened it (per device), and carries a **Show all** link; **Group panels** brings the disclosure back.
+- **Beginner-friendly by default**: Files & Import, Layout, Saved Graphs and Gallery stay in front; Tags, Rules and Graph Stats fold under **More panels**. The group shows how many panels it holds, remembers whether you opened it (per device), and carries a **Show all** link; **Group panels** brings the disclosure back.
 - **Flat list on request**: **Settings → Appearance → Show all panels** turns the grouping off and syncs with your account.
 - **Start here**: on an empty canvas the sidebar offers Import a folder, Load sample and Take the tour. The footer keeps **New here? Take the tour** at any time and replays the walkthrough.
 - **Collapsible sections**: Files & Import, Layout, Saved Graphs, Gallery, Hidden Cards, Recently Deleted, and the panels inside More panels
 - Grips and info tips appear on hover or keyboard focus (always visible on touch devices). Sections reorder inside their own group; docking still works from an expanded group.
 
-## Disk Usage
+## Graph Stats
 
-Where the bytes are, ranked, from the one rollup the whole app reads:
+One panel in the sidebar (**Graph Stats**, under More panels) and a dockable pane of the same name: what is on the canvas right now and where the bytes are. It has three cards, top to bottom.
 
-- **Disk Usage** section and dockable pane: folders and files ordered by size, each with a share-of-graph bar. Click a row to select that card and zoom to it. Appears when the graph carries file sizes (folder, archive or public-index imports).
-- **Size cards by usage** switch (in the pane and in Settings → Advanced → Card Metrics): folder cards grow with their subtree bytes, area-proportional, 0.75× to 1.75× the configured card size, and the card footer names the total. Exports paint the same footer.
+- **Summary**: Total size (or `No sizes` with a hint), then Folders, Files and Symlinks counts, then a `Showing 12 of 48 files` line (plus the bytes in view) while the focused pane hides anything.
+- **Tabbed block**: the **Size cards by usage** switch, then three tabs: **Folders**, **Files** and **Categories**. Folders and Files rank cards by bytes (folders by their subtree rollup, files by their own size), top 25 with **Show all**, each row with a share bar; click a row to select that card and zoom to it. The tab labels clip in a narrow dock column.
+- **Categories tab**: **By category** and **By tag** rows live here. Each category row carries its count, its bytes and a share bar; clicking a row filters the focused pane by it, not every view. The row rings, shows **Filtering** and adds a **Clear filter** button, and rows the filter hides are dimmed. The Ctrl+F filter chips show the same pane state. Tags work the same way and are Pro. Categories cover code, image, doc, config and the other buckets the cards use; the tab stays usable on a graph with no sizes, where the Folders and Files tabs say there are no bytes.
+- **Selected / Hidden**: the footer counts the selection and the focused pane's hidden cards.
+- **Size cards by usage** switch (in the pane and in Settings → Advanced → Card Metrics): folder cards grow with their subtree bytes, area-proportional, 0.75× to 1.75× the configured card size, and the card footer names the total. Exports paint the same footer. Without sizes the switch is disabled with a hint.
 - **Context menu Size row** for folders is the subtree rollup, overlay or not.
-- Graphs with no sizes (pasted trees, scripts) leave every card at its configured size; the switch is disabled with a hint instead.
-
-## Stats Panel
-
-Real-time statistics in sidebar:
-
-- Total files and folders
-- Total size
-- Breakdown by category (code, image, doc, config, etc.)

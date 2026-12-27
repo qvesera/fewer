@@ -5,16 +5,12 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { FolderOpen, Trash2, FilePlus, FolderPlus } from "lucide-react";
-import { SlidingToggle } from "@/components/ui/sliding-toggle";
 import dynamic from "next/dynamic";
-import { type AreaEditor, type PanelArea, AREA_EDITOR_LABELS } from "@/lib/fewer/panelLayout";
+import { type AreaEditor, type PanelArea } from "@/lib/fewer/panelLayout";
 import { sectionMetaById } from "./sectionRegistry";
 import { HiddenNodesPanel } from "./HiddenNodesPanel";
 import { LayoutControls } from "./LayoutControls";
-import { DiskUsagePanel } from "./DiskUsagePanel";
 import { StatsPanel, SavedGraphsPanel, TagsPanel, RulesPanel, RecentlyDeletedPanel, GalleryPanel } from ".";
-import { hasDiskSizes } from "@/lib/fewer/diskUsage";
-import type { EdgeStyle } from "@/lib/fewer/types";
 import { useActiveLeaf } from "@/hooks/use-active-leaf";
 
 const GraphCanvasForArea = dynamic(
@@ -39,9 +35,6 @@ export function DockAreaContent({ area }: { area: PanelArea }) {
     tier,
     clearedSnapshots,
     activeLeafHiddenIds: activeLeaf?.resolved.hiddenIds.length ?? 0,
-    // T-291: the Disk Usage pane is only meaningful on a graph that carries
-    // file sizes; computed once here so the catalog's `available` stays cheap.
-    hasSizes: hasDiskSizes(nodes),
   };
   const meta = sectionMetaById(area.editor);
   // Capability gate only (tier / sign-in): a panel the account can use always
@@ -87,8 +80,6 @@ function SectionContent({ editor }: { editor: AreaEditor }) {
       return <SavedGraphsPanel onRequireAuth={() => useGraphStore.getState().setAuthOpen(true)} />;
     case "layout":
       return <LayoutSection />;
-    case "edges":
-      return <EdgesSection />;
     case "hidden":
       return <HiddenNodesPanel />;
     case "deleted":
@@ -99,8 +90,6 @@ function SectionContent({ editor }: { editor: AreaEditor }) {
       return <RulesPanel />;
     case "analytics":
       return <StatsPanel />;
-    case "usage":
-      return <DiskUsagePanel />;
     case "gallery":
       return <GalleryPanel />;
     default:
@@ -123,32 +112,6 @@ function LayoutSection() {
           checked={showFiles}
           onCheckedChange={(v) => { if (activeLeaf) useGraphStore.getState().setFilesBulkForLeaf(activeLeaf.leafId, !v); else setShowFiles(v); }}
           className="shrink-0"
-        />
-      </div>
-    </div>
-  );
-}
-
-function EdgesSection() {
-  const activeLeaf = useActiveLeaf();
-  const updateViewSettings = useGraphStore((s) => s.updateViewSettings);
-  const edgeStyleGlobal = useGraphStore((s) => s.edgeStyle);
-  const edgeStyle = activeLeaf?.resolved.edgeStyle ?? edgeStyleGlobal;
-  const edgeStyleTarget = activeLeaf?.leafId;
-
-  const styles = [
-    { value: "curved" as EdgeStyle, label: "Curved" },
-    { value: "straight" as EdgeStyle, label: "Straight" },
-    { value: "angled" as EdgeStyle, label: "Angled" },
-  ];
-  return (
-    <div className="flex flex-col gap-3 w-full min-w-0">
-      <div className="space-y-1.5 w-full min-w-0">
-        <Label className="text-xs font-medium text-muted-foreground">Style</Label>
-        <SlidingToggle
-          options={styles}
-          value={edgeStyle}
-          onValueChange={(v) => { if (edgeStyleTarget) updateViewSettings(edgeStyleTarget, { edgeStyle: v as EdgeStyle }); }}
         />
       </div>
     </div>
