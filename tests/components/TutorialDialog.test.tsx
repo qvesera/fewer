@@ -211,3 +211,78 @@ describe("TutorialDialog goal browser", () => {
     );
   });
 });
+
+describe("TutorialDialog yields to panels it does not own", () => {
+  const CORE = ["load-sample", "explore-nodes", "right-click", "search", "shortcuts", "export"];
+  const card = () => document.querySelector("[data-tutorial-card]");
+
+  test("hides while a tracked dialog is open and comes back when it closes", async () => {
+    seedStore({ tutorialBeginnerDone: CORE, tutorialStepId: "export", importFlowOpen: true });
+    render(<TutorialDialog />);
+    await waitFor(() => expect(card()).toBeNull());
+    expect(bodyText()).toBe("");
+
+    act(() => { useGraphStore.setState({ importFlowOpen: false }); });
+    await waitFor(() => expect(bodyText()).toContain("You're set"));
+    expect(card()).not.toBeNull();
+  });
+
+  test("hides for the search palette too", async () => {
+    seedStore({ tutorialBeginnerDone: CORE, tutorialStepId: "export", searchOpen: true });
+    render(<TutorialDialog />);
+    await waitFor(() => expect(card()).toBeNull());
+
+    act(() => { useGraphStore.setState({ searchOpen: false }); });
+    await waitFor(() => expect(bodyText()).toContain("You're set"));
+  });
+
+  test("Show me on a goal opens the panel, hides the card, and returns to the same view", async () => {
+    seedStore({ tutorialBeginnerDone: CORE, tutorialStepId: "export" });
+    render(<TutorialDialog />);
+    await waitFor(() => expect(bodyText()).toContain("You're set"));
+
+    act(() => { clickByText("What else I can do?"); });
+    await waitFor(() => expect(bodyText()).toContain("Shape it"));
+    act(() => { clickByText("Shape it"); });
+    await waitFor(() => expect(bodyText()).toContain("Open your own data"));
+
+    act(() => { clickByText("Open your own data"); });
+    expect(state().importFlowOpen).toBe(true);
+    await waitFor(() => expect(card()).toBeNull());
+
+    act(() => { useGraphStore.setState({ importFlowOpen: false }); });
+    await waitFor(() => expect(card()).not.toBeNull());
+    expect(bodyText()).toContain("Shape it");
+    expect(bodyText()).toContain("Open your own data");
+  });
+
+  test("ticks still land while the card is yielded", async () => {
+    seedStore({ tutorialBeginnerDone: CORE, tutorialStepId: "export", importFlowOpen: true });
+    render(<TutorialDialog />);
+    await waitFor(() => expect(card()).toBeNull());
+
+    act(() => { useGraphStore.setState({ dataSource: "directory" }); });
+    await waitFor(() => expect(state().tutorialGoalsDone).toContain("import-source"));
+  });
+
+  test("goal views cap the card height, the wizard does not", async () => {
+    seedStore({ tutorialStepId: "search" });
+    render(<TutorialDialog />);
+    await waitFor(() => expect(bodyText()).toContain("Search the graph"));
+    expect(card()?.className).not.toContain("max-h-[min(60dvh,520px)]");
+    cleanup();
+
+    seedStore({ tutorialBeginnerDone: CORE, tutorialStepId: "export" });
+    render(<TutorialDialog />);
+    await waitFor(() => expect(bodyText()).toContain("You're set"));
+    expect(card()?.className).not.toContain("max-h-[min(60dvh,520px)]");
+
+    act(() => { clickByText("What else I can do?"); });
+    await waitFor(() => expect(bodyText()).toContain("Shape it"));
+    expect(card()?.className).toContain("max-h-[min(60dvh,520px)]");
+
+    act(() => { clickByText("Shape it"); });
+    await waitFor(() => expect(bodyText()).toContain("Group cards"));
+    expect(card()?.className).toContain("max-h-[min(60dvh,520px)]");
+  });
+});

@@ -54,6 +54,11 @@ detect show a check once you have done them: go through the app, not a
 checkbox, and nothing to tick by hand. Pro goals (tags, rules, watch, split
 panes) are hidden on the free tier; Pro users see them in the same groups.
 
+When a dialog, the search palette, or the mobile sidebar drawer is open, the
+tutorial card steps aside so the panel is unobstructed; it comes back on the
+same view when the panel closes. Goal lists are capped in height and scroll
+inside the card.
+
 Goal ticks and core progress are stored separately, so **Restart Interactive
 Tutorial** replays the six core steps without clearing goals you already
 completed.

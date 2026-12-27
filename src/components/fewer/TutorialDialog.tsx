@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { MinimizedDialogPill, useDialogDrag } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { useGraphStore } from "@/store/graphStore";
+import { useGraphStore, isAnyDialogOpen } from "@/store/graphStore";
 import { useDarkBackground } from "@/hooks/use-dark-background";
 import {
   DEMO_KEYFRAMES,
@@ -152,17 +152,17 @@ function GoalRow({
     <>
       <span
         className={cn(
-          "flex h-7 w-7 shrink-0 items-center justify-center rounded-md",
+          "flex h-6 w-6 shrink-0 items-center justify-center rounded-md",
           darkCard ? "bg-white/5" : "bg-zinc-950/5",
         )}
       >
-        <Icon className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+        <Icon className="h-3 w-3 text-primary" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-medium">{item.label}</span>
         <span
           className={cn(
-            "mt-0.5 block text-2xs",
+            "mt-0.5 line-clamp-2 block text-2xs",
             darkCard ? "text-zinc-100/60" : "text-zinc-900/60",
           )}
         >
@@ -181,14 +181,14 @@ function GoalRow({
   );
 
   if (!onOpen) {
-    return <div className="flex items-start gap-3 px-1 py-2">{content}</div>;
+    return <div className="flex items-start gap-2.5 px-1 py-1.5">{content}</div>;
   }
   return (
     <button
       type="button"
       onClick={onOpen}
       className={cn(
-        "flex w-full items-center gap-3 rounded-lg px-1 py-2 text-left transition-colors",
+        "flex w-full items-center gap-2.5 rounded-lg px-1 py-1.5 text-left transition-colors",
         darkCard ? "hover:bg-white/5" : "hover:bg-zinc-950/5",
       )}
     >
@@ -245,7 +245,7 @@ function Portal({ children }: { children: React.ReactNode }) {
 type TutorialView = "wizard" | "done" | "goals" | "group";
 
 export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
-  const { isTouch } = useDevice();
+  const { isTouch, isMobile } = useDevice();
   const basics = useMemo(() => getBeginnerChecklist(isTouch), [isTouch]);
   const userIsPro = useGraphStore((s) => s.tier === "pro");
   const groups = useMemo(() => getGoalGroups(isTouch, userIsPro), [isTouch, userIsPro]);
@@ -264,13 +264,21 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
   const [openGroupId, setOpenGroupId] = useState<TutorialGroupId | null>(null);
   const [goalsBack, setGoalsBack] = useState<"done" | "wizard">("done");
   const [suggestionOffset, setSuggestionOffset] = useState(0);
-  const { ref, offset, onDragStart } = useDialogDrag();
+  const { ref, offset, onDragStart, resetOffset } = useDialogDrag();
 
   // Invert against the real page background: dark card on light pages,
   // light card on dark pages: including custom themes, which carry no
   // Tailwind `dark`/`light` class on <html>. (Hook must run before the
   // early returns below.)
   const darkCard = !useDarkBackground();
+
+  // The card steps aside while a dialog (or the search palette, or the mobile
+  // sidebar drawer) owns the screen, and returns to the same view when it
+  // closes. The component stays mounted so ticks and auto-advance keep
+  // running while it is out of sight.
+  const yieldToPanel = useGraphStore(
+    (s) => isAnyDialogOpen(s) || s.searchOpen || (isMobile && s.sidebarOpen),
+  );
 
   // Restart when restartKey changes
   useEffect(() => {
@@ -283,8 +291,9 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
       setView("wizard");
       setOpenGroupId(null);
       setSuggestionOffset(0);
+      resetOffset();
     }
-  }, [restartKey]);
+  }, [restartKey, resetOffset]);
 
   // "What else I can do" from outside (sidebar, Settings, command palette):
   // open the goal browser directly, without replaying the core tour.
@@ -411,6 +420,10 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
     if (stepIndex > 0) nav(basics[stepIndex - 1].id);
   };
 
+  // A panel that is not the tutorial's own owns the screen: get out of its way.
+  if (yieldToPanel) {
+    return null;
+  }
   // If dismissed or local closed (and not minimized: pill renders below), show nothing.
   if (!open && !minimized) {
     return null;
@@ -442,7 +455,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
       <Portal>
         <style suppressHydrationWarning>{DEMO_KEYFRAMES}</style>
         <div
-          className="fixed inset-0 z-[2147483647] flex items-center justify-center bg-black/60 backdrop-blur-md p-4"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-md p-4"
           // Parent `body` gets `pointer-events: none` while any Radix modal
           // dialog is open (outside-click shielding). This portal lives
           // outside that tree, so re-enable clicks to keep z + click priority
@@ -553,7 +566,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
       {box && !coreDone && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed z-[2147483646] rounded-xl border-2 border-primary ring-4 ring-primary/25 transition-all duration-200 motion-safe:animate-pulse"
+          className="pointer-events-none fixed z-[39] rounded-xl border-2 border-primary ring-4 ring-primary/25 transition-all duration-200 motion-safe:animate-pulse"
           style={{
             left: box.left - 4,
             top: box.top - 4,
@@ -564,12 +577,20 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
       )}
 
       <div
+        data-tutorial-card=""
         className={cn(
-          "fixed bottom-5 left-1/2 -translate-x-1/2 w-[calc(100vw-2rem)] sm:w-[400px] max-h-[calc(100dvh-2.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-primary/50 p-4 shadow-2xl shadow-primary/25 backdrop-blur-xl animate-[tutorial-pop-in_0.45s_cubic-bezier(0.16,1,0.3,1)]",
+          "fixed bottom-5 left-1/2 -translate-x-1/2 w-[calc(100vw-2rem)] sm:w-[400px] overflow-y-auto overscroll-contain rounded-2xl border border-primary/50 p-4 shadow-2xl shadow-primary/25 backdrop-blur-xl animate-[tutorial-pop-in_0.45s_cubic-bezier(0.16,1,0.3,1)]",
+          // The goal browser is a list, not a step: cap it so it stays a card
+          // instead of a full-height slab over the canvas.
+          activeView === "goals" || activeView === "group"
+            ? "max-h-[min(60dvh,520px)]"
+            : "max-h-[calc(100dvh-2.5rem)]",
           darkCard ? "bg-zinc-950/95 text-zinc-100" : "bg-white/95 text-zinc-900",
         )}
         style={{
-          zIndex: 2147483647,
+          // Below the dialog layer (overlay and content are z-50): an
+          // untracked dialog still paints over the card.
+          zIndex: 40,
           pointerEvents: "auto",
           transform: offset ? `translate(${offset.x}px, ${offset.y}px)` : undefined,
         }}
