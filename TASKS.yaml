@@ -12106,3 +12106,32 @@ tasks:
     effort: {commits: 1, files: 36, insertions: 4166, deletions: 473}
   spent_min: 17
   session_count: 1
+- id: "T-413"
+  title: "Share Saved and Gallery fetches: keep tabs mounted, combine graph reads, cache listings across dock and sidebar"
+  status: "in-progress"
+  type: "perf"
+  area: "ux"
+  tier: 1
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 934
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#934"
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-27T12:58:36Z"
+  notes: []
+  sessions:
+  - start: "2026-12-27T12:58:39Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
+  spent_min: 0
+  session_count: 1

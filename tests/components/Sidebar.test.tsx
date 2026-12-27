@@ -189,7 +189,7 @@ describe("Sidebar flat sections (T-412)", () => {
   });
 
   test("the Saved section carries Saved Graphs, Gallery and Recently Deleted as tabs", () => {
-    renderSidebar({ ...withGraph, clearedSnapshots: [] });
+    const { container } = renderSidebar({ ...withGraph, clearedSnapshots: [] });
     expect(screen.getByText("Saved")).toBeDefined();
     expect(screen.getByRole("button", { name: "Saved Graphs" })).toBeDefined();
     expect(screen.getByRole("button", { name: "Gallery" })).toBeDefined();
@@ -199,19 +199,23 @@ describe("Sidebar flat sections (T-412)", () => {
     act(() => screen.getByRole("button", { name: "Recently Deleted" }).click());
     expect(screen.getByText(/Nothing here\. Clearing the canvas keeps a copy here\./)).toBeDefined();
 
-    // Gallery renders its own Graphs/Themes switch when its tab is picked.
+    // Gallery renders its own Graphs/Themes switch when its tab is picked. The
+    // visited tabs stay mounted, hidden, so their rows survive (T-413).
     act(() => screen.getByRole("button", { name: "Gallery" }).click());
     expect(screen.getByRole("group", { name: "Gallery view" })).toBeDefined();
-    expect(screen.queryByText(/Nothing here\. Clearing the canvas/)).toBeNull();
+    const hiddenNow = [...container.querySelectorAll("div[hidden]")];
+    expect(hiddenNow.some((el) => el.textContent?.includes("Nothing here. Clearing the canvas keeps a copy here."))).toBe(true);
   });
 
   test("the account menu trigger switches the Saved pane back to Saved Graphs", () => {
-    renderSidebar({ ...withGraph, clearedSnapshots: [] });
+    const { container } = renderSidebar({ ...withGraph, clearedSnapshots: [] });
     act(() => screen.getByRole("button", { name: "Recently Deleted" }).click());
     expect(screen.getByText(/Nothing here\. Clearing the canvas keeps a copy here\./)).toBeDefined();
 
     act(() => useGraphStore.setState({ savedGraphsExpandTrigger: 1 }));
-    expect(screen.queryByText(/Nothing here\. Clearing the canvas keeps a copy here\./)).toBeNull();
+    // Back on Saved Graphs: the Recently Deleted tab is hidden now, not gone.
+    const hiddenAfter = [...container.querySelectorAll("div[hidden]")];
+    expect(hiddenAfter.some((el) => el.textContent?.includes("Nothing here. Clearing the canvas keeps a copy here."))).toBe(true);
   });
 
   test("the quick start card shows only on an empty canvas once the tour is dismissed", () => {

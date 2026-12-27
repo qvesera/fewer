@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Custom theme cards keep their text readable on every card body: text, secondary text, icon and border are derived per card from the body it paints (lightness only, hue kept, 4.5:1 for text and 3:1 for icons), so a dark or light level color no longer inherits the flat folder ink (the default custom theme's folder title measured 1.16:1 on its own canvas), card borders follow each level hue, and SVG and PNG export paint the same derived colors
 - The Ctrl+F filter chips and the Graph Stats panel show the focused pane's own category and tag filters again: clicking a chip or a category row turns the filter on and off, the active rows show Filtering with a Clear filter button, the summary reads Showing X of Y files with the bytes in view, a restored pane filter is edited instead of the invisible store default, deleting a tag strips it from every pane's filter, and Reveal All (Shift+H) clears a restored pane filter before any click
 
+### Performance
+
+- Switching between the Saved, Gallery and Recently Deleted tabs no longer reloads them: each tab you opened stays mounted, and the Saved and Gallery listings come from one shared in-memory cache, so docking the Saved pane, closing and reopening it or remounting a copy shows the rows at once. A Saved Graphs load is two requests instead of three (live graphs and the shared-with-you list ride one GET /api/graphs) and only one sidebar mounts per device instead of the desktop and mobile copies together. Publishing or unsharing a graph and publishing or removing a theme invalidate the gallery cache.
+
 ## [0.13.0] - 2026-12-25
 
 ### Added

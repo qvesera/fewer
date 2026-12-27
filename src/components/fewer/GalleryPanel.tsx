@@ -14,6 +14,15 @@ import {
   type GalleryThemeItem,
 } from "@/lib/fewer/galleryThemes";
 import { openGalleryGraph } from "@/lib/fewer/galleryOpen";
+import {
+  GALLERY_CHANGED_EVENT,
+  getGalleryGraphs,
+  getGalleryThemes,
+  invalidateGalleryCache,
+  isGalleryPageFresh,
+  peekGalleryGraphs,
+  peekGalleryThemes,
+} from "@/lib/fewer/galleryData";
 import { useSectionOpen } from "./CollapsibleSection";
 import { Check, FolderOpen, FolderTree, Loader2, Palette, Search, Sparkles } from "lucide-react";
 
@@ -35,10 +44,18 @@ function prettyDate(iso: string) {
  * onto the canvas; themes apply to this account or save to Saved Themes.
  *
  * Each tab defers its first fetch until the shell reports it is open, so a
- * folded sidebar section costs no request on app load.
+ * folded sidebar section costs no request on app load. T-413: a tab that has
+ * been opened stays mounted (hidden when inactive), and the pages come from the
+ * shared cache in galleryData.ts, so switching tabs, docking the Saved pane or
+ * changing Graphs/Themes never refetches a page that is already loaded.
  */
 export function GalleryPanel() {
   const [tab, setTab] = useState<GalleryTab>("graphs");
+  const [visited, setVisited] = useState<GalleryTab[]>(["graphs"]);
+  const show = (next: GalleryTab) => {
+    setTab(next);
+    setVisited((v) => (v.includes(next) ? v : [...v, next]));
+  };
   return (
     <div className="flex flex-col gap-2.5 w-full min-w-0">
       <div role="group" aria-label="Gallery view" className="flex items-center gap-1.5">
@@ -46,7 +63,7 @@ export function GalleryPanel() {
           variant={tab === "graphs" ? "default" : "outline"}
           size="sm"
           aria-pressed={tab === "graphs"}
-          onClick={() => setTab("graphs")}
+          onClick={() => show("graphs")}
           className="flex-1 gap-1.5 text-xs cursor-pointer"
         >
           <FolderTree className="h-3.5 w-3.5" /> Graphs
@@ -55,13 +72,22 @@ export function GalleryPanel() {
           variant={tab === "themes" ? "default" : "outline"}
           size="sm"
           aria-pressed={tab === "themes"}
-          onClick={() => setTab("themes")}
+          onClick={() => show("themes")}
           className="flex-1 gap-1.5 text-xs cursor-pointer"
         >
           <Palette className="h-3.5 w-3.5" /> Themes
         </Button>
       </div>
-      {tab === "graphs" ? <GraphsTab /> : <ThemesTab />}
+      {visited.includes("graphs") && (
+        <div hidden={tab !== "graphs"} className="flex flex-col gap-2.5 w-full min-w-0">
+          <GraphsTab />
+        </div>
+      )}
+      {visited.includes("themes") && (
+        <div hidden={tab !== "themes"} className="flex flex-col gap-2.5 w-full min-w-0">
+          <ThemesTab />
+        </div>
+      )}
     </div>
   );
 }
@@ -79,18 +105,16 @@ function GraphsTab() {
   const [openingId, setOpeningId] = useState<string | null>(null);
   const requestRef = useRef(0);
 
-  const loadPage = useCallback(async (offset: number) => {
+  const loadPage = useCallback(async (offset: number, opts: { force?: boolean } = {}) => {
     const request = ++requestRef.current;
-    setLoading(true);
+    // A cached page paints at once; only an empty panel shows the spinner.
+    if (!peekGalleryGraphs(PAGE_SIZE, offset)) setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/gallery?limit=${PAGE_SIZE}&offset=${offset}`);
-      const json = await res.json().catch(() => ({}));
+      const page = await getGalleryGraphs(PAGE_SIZE, offset, opts);
       if (request !== requestRef.current) return;
-      if (!res.ok) throw new Error(json.error || `Failed to load (${res.status})`);
-      const incoming: GalleryGraphItem[] = Array.isArray(json.items) ? json.items : [];
-      setItems((prev) => (offset === 0 ? incoming : [...prev, ...incoming]));
-      setHasMore(!!json.hasMore);
+      setItems((prev) => (offset === 0 ? page.items : [...prev, ...page.items]));
+      setHasMore(page.hasMore);
       setLoaded(true);
     } catch (err) {
       if (request !== requestRef.current) return;
@@ -102,8 +126,28 @@ function GraphsTab() {
 
   useEffect(() => {
     if (!open || loaded) return;
+    const cached = peekGalleryGraphs(PAGE_SIZE, 0);
+    if (cached) {
+      setItems(cached.items);
+      setHasMore(cached.hasMore);
+      setLoaded(true);
+      // Fresh cache: nothing to ask for. Stale: revalidate in the background.
+      if (isGalleryPageFresh("graphs", PAGE_SIZE, 0)) return;
+    }
     void loadPage(0);
   }, [open, loaded, loadPage]);
+
+  // A graph published to (or removed from) the gallery elsewhere invalidates
+  // the listings; refetch when this tab is on screen, else on the next open.
+  useEffect(() => {
+    const onChanged = () => {
+      invalidateGalleryCache();
+      if (open) void loadPage(0, { force: true });
+      else setLoaded(false);
+    };
+    window.addEventListener(GALLERY_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(GALLERY_CHANGED_EVENT, onChanged);
+  }, [open, loadPage]);
 
   const categories = useMemo(
     () => [...new Set(items.map((g) => g.gallery_category).filter(Boolean))] as string[],
@@ -136,7 +180,7 @@ function GraphsTab() {
     return (
       <div className="rounded-lg border border-border/40 bg-muted/10 p-3 text-center">
         <p className="text-xs text-muted-foreground">{error}</p>
-        <Button variant="outline" size="sm" onClick={() => void loadPage(0)} className="mt-2 cursor-pointer">
+        <Button variant="outline" size="sm" onClick={() => void loadPage(0, { force: true })} className="mt-2 cursor-pointer">
           Retry
         </Button>
       </div>
@@ -293,6 +337,9 @@ function ThemesTab() {
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [appliedId, setAppliedId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
+  /** Which debounced query this tab has already loaded (null until the first
+   *  load), so folding the sidebar section or re-rendering never refetches. */
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
   const requestRef = useRef(0);
 
   useEffect(() => {
@@ -300,18 +347,16 @@ function ThemesTab() {
     return () => clearTimeout(timer);
   }, [query]);
 
-  const loadPage = useCallback(async (offset: number, q: string) => {
+  const loadPage = useCallback(async (offset: number, q: string, opts: { force?: boolean } = {}) => {
     const request = ++requestRef.current;
-    setLoading(true);
+    if (!peekGalleryThemes(PAGE_SIZE, offset, q)) setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/gallery/themes?limit=${PAGE_SIZE}&offset=${offset}&q=${encodeURIComponent(q)}`);
-      const json = await res.json().catch(() => ({}));
+      const page = await getGalleryThemes(PAGE_SIZE, offset, q, opts);
       if (request !== requestRef.current) return;
-      if (!res.ok) throw new Error(json.error || `Failed to load (${res.status})`);
-      const incoming: GalleryThemeItem[] = Array.isArray(json.items) ? json.items : [];
-      setItems((prev) => (offset === 0 ? incoming : [...prev, ...incoming]));
-      setHasMore(!!json.hasMore);
+      setItems((prev) => (offset === 0 ? page.items : [...prev, ...page.items]));
+      setHasMore(page.hasMore);
+      if (offset === 0) setLoadedQuery(q);
     } catch (err) {
       if (request !== requestRef.current) return;
       setError(err instanceof Error ? err.message : "Could not load themes");
@@ -321,8 +366,27 @@ function ThemesTab() {
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || loadedQuery === debouncedQuery) return;
+    const cached = peekGalleryThemes(PAGE_SIZE, 0, debouncedQuery);
+    if (cached) {
+      setItems(cached.items);
+      setHasMore(cached.hasMore);
+      setLoadedQuery(debouncedQuery);
+      if (isGalleryPageFresh("themes", PAGE_SIZE, 0, debouncedQuery)) return;
+    }
     void loadPage(0, debouncedQuery);
+  }, [open, debouncedQuery, loadedQuery, loadPage]);
+
+  // A theme published to (or removed from) the gallery elsewhere invalidates
+  // the listings; refetch when this tab is on screen, else on the next open.
+  useEffect(() => {
+    const onChanged = () => {
+      invalidateGalleryCache();
+      if (open) void loadPage(0, debouncedQuery, { force: true });
+      else setLoadedQuery(null);
+    };
+    window.addEventListener(GALLERY_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(GALLERY_CHANGED_EVENT, onChanged);
   }, [open, debouncedQuery, loadPage]);
 
   /** Themes are a signed-in feature; guests are pointed at the sign-in dialog. */
@@ -392,7 +456,7 @@ function ThemesTab() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => void loadPage(0, debouncedQuery)}
+            onClick={() => void loadPage(0, debouncedQuery, { force: true })}
             className="mt-2 cursor-pointer"
           >
             Retry

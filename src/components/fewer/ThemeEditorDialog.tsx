@@ -22,6 +22,7 @@ import {
 } from "@/lib/fewer/types";
 import { cardLevelColor, effectiveCardLevelColor } from "@/lib/fewer/cardLevels";
 import { THEME_PRESETS } from "@/lib/fewer/themePresets";
+import { GALLERY_CHANGED_EVENT } from "@/lib/fewer/galleryData";
 import { can } from "@/lib/fewer/tiers";
 import type { ThemesBackend } from "@/lib/fewer/themesData";
 import { safeText, validateTextField } from "@/lib/fewer/textValidation";
@@ -230,6 +231,9 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Publish failed");
       setSharedIds((prev) => new Set(prev).add(id));
+      // A published theme joins the community gallery: let the Gallery tab
+      // invalidate its cache and reload (T-413).
+      window.dispatchEvent(new Event(GALLERY_CHANGED_EVENT));
       toast({
         title: "Published to the gallery",
         description: `"${galleryTitle.trim() || themeName}" is now live in the community gallery.`,
@@ -254,6 +258,7 @@ export function ThemeEditorDialog({ localThemes }: { localThemes?: ThemesBackend
         next.delete(id);
         return next;
       });
+      window.dispatchEvent(new Event(GALLERY_CHANGED_EVENT));
       toast({ title: "Removed from the gallery", description: `"${themeName}" is no longer listed.` });
     } catch {
       toast({ title: "Could not unpublish theme", variant: "destructive" });

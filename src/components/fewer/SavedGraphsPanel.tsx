@@ -16,6 +16,15 @@ import { resolveRootLocalPath } from "@/lib/fewer/fileOps";
 import type { SavedGraph, SavedGraphData, SharedGraph } from "@/lib/fewer/savedGraphs";
 import { buildDbShareUrl } from "@/lib/fewer/savedGraphs";
 import { getGraphsBackend, type GraphsBackend } from "@/lib/fewer/graphsData";
+import {
+  invalidateSavedGraphsCache,
+  loadSavedGraphs,
+  peekSavedGraphs,
+  subscribeSavedGraphs,
+  writeSavedGraphsSnapshot,
+  type SavedGraphsSnapshot,
+} from "@/lib/fewer/savedGraphsCache";
+import { GALLERY_CHANGED_EVENT } from "@/lib/fewer/galleryData";
 import { cloudFeature } from "@/lib/fewer/features";
 import { timeAgo as timeAgoLib } from "@/lib/fewer/timeAgo";
 import {
@@ -115,18 +124,25 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
   // Data backend: the cloud account (T-089).
   const [backend] = useState<GraphsBackend>(() => getGraphsBackend());
 
-  const loadGraphs = useCallback(async () => {
+  /**
+   * Load the live, shared and trashed lists (T-413: through the shared cache in
+   * savedGraphsCache.ts, so the dock, the sidebar and every remount draw from
+   * one fetch). A cached snapshot paints at once; only an empty panel shows the
+   * spinner, and `force` revalidates after a mutation or a membership change.
+   */
+  const loadGraphs = useCallback(async (opts: { force?: boolean } = {}) => {
     if (tier === "guest") {
       setGraphs([]);
       setTrash([]);
       setShared([]);
       return;
     }
-    setLoading(true);
+    if (!peekSavedGraphs(tier)) setLoading(true);
     try {
-      setGraphs(await backend.list());
-      setTrash(await backend.listTrash());
-      setShared(await backend.listShared());
+      const snap = await loadSavedGraphs(backend, tier, opts);
+      setGraphs(snap.graphs);
+      setTrash(snap.trash);
+      setShared(snap.shared);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not load saved graphs";
       toast({ title: "Could not load saved graphs", description: msg, variant: "destructive" });
@@ -135,14 +151,48 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     }
   }, [backend, tier, toast]);
 
+  /** Publish a local mutation's lists to the shared cache (T-413): another
+   *  mounted copy re-reads it instead of refetching, and a remount shows it. */
+  const publishLists = useCallback((next: Partial<SavedGraphsSnapshot>) => {
+    writeSavedGraphsSnapshot(tier, {
+      graphs: next.graphs ?? graphs,
+      shared: next.shared ?? shared,
+      trash: next.trash ?? trash,
+    });
+  }, [graphs, shared, trash, tier]);
+
   useEffect(() => {
-    loadGraphs();
-  }, [loadGraphs]);
+    // Paint a cached snapshot before the load resolves; loadGraphs reuses it
+    // when it is still fresh.
+    const cached = peekSavedGraphs(tier);
+    if (cached) {
+      setGraphs(cached.graphs);
+      setTrash(cached.trash);
+      setShared(cached.shared);
+    }
+    void loadGraphs();
+  }, [loadGraphs, tier]);
+
+  // Another mounted copy changed a list (favorite, delete, ...): follow it from
+  // the cache instead of requesting again.
+  useEffect(() => {
+    return subscribeSavedGraphs((key) => {
+      if (key !== tier) return;
+      const snap = peekSavedGraphs(tier);
+      if (!snap) return;
+      setGraphs(snap.graphs);
+      setTrash(snap.trash);
+      setShared(snap.shared);
+    });
+  }, [tier]);
 
   // Membership changed elsewhere (an invite was accepted from a link, the owner
-  // removed someone): reload both lists. (T-370)
+  // removed someone): the cached lists are stale, reload both. (T-370)
   useEffect(() => {
-    const onChanged = () => void loadGraphs();
+    const onChanged = () => {
+      invalidateSavedGraphsCache();
+      void loadGraphs({ force: true });
+    };
     window.addEventListener(GRAPHS_CHANGED_EVENT, onChanged);
     return () => window.removeEventListener(GRAPHS_CHANGED_EVENT, onChanged);
   }, [loadGraphs]);
@@ -156,7 +206,8 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     const prev = prevE2ee.current;
     prevE2ee.current = e2eeStatus;
     if (prev === null || prev === "unknown" || prev === e2eeStatus) return;
-    void loadGraphs();
+    invalidateSavedGraphsCache();
+    void loadGraphs({ force: true });
   }, [e2eeStatus, loadGraphs]);
 
   /** Record the current graph as the clean baseline (after a load or a save). */
@@ -264,7 +315,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
       savedDataRef.current = data;
       markClean();
       closeSaveDialog();
-      await loadGraphs();
+      await loadGraphs({ force: true });
       toast(copying ? saveCopyToast(result.name) : saveSuccessToast(result.name, false));
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Save failed";
@@ -324,7 +375,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
       savedDataRef.current = data;
       setCurrentDirectory({ ...currentDirectory, name: result.name });
       markClean();
-      await loadGraphs();
+      await loadGraphs({ force: true });
       toast(saveSuccessToast(result.name, true));
       return true;
     } catch (err) {
@@ -366,9 +417,11 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     };
   }, []);
 
-  // Signing out (or losing the account) breaks the link to the saved row.
+  // Signing out (or losing the account) breaks the link to the saved row, and
+  // the cached lists belong to the account that just left (T-413).
   useEffect(() => {
     if (tier !== "guest") return;
+    invalidateSavedGraphsCache();
     setCurrentDirectory(null);
     savedDataRef.current = null;
     cleanRef.current = null;
@@ -426,12 +479,15 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     try {
       await backend.remove(id);
       const moved = graphs.find((x) => x.id === id);
-      setGraphs((g) => g.filter((x) => x.id !== id));
+      const nextGraphs = graphs.filter((x) => x.id !== id);
       // The row is not gone: the server stamped deleted_at, so it shows in
       // Trash until the purge window lapses (T-283).
-      if (moved) {
-        setTrash((t) => [{ ...moved, deleted_at: new Date().toISOString() }, ...t]);
-      }
+      const nextTrash = moved
+        ? [{ ...moved, deleted_at: new Date().toISOString() }, ...trash]
+        : trash;
+      setGraphs(nextGraphs);
+      setTrash(nextTrash);
+      publishLists({ graphs: nextGraphs, trash: nextTrash });
       // The canvas is now a document with no saved row behind it: the next Save
       // asks for a name instead of writing into Trash (which the API refuses).
       if (currentDirectory?.id === id) {
@@ -449,8 +505,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     if (tier === "guest") return;
     try {
       await backend.restore(graph.id);
-      setTrash((t) => t.filter((x) => x.id !== graph.id));
-      await loadGraphs();
+      await loadGraphs({ force: true });
       toast(trashRestoredToast(graph.name));
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Restore failed";
@@ -463,7 +518,9 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     if (tier === "guest") return;
     try {
       await backend.leaveShared(graph.id);
-      setShared((s) => s.filter((x) => x.id !== graph.id));
+      const nextShared = shared.filter((x) => x.id !== graph.id);
+      setShared(nextShared);
+      publishLists({ shared: nextShared });
       if (currentDirectory?.id === graph.id) {
         setCurrentDirectory(null);
         savedDataRef.current = null;
@@ -493,7 +550,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
       // A rename of the open row renames what Save writes back.
       if (currentDirectory?.id === id) setCurrentDirectory({ ...currentDirectory, name });
       setRenamingId(null);
-      await loadGraphs();
+      await loadGraphs({ force: true });
     } catch {
       toast({ title: "Could not rename", variant: "destructive" });
     }
@@ -512,12 +569,17 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
   const handleFavorite = async (graph: SavedGraph) => {
     if (tier === "guest") return;
     const next = !graph.is_favorite;
-    // Optimistic update; reverted on failure.
-    setGraphs((gs) => gs.map((g) => (g.id === graph.id ? { ...g, is_favorite: next } : g)));
+    // Optimistic update; reverted on failure. Both writes go into the shared
+    // cache too, so another mounted copy shows the same pin state (T-413).
+    const optimistic = graphs.map((g) => (g.id === graph.id ? { ...g, is_favorite: next } : g));
+    setGraphs(optimistic);
+    publishLists({ graphs: optimistic });
     try {
       await backend.setFavorite(graph.id, next);
     } catch {
-      setGraphs((gs) => gs.map((g) => (g.id === graph.id ? { ...g, is_favorite: !next } : g)));
+      const reverted = graphs;
+      setGraphs(reverted);
+      publishLists({ graphs: reverted });
       toast({ title: "Could not pin", variant: "destructive" });
     }
   };
@@ -1040,6 +1102,9 @@ function ShareGraphDialog({
   const applyShareResult = (id: string, invitedEmails: string[], key?: string | null) => {
     setExistingId(id);
     setShareUrl(buildDbShareUrl(id, key));
+    // A public gallery listing is part of the community gallery: let the
+    // Gallery tab invalidate its cache and reload (T-413).
+    if (gallery && access === "public") window.dispatchEvent(new Event(GALLERY_CHANGED_EVENT));
     const confirmation = shareCreatedToast({
       access,
       gallery,
@@ -1130,6 +1195,8 @@ function ShareGraphDialog({
       setGallery(false);
       setGalleryTitle("");
       setGalleryDescription("");
+      // Unsharing delists the graph from the gallery when it was listed there.
+      window.dispatchEvent(new Event(GALLERY_CHANGED_EVENT));
       toast({ title: "Share link removed" });
     } catch {
       toast({ title: "Could not remove share", variant: "destructive" });

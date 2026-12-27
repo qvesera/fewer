@@ -35,9 +35,21 @@ export interface SavedPanelProps {
 
 export function SavedPanel({ onRequireAuth, focusTrigger = 0 }: SavedPanelProps) {
   const [tab, setTab] = useState<SavedTab>("graphs");
+  // Tabs that have been opened once. Visited tabs stay mounted (hidden when
+  // inactive) so switching between them keeps their loaded lists and filters
+  // and fires no request; an unvisited tab still mounts lazily on first pick.
+  const [visited, setVisited] = useState<SavedTab[]>(["graphs"]);
+
+  const show = (next: SavedTab) => {
+    setTab(next);
+    setVisited((v) => (v.includes(next) ? v : [...v, next]));
+  };
 
   useEffect(() => {
-    if (focusTrigger > 0) setTab("graphs");
+    if (focusTrigger > 0) {
+      setTab("graphs");
+      setVisited((v) => (v.includes("graphs") ? v : [...v, "graphs"]));
+    }
   }, [focusTrigger]);
 
   return (
@@ -45,11 +57,23 @@ export function SavedPanel({ onRequireAuth, focusTrigger = 0 }: SavedPanelProps)
       <SlidingToggle
         options={SAVED_TABS}
         value={tab}
-        onValueChange={(v) => setTab(v as SavedTab)}
+        onValueChange={(v) => show(v as SavedTab)}
       />
-      {tab === "graphs" && <SavedGraphsPanel onRequireAuth={onRequireAuth} />}
-      {tab === "gallery" && <GalleryPanel />}
-      {tab === "deleted" && <RecentlyDeletedPanel />}
+      {visited.includes("graphs") && (
+        <div hidden={tab !== "graphs"} className="w-full min-w-0">
+          <SavedGraphsPanel onRequireAuth={onRequireAuth} />
+        </div>
+      )}
+      {visited.includes("gallery") && (
+        <div hidden={tab !== "gallery"} className="w-full min-w-0">
+          <GalleryPanel />
+        </div>
+      )}
+      {visited.includes("deleted") && (
+        <div hidden={tab !== "deleted"} className="w-full min-w-0">
+          <RecentlyDeletedPanel />
+        </div>
+      )}
     </div>
   );
 }
