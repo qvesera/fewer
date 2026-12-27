@@ -12034,5 +12034,11 @@ tasks:
     note: "Auto depth colours: cardBgByLevel.auto flag, depthRamp.ts generator (gradients inherit, both stops fade), effectiveCardLevelColor + cardBodyCss so cards paint from the theme, Depth tab switch with Auto/Custom badges and Follow auto, presets ship auto: true; docs, changelog, reseed; 394 component + unit tests, lint/tsc/build green"
     proof: ["13441566"]
     effort: {commits: 1, files: 22, insertions: 574, deletions: 188}
-  spent_min: 2
-  session_count: 1
+  - start: "2026-12-27T07:07:10Z"
+    end: "2026-12-27T08:02:01Z"
+    measured: true
+    note: "Depth ramp switched to hue rotation (OKLCH, 24 degrees a level, constant lightness and chroma) with a gamut bisection in the new colorSpace.ts; opacity, gradient angle and border at 45% left alone, grey bodies unchanged; docs, changelog and the reseed migration rewritten to match; colorSpace + depthRamp + cardLevels + preset tests (2763 unit, components included), lint/tsc/build green"
+    proof: ["a032c764"]
+    effort: {commits: 1, files: 10, insertions: 307, deletions: 96}
+  spent_min: 57
+  session_count: 2
