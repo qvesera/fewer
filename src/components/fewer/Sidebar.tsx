@@ -343,11 +343,11 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
               Open a folder to see its tree, or try the sample first.
             </p>
             <div className="flex flex-col gap-1.5 pt-2.5">
-              <Button size="sm" className="w-full gap-1.5 text-xs" onClick={onOpenDirectory}>
+              <Button size="sm" className="w-full gap-1.5 text-xs" onClick={onOpenDirectory} data-tutorial="import">
                 <FolderOpen className="h-3.5 w-3.5" /> Import a folder
               </Button>
               {onLoadSample && (
-                <Button size="sm" variant="outline" className="w-full gap-1.5 text-xs" onClick={onLoadSample}>
+                <Button size="sm" variant="outline" className="w-full gap-1.5 text-xs" onClick={onLoadSample} data-tutorial="sample-button">
                   <Sparkles className="h-3.5 w-3.5" /> Load sample
                 </Button>
               )}

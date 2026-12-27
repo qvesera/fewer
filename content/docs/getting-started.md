@@ -26,6 +26,41 @@ Open `http://localhost:3000`.
 4. Press **Ctrl+I** to see all keyboard shortcuts
 5. Click **Export** to save the graph
 
+## Guided tour
+
+The tutorial card walks six core steps and ticks each one off as you do it:
+
+1. **Load a sample project**
+2. **Select a card** to see how folders show their children
+3. **Right-click** (or long-press) for the card, folder and canvas actions
+4. **Search** with Ctrl+F. Plain text, a glob like `*.svg`, or a `/regex/` all work
+5. **Keyboard shortcuts** with Ctrl+I
+6. **Export** with Ctrl+E
+
+The card spots the control you need with a ring around it. When the control is
+off screen (a closed sidebar, a phone), a **Show me** button opens the right
+panel instead. Finishing a step moves you on, and the card remembers where you
+stopped, so a reload resumes rather than restarting.
+
+Once the six core steps are done, **More to try** opens optional goals for the
+rest of the app, each with its own **Show me** link and a guide:
+
+- **Open & look around**: import a folder, file, URL, repo or ZIP from the sidebar
+- **Shape it**: edit a card (F2, Alt+N, Delete, Ctrl+Z), navigate with arrow keys, open the command palette (Ctrl+K), change the layout (Ctrl+L, Alt+R, Space), hide and reveal cards (H, Shift+H), group cards, tag a card (Pro), export a script (Script or Changes)
+- **Keep & share**: save to your account (Alt+S), share a link, change the theme, automation rules (Pro), watch a public index (Pro), split the canvas (Pro)
+
+Pro goals carry a Pro badge; none of them blocks you from finishing the tour.
+
+Restart the tour any time from **Settings → Learn**, the sidebar **Take the tour**
+link, or the command palette row **Replay the tutorial**.
+
+## Contextual tips
+
+After you dismiss the tour, one-time tips appear as you reach a feature for the
+first time, for example selecting two or more cards (batch actions), opening
+Export (the script formats), or hiding a card (nothing is deleted). Each tip
+shows once, then stays out of the way. Restarting the tour resets them too.
+
 ## Import a Real Directory
 
 1. Click **Import from disk** (or **Alt+I**)

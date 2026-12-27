@@ -30,7 +30,7 @@ import { cloudFeature } from "@/lib/fewer/features";
 import { devTierOverride } from "@/lib/fewer/devTier";
 import { installE2EStoreHook } from "@/lib/fewer/e2eStoreHook";
 import { SEARCH_HISTORY_KEY } from "@/lib/fewer/searchHistory";
-import { TUTORIAL_STORAGE_KEY, TUTORIAL_BEGINNER_DONE_KEY } from "@/lib/fewer/tutorial";
+import { TUTORIAL_STORAGE_KEY, TUTORIAL_BEGINNER_DONE_KEY, TUTORIAL_STEP_KEY, TUTORIAL_TIPS_KEY } from "@/lib/fewer/tutorial";
 import { applySnapshot, loadGraphLocal, saveGraphLocal, pruneNodeForSave } from "@/lib/fewer/snapshot";
 import { listClearedSnapshots } from "@/lib/fewer/clearedCanvas";
 import { saveHistoryLocal, loadHistoryLocal, clearHistoryLocal } from "@/lib/fewer/historyStorage";
@@ -54,6 +54,7 @@ const ExportPanel = dynamic(() => import("./ExportPanel").then((m) => m.ExportPa
 const ImportFlowDialog = dynamic(() => import("./ImportFlowDialog").then((m) => m.ImportFlowDialog), { ssr: false });
 const BugReportDialog = dynamic(() => import("./BugReportDialog").then((m) => m.BugReportDialog), { ssr: false });
 const TutorialDialog = dynamic(() => import("./TutorialDialog").then((m) => m.TutorialDialog), { ssr: false });
+const TutorialTips = dynamic(() => import("./TutorialTips").then((m) => m.TutorialTips), { ssr: false });
 const ShortcutsDialog = dynamic(() => import("./ShortcutsDialog").then((m) => m.ShortcutsDialog), { ssr: false });
 const SettingsDialog = dynamic(() => import("./SettingsDialog").then((m) => m.SettingsDialog), { ssr: false });
 const ShareDialog = dynamic(() => import("./ShareDialog").then((m) => m.ShareDialog), { ssr: false });
@@ -123,8 +124,14 @@ export function FewerApp() {
     const tutorialDismissed = (() => {
       try { return localStorage.getItem(TUTORIAL_STORAGE_KEY) === "true"; } catch { return false; }
     })();
+    const tutorialStepId = (() => {
+      try { return localStorage.getItem(TUTORIAL_STEP_KEY); } catch { return null; }
+    })();
+    const tutorialTipsSeen = (() => {
+      try { const v = localStorage.getItem(TUTORIAL_TIPS_KEY); return v ? JSON.parse(v) as string[] : []; } catch { return []; }
+    })();
 
-    useGraphStore.setState({ searchHistory, tutorialBeginnerDone, tutorialDismissed });
+    useGraphStore.setState({ searchHistory, tutorialBeginnerDone, tutorialDismissed, tutorialStepId, tutorialTipsSeen });
   }, []);
 
   // A ?ref=CODE link (settings → Invite friends) prefills the signup form and
@@ -737,6 +744,7 @@ export function FewerApp() {
       <NotificationPanel open={notificationOpen} onClose={() => setNotificationOpen(false)} />
       <BugReportDialog />
       <TutorialDialog restartKey={tutorialRestartKey} />
+      <TutorialTips />
       <ShortcutsDialog />
       <SettingsDialog />
       <ThemeEditorDialog />

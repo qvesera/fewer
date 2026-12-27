@@ -18,7 +18,8 @@ function seedStore(extra: Record<string, any> = {}) {
       ...initial,
       tutorialBeginnerDone: [],
       tutorialDismissed: false,
-      tutorialDemoStep: 0,
+      tutorialStepId: null,
+      tutorialTipsSeen: [],
       nodes: [], edges: [], tags: [],
       ...extra,
     }),
@@ -94,5 +95,59 @@ describe("TutorialDialog actions", () => {
     rerender(<TutorialDialog restartKey={1} />);
     expect(state().tutorialDismissed).toBe(false);
     expect(state().tutorialBeginnerDone).toEqual([]);
+  });
+});
+
+describe("TutorialDialog resume and completion", () => {
+  const CORE = ["load-sample", "explore-nodes", "right-click", "search", "shortcuts", "export"];
+
+  test("resumes at the stored step without the welcome card", async () => {
+    seedStore({ tutorialStepId: "search" });
+    render(<TutorialDialog />);
+    await waitFor(() => {
+      expect(bodyText()).toContain("Search the graph");
+    });
+    expect(bodyText()).not.toContain("Start Tutorial");
+  });
+
+  test("completing the core shows the completion panel and keeps optional goals folded", async () => {
+    seedStore({ tutorialBeginnerDone: CORE, tutorialStepId: "export" });
+    render(<TutorialDialog />);
+    await waitFor(() => {
+      expect(bodyText()).toContain("You're set");
+    });
+    expect(bodyText()).toContain("More to try");
+    // Optional groups stay folded until asked for.
+    expect(bodyText()).not.toContain("Shape it");
+
+    act(() => { clickByText("More to try"); });
+    await waitFor(() => expect(bodyText()).toContain("Shape it"));
+
+    act(() => { clickByText("Shape it"); });
+    await waitFor(() => expect(bodyText()).toContain("Group cards"));
+  });
+
+  test("Show me runs the step's reveal when the target is not on screen", async () => {
+    seedStore({ tutorialStepId: "search" });
+    render(<TutorialDialog />);
+    await waitFor(() => expect(bodyText()).toContain("Search the graph"));
+    // No data-tutorial target exists in this DOM, so the fallback renders.
+    act(() => { clickByText("Show me"); });
+    expect(state().searchOpen).toBe(true);
+  });
+
+  test("auto-advances to the next step when the current step ticks", async () => {
+    seedStore({ tutorialStepId: "load-sample" });
+    render(<TutorialDialog />);
+    await waitFor(() => expect(bodyText()).toContain("Load a sample project"));
+    act(() => { useGraphStore.setState({ dataSource: "sample" }); });
+    await waitFor(
+      () => expect(state().tutorialBeginnerDone).toContain("load-sample"),
+      { timeout: 2000 },
+    );
+    await waitFor(
+      () => expect(state().tutorialStepId).toBe("explore-nodes"),
+      { timeout: 2500 },
+    );
   });
 });

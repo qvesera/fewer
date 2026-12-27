@@ -81,7 +81,7 @@ export function CanvasOverlays({
               load one of the sample datasets to explore the visualization.
             </div>
             <div className="flex flex-col sm:flex-row items-center gap-2">
-              <Button onClick={onOpenImport} data-tutorial="sample-button">
+              <Button onClick={onOpenImport} data-tutorial="import">
                 <FolderOpen className="h-4 w-4" />
                 Import
               </Button>
@@ -98,6 +98,7 @@ export function CanvasOverlays({
           <button
             className="rounded-full px-3 py-1.5 text-xs cursor-pointer transition-colors animate-in fade-in slide-in-from-right-2 duration-200 backdrop-blur-md"
             style={hiddenChipStyle}
+            data-tutorial="hidden-chip"
             onClick={() => {
               useGraphStore.getState().setSidebarOpen(true);
               useGraphStore.getState().triggerHiddenPanelExpand();

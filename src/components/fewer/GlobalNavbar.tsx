@@ -76,6 +76,7 @@ export function GlobalNavbar({ onToggleNotifications, onOpenAuth }: GlobalNavbar
           type="button"
           onClick={() => setSearchOpen(true)}
           title="Filter cards on the canvas, or press Ctrl+K to launch an action"
+          data-tutorial="palette"
           className="relative flex w-full items-center gap-2 rounded-lg border border-border/50 bg-muted/40 py-1.5 pl-9 pr-2.5 text-left text-xs text-muted-foreground transition-all hover:border-orange-500/40 hover:bg-background focus:outline-none focus-visible:border-orange-500/60 focus-visible:ring-1 focus-visible:ring-primary"
         >
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/80" />
@@ -94,6 +95,7 @@ export function GlobalNavbar({ onToggleNotifications, onOpenAuth }: GlobalNavbar
             className="h-8 w-8 sm:hidden text-muted-foreground min-hit"
             onClick={() => setSearchOpen(true)}
             aria-label="Open search"
+            data-tutorial="palette"
           >
             <Search className="h-4 w-4" />
           </Button>
@@ -123,6 +125,7 @@ export function GlobalNavbar({ onToggleNotifications, onOpenAuth }: GlobalNavbar
             className="text-muted-foreground hover:text-foreground"
             onClick={onOpenAuth}
             title="Sign in"
+            data-tutorial="auth"
           >
             <LogIn className="mr-1.5 h-3.5 w-3.5" />
             Sign in
@@ -209,6 +212,7 @@ export function GlobalNavbar({ onToggleNotifications, onOpenAuth }: GlobalNavbar
           onClick={() => setSettingsOpen(true)}
           title="Settings"
           aria-label="Open settings"
+          data-tutorial="settings"
         >
           <Settings className="h-4 w-4" />
         </Button>

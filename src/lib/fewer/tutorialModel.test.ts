@@ -1,5 +1,13 @@
 import { describe, test, expect } from "bun:test";
-import { isStepComplete, shouldAutoDismiss } from "./tutorialModel";
+import {
+  clampBox,
+  isStepComplete,
+  nextStepId,
+  pickTip,
+  resolveStartStep,
+  shouldAutoDismiss,
+} from "./tutorialModel";
+import type { TutorialChecklistItem } from "./tutorial";
 
 const state: Record<string, unknown> = {
   selectedNodeIds: ["n1"],
@@ -9,6 +17,7 @@ const state: Record<string, unknown> = {
 
 const withWatch = {
   id: "select",
+  group: "basics" as const,
   icon: null as any,
   label: "Select",
   description: "Click a node",
@@ -17,6 +26,7 @@ const withWatch = {
 
 const withValue = {
   id: "imported",
+  group: "basics" as const,
   icon: null as any,
   label: "Import",
   description: "Import a directory",
@@ -25,9 +35,19 @@ const withValue = {
 
 const noWatch = {
   id: "manual",
+  group: "basics" as const,
   icon: null as any,
   label: "Manual",
   description: "Do it manually",
+};
+
+const withWhen = {
+  id: "groups",
+  group: "shape" as const,
+  icon: null as any,
+  label: "Group",
+  description: "Make a group",
+  when: (s: Record<string, unknown>) => Array.isArray(s.groups) && s.groups.length > 0,
 };
 
 describe("isStepComplete", () => {
@@ -49,6 +69,11 @@ describe("isStepComplete", () => {
   test("watchState with value: mismatch → false", () => {
     expect(isStepComplete(state, withValue, [])).toBe(false);
   });
+  test("when predicate decides, and wins over watchState", () => {
+    expect(isStepComplete({ groups: [{ id: "g" }] }, withWhen, [])).toBe(true);
+    expect(isStepComplete({ groups: [] }, withWhen, [])).toBe(false);
+    expect(isStepComplete({}, withWhen, ["groups"])).toBe(true);
+  });
 });
 
 describe("shouldAutoDismiss", () => {
@@ -60,5 +85,64 @@ describe("shouldAutoDismiss", () => {
   });
   test("not dismissed → false", () => {
     expect(shouldAutoDismiss(false, 0)).toBe(false);
+  });
+});
+
+describe("nextStepId / resolveStartStep", () => {
+  const items = [withWatch, withValue, noWatch] as TutorialChecklistItem[];
+  test("returns the next step id, null at the end", () => {
+    expect(nextStepId(items, "select")).toBe("imported");
+    expect(nextStepId(items, "imported")).toBe("manual");
+    expect(nextStepId(items, "manual")).toBeNull();
+    expect(nextStepId(items, "unknown")).toBeNull();
+  });
+  test("resume at the stored step when it still exists", () => {
+    expect(resolveStartStep(items, "imported", [])).toBe("imported");
+  });
+  test("falls back to the first unfinished step", () => {
+    expect(resolveStartStep(items, null, ["select"])).toBe("imported");
+    expect(resolveStartStep(items, "stale-id", ["select"])).toBe("imported");
+  });
+  test("falls back to the first step when everything is done", () => {
+    expect(resolveStartStep(items, null, ["select", "imported", "manual"])).toBe("select");
+  });
+});
+
+describe("clampBox", () => {
+  const viewport = { width: 1000, height: 800 };
+  test("keeps a box inside the viewport", () => {
+    expect(clampBox({ left: 10, top: 20, width: 100, height: 40 }, viewport)).toEqual({
+      left: 10, top: 20, width: 100, height: 40,
+    });
+  });
+  test("clamps an overflowing box", () => {
+    expect(clampBox({ left: 950, top: 790, width: 200, height: 100 }, viewport)).toEqual({
+      left: 950, top: 790, width: 50, height: 10,
+    });
+  });
+  test("null for a collapsed or fully offscreen box", () => {
+    expect(clampBox({ left: 10, top: 10, width: 0, height: 40 }, viewport)).toBeNull();
+    expect(clampBox({ left: 1200, top: 10, width: 100, height: 40 }, viewport)).toBeNull();
+    expect(clampBox({ left: -300, top: 10, width: 100, height: 40 }, viewport)).toBeNull();
+  });
+});
+
+describe("pickTip", () => {
+  const tips = [
+    { id: "a", title: "A", message: "a", featureSelector: null, when: (s: Record<string, unknown>) => s.a === true },
+    { id: "b", title: "B", message: "b", featureSelector: null, when: (s: Record<string, unknown>) => s.b === true },
+  ];
+  test("returns the first tripped tip", () => {
+    expect(pickTip(tips, { b: true }, [], false)?.id).toBe("b");
+  });
+  test("priority order wins when several are tripped", () => {
+    expect(pickTip(tips, { a: true, b: true }, [], false)?.id).toBe("a");
+  });
+  test("skips seen tips", () => {
+    expect(pickTip(tips, { a: true, b: true }, ["a"], false)?.id).toBe("b");
+    expect(pickTip(tips, { a: true }, ["a"], false)).toBeNull();
+  });
+  test("blocked (tutorial card open) suppresses everything", () => {
+    expect(pickTip(tips, { a: true }, [], true)).toBeNull();
   });
 });
