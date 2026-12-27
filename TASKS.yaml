@@ -12044,7 +12044,7 @@ tasks:
   session_count: 2
 - id: "T-411"
   title: "Merge Graph Stats with Disk Usage in one single-column panel, fold Connection Style into Layout, and make filter UI and stats reflect the focused pane's filters"
-  status: "review"
+  status: "in-progress"
   type: "feat"
   area: "ux"
   tier: 1
@@ -12069,5 +12069,11 @@ tasks:
     note: "Merged Graph Stats and Disk Usage into one single-column panel; folded Connection Style into Layout; filter chips and stats read the focused pane's filters (toggle fix, restored override, undo, tag pruning, Shift+H); tests, docs, changelog, reseed 0102; 3173 tests, lint/tsc/build green"
     proof: ["621855d2"]
     effort: {commits: 1, files: 41, insertions: 4845, deletions: 609}
+  - start: "2026-12-27T09:26:43Z"
+    end: null
+    measured: true
+    note: ""
+    proof: []
+    effort: null
   spent_min: 16
-  session_count: 1
+  session_count: 2

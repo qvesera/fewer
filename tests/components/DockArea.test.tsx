@@ -96,7 +96,7 @@ describe("DockArea scroll container", () => {
     expect(container.textContent).toContain("Total size");
     expect(container.textContent).toContain("Folders");
     expect(container.textContent).toContain("Files");
-    expect(container.textContent).toContain("By category");
+    expect(container.textContent).toContain("Categories");
     expect(container.querySelector("#disk-usage-sizing")).not.toBeNull();
   });
 

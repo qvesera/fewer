@@ -16,10 +16,16 @@ import { useActiveLeaf } from "@/hooks/use-active-leaf";
 import { can } from "@/lib/fewer/tiers";
 
 /**
- * Graph Stats pane (T-411): what is on the canvas and where the bytes are, in
- * ONE single-column panel. It absorbed the old Disk Usage pane (same rollup,
- * same sizing switch) and the Folders/Files grid is now two stacked rows, so
- * folders, files, categories and tags read down the same column.
+ * Graph Stats pane (T-411): what is on the canvas and where the bytes are.
+ *
+ * Three cards, top to bottom:
+ * 1. Summary: Total size, Folders, Files, Symlinks and the "Showing X of Y"
+ *    filter line.
+ * 2. The tabbed block: the "Size cards by usage" switch over a three-way
+ *    toggle (Folders | Files | Categories). Folders and Files rank by bytes;
+ *    Categories holds the By category and By tag rows, which filter the
+ *    focused pane when clicked.
+ * 3. Selected / Hidden.
  *
  * Every filter read here comes from the focused pane's RESOLVED view (T-355):
  * the active state, Clear buttons, "Filtering" badges and the "showing X of Y"
@@ -31,12 +37,13 @@ import { can } from "@/lib/fewer/tiers";
  * the one rollup in diskUsage.ts so nothing here can disagree with the cards.
  */
 
-type Scope = "folders" | "files";
+type Tab = "folders" | "files" | "categories";
 const TOP_ROWS = 25;
 
-const SCOPE_OPTIONS = [
+const TAB_OPTIONS = [
   { value: "folders", label: "Folders" },
   { value: "files", label: "Files" },
+  { value: "categories", label: "Categories" },
 ];
 
 /** "12" when nothing is hidden, "7 of 12" while a filter or hide layer is on. */
@@ -86,7 +93,7 @@ export function StatsPanel() {
   const hiddenIds = (resolved?.hiddenIds ?? storeHiddenIds) as string[];
   const hiddenSet = useMemo(() => new Set(hiddenIds), [hiddenIds]);
 
-  const [scope, setScope] = useState<Scope>("folders");
+  const [tab, setTab] = useState<Tab>("folders");
   const [showAll, setShowAll] = useState(false);
 
   const stats = useMemo(() => computeStats(nodes, edges), [nodes, edges]);
@@ -126,18 +133,23 @@ export function StatsPanel() {
     return out;
   }, [tags, nodes, hiddenSet]);
 
-  // Disk usage ranking: folders by subtree bytes, files by their own size.
+  // Rows of the Categories tab: only tags that some card actually carries.
+  const visibleTags = useMemo(() => tags.filter((t) => tagCounts.has(t.id)), [tags, tagCounts]);
+
+  // Disk usage ranking: folders by subtree bytes, files by their own size. The
+  // Categories tab ranks nothing, so it builds no rows.
   const rows = useMemo(() => {
     const out: { id: string; label: string; path: string; bytes: number }[] = [];
+    if (tab === "categories") return out;
     for (const n of nodes) {
-      if (scope === "folders" ? n.data.type !== "folder" : n.data.type !== "file") continue;
-      const bytes = scope === "folders" ? rollup.get(n.id) ?? 0 : Math.max(0, n.data.size ?? 0);
+      if (tab === "folders" ? n.data.type !== "folder" : n.data.type !== "file") continue;
+      const bytes = tab === "folders" ? rollup.get(n.id) ?? 0 : Math.max(0, n.data.size ?? 0);
       if (bytes <= 0) continue;
       out.push({ id: n.id, label: n.data.label, path: n.data.path, bytes });
     }
     out.sort((a, b) => b.bytes - a.bytes);
     return out;
-  }, [nodes, rollup, scope]);
+  }, [nodes, rollup, tab]);
 
   if (nodes.length === 0) {
     return (
@@ -202,115 +214,7 @@ export function StatsPanel() {
         </div>
       </div>
 
-      {/* ── By category (single column; filters the focused pane) ── */}
-      {sortedCategories.length > 0 && (
-        <div className="rounded-xl border border-border/40 bg-card/40 p-3">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-2xs text-muted-foreground">
-              By category
-            </span>
-            {categoryFilter.length > 0 && (
-              <button
-                onClick={() => clearCategoryFilter()}
-                className="rounded border border-border/50 px-1.5 py-0.5 text-2xs font-semibold text-primary hover:bg-primary/10"
-              >
-                Clear filter
-              </button>
-            )}
-          </div>
-          <div className="space-y-2">
-            {sortedCategories.map(({ cat, count, bytes }) => {
-              const meta = CATEGORY_META[cat];
-              const Icon = meta.icon;
-              const pct = (count / totalFilesOrOne) * 100;
-              const active = categoryFilter.includes(cat);
-              const dimmed = categoryFilter.length > 0 && !active;
-              const shown = visible.byCategory[cat];
-              return (
-                <button
-                  key={cat}
-                  onClick={() => toggleCategoryFilter(cat)}
-                  title={active ? `${meta.label}: click to remove from filter` : `Add ${meta.label} to filter`}
-                  className={cn(
-                    "block w-full space-y-1 rounded-md p-1 text-left transition-colors",
-                    active ? "bg-primary/10 ring-1 ring-inset ring-primary/40" : "hover:bg-muted/40",
-                    dimmed && "opacity-50",
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <Icon className={cn("h-3.5 w-3.5 shrink-0", meta.color)} />
-                      <span className={cn("truncate font-medium", active && "text-foreground")}>{meta.label}</span>
-                      {active && <FilterBadge />}
-                    </span>
-                    <span className="flex shrink-0 items-center gap-2 tabular-nums text-muted-foreground">
-                      {sizes && bytes > 0 && <span>{formatBytes(bytes)}</span>}
-                      <CountPair visible={shown} total={count} />
-                    </span>
-                  </div>
-                  <ShareBar pct={pct} className={meta.barColor} />
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* ── By tag (Pro workspace feature) ── */}
-      {can("tags", tier) && tags.length > 0 && (
-        <div className="rounded-xl border border-border/40 bg-card/40 p-3">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-2xs text-muted-foreground">
-              By tag
-            </span>
-            {tagFilter.length > 0 && (
-              <button
-                onClick={() => useGraphStore.getState().setTagFilter([])}
-                className="rounded border border-border/50 px-1.5 py-0.5 text-2xs font-semibold text-primary hover:bg-primary/10"
-              >
-                Clear filter
-              </button>
-            )}
-          </div>
-          <div className="space-y-1">
-            {tags.map((tag) => {
-              const counts = tagCounts.get(tag.id);
-              if (!counts) return null;
-              const pct = (counts.count / (totalFilesOrOne || 1)) * 100;
-              const active = tagFilter.includes(tag.id);
-              const dimmed = tagFilter.length > 0 && !active;
-              return (
-                <button
-                  key={tag.id}
-                  onClick={() => toggleTagFilter(tag.id)}
-                  title={active ? `Showing only "${tag.label}": click to clear` : `Show only "${tag.label}" cards`}
-                  className={cn(
-                    "block w-full space-y-1 rounded-md p-1 text-left transition-colors",
-                    active ? "bg-primary/10 ring-1 ring-inset ring-primary/40" : "hover:bg-muted/40",
-                    dimmed && "opacity-50",
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <span
-                        className="h-3 w-3 shrink-0 rounded-full ring-1 ring-white/30"
-                        style={{ background: tag.color }}
-                        aria-hidden="true"
-                      />
-                      <span className={cn("truncate font-medium", active && "text-foreground")}>{tag.label}</span>
-                      {active && <FilterBadge />}
-                    </span>
-                    <CountPair visible={counts.visible} total={counts.count} />
-                  </div>
-                  <ShareBar pct={pct} className="bg-primary" />
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* ── Disk usage: the sizing switch, then the ranked rows ── */}
+      {/* ── Tabbed block: the sizing switch, then Folders | Files | Categories ── */}
       <div className="rounded-xl border border-border/40 bg-card/40 p-3">
         <div className="flex items-center justify-between gap-2">
           <Label
@@ -327,64 +231,170 @@ export function StatsPanel() {
             className="shrink-0"
           />
         </div>
-        {sizes && (
-          <div className="mt-2 space-y-2 border-t border-border/30 pt-2">
-            <SlidingToggle
-              options={SCOPE_OPTIONS}
-              value={scope}
-              onValueChange={(v) => { setScope(v as Scope); setShowAll(false); }}
-            />
-            {rows.length === 0 ? (
-              <p className="text-2xs text-muted-foreground">
-                {scope === "folders" ? "No folder holds any bytes." : "No file reports a size."}
-              </p>
-            ) : (
-              <div className="space-y-1">
-                {visibleRows.map((row) => {
-                  const pct = totalBytes > 0 ? (row.bytes / totalBytes) * 100 : 0;
-                  const Icon = scope === "folders" ? Folder : FileIcon;
-                  const hidden = hiddenSet.has(row.id);
-                  return (
+        <div className="mt-2 space-y-2 border-t border-border/30 pt-2">
+          <SlidingToggle
+            options={TAB_OPTIONS}
+            value={tab}
+            onValueChange={(v) => { setTab(v as Tab); setShowAll(false); }}
+          />
+
+          {tab === "categories" ? (
+            <div className="space-y-3">
+              {/* By category: click a row to filter the focused pane by it. */}
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-2xs text-muted-foreground">By category</span>
+                  {categoryFilter.length > 0 && (
                     <button
-                      key={row.id}
-                      type="button"
-                      title={`${row.path} · ${formatSize(row.bytes)} (${pct.toFixed(1)}%)`}
-                      onClick={() => {
-                        const store = useGraphStore.getState();
-                        store.setSelectedNodeIds([row.id]);
-                        store.setZoomToNode(row.id);
-                      }}
-                      className={cn(
-                        "block w-full space-y-1 rounded-md p-1 text-left transition-colors hover:bg-muted/40",
-                        hidden && "opacity-50",
-                      )}
+                      onClick={() => clearCategoryFilter()}
+                      className="rounded border border-border/50 px-1.5 py-0.5 text-2xs font-semibold text-primary hover:bg-primary/10"
                     >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="flex min-w-0 items-center gap-1.5">
-                          <Icon className="h-3.5 w-3.5 shrink-0 text-fewer-folder-icon" />
-                          <span className="truncate font-medium">{row.label}</span>
-                        </span>
-                        <span className="shrink-0 tabular-nums text-muted-foreground">
-                          {formatSize(row.bytes)}
-                        </span>
-                      </div>
-                      <ShareBar pct={pct} className="bg-fewer-folder-icon" />
+                      Clear filter
                     </button>
-                  );
-                })}
-                {!showAll && rows.length > TOP_ROWS && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAll(true)}
-                    className="w-full rounded-md px-1 py-1 text-2xs font-semibold text-primary hover:bg-primary/10"
-                  >
-                    Show all {rows.length}
-                  </button>
+                  )}
+                </div>
+                {sortedCategories.length === 0 ? (
+                  <p className="text-2xs text-muted-foreground">No categories in this graph.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {sortedCategories.map(({ cat, count, bytes }) => {
+                      const meta = CATEGORY_META[cat];
+                      const Icon = meta.icon;
+                      const pct = (count / totalFilesOrOne) * 100;
+                      const active = categoryFilter.includes(cat);
+                      const dimmed = categoryFilter.length > 0 && !active;
+                      const shown = visible.byCategory[cat];
+                      return (
+                        <button
+                          key={cat}
+                          onClick={() => toggleCategoryFilter(cat)}
+                          title={active ? `${meta.label}: click to remove from filter` : `Add ${meta.label} to filter`}
+                          className={cn(
+                            "block w-full space-y-1 rounded-md p-1 text-left transition-colors",
+                            active ? "bg-primary/10 ring-1 ring-inset ring-primary/40" : "hover:bg-muted/40",
+                            dimmed && "opacity-50",
+                          )}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              <Icon className={cn("h-3.5 w-3.5 shrink-0", meta.color)} />
+                              <span className={cn("truncate font-medium", active && "text-foreground")}>{meta.label}</span>
+                              {active && <FilterBadge />}
+                            </span>
+                            <span className="flex shrink-0 items-center gap-2 tabular-nums text-muted-foreground">
+                              {sizes && bytes > 0 && <span>{formatBytes(bytes)}</span>}
+                              <CountPair visible={shown} total={count} />
+                            </span>
+                          </div>
+                          <ShareBar pct={pct} className={meta.barColor} />
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
-            )}
-          </div>
-        )}
+
+              {/* By tag (Pro workspace feature): same filtering rules. */}
+              {can("tags", tier) && visibleTags.length > 0 && (
+                <div className="border-t border-border/30 pt-2">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-2xs text-muted-foreground">By tag</span>
+                    {tagFilter.length > 0 && (
+                      <button
+                        onClick={() => useGraphStore.getState().setTagFilter([])}
+                        className="rounded border border-border/50 px-1.5 py-0.5 text-2xs font-semibold text-primary hover:bg-primary/10"
+                      >
+                        Clear filter
+                      </button>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    {visibleTags.map((tag) => {
+                      const counts = tagCounts.get(tag.id)!;
+                      const pct = (counts.count / (totalFilesOrOne || 1)) * 100;
+                      const active = tagFilter.includes(tag.id);
+                      const dimmed = tagFilter.length > 0 && !active;
+                      return (
+                        <button
+                          key={tag.id}
+                          onClick={() => toggleTagFilter(tag.id)}
+                          title={active ? `Showing only "${tag.label}": click to clear` : `Show only "${tag.label}" cards`}
+                          className={cn(
+                            "block w-full space-y-1 rounded-md p-1 text-left transition-colors",
+                            active ? "bg-primary/10 ring-1 ring-inset ring-primary/40" : "hover:bg-muted/40",
+                            dimmed && "opacity-50",
+                          )}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              <span
+                                className="h-3 w-3 shrink-0 rounded-full ring-1 ring-white/30"
+                                style={{ background: tag.color }}
+                                aria-hidden="true"
+                              />
+                              <span className={cn("truncate font-medium", active && "text-foreground")}>{tag.label}</span>
+                              {active && <FilterBadge />}
+                            </span>
+                            <CountPair visible={counts.visible} total={counts.count} />
+                          </div>
+                          <ShareBar pct={pct} className="bg-primary" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : rows.length === 0 ? (
+            <p className="text-2xs text-muted-foreground">
+              {tab === "folders" ? "No folder holds any bytes." : "No file reports a size."}
+            </p>
+          ) : (
+            <div className="space-y-1">
+              {visibleRows.map((row) => {
+                const pct = totalBytes > 0 ? (row.bytes / totalBytes) * 100 : 0;
+                const Icon = tab === "folders" ? Folder : FileIcon;
+                const hidden = hiddenSet.has(row.id);
+                return (
+                  <button
+                    key={row.id}
+                    type="button"
+                    title={`${row.path} · ${formatSize(row.bytes)} (${pct.toFixed(1)}%)`}
+                    onClick={() => {
+                      const store = useGraphStore.getState();
+                      store.setSelectedNodeIds([row.id]);
+                      store.setZoomToNode(row.id);
+                    }}
+                    className={cn(
+                      "block w-full space-y-1 rounded-md p-1 text-left transition-colors hover:bg-muted/40",
+                      hidden && "opacity-50",
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <Icon className="h-3.5 w-3.5 shrink-0 text-fewer-folder-icon" />
+                        <span className="truncate font-medium">{row.label}</span>
+                      </span>
+                      <span className="shrink-0 tabular-nums text-muted-foreground">
+                        {formatSize(row.bytes)}
+                      </span>
+                    </div>
+                    <ShareBar pct={pct} className="bg-fewer-folder-icon" />
+                  </button>
+                );
+              })}
+              {!showAll && rows.length > TOP_ROWS && (
+                <button
+                  type="button"
+                  onClick={() => setShowAll(true)}
+                  className="w-full rounded-md px-1 py-1 text-2xs font-semibold text-primary hover:bg-primary/10"
+                >
+                  Show all {rows.length}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="rounded-xl border border-border/40 bg-card/40 p-3 text-xs">

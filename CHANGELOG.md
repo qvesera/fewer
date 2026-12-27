@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Gradient editor edits both stops: the panel lists From and To (click one to pick which the picker and hex field edit, with a swap button), the picker no longer carries an alpha strip that silently moved the slot's one opacity (labelled Opacity (both colours)), and Solid now turns the gradient off instead of only switching the view
 - Graph Stats and Disk Usage are one panel now: a single column of Total size, Folders, Files, categories and tags followed by the disk-usage ranking, the Folders/Files scope toggle and the Size cards by usage switch, and a saved layout that docked the old Disk Usage pane opens it as Graph Stats
 - Connection Style moved into the Layout section and the docked Layout pane: the one toggle sits with the other per-view layout controls, follows the focused pane, and a saved layout that docked it opens Layout instead
+- Graph Stats splits into three tabs (Folders, Files, Categories) inside one card under the Size cards by usage switch: Folders and Files rank by bytes, and the Categories tab holds the By category and By tag rows with their filtering intact, while the Total size, Folders, Files and Showing X of Y summary stays a separate card above
 
 ### Added
 

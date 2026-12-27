@@ -1,9 +1,9 @@
 /**
  * Graph Stats pane (T-411): the merged single-column panel (stats + disk
- * usage) and its filter-aware reads. Pins:
- *   - one column of Folders / Files / category / tag rows (no 2-column grid),
- *   - the disk-usage ranking, sizing switch and scope toggle moved from the
- *     retired Disk Usage pane,
+ * usage) with a Folders | Files | Categories tab block. Pins:
+ *   - summary card (Total size, Folders, Files, filter line) stays separate,
+ *   - the tabbed card: sizing switch, three tabs, Folders/Files ranking by
+ *     bytes, Categories holding By category and By tag,
  *   - the ACTIVE pane's resolved filters drive the rings, "Filtering" badges,
  *     Clear button and "showing X of Y" line (not the store's default layer),
  *   - toggling a chip twice turns it off, and a restored pane override is
@@ -65,6 +65,14 @@ function seed(extra: Record<string, unknown> = {}) {
 }
 
 const primaryLeaf = () => getPrimary(useGraphStore.getState().panelTree)!.area.id;
+const clickTab = (name: "Folders" | "Files" | "Categories") =>
+  fireEvent.click(screen.getByRole("button", { name }));
+/** Ranking rows carry a `path · bytes (pct)` title; tab buttons do not. */
+const rowTitles = () =>
+  screen
+    .getAllByRole("button")
+    .map((b) => b.getAttribute("title") ?? "")
+    .filter((t) => t.includes(" · "));
 
 beforeEach(() => seed());
 afterEach(() => {
@@ -72,16 +80,26 @@ afterEach(() => {
   useGraphStore.setState(initial, true);
 });
 
-describe("StatsPanel: merged single-column panel", () => {
-  test("stacks Total size, Folders, Files and the category rows in one column", () => {
+describe("StatsPanel: summary card and the tabbed block", () => {
+  test("keeps the summary card separate and offers Folders, Files and Categories as tabs", () => {
     const { container } = render(<StatsPanel />);
+    // Summary card: Total size + counts, above the tabs.
     expect(screen.getByText("Total size")).toBeDefined();
     expect(screen.getAllByText("1000 B").length).toBeGreaterThanOrEqual(1);
-    // Folders and Files are rows now, not a two-column grid.
     expect(screen.getAllByText("Folders").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("Files").length).toBeGreaterThanOrEqual(1);
     expect(container.querySelector(".grid-cols-2")).toBeNull();
+    // Tabbed card: three tabs, Folders selected by default (folder ranking).
+    expect(screen.getByRole("button", { name: "Folders" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Files" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Categories" })).toBeDefined();
+    expect(rowTitles().some((t) => t.startsWith("/root/big ·"))).toBe(true);
+    // Category rows live inside the Categories tab, not beside the summary.
+    expect(screen.queryByText("By category")).toBeNull();
+
+    clickTab("Categories");
     expect(screen.getByText("By category")).toBeDefined();
+    expect(screen.getByTitle("Add Code to filter")).toBeDefined();
     // Each category row carries its own bytes.
     expect(screen.getAllByText("800 B").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("150 B").length).toBeGreaterThanOrEqual(1);
@@ -90,21 +108,17 @@ describe("StatsPanel: merged single-column panel", () => {
 
   test("ranks folders by subtree bytes and names the graph total", () => {
     render(<StatsPanel />);
-    const titles = screen
-      .getAllByRole("button")
-      .map((b) => b.getAttribute("title") ?? "")
-      .filter(Boolean);
+    const titles = rowTitles();
     const order = ["/root ·", "/root/big ·", "/root/small ·"].map((needle) => titles.findIndex((t) => t.startsWith(needle)));
     expect(order[0]).toBeGreaterThanOrEqual(0);
     expect(order[0]).toBeLessThan(order[1]);
     expect(order[1]).toBeLessThan(order[2]);
   });
 
-  test("the Files scope lists files by their own size", () => {
+  test("the Files tab lists files by their own size", () => {
     render(<StatsPanel />);
-    const filesToggle = screen.getAllByRole("button").find((b) => b.textContent?.trim() === "Files")!;
-    fireEvent.click(filesToggle);
-    const titles = screen.getAllByRole("button").map((b) => b.getAttribute("title") ?? "").filter(Boolean);
+    clickTab("Files");
+    const titles = rowTitles();
     expect(titles.some((t) => t.startsWith("/root/big/a.ts"))).toBe(true);
     expect(titles.some((t) => t.startsWith("/root/big ·"))).toBe(false);
   });
@@ -131,13 +145,29 @@ describe("StatsPanel: merged single-column panel", () => {
     expect((document.getElementById("disk-usage-sizing") as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("No sizes")).toBeDefined();
   });
+
+  test("a graph with no sizes keeps Categories usable and tells the ranking tabs there are no bytes", () => {
+    seed({
+      nodes: [node("root", "folder", "/root"), node("a", "file", "/root/a.ts", { category: "code" })],
+      edges: [{ id: "e1", source: "root", target: "a" }],
+    });
+    render(<StatsPanel />);
+
+    expect(screen.getByText("No folder holds any bytes.")).toBeDefined();
+    clickTab("Files");
+    expect(screen.getByText("No file reports a size.")).toBeDefined();
+    clickTab("Categories");
+    expect(screen.getByText("By category")).toBeDefined();
+    expect(screen.getByTitle("Add Code to filter")).toBeDefined();
+  });
 });
 
-describe("StatsPanel: the focused pane's filters drive the panel", () => {
-  test("a category chip in the active pane toggles on and back off, and shows as Filtering", () => {
+describe("StatsPanel: the focused pane's filters drive the Categories tab", () => {
+  test("a category row in the active pane toggles on and back off, and shows as Filtering", () => {
     const leaf = primaryLeaf();
     seed({ activeLeafId: leaf });
     render(<StatsPanel />);
+    clickTab("Categories");
 
     fireEvent.click(screen.getByTitle("Add Code to filter"));
     expect(useGraphStore.getState().viewSettings[leaf]?.categoryFilter).toEqual(["code"]);
@@ -145,7 +175,7 @@ describe("StatsPanel: the focused pane's filters drive the panel", () => {
     expect(useGraphStore.getState().categoryFilter).toEqual([]);
     expect(screen.getByText("Filtering")).toBeDefined();
     expect(screen.getByText("Clear filter")).toBeDefined();
-    // The other categories are dimmed, and the summary counts the filter's effect.
+    // The summary counts the filter's effect, on every tab.
     expect(screen.getByText("Showing 1 of 3 files, 800 B of 1000 B")).toBeDefined();
 
     // Second click turns it off (it used to read the store layer and stay on).
@@ -159,10 +189,11 @@ describe("StatsPanel: the focused pane's filters drive the panel", () => {
     seed({ viewSettings: { [leaf]: { categoryFilter: ["code"] } } });
     render(<StatsPanel />);
 
-    // The canvas paints only Code files; the panel says so before any click.
-    expect(screen.getByText("Filtering")).toBeDefined();
+    // The canvas paints only Code files; the summary says so before any click.
     expect(screen.getByText("Showing 1 of 3 files, 800 B of 1000 B")).toBeDefined();
 
+    clickTab("Categories");
+    expect(screen.getByText("Filtering")).toBeDefined();
     fireEvent.click(screen.getByTitle("Add Images to filter"));
     expect(useGraphStore.getState().viewSettings[leaf]?.categoryFilter).toEqual(["code", "image"]);
     expect(screen.getByText("Showing 2 of 3 files, 950 B of 1000 B")).toBeDefined();
@@ -172,13 +203,30 @@ describe("StatsPanel: the focused pane's filters drive the panel", () => {
     const leaf = primaryLeaf();
     seed({ activeLeafId: leaf, viewSettings: { [leaf]: { categoryFilter: ["image"] } } });
     render(<StatsPanel />);
+    clickTab("Categories");
 
     fireEvent.click(screen.getByText("Clear filter"));
     expect(useGraphStore.getState().viewSettings[leaf]?.categoryFilter).toEqual([]);
     expect(screen.queryByText("Filtering")).toBeNull();
   });
 
-  test("a tag chip filters the focused pane and shows as Filtering (from its own override)", () => {
+  test("switching tabs keeps the active filter and its Filtering badge", () => {
+    const leaf = primaryLeaf();
+    seed({ activeLeafId: leaf });
+    render(<StatsPanel />);
+    clickTab("Categories");
+    fireEvent.click(screen.getByTitle("Add Code to filter"));
+
+    clickTab("Folders");
+    expect(screen.queryByText("Filtering")).toBeNull();
+    expect(screen.getByText("Showing 1 of 3 files, 800 B of 1000 B")).toBeDefined();
+
+    clickTab("Categories");
+    expect(screen.getByText("Filtering")).toBeDefined();
+    expect(screen.getByTitle("Code: click to remove from filter")).toBeDefined();
+  });
+
+  test("a tag chip in the Categories tab filters the focused pane and shows as Filtering", () => {
     const leaf = primaryLeaf();
     seed({
       activeLeafId: leaf,
@@ -186,7 +234,9 @@ describe("StatsPanel: the focused pane's filters drive the panel", () => {
       nodes: NODES.map((n) => (n.id === "f1" ? { ...n, data: { ...n.data, tagIds: ["t1"] } } : { ...n, data: { ...n.data, tagIds: [] } })),
     });
     render(<StatsPanel />);
+    clickTab("Categories");
 
+    expect(screen.getByText("By tag")).toBeDefined();
     fireEvent.click(screen.getByTitle('Show only "work" cards'));
     expect(useGraphStore.getState().viewSettings[leaf]?.tagFilter).toEqual(["t1"]);
     expect(useGraphStore.getState().tagFilter).toEqual([]);

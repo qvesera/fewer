@@ -288,11 +288,11 @@ Non-graph panes (Layout, Files & Import, Hidden Cards, Tags, Graph Stats, Recent
 
 ## Graph Stats
 
-One panel in the sidebar (**Graph Stats**, under More panels) and a dockable pane of the same name: what is on the canvas right now and where the bytes are, in a single column.
+One panel in the sidebar (**Graph Stats**, under More panels) and a dockable pane of the same name: what is on the canvas right now and where the bytes are. It has three cards, top to bottom.
 
-- **Single column**: Total size, then Folders, Files (and Symlinks when the graph has any) as rows, followed by the category and tag breakdowns. Each category row carries its count, its bytes and a share bar.
-- **Filters follow the focused pane**: clicking a category or tag row filters that pane, not every view. The row rings, shows **Filtering** and adds a **Clear filter** button, and the summary reads `Showing 12 of 48 files` (plus the bytes in view) while anything is hidden. Rows the filter hides are dimmed, and the Ctrl+F filter chips show the same pane state.
-- **By category and By tag** *(tags are Pro)*: click a row to filter the focused pane by it. Categories cover code, image, doc, config and the other buckets the cards use.
-- **Disk usage**: folders and files ordered by size, each with a share-of-graph bar, from the same rollup the card footers read. Click a row to select that card and zoom to it. Shown when the graph carries file sizes (folder, archive or public-index imports); graphs with no sizes (pasted trees, scripts) say so and leave every card at its configured size.
+- **Summary**: Total size (or `No sizes` with a hint), then Folders, Files and Symlinks counts, then a `Showing 12 of 48 files` line (plus the bytes in view) while the focused pane hides anything.
+- **Tabbed block**: the **Size cards by usage** switch, then three tabs: **Folders**, **Files** and **Categories**. Folders and Files rank cards by bytes (folders by their subtree rollup, files by their own size), top 25 with **Show all**, each row with a share bar; click a row to select that card and zoom to it. The tab labels clip in a narrow dock column.
+- **Categories tab**: **By category** and **By tag** rows live here. Each category row carries its count, its bytes and a share bar; clicking a row filters the focused pane by it, not every view. The row rings, shows **Filtering** and adds a **Clear filter** button, and rows the filter hides are dimmed. The Ctrl+F filter chips show the same pane state. Tags work the same way and are Pro. Categories cover code, image, doc, config and the other buckets the cards use; the tab stays usable on a graph with no sizes, where the Folders and Files tabs say there are no bytes.
+- **Selected / Hidden**: the footer counts the selection and the focused pane's hidden cards.
 - **Size cards by usage** switch (in the pane and in Settings → Advanced → Card Metrics): folder cards grow with their subtree bytes, area-proportional, 0.75× to 1.75× the configured card size, and the card footer names the total. Exports paint the same footer. Without sizes the switch is disabled with a hint.
 - **Context menu Size row** for folders is the subtree rollup, overlay or not.
