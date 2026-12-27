@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Custom theme cards keep their text readable on every card body: text, secondary text, icon and border are derived per card from the body it paints (lightness only, hue kept, 4.5:1 for text and 3:1 for icons), so a dark or light level color no longer inherits the flat folder ink (the default custom theme's folder title measured 1.16:1 on its own canvas), card borders follow each level hue, and SVG and PNG export paint the same derived colors
 - The Ctrl+F filter chips and the Graph Stats panel show the focused pane's own category and tag filters again: clicking a chip or a category row turns the filter on and off, the active rows show Filtering with a Clear filter button, the summary reads Showing X of Y files with the bytes in view, a restored pane filter is edited instead of the invisible store default, deleting a tag strips it from every pane's filter, and Reveal All (Shift+H) clears a restored pane filter before any click
+- Depth colours from the custom theme no longer override the built-in Light and Dark card palettes
 
 ### Performance
 

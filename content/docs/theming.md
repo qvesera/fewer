@@ -110,7 +110,9 @@ changes with depth, and each level's border takes that level's own hue at the
 flat 45%. A gradient on the base is carried through: both stops turn with the
 fill and the angle is kept. A near-grey body has no hue to turn, so it comes
 back unchanged. The generated colours follow live when you change Folder Body or
-File Body. Every built-in preset switches this on.
+File Body. Every built-in preset switches this on. Depth colours belong to the
+Custom theme: Light and Dark keep their own built-in card palettes, so a saved
+custom ramp never paints over them.
 
 Rows show what each level paints: **Auto** for a generated colour, **Custom**
 for one you pinned on top of auto (or **Gradient** when auto is off and the slot

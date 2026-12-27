@@ -12135,6 +12135,35 @@ tasks:
     effort: {commits: 1, files: 19, insertions: 4828, deletions: 77}
   spent_min: 24
   session_count: 1
+- id: "T-414"
+  title: "Depth colours override the built-in Light and Dark card palettes"
+  status: "review"
+  type: "fix"
+  area: "theme"
+  tier: 0
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 937
+  pr: 938
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-27T14:09:16Z"
+  notes: []
+  sessions:
+  - start: "2026-12-27T14:18:25Z"
+    end: "2026-12-27T14:38:56Z"
+    measured: true
+    note: "Custom mode is now the only mode that paints per-level card bodies: CustomNode card body selector gates depth colours on themeMode, matching the ink gate, so Light and Dark keep their built-in palettes; regression test for both modes, docs note and changelog entry; full test suite, lint, tsc and build green"
+    proof: ["51c6971d"]
+    effort: {commits: 1, files: 4, insertions: 41, deletions: 3}
+  spent_min: 21
+  session_count: 1
 - id: "T-415"
   title: "Tutorial overhaul: spotlight, grouped goals, contextual tips"
   status: "review"

@@ -106,7 +106,13 @@ describe("SavedPanel tabs (T-413)", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Saved Graphs" })).toBeDefined());
     fireEvent.click(screen.getByRole("button", { name: "Gallery" }));
     await waitFor(() => expect(screen.getByText("React workspace")).toBeDefined());
-    expect(calls).toHaveLength(0);
+    // Only listing traffic counts: the shared cache must answer both the Saved
+    // Graphs and Gallery mounts. Unrelated probes (e.g. /api/e2ee/keys after a
+    // signed-in auth mock leaked from an earlier suite in this process) are not
+    // listing calls.
+    expect(
+      calls.filter((u) => u.startsWith("/api/graphs") || u.startsWith("/api/gallery")),
+    ).toEqual([]);
   });
 
   test("focusTrigger returns the pane to the Saved Graphs tab", async () => {
