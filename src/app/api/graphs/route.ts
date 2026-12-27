@@ -53,9 +53,13 @@ export async function GET(request: Request) {
   // the live list. Trashed rows never appear in the live list (T-283).
   const trash = new URL(request.url).searchParams.get("trash") === "1";
 
+  // The select must be scoped to owned rows: 0090's saved_graphs_member_select
+  // policy also lets a caller read graphs shared with them, and those belong to
+  // the separate `shared` list below (owner-only actions must never see them).
   const table = supabase
     .from("saved_graphs")
-    .select("id, name, data, created_at, updated_at, is_favorite, deleted_at");
+    .select("id, name, data, created_at, updated_at, is_favorite, deleted_at")
+    .eq("user_id", user.id);
   const { data, error } = trash
     ? await table.not("deleted_at", "is", null).order("deleted_at", { ascending: false })
     : await table

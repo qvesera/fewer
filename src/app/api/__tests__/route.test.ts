@@ -20,9 +20,12 @@ process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??= "test-anon-key";
 const mockGetUser: any = mock(() => ({ data: { user: { id: "u1", email: "a@b.com" } } }));
 let pendingResults: any[] = [];
 function queue(...r: any[]) { pendingResults = [...r]; }
+/** Every `.eq(col, val)` the routes chain, so tests can assert a query is scoped. */
+let eqCalls: [string, unknown][] = [];
 function chain(t: any = { data: [], error: null }) {
   return {
-    eq: () => chain(t), neq: () => chain(t), not: () => chain(t), is: () => chain(t),
+    eq: (col: string, val: unknown) => { eqCalls.push([col, val]); return chain(t); },
+    neq: () => chain(t), not: () => chain(t), is: () => chain(t),
     ilike: () => chain(t),
     gte: () => chain(t), lte: () => chain(t), in: () => chain(t),
     order: () => chain(t), limit: () => chain(t),
@@ -114,6 +117,7 @@ describe("graphs", () => {
 
   test("GET with user -> returns graphs", async () => {
     mockGetUser.mockReturnValue({ data: { user: { id: "u1" } } });
+    eqCalls = [];
     queue(
       { data: [{ id: "g1", name: "test", data: {} }], error: null },
       { data: null, error: null },
@@ -121,10 +125,14 @@ describe("graphs", () => {
     const body = await (await graphs.GET(new Request(LIST_URL))).json();
     expect(body.graphs).toBeDefined();
     expect(body.graphs).toHaveLength(1);
+    // Owner rows only: 0090's member select policy makes RLS return shared
+    // graphs too, so the owner list must scope the query itself.
+    expect(eqCalls).toContainEqual(["user_id", "u1"]);
   });
 
   test("GET ?trash=1 lists the Trash instead of the live list (T-283)", async () => {
     mockGetUser.mockReturnValue({ data: { user: { id: "u1" } } });
+    eqCalls = [];
     queue(
       { data: [{ id: "g-trashed", name: "old", data: {}, deleted_at: "2026-12-20T00:00:00Z" }], error: null },
       { data: null, error: null },
@@ -132,6 +140,7 @@ describe("graphs", () => {
     const body = await (await graphs.GET(new Request(TRASH_URL))).json();
     expect(body.graphs).toHaveLength(1);
     expect(body.graphs[0].deleted_at).toBe("2026-12-20T00:00:00Z");
+    expect(eqCalls).toContainEqual(["user_id", "u1"]);
   });
 
   test("POST without user -> 401", async () => {
@@ -316,6 +325,41 @@ describe("share", () => {
     queue({ data: { id: "s1", access: "public" }, error: null });
     const body = await (await share.GET(new Request("http://localhost/api/share?saved_graph_id=s1"))).json();
     expect(body.share).toBeDefined();
+  });
+
+  test("POST for a saved graph is owner-only: members get 403, invisible graphs 404", async () => {
+    mockGetUser.mockReturnValue({ data: { user: { id: "u1" } } });
+    const bodyFor = () =>
+      req("POST", "http://localhost/api/share", {
+        data: { nodes: [], edges: [] },
+        access: "public",
+        saved_graph_id: "g1",
+      });
+
+    // Owner: graphAccess finds their row, upsertShare looks for an existing share
+    // and inserts one.
+    queue(
+      { data: { user_id: "u1" }, error: null },
+      { data: null, error: null },
+      { data: null, error: null },
+    );
+    expect((await share.POST(bodyFor())).status).toBe(200);
+
+    // Editor: the graph role answers editor.
+    queue({ data: { user_id: "owner-2" }, error: null });
+    rpc({ data: "editor" });
+    const editor = await share.POST(bodyFor());
+    expect(editor.status).toBe(403);
+    expect((await editor.json()).error).toContain("Only the owner can share");
+
+    // Viewer: same refusal.
+    queue({ data: { user_id: "owner-2" }, error: null });
+    rpc({ data: "viewer" });
+    expect((await share.POST(bodyFor())).status).toBe(403);
+
+    // Not visible to the caller at all.
+    queue({ data: null, error: null });
+    expect((await share.POST(bodyFor())).status).toBe(404);
   });
 });
 
@@ -748,5 +792,52 @@ describe("membership authorization sweep (T-372)", () => {
       idParams("g1"),
     );
     expect(pin.status).toBe(404);
+  });
+});
+
+describe("version snapshot rewrite (PATCH)", () => {
+  const signedIn = () => mockGetUser.mockReturnValue({ data: { user: { id: "u1", email: "e@x.com" } } });
+  const versionParams = { params: Promise.resolve({ id: "g1", versionId: "v1" }) };
+  const patchUrl = "http://localhost/api/graphs/g1/versions/v1";
+  const payload = { data: { nodes: [], edges: [] } };
+
+  test("owner rewrites a snapshot payload", async () => {
+    signedIn();
+    queue(
+      { data: { user_id: "u1" }, error: null },
+      {
+        data: { id: "v1", saved_graph_id: "g1", node_count: 0, created_at: "2026-12-20T00:00:00Z" },
+        error: null,
+      },
+    );
+    const res = await graphVersionItem.PATCH(req("PATCH", patchUrl, payload), versionParams);
+    expect(res.status).toBe(200);
+    expect((await res.json()).version.id).toBe("v1");
+  });
+
+  test("an editor may rewrite history, a viewer gets 403 and an invisible graph 404", async () => {
+    signedIn();
+    queue(
+      { data: { user_id: "owner-2" }, error: null },
+      { data: { id: "v1", saved_graph_id: "g1", node_count: 0, created_at: "2026-12-20T00:00:00Z" }, error: null },
+    );
+    rpc({ data: "editor" });
+    expect((await graphVersionItem.PATCH(req("PATCH", patchUrl, payload), versionParams)).status).toBe(200);
+
+    queue({ data: { user_id: "owner-2" }, error: null });
+    rpc({ data: "viewer" });
+    expect((await graphVersionItem.PATCH(req("PATCH", patchUrl, payload), versionParams)).status).toBe(403);
+
+    queue({ data: null, error: null });
+    expect((await graphVersionItem.PATCH(req("PATCH", patchUrl, payload), versionParams)).status).toBe(404);
+  });
+
+  test("PATCH requires a session and a data object", async () => {
+    mockGetUser.mockReturnValue({ data: { user: null } });
+    expect((await graphVersionItem.PATCH(req("PATCH", patchUrl, payload), versionParams)).status).toBe(401);
+
+    signedIn();
+    const bad = await graphVersionItem.PATCH(req("PATCH", patchUrl, {}), versionParams);
+    expect(bad.status).toBe(400);
   });
 });

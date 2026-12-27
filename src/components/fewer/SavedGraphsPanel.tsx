@@ -556,12 +556,24 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
     }
   };
 
+  /** A row from "Shared with you" carries the caller's role; an owned row does
+   *  not. Owner-only actions (share, people, pin, rename, trash) apply only to
+   *  owned rows, and the API already returns shared rows in their own list. */
+  const isSharedRow = (graph: SavedGraph): boolean =>
+    typeof (graph as Partial<SharedGraph>).role === "string";
+
   const openShare = (graph: SavedGraph) => {
+    if (isSharedRow(graph)) return;
     if (graph.locked) {
       setUnlockOpen(true);
       return;
     }
     setSharing(graph);
+  };
+
+  const openMembers = (graph: SavedGraph) => {
+    if (isSharedRow(graph)) return;
+    setMembersFor(graph);
   };
 
   const nodeCount = (g: SavedGraph) => (g.locked ? 0 : g.data?.nodes?.length ?? 0);
@@ -588,6 +600,10 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
 
   const lockedSave = e2eeStatus === "locked";
   const viewerCurrent = currentDirectory?.role === "viewer";
+  // Belt and braces: GET /api/graphs answers owned rows only, but a shared row
+  // must never render owner-only actions here even if one slips in (a stale
+  // cache entry, or a server regression).
+  const ownedGraphs = graphs.filter((g) => !isSharedRow(g));
 
   return (
     <div className="space-y-2.5 w-full min-w-0">
@@ -652,7 +668,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
         <div className="flex items-center justify-center py-4 text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
         </div>
-      ) : graphs.length === 0 ? (
+      ) : ownedGraphs.length === 0 ? (
         <p className="px-1 py-2 text-xs text-muted-foreground/70">
           {tier !== "guest"
             ? "No saved graphs yet. Save one to access it from any device."
@@ -660,7 +676,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
         </p>
       ) : (
         <div className="space-y-1.5 w-full min-w-0">
-          {[...graphs]
+          {[...ownedGraphs]
             .sort((a, b) => Number(b.is_favorite ?? false) - Number(a.is_favorite ?? false))
             .map((g) => (
             <div
@@ -780,7 +796,7 @@ export function SavedGraphsPanel({ onRequireAuth }: SavedGraphsPanelProps) {
                     </button>
                   <button
                     type="button"
-                    onClick={() => setMembersFor(g)}
+                    onClick={() => openMembers(g)}
                     className="h-5 w-5 shrink-0 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-foreground/10 cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
                     title="People with access"
                   >
