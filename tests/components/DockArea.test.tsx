@@ -3,7 +3,7 @@
  * Verifies non-graph leaf content is wrapped in a scroll container.
  */
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 // Mocks: safe per isolation rule (single-hook modules).
@@ -111,9 +111,13 @@ describe("DockArea scroll container", () => {
     expect((container.querySelector("#disk-usage-sizing") as HTMLButtonElement).disabled).toBe(true);
   });
 
-  test("Recently Deleted docked with nothing kept renders its empty state, not unavailable", () => {
-    const { container } = renderLeaf("deleted", { clearedSnapshots: [] });
+  test("T-412: the Saved leaf renders its three tabs and Recently Deleted's empty state", () => {
+    const { container } = renderLeaf("directories", { clearedSnapshots: [] });
     expect(container.querySelector("[data-leaf-scroll]")).not.toBeNull();
+    expect(container.textContent).toContain("Saved Graphs");
+    expect(container.textContent).toContain("Gallery");
+    expect(container.textContent).toContain("Recently Deleted");
+    fireEvent.click(screen.getByRole("button", { name: "Recently Deleted" }));
     expect(container.textContent).toContain("Nothing here. Clearing the canvas keeps a copy here.");
     expect(container.textContent).not.toContain("unavailable");
   });

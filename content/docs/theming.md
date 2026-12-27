@@ -219,8 +219,8 @@ removes its gallery listing.
   (persisted through the normal settings sync). Signed-in viewers get the theme
   applied immediately.
 - Signed-in viewers can **Save** a gallery theme straight to their own account.
-- In the app, the sidebar's **Gallery** section (or a **Gallery** pane docked
-  from the editor-type menu) lists the same themes: **Apply** makes a gallery
+- In the app, the **Gallery** tab of the sidebar's **Saved** section (or the
+  docked Saved pane) lists the same themes: **Apply** makes a gallery
   theme your current custom theme, and **Save** adds it to your saved themes.
   Both need a signed-in account.
 

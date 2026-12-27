@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { openMorePanels, openSidebarSection } from "./morePanels";
+import { openSidebarSection } from "./morePanels";
 import { readFile } from "node:fs/promises";
 
 /**
@@ -969,11 +969,9 @@ test("sidebar sections and settings explain themselves on hover (T-173)", async 
   await page.goto("/app?tier=pro");
 
   // Sidebar: each section carries an About tip; hovering it shows the sentence
-  // without opening the section it explains. Rules sits in the More panels
-  // group (T-407) and starts folded, so "still closed" is provable. The
-  // header's accessible name carries its drag label, so it is found by its
-  // section id.
-  await openMorePanels(page);
+  // without opening the section it explains. Rules is a top-level folded
+  // section since T-412, so "still closed" is provable. The header's
+  // accessible name carries its drag label, so it is found by its section id.
   const sectionHeader = page
     .locator('[data-section-id="rules"] [role="button"][aria-expanded]')
     .first();

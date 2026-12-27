@@ -17,11 +17,9 @@ export type AreaEditor =
   | "directories"
   | "layout"
   | "hidden"
-  | "deleted"
   | "tags"
   | "rules"
-  | "analytics"
-  | "gallery";
+  | "analytics";
 
 export interface PanelArea {
   id: string;
@@ -394,18 +392,21 @@ export function serializeTree(root: PanelNode): object {
 // parseTree drops the whole layout when one leaf names an editor it does not
 // know, so a missing id silently resets saved workspaces.
 const VALID_EDITORS: Set<string> = new Set([
-  "graph", "file", "directories", "layout", "hidden", "deleted", "tags", "rules", "analytics", "gallery",
+  "graph", "file", "directories", "layout", "hidden", "tags", "rules", "analytics",
 ]);
 
 /**
  * Editors that used to be their own section and now fold into another one:
  * a stored workspace naming one opens the surviving panel instead of being
  * dropped (`parseTree` rejects a layout with an unknown editor). Connection
- * Style moved into Layout, Disk Usage into Graph Stats.
+ * Style moved into Layout, Disk Usage into Graph Stats, and Gallery and
+ * Recently Deleted into the Saved pane (T-412).
  */
 const LEGACY_EDITORS: Record<string, AreaEditor> = {
   edges: "layout",
   usage: "analytics",
+  gallery: "directories",
+  deleted: "directories",
 };
 
 function parseNode(v: unknown): PanelNode | null {

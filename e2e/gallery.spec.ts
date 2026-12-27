@@ -5,6 +5,7 @@
  * intercepted here; the panel logic itself is what is under test.
  */
 import { test, expect, type Page } from "@playwright/test";
+import { openSidebarSection } from "./morePanels";
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -94,9 +95,11 @@ const storeState = (page: Page) =>
 
 test("the sidebar gallery lists graphs, filters them and opens one on the canvas", async ({ page }) => {
   await openApp(page, "pro");
-  const section = page.locator('[data-section-id="gallery"]:visible').first();
+  // T-412: the Gallery is a tab inside the Saved section.
+  const section = page.locator('[data-section-id="directories"]:visible').first();
   await expect(section).toBeVisible();
-  await section.locator('[role="button"]').first().click();
+  await openSidebarSection(page, "Saved");
+  await section.getByRole("button", { name: "Gallery" }).click();
 
   await expect(section.getByRole("heading", { level: 3, name: "React workspace" })).toBeVisible();
   await expect(section.getByRole("heading", { level: 3, name: "Render farm" })).toBeVisible();
@@ -125,10 +128,12 @@ test("a docked gallery pane applies a gallery theme and saves it to the account"
     const first = h.leaves()[0];
     h.state().splitArea(first, "h");
     const other = h.leaves().find((id: string) => id !== first) as string;
-    h.state().setAreaEditor(other, "gallery");
+    h.state().setAreaEditor(other, "directories");
     return other;
   });
   const column = page.locator(`[data-leaf-id="${leaf}"]`);
+  // The Saved pane opens on Saved Graphs; the Gallery is its second tab.
+  await column.getByRole("button", { name: "Gallery" }).click();
   await expect(column.getByRole("heading", { level: 3, name: "React workspace" })).toBeVisible();
 
   await column.getByRole("button", { name: "Themes", exact: true }).click();
@@ -147,8 +152,10 @@ test("a docked gallery pane applies a gallery theme and saves it to the account"
 
 test("a signed-out visitor can browse themes but Apply asks them to sign in", async ({ page }) => {
   await openApp(page, "guest");
-  const section = page.locator('[data-section-id="gallery"]:visible').first();
-  await section.locator('[role="button"]').first().click();
+  // T-412: the Gallery tab inside the Saved section, open to signed-out visitors.
+  const section = page.locator('[data-section-id="directories"]:visible').first();
+  await openSidebarSection(page, "Saved");
+  await section.getByRole("button", { name: "Gallery" }).click();
   await section.getByRole("button", { name: "Themes", exact: true }).click();
   await expect(section.getByRole("heading", { level: 3, name: "Midnight Gallery" })).toBeVisible();
 

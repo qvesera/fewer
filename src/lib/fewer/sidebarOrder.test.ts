@@ -1,11 +1,8 @@
 import { describe, it, expect } from "bun:test";
 import {
   DEFAULT_SIDEBAR_ORDER,
-  isMorePanel,
   moveSection,
-  moveSectionInGroup,
   normalizeSidebarOrder,
-  partitionSidebarOrder,
   insertIndexForY,
   type SectionRect,
   type AreaEditor,
@@ -44,7 +41,7 @@ describe("sidebarOrder", () => {
       expect(result.length).toBe(DEFAULT_SIDEBAR_ORDER.length);
     });
 
-    it("places a newly introduced section next to its default neighbour (gallery after directories, rules after tags)", () => {
+    it("inserts a missing section next to its default neighbour (rules after tags)", () => {
       const legacy: AreaEditor[] = [
         "file",
         "directories",
@@ -52,32 +49,37 @@ describe("sidebarOrder", () => {
         "tags",
         "analytics",
         "hidden",
-        "deleted",
       ];
       expect(normalizeSidebarOrder(legacy)).toEqual([
         "file",
         "directories",
-        "gallery",
         "layout",
         "tags",
         "rules",
         "analytics",
         "hidden",
-        "deleted",
       ]);
     });
 
-    it("drops retired editors from a saved order (edges, usage)", () => {
-      const saved = ["file", "layout", "edges", "tags", "analytics", "usage", "hidden"];
+    it("drops retired editors from a saved order (edges, usage, gallery, deleted)", () => {
+      const saved = ["file", "layout", "edges", "gallery", "tags", "analytics", "usage", "deleted", "hidden"];
       const result = normalizeSidebarOrder(saved);
       expect(result).toEqual(DEFAULT_SIDEBAR_ORDER);
-      expect(result).not.toContain("edges");
-      expect(result).not.toContain("usage");
+      for (const gone of ["edges", "usage", "gallery", "deleted"]) {
+        expect(result).not.toContain(gone);
+      }
     });
 
-    it("includes the gallery section in the default order", () => {
-      expect(DEFAULT_SIDEBAR_ORDER).toContain("gallery");
-      expect(DEFAULT_SIDEBAR_ORDER.indexOf("gallery")).toBe(DEFAULT_SIDEBAR_ORDER.indexOf("directories") + 1);
+    it("the default order is the flat seven sections, no More panels members left", () => {
+      expect(DEFAULT_SIDEBAR_ORDER).toEqual([
+        "file",
+        "directories",
+        "layout",
+        "tags",
+        "rules",
+        "analytics",
+        "hidden",
+      ]);
     });
   });
 
@@ -117,7 +119,7 @@ describe("sidebarOrder", () => {
     const rects: SectionRect[] = [
       { id: "file", top: 0, bottom: 100 },
       { id: "layout", top: 100, bottom: 200 },
-      { id: "edges", top: 200, bottom: 300 },
+      { id: "tags", top: 200, bottom: 300 },
     ];
 
     it("returns 0 when above first midpoint", () => {
@@ -131,42 +133,5 @@ describe("sidebarOrder", () => {
     it("returns rects.length when below last midpoint", () => {
       expect(insertIndexForY(rects, 280)).toBe(3);
     });
-  });
-});
-
-describe("sidebar groups (T-407)", () => {
-  it("keeps the Pro tools in More panels and the essentials primary", () => {
-    for (const id of ["tags", "rules", "analytics"] as AreaEditor[]) {
-      expect(isMorePanel(id)).toBe(true);
-    }
-    for (const id of ["file", "directories", "gallery", "layout", "hidden", "deleted"] as AreaEditor[]) {
-      expect(isMorePanel(id)).toBe(false);
-    }
-  });
-
-  it("partitions the order and keeps the user's order inside each group", () => {
-    const order: AreaEditor[] = ["rules", "file", "analytics", "layout", "tags"];
-    expect(partitionSidebarOrder(order)).toEqual({
-      primary: ["file", "layout"],
-      more: ["rules", "analytics", "tags"],
-    });
-  });
-
-  it("moves inside a group without disturbing the other group's slots", () => {
-    const order: AreaEditor[] = ["file", "analytics", "layout", "tags", "rules", "gallery"];
-    const moved = moveSectionInGroup(order, "rules", 0);
-    expect(moved).toEqual(["file", "rules", "layout", "analytics", "tags", "gallery"]);
-  });
-
-  it("keeps primary reorder inside primary slots", () => {
-    const order: AreaEditor[] = ["file", "analytics", "layout", "tags", "gallery"];
-    const moved = moveSectionInGroup(order, "gallery", 0);
-    expect(moved).toEqual(["gallery", "analytics", "file", "tags", "layout"]);
-  });
-
-  it("returns the same array for an unknown id or unchanged index", () => {
-    const order: AreaEditor[] = ["file", "analytics"];
-    expect(moveSectionInGroup(order, "rules", 0)).toBe(order);
-    expect(moveSectionInGroup(order, "file", 0)).toBe(order);
   });
 });

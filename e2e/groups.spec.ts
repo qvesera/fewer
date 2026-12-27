@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { openMorePanels, openSidebarSection } from "./morePanels";
+import { openSidebarSection } from "./morePanels";
 
 /**
  * Canvas groups, end to end (T-132): create a group from a selection, then the
@@ -361,12 +361,10 @@ test("a collapsed multi-level group keeps its children in place and wires them t
   const pillPathD = () =>
     page.locator('.react-flow__edge[data-id*="__group_pill__"] path').first().getAttribute("d");
   expect(await pillPathD()).toBeTruthy();
-  // Connection Style in the sidebar's More panels group (T-407); the section
+  // Connection Style lives in the Layout section now (T-411); the section
   // starts collapsed. (The section's INFO tooltip shares the phrase, `.first()`
   // is the header.)
-  await openMorePanels(page);
-  const section = page.getByRole("button", { name: /Connection Style/ }).first();
-  if ((await section.getAttribute("aria-expanded")) !== "true") await section.click();
+  await openSidebarSection(page, "Layout");
   // Curved → a cubic, Straight → a polyline. (RF compacts its path strings:
   // `… C848.5,789 …`, so match the bare command letters.)
   await page.getByRole("button", { name: "Curved", exact: true }).first().click();

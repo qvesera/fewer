@@ -7,7 +7,6 @@
  * the panel, and below Pro the feature is not offered.
  */
 import { test, expect, type Page } from "@playwright/test";
-import { openMorePanels } from "./morePanels";
 
 // Build + server startup happens inside each case on a shared machine.
 test.describe.configure({ timeout: 90_000 });
@@ -62,8 +61,6 @@ async function openSeededCanvas(page: Page, tier: "pro" | "free") {
   // The canvas renders only the cards inside its viewport: fit to the seeded graph.
   await page.getByRole("button", { name: /Fit view/ }).click();
   await expect(page.locator(".react-flow__node")).toHaveCount(2);
-  // Rules lives in the More panels group (T-407): reveal it for the spec.
-  await openMorePanels(page);
 }
 
 const summary = (page: Page) =>

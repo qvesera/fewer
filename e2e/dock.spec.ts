@@ -4,7 +4,6 @@
  * panes, with top/bottom stacking a row under or over the pane that was split.
  */
 import { test, expect, type Page } from "@playwright/test";
-import { openMorePanels } from "./morePanels";
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -51,8 +50,6 @@ test("a sidebar section docks on any edge of any pane, in open-pane order", asyn
   await dragGripTo(page, "layout", box.x + box.width - 12, box.y + box.height / 2);
   await expect.poll(() => leafEditors(page)).toEqual(["graph", "layout"]);
 
-  // Rules lives in the More panels group (T-407): reveal it first.
-  await openMorePanels(page);
   // Left edge of the layout pane: inserted between graph and layout.
   box = await leafBox(page, 1);
   await dragGripTo(page, "rules", box.x + 12, box.y + box.height / 2);
@@ -85,15 +82,17 @@ const layoutMetrics = (page: Page) =>
 test("a crowded 8-pane dock ends at the workspace edge instead of overflowing it", async ({ page }) => {
   await openProCanvas(page);
 
-  // Dock seven sections, each onto the right edge of the rightmost pane.
-  // Most of them live in the More panels group (T-407): open it once up front.
-  await openMorePanels(page);
-  const sections = ["file", "directories", "layout", "gallery", "tags", "analytics", "rules"];
-  for (let i = 0; i < sections.length; i++) {
-    const last = await page.locator("[data-leaf-id]").last().boundingBox();
-    await dragGripTo(page, sections[i], last!.x + last!.width - 12, last!.y + last!.height / 2);
-    await expect.poll(async () => (await leafEditors(page)).length).toBe(i + 2);
-  }
+  // Dock seven more panes through the store: the sidebar holds fewer sections
+  // than this layout test needs (T-412), and the test is about the layout maths.
+  await page.evaluate(() => {
+    const h = (window as unknown as { __fewer: any }).__fewer;
+    const editors = ["file", "directories", "layout", "tags", "rules", "analytics", "hidden"];
+    for (const editor of editors) {
+      const leaves: string[] = h.leaves();
+      h.state().dockAreaAtLeaf(leaves[leaves.length - 1], "right", editor);
+    }
+  });
+  await expect.poll(async () => (await leafEditors(page)).length).toBe(8);
   expect((await leafEditors(page)).length).toBe(8);
 
   // At 1920px the workspace is wide enough for all eight 200px minimums plus
