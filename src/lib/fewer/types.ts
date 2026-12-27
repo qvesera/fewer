@@ -157,6 +157,8 @@ export interface DirectoryStats {
   /** Nodes whose data.symlink is set (links to dirs count as folders, files as files). */
   totalSymlinks: number;
   byCategory: Record<FileCategory, number>;
+  /** Sum of file sizes per category (same buckets as `byCategory`). */
+  bytesByCategory: Record<FileCategory, number>;
 }
 
 export interface ExportSettings {
@@ -226,6 +228,29 @@ export interface CustomThemeColor {
  * When themeMode === "custom", these values are injected as inline CSS variables
  * on document.documentElement.
  */
+/**
+ * Per-hierarchy-level card backgrounds (T-385). Index = level (0 is the top
+ * level), and the last index is the overflow slot: it paints that level and
+ * everything deeper. An absent (null / missing) slot falls back to the flat
+ * `folderBg` / `fileBg`, so a theme that never set them looks exactly as it
+ * did before.
+ *
+ * `auto` (T-410) generates every level from the flat body instead: level 0 is
+ * the flat body itself and each level deeper keeps the hue while fading toward
+ * the canvas (a gradient on the base is carried through and faded the same
+ * way). Explicit slots in `folder` / `file` still win over the generated ones,
+ * so a theme can run auto and pin single levels.
+ */
+export interface CardBgLevels {
+  auto?: boolean;
+  folder?: (CustomThemeColor | null)[];
+  file?: (CustomThemeColor | null)[];
+}
+
+/** Editable per-level card background slots (T-385). The last one overflows:
+ *  it paints that level and everything deeper. */
+export const CARD_LEVEL_SLOTS = 5;
+
 export interface CustomTheme {
   background: CustomThemeColor;
   defaultText: CustomThemeColor;
@@ -247,6 +272,8 @@ export interface CustomTheme {
   fileText: CustomThemeColor;
   fileSubtleText: CustomThemeColor;
   fileIcon: CustomThemeColor;
+  // Optional per-level card backgrounds; absent means "use the flat body"
+  cardBgByLevel?: CardBgLevels;
   // Legacy fields retained for runtime migration from old plain-string schema
   nodeBg?: string;
   nodeBorder?: string;
@@ -270,7 +297,7 @@ export interface SavedTheme {
 
 /** Metadata for each editable color slot. */
 export interface ThemeColorMeta {
-  key: keyof Omit<CustomTheme, "nodeBg" | "nodeBorder" | "headerBg" | "headerText" | "icon" | "accent">;
+  key: keyof Omit<CustomTheme, "nodeBg" | "nodeBorder" | "headerBg" | "headerText" | "icon" | "accent" | "cardBgByLevel">;
   label: string;
   cssVar: string;
   description: string;

@@ -41,25 +41,26 @@ Each preset is hand-tuned with Open Color values for consistent, accessible cont
 
 ## Custom Theme Editor
 
-Access via Settings → Appearance → Custom Theme (signed-in accounts), or from the command palette (Ctrl+K, then **Theme editor**). Every edit applies as soon as it is made: picking a preset or a saved theme, changing a colour, undoing a section or resetting the palette switches the app to the Custom theme, so an edit made while Light or Dark is active is visible straight away.
+Access via Settings → Appearance → Custom Theme (signed-in accounts), or from the command palette (Ctrl+K, then **Theme editor**). Every edit applies as soon as it is made: picking a preset or a saved theme, changing a colour, undoing or resetting the palette switches the app to the Custom theme, so an edit made while Light or Dark is active is visible straight away.
 
-### Sections
+### What the dialog shows
 
-Colors are grouped into three sections:
-
-- **Canvas & Text**: background, primary/secondary text, hover, handles, connections
-- **Folders**: body, text, secondary text, border, icon
-- **Files**: body, text, secondary text, border, icon
+- **Header**: the theme on screen's name (a preset, a saved theme, or "Default theme" / "Custom theme"), an amber dot while there are unsaved changes, **Undo** and **Redo** (also Ctrl+Z and Ctrl+Shift+Z while the dialog is open), **Save**, **Reset** (asks first), minimize and close. Click the name to open the themes menu: your saved themes with apply, rename, delete and gallery publish, then the built-in presets by category.
+- **Live preview**: a small tree (a top-level folder, a subfolder, a file card, a child row, a connection and a selection ring) painted from the theme as it stands, so every slot shows what it colours. Hovering or selecting a slot rings the parts of the preview it paints. Depth cards in the preview use the same derived ink the canvas uses.
+- **Tabs**: **Canvas** (background, hover, primary and secondary text, connection line, handle, selection ring), **Folder cards** (body, text, secondary text, icon), **File cards**, and **Depth** (card colours per hierarchy level). Tabs keep the list short instead of one long scroll.
+- **Rows**: one line per colour: swatch, name, WCAG badge and a `#hex NN%` readout. Click a row to edit it.
+- **Anchored editor**: the selected slot opens in a fixed panel at the bottom of the dialog, so the list never moves. It holds the picker, a hex field, an **Opacity** slider, and, for background, folder body and file body, a **Solid / Gradient** switch (gradient end colour and angle live in the same panel). A level slot also shows the text colour it will get, and **Use Folder body** / **Use File body** clears it back to the flat body.
+- **Contrast audit**: when any pair is below its target, a strip under the tabs counts them; **Show** lists each with its ratio and a **Fix**, and **Fix all** repairs every slot that can reach its target.
 
 ### Per-Color Opacity
 
-Each color has an independent opacity slider with live preview swatch. The editor uses a full `HexAlphaColorPicker` with gradient panel, hue strip, and alpha channel.
+Each color has an independent opacity, set with the **Opacity** slider in the anchored editor or the alpha channel of the `HexAlphaColorPicker`. The row readout shows the current percentage.
 
 ### Contrast badges and Fix
 
 Some slots show a WCAG ratio badge: 4.5:1 for text, 3:1 for icons, borders, handles and rings (WCAG 1.4.11). The number is measured **on the surface as painted**, never on the raw swatch: a card body is a tint (12–18% opacity) over the canvas, so "Folder Text" is judged against the folder card you actually see, and edges/handles/rings against the canvas itself. The badge's tooltip names the exact colour it measured against, so a low number always means a real on-screen problem.
 
-**Fix** appears only while a slot is below target. It moves lightness alone (hue and saturation are preserved) in the direction the surface needs (a dark card gets lighter ink, a light one gets darker), and the edit lands in the per-section undo stack. When no such edit inside a small budget can reach the target, Fix is hidden rather than applying a colour that would not have landed.
+**Fix** appears only while a slot is below target. It moves lightness alone (hue and saturation are preserved) in the direction the surface needs (a dark card gets lighter ink, a light one gets darker), and the change is one undo step. When no such edit inside a small budget can reach the target, Fix is hidden rather than applying a colour that would not have landed. The contrast audit's **Fix all** does the same for every slot that can be repaired.
 
 ### Draggable & Minimizable
 
@@ -92,13 +93,65 @@ All theme colors are exposed as `--fewer-*` CSS variables:
 | `--fewer-folder-bg-gradient`  | Folder card background gradient (only when enabled, else unset) |
 | `--fewer-file-bg-gradient`    | File card background gradient (only when enabled, else unset) |
 
+### Card colors by level
+
+A card's body can follow its depth in the tree instead of using one color for
+every folder and one for every file. The **Depth** tab lists five levels for
+folders and five for files: **Top level**, **Level 1**, **Level 2**, **Level 3**
+and **Level 4 and deeper**, which paints that level and everything deeper.
+
+**Generate depth colours** at the top of the tab does the work for you: level 0
+is the flat Folder Body / File Body colour, and each level deeper turns the hue
+by 24 degrees in OKLCH, at the same perceptual lightness and chroma, so the
+levels march around the colour wheel instead of getting lighter or heavier
+(the transform gives up saturation only where a rotated hue leaves sRGB, never
+lightness). The base opacity is left exactly as it is, so card weight never
+changes with depth, and each level's border takes that level's own hue at the
+flat 45%. A gradient on the base is carried through: both stops turn with the
+fill and the angle is kept. A near-grey body has no hue to turn, so it comes
+back unchanged. The generated colours follow live when you change Folder Body or
+File Body. Every built-in preset switches this on.
+
+Rows show what each level paints: **Auto** for a generated colour, **Custom**
+for one you pinned on top of auto (or **Gradient** when auto is off and the slot
+has one), **Inherits body** when auto is off and nothing is set. Pick a row to
+edit it: the first edit pins that level as an override, **Follow auto** drops it
+back to the generated colour, and while auto is off **Use Folder body** /
+**Use File body** clears it to inherit the flat body. The level is read from the
+card's own parent chain, so a card moved under a different folder changes color
+straight away. The same colors reach SVG and PNG export, and each row shows the
+same contrast badge as the flat slots (measured against that level's tint as
+painted).
+
+**Text, icons and border follow the card body automatically.** A level color
+changes what the card is painted with, so its ink is derived per card from the
+theme's own tokens: text and secondary text are lifted to at least 4.5:1 and
+icons and borders to at least 3:1 against that card body as painted (lightness
+only, hue kept), and an ink that already passes is left exactly as it was. The
+border takes the card body's own hue instead of the flat folder color. Folder
+text, icon and border slots stay the base ink the derivation starts from, so
+their values in the editor are what every card uses when it reads well on that
+body.
+
+Each slot that paints is exposed as `--fewer-folder-bg-l0` …
+`--fewer-folder-bg-l4` and `--fewer-file-bg-l0` … `--fewer-file-bg-l4` (with auto
+on, that is every level); a level colour takes a gradient too (see below) and
+publishes it as `--fewer-folder-bg-l1-gradient`, the same way the flat slots do.
+
 ### Gradients
 
-Canvas background, folder body, and file body slots support an optional
-two-stop **linear gradient**. Expand the slot in the Custom Theme Editor and
-click **Add** under *Gradient* to enable it, and a second color picker lets you
-choose the endpoint while the slider sets the angle. Click **On** again to
-remove it.
+Canvas background, folder body, file body **and every depth slot** support an
+optional two-stop **linear gradient**. Open the slot in the Custom Theme Editor
+and choose **Gradient** beside **Solid**; an end colour is suggested from the
+start colour so the control shows a gradient straight away.
+
+In gradient mode the editor lists both stops as **From** and **To** (each with
+its own swatch and hex). Click one to pick which stop the colour picker and hex
+field below edit, and use the swap button to exchange the two. The preview bar
+shows the gradient at the current **Angle**. **Opacity (both colours)** covers
+the whole gradient: a slot has one opacity, applied to both stops. Choosing
+**Solid** turns the gradient off (the endpoint is cleared, and undo brings it
+back).
 
 Gradient-capable slots expose a `-gradient` companion CSS variable alongside
 the solid `--fewer-*` variable. UI surfaces opt in explicitly:
@@ -166,8 +219,8 @@ removes its gallery listing.
   (persisted through the normal settings sync). Signed-in viewers get the theme
   applied immediately.
 - Signed-in viewers can **Save** a gallery theme straight to their own account.
-- In the app, the sidebar's **Gallery** section (or a **Gallery** pane docked
-  from the editor-type menu) lists the same themes: **Apply** makes a gallery
+- In the app, the **Gallery** tab of the sidebar's **Saved** section (or the
+  docked Saved pane) lists the same themes: **Apply** makes a gallery
   theme your current custom theme, and **Save** adds it to your saved themes.
   Both need a signed-in account.
 
@@ -190,7 +243,7 @@ Three connection styles available:
 2. **Angled**: sharp corners with configurable radius
 3. **Straight**: direct lines
 
-Adjust via sidebar Connections section or cycle with layout controls.
+Adjust via the Layout section (sidebar or docked pane), or cycle with layout controls.
 
 ## Connection Motion
 
@@ -202,7 +255,7 @@ Optional motion effects:
 
 ## Connection Pattern & Weight
 
-The Connection Style section (sidebar or Settings → Appearance) also controls:
+The Connection Style control (in the Layout section, or in Settings → Appearance) is not the only part of connection styling:
 
 - **Pattern**: solid, dashed, or dotted
 - **Line Thickness**: 0.5px to 6px slider

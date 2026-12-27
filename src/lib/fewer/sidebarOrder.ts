@@ -1,8 +1,9 @@
 /**
  * Sidebar section ordering: pure helpers, bun-testable, no DOM.
  *
- * DEFAULT_SIDEBAR_ORDER matches the original hardcoded JSX order in Sidebar.tsx,
- * so existing users see zero visual change on upgrade.
+ * One flat list since T-412: there is no "More panels" group any more (the
+ * sidebar holds seven sections after the Disk Usage, Connection Style, Gallery
+ * and Recently Deleted merges), so every section is a top-level row.
  */
 export type { AreaEditor } from "./panelLayout";
 import type { AreaEditor } from "./panelLayout";
@@ -10,70 +11,14 @@ import type { AreaEditor } from "./panelLayout";
 export const DEFAULT_SIDEBAR_ORDER: AreaEditor[] = [
   "file",
   "directories",
-  "gallery",
   "layout",
-  "edges",
   "tags",
   "rules",
   "analytics",
-  "usage",
   "hidden",
-  "deleted",
 ];
 
 export const VALID_SECTION_IDS = new Set<string>(DEFAULT_SIDEBAR_ORDER);
-
-/**
- * Sections folded under the sidebar's "More panels" disclosure (T-407): the
- * Pro tools and tuning controls, kept out of the beginner-facing list. Hidden
- * Cards and Recently Deleted stay primary because they only render when they
- * have content, so they add no noise and are recovery affordances.
- */
-export const MORE_PANEL_IDS: ReadonlySet<AreaEditor> = new Set([
-  "edges",
-  "tags",
-  "rules",
-  "analytics",
-  "usage",
-]);
-
-/** True when a section belongs in the "More panels" group. */
-export function isMorePanel(id: AreaEditor): boolean {
-  return MORE_PANEL_IDS.has(id);
-}
-
-export interface SidebarGroups {
-  primary: AreaEditor[];
-  more: AreaEditor[];
-}
-
-/** Split an ordered list of section ids into the primary rows and the More
- *  panels group, keeping the user's order inside each group. */
-export function partitionSidebarOrder(order: AreaEditor[]): SidebarGroups {
-  const primary: AreaEditor[] = [];
-  const more: AreaEditor[] = [];
-  for (const id of order) (isMorePanel(id) ? more : primary).push(id);
-  return { primary, more };
-}
-
-/**
- * Reorder `id` inside its own group: move it within the group's sequence,
- * then rebuild the full order with the group's slots refilled in sequence, so
- * a drag in one group can never shift a section in the other.
- */
-export function moveSectionInGroup(
-  order: AreaEditor[],
-  id: AreaEditor,
-  toIndex: number,
-): AreaEditor[] {
-  const inGroup = (x: AreaEditor) => isMorePanel(x) === isMorePanel(id);
-  const groupIds = order.filter(inGroup);
-  if (!groupIds.includes(id)) return order;
-  const moved = moveSection(groupIds, id, toIndex);
-  if (moved === groupIds) return order;
-  let next = 0;
-  return order.map((x) => (inGroup(x) ? moved[next++] : x));
-}
 
 /**
  * Normalise a saved sidebar order: drop unknown ids, collapse dupes,

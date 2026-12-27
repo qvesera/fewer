@@ -45,13 +45,16 @@ async function clearCanvas(page: Page) {
 }
 
 /**
- * Expand the Recently Deleted section in the sidebar. `:visible` because the
- * shell renders a hidden mobile copy of the sidebar next to the desktop one.
+ * Open the Recently Deleted tab of the Saved section in the sidebar (T-412:
+ * the tab replaced the standalone section). `:visible` because the shell
+ * renders a hidden mobile copy of the sidebar next to the desktop one.
  */
 async function openDeletedSection(page: Page) {
-  const section = page.locator('[data-section-id="deleted"]:visible');
+  const section = page.locator('[data-section-id="directories"]:visible');
   await expect(section).toBeVisible();
-  await section.locator('[role="button"][aria-expanded="false"]').click();
+  const header = section.locator('[role="button"][aria-expanded]').first();
+  if ((await header.getAttribute("aria-expanded")) !== "true") await header.click();
+  await section.getByRole("button", { name: "Recently Deleted" }).click();
   await expect(section.locator("[data-cleared-snapshot]").first()).toBeVisible();
   return section;
 }
@@ -97,7 +100,9 @@ test("the cleared copy survives a reload and can be deleted forever", async ({ p
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Delete this copy forever?");
   await dialog.getByRole("button", { name: "Delete forever" }).click();
-  await expect(section).toBeHidden();
+  // The tab keeps its own empty state once the last copy is gone.
+  await expect(section.locator("[data-cleared-snapshot]")).toHaveCount(0);
+  await expect(section).toContainText("Nothing here. Clearing the canvas keeps a copy here.");
 });
 
 test("Restore puts the cleared canvas back and takes the copy off the list", async ({ page }) => {
@@ -108,8 +113,8 @@ test("Restore puts the cleared canvas back and takes the copy off the list", asy
 
   await page.getByRole("button", { name: "Restore Sample graph" }).click();
   await expect.poll(() => nodeCount(page)).toBe(before);
-  await expect(page.locator('[data-section-id="deleted"]:visible')).toHaveCount(0);
-  await expect(section).toHaveCount(0);
+  // The Saved section stays; its Recently Deleted tab empties out.
+  await expect(section.locator("[data-cleared-snapshot]")).toHaveCount(0);
 });
 
 test("Recently Deleted can be docked as a panel before anything is cleared, and updates when a canvas is cleared", async ({
@@ -125,18 +130,19 @@ test("Recently Deleted can be docked as a panel before anything is cleared, and 
   await expect(page.locator(".react-flow__node").first()).toBeVisible({ timeout: 15_000 });
   await page.waitForFunction(() => !!(window as unknown as { __fewer?: unknown }).__fewer);
 
-  // Split a column off and point it at Recently Deleted (the editor-type menu's
-  // action). Nothing has been cleared yet on this device.
+  // Split a column off and point it at the Saved pane, then pick its Recently
+  // Deleted tab. Nothing has been cleared yet on this device.
   const leaf = await page.evaluate(() => {
     const h = (window as unknown as { __fewer: any }).__fewer;
     const first = h.leaves()[0];
     h.state().splitArea(first, "h");
     const other = h.leaves().find((id: string) => id !== first) as string;
-    h.state().setAreaEditor(other, "deleted");
+    h.state().setAreaEditor(other, "directories");
     return other;
   });
   const column = page.locator(`[data-leaf-id="${leaf}"]`);
   await expect(column).toBeVisible();
+  await column.getByRole("button", { name: "Recently Deleted" }).click();
   // The panel itself with its own empty state, never the "unavailable" placeholder.
   await expect(column).toContainText("Nothing here. Clearing the canvas keeps a copy here.");
   await expect(column).not.toContainText("unavailable");

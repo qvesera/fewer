@@ -11,7 +11,7 @@ import {
   type DockEdge,
 } from "@/lib/fewer/panelTree";
 import { can } from "@/lib/fewer/tiers";
-import { moveSectionInGroup, type SectionRect } from "@/lib/fewer/sidebarOrder";
+import { moveSection, type SectionRect } from "@/lib/fewer/sidebarOrder";
 import { useReorderAnimation } from "@/hooks/use-reorder-animation";
 
 /** The leaf edge the pointer is currently docking onto. */
@@ -61,17 +61,9 @@ export function startSectionDrag(editor: AreaEditor, e: React.PointerEvent) {
   });
 }
 
-/** The drag group a section belongs to ("primary", "more" or "all"), so a
- *  drag reorders only inside its own group (T-407). */
-function sectionGroupOf(id: string): string | null {
-  return document.querySelector(`[data-section-id="${id}"]`)?.getAttribute("data-section-group") ?? null;
-}
-
-/** Collect rects of the [data-section-id] elements in one drag group. */
-function collectSectionRects(group: string | null): SectionRect[] {
-  const els = document.querySelectorAll(
-    group ? `[data-section-id][data-section-group="${group}"]` : "[data-section-id]",
-  );
+/** Collect rects of every visible [data-section-id] element in the sidebar. */
+function collectSectionRects(): SectionRect[] {
+  const els = document.querySelectorAll("[data-section-id]");
   const rects: SectionRect[] = [];
   els.forEach((el) => {
     const r = el.getBoundingClientRect();
@@ -187,7 +179,7 @@ export function SectionDragLayer() {
       };
 
       if (newMode === "reorder") {
-        const rects = collectSectionRects(sectionGroupOf(prev.editor));
+        const rects = collectSectionRects();
         const filtered = rects.filter((r) => r.id !== prev.editor);
         const insertIdx = (() => {
           for (let i = 0; i < filtered.length; i++) {
@@ -196,7 +188,7 @@ export function SectionDragLayer() {
           return filtered.length;
         })();
         const currentOrder = useGraphStore.getState().sidebarOrder;
-        const newOrder = moveSectionInGroup(currentOrder, prev.editor, insertIdx);
+        const newOrder = moveSection(currentOrder, prev.editor, insertIdx);
         if (newOrder !== currentOrder) {
           animateReorder(() => setSidebarOrder(newOrder));
         }

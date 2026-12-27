@@ -55,8 +55,10 @@ describe("Sidebar rendering", () => {
     expect(screen.getByRole("button", { name: /^Import$/ })).toBeDefined();
   });
 
-  test("Connection Style section renders", () => {
+  test("Connection Style lives inside the Layout section now (T-411)", () => {
     renderSidebar();
+    // No section of its own: the one toggle sits in Layout's body.
+    expect(screen.queryByRole("button", { name: /^Connection Style$/ })).toBeNull();
     expect(screen.getByText("Connection Style")).toBeDefined();
   });
 
@@ -86,16 +88,17 @@ describe("Sidebar rendering", () => {
     expect(screen.getByText("Tags")).toBeDefined();
   });
 
-  test("T-291: Disk Usage section hidden when no file carries a size", () => {
+  test("T-411: Graph Stats section stays visible on a graph with no sizes, and Disk Usage has no section of its own", () => {
     renderSidebar({
       nodes: [
         { id: "n1", type: "folder", position: { x: 0, y: 0 }, data: { label: "src", path: "/src", type: "folder" } },
       ],
     });
+    expect(screen.getByText("Graph Stats")).toBeDefined();
     expect(screen.queryByText("Disk Usage")).toBeNull();
   });
 
-  test("T-291: Disk Usage section visible when files report sizes", () => {
+  test("T-411: Graph Stats section visible when files report sizes", () => {
     renderSidebar({
       nodes: [
         { id: "root", type: "folder", position: { x: 0, y: 0 }, data: { label: "root", path: "/root", type: "folder" } },
@@ -103,7 +106,7 @@ describe("Sidebar rendering", () => {
       ],
       edges: [{ id: "e1", source: "root", target: "f" }],
     });
-    expect(screen.getByText("Disk Usage")).toBeDefined();
+    expect(screen.getByText("Graph Stats")).toBeDefined();
   });
 
   test("Graph Stats hidden in basic mode", () => {
@@ -144,29 +147,29 @@ describe("Sidebar rendering", () => {
 describe("Sidebar info tips (T-173)", () => {
   test("every always-visible section carries an About tip", () => {
     renderSidebar();
-    for (const title of ["Files & Import", "Saved Graphs", "Layout", "Connection Style"]) {
+    for (const title of ["Files & Import", "Saved", "Layout"]) {
       expect(screen.getByRole("button", { name: `About ${title}` })).toBeDefined();
     }
   });
 
   test("focusing a tip shows its sentence and leaves the section closed", async () => {
     renderSidebar();
-    // Connection Style starts folded, unlike Files & Import, so the assertion
-    // can prove the tip opens nothing.
-    const tip = screen.getByRole("button", { name: "About Connection Style" });
-    const disclosure = screen.getByRole("button", { name: "Connection Style" });
+    // Rules starts folded, unlike Files & Import, so the assertion can prove
+    // the tip opens nothing.
+    const tip = screen.getByRole("button", { name: "About Rules" });
+    const disclosure = screen.getByRole("button", { name: "Rules" });
     expect(disclosure.getAttribute("aria-expanded")).toBe("false");
 
     act(() => tip.focus());
     const content = await screen.findByRole("tooltip");
-    expect(content.textContent).toContain("solid, dashed or dotted");
+    expect(content.textContent).toContain("If a card matches a rule");
 
     // The tip is a sibling of the disclosure, so engaging it opens nothing.
     expect(disclosure.getAttribute("aria-expanded")).toBe("false");
   });
 });
 
-describe("Sidebar beginner defaults (T-407)", () => {
+describe("Sidebar flat sections (T-412)", () => {
   const withGraph = {
     nodes: [
       { id: "root", type: "folder", position: { x: 0, y: 0 }, data: { label: "root", path: "/root", type: "folder" } },
@@ -176,38 +179,43 @@ describe("Sidebar beginner defaults (T-407)", () => {
     tags: [{ id: "t1", label: "bug", color: "#f00" }],
   };
 
-  test("folds the Pro tools under More panels and keeps the essentials in the primary group", () => {
-    withSecureLocalStorage(() => {
-      const { container } = renderSidebar(withGraph);
-      expect(screen.getByText("More panels")).toBeDefined();
-      const primary = [...container.querySelectorAll('[data-section-group="primary"]')].map((el) => el.getAttribute("data-section-id"));
-      const more = [...container.querySelectorAll('[data-section-group="more"]')].map((el) => el.getAttribute("data-section-id"));
-      expect(primary).toEqual(expect.arrayContaining(["file", "layout", "directories", "gallery"]));
-      expect(primary).not.toContain("rules");
-      expect(more).toEqual(expect.arrayContaining(["analytics", "usage", "rules"]));
-    });
+  test("renders every section flat, with no More panels group and no Show all link", () => {
+    const { container } = renderSidebar(withGraph);
+    expect(screen.queryByText("More panels")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show all" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Group panels" })).toBeNull();
+    const ids = [...container.querySelectorAll("[data-section-id]")].map((el) => el.getAttribute("data-section-id"));
+    expect(ids).toEqual(["file", "directories", "layout", "tags", "rules", "analytics"]);
   });
 
-  test("More panels opens on click and remembers the choice", () => {
-    withSecureLocalStorage(() => {
-      renderSidebar(withGraph);
-      const header = screen.getByText("More panels").closest('[role="button"]') as HTMLElement;
-      expect(header.getAttribute("aria-expanded")).toBe("false");
-      act(() => header.click());
-      expect(header.getAttribute("aria-expanded")).toBe("true");
-      expect(window.localStorage.getItem("fewer-sidebar-more-open")).toBe("true");
-    });
+  test("the Saved section carries Saved Graphs, Gallery and Recently Deleted as tabs", () => {
+    const { container } = renderSidebar({ ...withGraph, clearedSnapshots: [] });
+    expect(screen.getByText("Saved")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Saved Graphs" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Gallery" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Recently Deleted" })).toBeDefined();
+
+    // Recently Deleted keeps its own empty state inside the tab.
+    act(() => screen.getByRole("button", { name: "Recently Deleted" }).click());
+    expect(screen.getByText(/Nothing here\. Clearing the canvas keeps a copy here\./)).toBeDefined();
+
+    // Gallery renders its own Graphs/Themes switch when its tab is picked. The
+    // visited tabs stay mounted, hidden, so their rows survive (T-413).
+    act(() => screen.getByRole("button", { name: "Gallery" }).click());
+    expect(screen.getByRole("group", { name: "Gallery view" })).toBeDefined();
+    const hiddenNow = [...container.querySelectorAll("div[hidden]")];
+    expect(hiddenNow.some((el) => el.textContent?.includes("Nothing here. Clearing the canvas keeps a copy here."))).toBe(true);
   });
 
-  test("Show all panels renders the flat list with a way back to grouping", () => {
-    withSecureLocalStorage(() => {
-      const { container } = renderSidebar({ ...withGraph, sidebarShowAllPanels: true });
-      expect(screen.queryByText("More panels")).toBeNull();
-      expect(screen.getByRole("button", { name: "Group panels" })).toBeDefined();
-      expect(container.querySelectorAll('[data-section-group="all"]').length).toBeGreaterThan(3);
-      act(() => screen.getByRole("button", { name: "Group panels" }).click());
-      expect(useGraphStore.getState().sidebarShowAllPanels).toBe(false);
-    });
+  test("the account menu trigger switches the Saved pane back to Saved Graphs", () => {
+    const { container } = renderSidebar({ ...withGraph, clearedSnapshots: [] });
+    act(() => screen.getByRole("button", { name: "Recently Deleted" }).click());
+    expect(screen.getByText(/Nothing here\. Clearing the canvas keeps a copy here\./)).toBeDefined();
+
+    act(() => useGraphStore.setState({ savedGraphsExpandTrigger: 1 }));
+    // Back on Saved Graphs: the Recently Deleted tab is hidden now, not gone.
+    const hiddenAfter = [...container.querySelectorAll("div[hidden]")];
+    expect(hiddenAfter.some((el) => el.textContent?.includes("Nothing here. Clearing the canvas keeps a copy here."))).toBe(true);
   });
 
   test("the quick start card shows only on an empty canvas once the tour is dismissed", () => {
@@ -245,15 +253,3 @@ describe("Sidebar beginner defaults (T-407)", () => {
     }
   });
 });
-
-/** Run with a clean per-device More panels key and restore it afterwards. */
-function withSecureLocalStorage(fn: () => void) {
-  const previous = window.localStorage.getItem("fewer-sidebar-more-open");
-  window.localStorage.removeItem("fewer-sidebar-more-open");
-  try {
-    fn();
-  } finally {
-    if (previous === null) window.localStorage.removeItem("fewer-sidebar-more-open");
-    else window.localStorage.setItem("fewer-sidebar-more-open", previous);
-  }
-}

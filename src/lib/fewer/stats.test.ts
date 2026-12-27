@@ -31,3 +31,24 @@ test("computeStats counts symlink nodes separately from files/folders", () => {
   expect(stats.totalFiles).toBe(2);  // links to files count as files
   expect(stats.totalSymlinks).toBe(2);
 });
+
+test("computeStats reports bytes per category and skips excluded ids", () => {
+  const nodes = [
+    makeNode("root", { type: "folder" }),
+    makeNode("a.ts", { category: "code", size: 800 }),
+    makeNode("b.png", { category: "image", size: 150 }),
+    makeNode("c.ts", { category: "code", size: 50 }),
+  ];
+  const all = computeStats(nodes, []);
+  expect(all.bytesByCategory.code).toBe(850);
+  expect(all.bytesByCategory.image).toBe(150);
+
+  // `exclude` is what a filtered pane hides: the same call answers "what is
+  // shown right now" (T-411).
+  const visible = computeStats(nodes, [], new Set(["b.png"]));
+  expect(visible.totalFiles).toBe(2);
+  expect(visible.totalSize).toBe(850);
+  expect(visible.byCategory.image).toBe(0);
+  expect(visible.bytesByCategory.image).toBe(0);
+  expect(visible.totalFolders).toBe(1);
+});

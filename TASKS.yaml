@@ -11254,27 +11254,39 @@ tasks:
   session_count: 0
 - id: "T-385"
   title: "Per-tier card colors: user-chosen colors for main folders, subfolders, files and deeper hierarchy levels"
-  status: "backlog"
+  status: "done"
   type: "feat"
   area: "theme"
   tier: 1
   estimate_min: 960
   estimate_basis: "cli"
   issue: 842
-  pr: null
+  pr: 923
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-22T20:54:17Z"
-  notes: ["2026-12-22T21:02:37Z · #207/T-032 (automatic depth gradient by hierarchy) was closed wontfix; this is the explicit ask: user-chosen colors per hierarchy tier (main folders, subfolders, files, deeper nested levels) instead of one folderBg/fileBg pair. Today CustomTheme in src/lib/fewer/types.ts carries single folder*/file* slots applied as --fewer-* CSS vars; CustomNode paints from them and graphRenderer.ts reads the same vars for SVG/PNG export (around line 940), so per-node colors must reach the export renderer. Two traps: (1) nodes carry data.depth from treeToGraph/addNode, but moveNode in src/store/slices/graph/nodes/creation.ts:438 does not recompute depth for a moved subtree, so colors go stale after a reparent: derive level from the edge tree at render or recompute on move; (2) reuse the themeEditor.ts slotContrast check against each tier color and keep light/dark/custom modes working. UI: a Card colors by level section in ThemeEditorDialog (folder/file per depth with a depth+ overflow slot), defaulting to the current flat colors so existing themes and snapshots are unchanged; the new optional field must round-trip through saved/shared themes and .fwr. Keep tag rings and group frames intact. Reuse the #373 group color picker pattern."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  notes: ["2026-12-22T21:02:37Z · #207/T-032 (automatic depth gradient by hierarchy) was closed wontfix; this is the explicit ask: user-chosen colors per hierarchy tier (main folders, subfolders, files, deeper nested levels) instead of one folderBg/fileBg pair. Today CustomTheme in src/lib/fewer/types.ts carries single folder*/file* slots applied as --fewer-* CSS vars; CustomNode paints from them and graphRenderer.ts reads the same vars for SVG/PNG export (around line 940), so per-node colors must reach the export renderer. Two traps: (1) nodes carry data.depth from treeToGraph/addNode, but moveNode in src/store/slices/graph/nodes/creation.ts:438 does not recompute depth for a moved subtree, so colors go stale after a reparent: derive level from the edge tree at render or recompute on move; (2) reuse the themeEditor.ts slotContrast check against each tier color and keep light/dark/custom modes working. UI: a Card colors by level section in ThemeEditorDialog (folder/file per depth with a depth+ overflow slot), defaulting to the current flat colors so existing themes and snapshots are unchanged; the new optional field must round-trip through saved/shared themes and .fwr. Keep tag rings and group frames intact. Reuse the #373 group color picker pattern.", "2026-12-26T12:01:57Z · v0.14.0 train: per-tier card colors, scope and traps are in the 2026-12-22 note on this row"]
+  sessions:
+  - start: "2026-12-26T12:07:27Z"
+    end: "2026-12-26T12:27:51Z"
+    measured: true
+    note: "Card colors by level: 5 depth slots per kind (4+ overflow), edge-tree level (no stale data.depth), DOM vars + pre-paint script, graphRenderer export fill, editor section with per-slot contrast, docs + changelog + migration 0101 reseed; 3099 unit/component tests, lint/tsc/build green"
+    proof: ["8ca4026e", "375cbec3"]
+    effort: {commits: 2, files: 18, insertions: 4455, deletions: 15}
+  - start: "2026-12-26T13:58:00Z"
+    end: "2026-12-26T14:32:59Z"
+    measured: true
+    note: "Contrast follow-up: per-card ink derived from the card body (4.5:1 text, 3:1 icons, body-hue border), canvas via inherited custom properties, export via per-card palette, data-theme kept in sync, docs/changelog/reseed; 3108 tests, lint/tsc/build green"
+    proof: ["73df14ec"]
+    effort: {commits: 1, files: 15, insertions: 400, deletions: 34}
+  spent_min: 55
+  session_count: 2
 - id: "T-386"
   title: "Release 0.11.0: cut the changelog, bump the version and promote dev to main"
   status: "done"
@@ -11919,3 +11931,207 @@ tasks:
     effort: {commits: 1, files: 1, insertions: 8, deletions: 8}
   spent_min: 31
   session_count: 3
+- id: "T-408"
+  title: "Custom theme dialog rework: theme identity, live preview, tabs, anchored slot editor, opacity slider, theme undo/redo, contrast audit"
+  status: "done"
+  type: "feat"
+  area: "ux"
+  tier: 1
+  estimate_min: 900
+  estimate_basis: "cli"
+  issue: 924
+  pr: 925
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-26T15:39:53Z"
+  notes: ["2026-12-26T15:40:35Z · A1 scope: identity header, pinned preview with slot highlighting, tabs (Canvas/Folder/File/Depth), anchored slot editor with a real opacity slider, theme-wide undo/redo, contrast audit with Fix all, depth tab rework; replaces per-section undo. Stacked on T-385 (PR #923) since it rewrites the same file."]
+  sessions:
+  - start: "2026-12-26T15:52:35Z"
+    end: "2026-12-26T15:58:20Z"
+    measured: true
+    note: "Theme dialog rework (A1): identity header with dirty dot, whole-theme undo/redo, pinned preview with slot highlighting, Canvas/Folder/File/Depth tabs, quiet slot rows, anchored editor with real opacity slider and Solid/Gradient switch, contrast audit with Fix all, reset confirmation; per-section undo removed; docs + README + changelog + reseed; 3112 unit/component tests, lint/tsc/build green"
+    proof: ["18d1d7e5"]
+    effort: {commits: 1, files: 13, insertions: 1737, deletions: 1100}
+  - start: "2026-12-26T19:07:10Z"
+    end: "2026-12-26T19:19:32Z"
+    measured: true
+    note: "Preview highlight fix: ancestor-aware dim (previewKeep/previewDim), canvas never faded, outline highlight (works on the selection ring), selection stays outlined while hovering, folder1Footer part dropped; 18 dialog tests + 24 themeUi tests, lint/tsc/build green"
+    proof: ["fe0500d0"]
+    effort: {commits: 1, files: 5, insertions: 214, deletions: 15}
+  - start: "2026-12-26T19:37:36Z"
+    end: "2026-12-26T19:50:42Z"
+    measured: true
+    note: "Gradient editor: From/To stops with a swap button, opaque picker, Solid really clears the gradient, opacity labelled as covering both stops; empty slot editor no longer renders a hint strip; docs, changelog and reseed updated; 3114 unit/component tests, lint/tsc/build green"
+    proof: ["c4ccb751", "966a90cb"]
+    effort: {commits: 2, files: 7, insertions: 222, deletions: 80}
+  spent_min: 31
+  session_count: 3
+- id: "T-409"
+  title: "Depth colours: gradients on depth slots and computed depth ramps in the preset themes"
+  status: "done"
+  type: "feat"
+  area: "theme"
+  tier: 1
+  estimate_min: 600
+  estimate_basis: "cli"
+  issue: 926
+  pr: 927
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-26T20:11:20Z"
+  notes: ["2026-12-26T20:12:02Z · Depth slots take gradients (migrate keeps gradient fields, per-level gradient vars + pre-paint, editor reuses the From/To stop editor, ink averaged over the gradient) and every preset gets a computed cardBgByLevel ramp (level 0 = flat body, deeper fades toward the canvas). Stacked on PR #925."]
+  sessions:
+  - start: "2026-12-26T20:20:51Z"
+    end: "2026-12-26T20:21:34Z"
+    measured: true
+    note: "Depth colours: level slots take gradients (migration keeps gradient fields, per-level -gradient vars + pre-paint, cardBgCss gradient-first chain, ink measured over the average tint, shared From/To stop editor and Solid/Gradient switch on depth rows) and all 26 presets ship a computed depth ramp (depthColorsFor); docs, changelog, reseed; 392 component + unit tests, lint/tsc/build green"
+    proof: ["8b06c2e7"]
+    effort: {commits: 1, files: 15, insertions: 543, deletions: 168}
+  - start: "2026-12-26T20:30:41Z"
+    end: "2026-12-26T20:33:15Z"
+    measured: true
+    note: "Dropped the Depth tab explainer paragraph; dialog tests, tsc and lint green"
+    proof: ["0a5ff599"]
+    effort: {commits: 1, files: 1, insertions: 0, deletions: 5}
+  spent_min: 4
+  session_count: 2
+- id: "T-410"
+  title: "Auto depth colours: generate card colours per level from the base colours (gradients included), presets switch to auto"
+  status: "done"
+  type: "feat"
+  area: "theme"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 928
+  pr: 929
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-27T06:39:46Z"
+  notes: ["2026-12-27T06:39:55Z · cardBgByLevel.auto flag; depthRamp.ts generator (gradients inherit, both stops fade toward background); effectiveCardLevelColor + cardBodyCss so cards paint auto levels from the theme; Depth tab switch, Auto/Custom badges, Follow auto; presets ship auto: true. Stacked on PR #927."]
+  sessions:
+  - start: "2026-12-27T06:55:01Z"
+    end: "2026-12-27T06:57:04Z"
+    measured: true
+    note: "Auto depth colours: cardBgByLevel.auto flag, depthRamp.ts generator (gradients inherit, both stops fade), effectiveCardLevelColor + cardBodyCss so cards paint from the theme, Depth tab switch with Auto/Custom badges and Follow auto, presets ship auto: true; docs, changelog, reseed; 394 component + unit tests, lint/tsc/build green"
+    proof: ["13441566"]
+    effort: {commits: 1, files: 22, insertions: 574, deletions: 188}
+  - start: "2026-12-27T07:07:10Z"
+    end: "2026-12-27T08:02:01Z"
+    measured: true
+    note: "Depth ramp switched to hue rotation (OKLCH, 24 degrees a level, constant lightness and chroma) with a gamut bisection in the new colorSpace.ts; opacity, gradient angle and border at 45% left alone, grey bodies unchanged; docs, changelog and the reseed migration rewritten to match; colorSpace + depthRamp + cardLevels + preset tests (2763 unit, components included), lint/tsc/build green"
+    proof: ["a032c764"]
+    effort: {commits: 1, files: 10, insertions: 307, deletions: 96}
+  spent_min: 57
+  session_count: 2
+- id: "T-411"
+  title: "Merge Graph Stats with Disk Usage in one single-column panel, fold Connection Style into Layout, and make filter UI and stats reflect the focused pane's filters"
+  status: "done"
+  type: "feat"
+  area: "ux"
+  tier: 1
+  estimate_min: 360
+  estimate_basis: "cli"
+  issue: 930
+  pr: 931
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-27T08:23:18Z"
+  notes: []
+  sessions:
+  - start: "2026-12-27T08:30:44Z"
+    end: "2026-12-27T08:46:55Z"
+    measured: true
+    note: "Merged Graph Stats and Disk Usage into one single-column panel; folded Connection Style into Layout; filter chips and stats read the focused pane's filters (toggle fix, restored override, undo, tag pruning, Shift+H); tests, docs, changelog, reseed 0102; 3173 tests, lint/tsc/build green"
+    proof: ["621855d2"]
+    effort: {commits: 1, files: 41, insertions: 4845, deletions: 609}
+  - start: "2026-12-27T09:26:43Z"
+    end: "2026-12-27T09:32:46Z"
+    measured: true
+    note: "Graph Stats split into Folders, Files and Categories tabs under the sizing switch: ranking tabs by bytes, Categories tab holds By category and By tag with filtering intact, summary card stays separate; tests, docs, changelog, 0103 reseed; 2770 + 405 tests, lint/tsc/build green"
+    proof: ["3545ec02"]
+    effort: {commits: 1, files: 7, insertions: 4127, deletions: 200}
+  spent_min: 22
+  session_count: 2
+- id: "T-412"
+  title: "Merge Gallery and Recently Deleted into Saved Graphs, drop the More panels group and the flat-sidebar setting"
+  status: "done"
+  type: "feat"
+  area: "ux"
+  tier: 1
+  estimate_min: 300
+  estimate_basis: "cli"
+  issue: 932
+  pr: 933
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#932"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-27T11:21:37Z"
+  notes: []
+  sessions:
+  - start: "2026-12-27T11:21:39Z"
+    end: "2026-12-27T11:38:42Z"
+    measured: true
+    note: "Saved Graphs, Gallery and Recently Deleted merged into one Saved section with three tabs (SavedPanel); gallery/deleted editors retired and parseTree maps them to directories; More panels group, Show all/Group panels links and the Show all panels setting removed; section drag layer and reorder use the flat order; tests, e2e, docs, changelog, 0104 reseed; 2764 + 405 tests, lint/tsc/build green"
+    proof: ["9c95820c", "#933"]
+    effort: {commits: 1, files: 36, insertions: 4166, deletions: 473}
+  spent_min: 17
+  session_count: 1
+- id: "T-413"
+  title: "Share Saved and Gallery fetches: keep tabs mounted, combine graph reads, cache listings across dock and sidebar"
+  status: "done"
+  type: "perf"
+  area: "ux"
+  tier: 1
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 934
+  pr: 935
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#934"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-27T12:58:36Z"
+  notes: []
+  sessions:
+  - start: "2026-12-27T12:58:39Z"
+    end: "2026-12-27T13:22:54Z"
+    measured: true
+    note: "Saved and Gallery tabs kept mounted (visited tabs hidden, not unmounted), galleryData.ts and savedGraphsCache.ts shared caches with TTL/in-flight dedupe/write-through, GraphsBackend.listAll (one GET /api/graphs) cuts a Saved load from 3 to 2 requests, one Sidebar per device, GALLERY_CHANGED_EVENT on publish/unshare/theme publish; tests, docs, changelog, 0105 reseed; 2777 + 415 tests, lint/tsc/build green"
+    proof: ["d414eabb", "#935"]
+    effort: {commits: 1, files: 19, insertions: 4828, deletions: 77}
+  spent_min: 24
+  session_count: 1

@@ -6,7 +6,7 @@ import { categoryHiddenNodeIds } from "@/lib/fewer/categorize";
 import { SEARCH_HISTORY_KEY, withSearchEntry } from "@/lib/fewer/searchHistory";
 import { searchHiddenNodeIds } from "@/lib/fewer/searchModel";
 import { captureViewState, leafViewStateOp, viewStateOp } from "../historySlice";
-import { activeLeafTarget } from "@/lib/fewer/panelTree";
+import { filterWriteTarget } from "@/lib/fewer/panelTree";
 // The layer merge is generic (one layer's ids in, the rest untouched), the tag
 // filter named it first; the search filter is a second caller.
 import { mergeTagHiddenLayers } from "../tags/shared";
@@ -102,7 +102,7 @@ export const createSearchSlice: SearchSliceCreator = (set, get) => ({
     // A pane can filter by category on its own (T-355): the view keeps the layer
     // and the resolver replaces the global one with it, so this writes the view
     // and never the store's hiddenIds.
-    const leafId = activeLeafTarget(get());
+    const leafId = filterWriteTarget(get(), "categoryFilter");
     if (leafId) {
       get().pushOp(
         leafViewStateOp(
@@ -147,9 +147,16 @@ export const createSearchSlice: SearchSliceCreator = (set, get) => ({
     set({ categoryFilter: cats, categoryHiddenIds: nextCatHidden, hiddenIds: finalHidden, graphVersion: get().graphVersion + 1 });
   },
   toggleCategoryFilter: (cat) => {
-    const cur = get().categoryFilter;
+    // Toggle against what the pane shows right now (its own override, else the
+    // store's layer), not the store's value: an active pane keeps its filter in
+    // viewSettings, so reading the store here could never turn a chip off.
+    const state = get();
+    const target = filterWriteTarget(state, "categoryFilter");
+    const cur = target
+      ? state.viewSettings[target]?.categoryFilter ?? state.categoryFilter
+      : state.categoryFilter;
     const next = cur.includes(cat) ? cur.filter((c) => c !== cat) : [...cur, cat];
-    get().setCategoryFilter(next);
+    state.setCategoryFilter(next);
   },
   clearCategoryFilter: () => { get().setCategoryFilter([]); },
 });

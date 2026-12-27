@@ -16,14 +16,10 @@ import {
   HardDrive,
   FolderOpen,
   SlidersHorizontal,
-  Spline,
   EyeOff,
-  History,
   Tag as TagIcon,
   Workflow,
   Layers,
-  Database,
-  Images,
 } from "lucide-react";
 import type { AreaEditor } from "@/lib/fewer/panelLayout";
 import { can } from "@/lib/fewer/tiers";
@@ -49,21 +45,13 @@ export const SECTION_CATALOG: SectionMeta[] = [
     hasContent: () => true,
   },
   {
+    // T-412: one pane for everything kept rather than edited. Saved Graphs,
+    // Gallery and Recently Deleted are its three tabs (SavedPanel); the Gallery
+    // is open to signed-out visitors and each tab renders its own empty state,
+    // so there is no tier gate on the section itself.
     id: "directories",
-    title: "Saved Graphs",
+    title: "Saved",
     icon: FolderOpen,
-    available: (s) => !!s.tier && s.tier !== "guest",
-    hasContent: (s) => !!s.tier && s.tier !== "guest",
-    requires: "Sign in",
-  },
-  {
-    // T-278: public community gallery listing (graphs and themes). Browsing and
-    // opening a graph are signed-out friendly; applying or saving a theme is
-    // gated inside the panel. Async content, so `hasContent` is always true and
-    // the panel renders its own empty/error state.
-    id: "gallery",
-    title: "Gallery",
-    icon: Images,
     available: () => true,
     hasContent: () => true,
   },
@@ -75,28 +63,11 @@ export const SECTION_CATALOG: SectionMeta[] = [
     hasContent: () => true,
   },
   {
-    id: "edges",
-    title: "Connection Style",
-    icon: Spline,
-    available: () => true,
-    hasContent: () => true,
-  },
-  {
     id: "hidden",
     title: "Hidden Cards",
     icon: EyeOff,
     available: () => true,
     hasContent: (s) => s.hiddenIds.length > 0 || (s.activeLeafHiddenIds ?? 0) > 0,
-  },
-  {
-    // T-383: canvases Clear Canvas removed, kept on this device (IndexedDB)
-    // and never uploaded. The sidebar only offers it while something is kept;
-    // a dock column always opens and the panel says "Nothing here" when empty.
-    id: "deleted",
-    title: "Recently Deleted",
-    icon: History,
-    available: () => true,
-    hasContent: (s) => (s.clearedSnapshots?.length ?? 0) > 0,
   },
   {
     id: "tags",
@@ -118,21 +89,15 @@ export const SECTION_CATALOG: SectionMeta[] = [
     requires: "Pro",
   },
   {
+    // T-411: Graph Stats absorbed Disk Usage (one single-column panel: counts,
+    // categories, tags, the disk-usage ranking and the sizing switch). Free,
+    // and free of a tier gate like the Disk Usage pane was: a graph with
+    // nodes has something to show.
     id: "analytics",
     title: "Graph Stats",
     icon: Layers,
-    available: (s) => can("graphAnalytics", s.tier),
-    hasContent: (s) => s.nodes.length > 0,
-    requires: "Pro",
-  },
-  {
-    // T-291: ranked folder/file bytes plus the card-sizing switch. Free in the
-    // sidebar like File/Hidden; docking it follows the panel workspace tier.
-    id: "usage",
-    title: "Disk Usage",
-    icon: Database,
     available: () => true,
-    hasContent: (s) => s.nodes.length > 0 && !!s.hasSizes,
+    hasContent: (s) => s.nodes.length > 0,
   },
 ];
 

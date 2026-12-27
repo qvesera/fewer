@@ -39,7 +39,7 @@ From the context menu, **Paste** on a folder pastes the clipboard contents into 
 
 ## Recently Deleted
 
-Every Clear Canvas keeps a copy of what it removed in the **Recently Deleted** section of the sidebar, on this device only (browser storage, never uploaded):
+Every Clear Canvas keeps a copy of what it removed in the **Recently Deleted** tab of the sidebar's **Saved** section, on this device only (browser storage, never uploaded):
 
 - **Restore** puts the canvas back as it was: cards, connections, tags, groups, the import baseline, the source it came from and the view it was left in (hidden cards, depth, filters). The copy then leaves the list.
 - Restoring over a canvas that already has cards asks first, and moves those cards into Recently Deleted too, so nothing is lost.

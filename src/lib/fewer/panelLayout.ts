@@ -26,16 +26,12 @@ export type PanelSide = "left" | "right";
 export const AREA_EDITOR_LABELS: Record<AreaEditor, string> = {
   graph: "Graph View",
   file: "Files & Import",
-  directories: "Saved Graphs",
+  directories: "Saved",
   layout: "Layout",
-  edges: "Connection Style",
   hidden: "Hidden Cards",
-  deleted: "Recently Deleted",
   tags: "Tags",
   rules: "Rules",
   analytics: "Graph Stats",
-  usage: "Disk Usage",
-  gallery: "Gallery",
 };
 
 export const MIN_AREA_WIDTH = 200;
@@ -67,7 +63,7 @@ interface LayoutSnapshot {
 const STORAGE_KEY = "fewer:panelLayout";
 
 const VALID_EDITORS: Set<string> = new Set([
-  "graph", "file", "directories", "layout", "edges", "hidden", "deleted", "tags", "rules", "analytics", "usage", "gallery",
+  "graph", "file", "directories", "layout", "hidden", "tags", "rules", "analytics",
 ]);
 const VALID_SIDES: Set<string> = new Set(["left", "right"]);
 

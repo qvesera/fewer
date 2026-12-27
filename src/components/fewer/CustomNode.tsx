@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useMemo, useRef, useState, useEffect, useCallback } from "react";
-import type { DragEvent as ReactDragEvent } from "react";
+import type { CSSProperties, DragEvent as ReactDragEvent } from "react";
 import { Handle, type NodeProps, NodeResizer } from "@xyflow/react";
 import { useGraphViewDirection, useGraphViewScope } from "@/hooks/use-graph-view-context";
 import {
@@ -49,6 +49,7 @@ import { getDescendants } from "@/lib/fewer/validation";
 import { CATEGORY_ICON, getHandlePositions, formatSize, providerLabelFromSource, renameSelection } from "@/lib/fewer/nodeDisplay";
 import { childRowsOf, childCountOf, nodeByIdOf, EMPTY_ROWS } from "@/lib/fewer/cardChildRows";
 import { nodeIndexOf } from "@/lib/fewer/graphIndex";
+import { cardBodyCss, cardInkVars, cardLevelOf, cardLevelSlot, hasCardLevelColors, levelInkOf } from "@/lib/fewer/cardLevels";
 import { nodeInfoRows, nodeMenuHeader, selectionCounts, selectionMenuHeader } from "@/lib/fewer/menuInfo";
 import { folderBytesOf } from "@/lib/fewer/diskUsage";
 import { isMac } from "@/lib/fewer/platform";
@@ -1333,6 +1334,38 @@ function CustomNodeImpl({
   const folderBytes = useGraphStore(
     (s) => (isFolder && s.diskUsageSizing ? folderBytesOf(id, s.nodes, s.edges) : 0),
   );
+  // Card color by hierarchy level (T-385): the level is read from the edge tree
+  // (data.depth is stale after a reparent), and the theme decides whether any
+  // level color is set, so a theme that never uses them pays nothing here.
+  // Each selector resolves its own slot: a selector that closes over another
+  // selector's value reads the previous render's level on the store write.
+  // The card body (T-410): resolved from the theme, so generated depth colours
+  // and the base gradient they inherit paint straight away, without waiting for
+  // the root variables the export reads.
+  const cardBg = useGraphStore((s) =>
+    cardBodyCss(
+      s.customTheme,
+      isFolder ? "folder" : "file",
+      hasCardLevelColors(s.customTheme) ? cardLevelSlot(cardLevelOf(id, s.edges)) : null,
+    ),
+  );
+  // Ink that follows the body (T-385): text, icons and border are derived per
+  // card body, so a dark or light level color stays readable. Custom mode only:
+  // light and dark are hand-tuned palettes with no level colors.
+  const ink = useGraphStore((s) =>
+    s.themeMode === "custom"
+      ? levelInkOf(
+          s.customTheme,
+          isFolder ? "folder" : "file",
+          hasCardLevelColors(s.customTheme) ? cardLevelSlot(cardLevelOf(id, s.edges)) : 0,
+        )
+      : null,
+  );
+  // Custom properties on the card element inherit to its whole subtree, so the
+  // card's own children follow that ink without a per-class change here.
+  const inkVars = ink
+    ? (cardInkVars(isFolder ? "folder" : "file", ink) as unknown as CSSProperties)
+    : null;
   const cardHeight = manualHeight ?? nodeHeight;
   const { toast } = useToast();
   // A folder card is a drop target for a card dragged out of any pane (T-354).
@@ -1391,7 +1424,7 @@ if (isCollapsed) {
               selected && "gm-selected-ring",
               data.symlink?.broken && "ring-1 ring-amber-400/60",
             )}
-            style={{ width: width ?? 240 }}
+            style={{ width: width ?? 240, background: cardBg, ...inkVars }}
           >
             <TagRing tags={tags} tagIds={nodeTagIds} selected={!!selected} width={width} height={height} />
             <DragGrip nodeId={id} label={data.label} />
@@ -1480,7 +1513,7 @@ if (isCollapsed) {
           selected && "gm-selected-ring",
           data.symlink?.broken && "ring-1 ring-amber-400/60",
         )}
-        style={{ height: cardHeight, background: "var(--fewer-folder-bg-gradient, var(--fewer-folder-bg))" }}
+        style={{ height: cardHeight, background: cardBg, ...inkVars }}
       >
         <TagRing tags={tags} tagIds={nodeTagIds} selected={!!selected} width={width} height={height} />
         {selected && (
@@ -1531,6 +1564,7 @@ if (isCollapsed) {
                 "flex items-center gap-2 rounded-t-xl border-b border-fewer-folder-border px-3 py-2",
                 "bg-fewer-folder-bg",
               )}
+              style={{ background: cardBg }}
             >
               <DragGrip nodeId={id} label={data.label} />
               <div
@@ -1610,6 +1644,7 @@ if (isCollapsed) {
             </div>
 <div
               className="flex items-center justify-between rounded-b-xl border-t border-fewer-folder-border px-3 py-1.5 text-2xs text-fewer-folder-subtle-text bg-fewer-folder-bg"
+              style={{ background: cardBg }}
             >
               <span className="flex items-center gap-1.5">
                 <span>{plural(childCount, "item")}</span>
@@ -1670,7 +1705,7 @@ if (isCollapsed) {
           selected && "gm-selected-ring",
           data.symlink?.broken && "ring-1 ring-amber-400/60",
         )}
-        style={{ background: "var(--fewer-file-bg-gradient, var(--fewer-file-bg))" }}
+        style={{ background: cardBg, ...inkVars }}
       >
         <TagRing tags={tags} tagIds={nodeTagIds} selected={!!selected} width={width} height={height} />
         <Handle

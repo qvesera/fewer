@@ -18,7 +18,6 @@ The gear icon in the top navbar opens **Settings**, a dialog with tabs for **Acc
 
 - **Theme mode selector**: Light / Dark / Custom (Custom is available to signed-in accounts and opens the theme editor)
 - **Show Files toggle**: show or hide file-level cards on the canvas (folders only)
-- **Show all panels**: list every sidebar section flat instead of folding the extra tools under More panels (signed in; synced with your account)
 - **Connection Motion**: **Animate Selected Connections Only** toggle: when on, the connections along the selected cards' path to the root animate in the chosen **Selected Connection Pattern** (dashed or dotted). The sidebar's **Motion** and **Pattern** controls then apply to all _other_ (non-selected) connections. When off, sidebar controls apply globally. The all-connections motion toggle lives in the sidebar (signed-in accounts), not in this dialog. Connection motion is a signed-in feature: it's hidden for signed-out users, and non-auth graphs render with static connections.
 
 ## Accessibility
@@ -80,7 +79,7 @@ Click the **Sign in** button in the top navbar to open the auth dialog. You can:
 ### Save a graph
 
 1. Sign in
-2. Click **Save** in the **Saved Graphs** sidebar section
+2. Click **Save** in the **Saved Graphs** tab of the **Saved** sidebar section
 3. Name the directory and click **Save**
 
 After the first save the panel remembers that directory: **Save changes**
@@ -93,7 +92,7 @@ Saved graphs capture the graph itself: cards, connections, and their positions. 
 
 ### Manage saved graphs
 
-The **Saved Graphs** section lists your saved graphs. Each row lets you:
+The **Saved Graphs** tab (in the sidebar's **Saved** section) lists your saved graphs. Each row lets you:
 
 - **Load** the graph (click the name)
 - **Rename** (pencil icon)

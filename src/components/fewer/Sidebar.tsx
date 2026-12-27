@@ -1,39 +1,30 @@
 "use client";
 
-import { useMemo, useState, useEffect, useRef } from "react";
+import { useMemo, useEffect, useRef } from "react";
 import { useGraphStore } from "@/store/graphStore";
 import { useGraphData, useLayoutConfig, useUiState, useViewState, useDialogState, useStoreActions } from "@/store/hooks";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
   FolderOpen,
   Trash2,
   Layers,
   HardDrive,
   SlidersHorizontal,
-  Spline,
   FilePlus,
   FolderPlus,
   EyeOff,
-  History,
   Tag as TagIcon,
   Workflow,
-  Database,
-  Images,
   PanelLeft,
   PanelRight,
-  Ellipsis,
   Sparkles,
   CirclePlay,
 } from "lucide-react";
-import type { EdgeStyle } from "@/lib/fewer/types";
 import { defaultDirection } from "@/store/slices/layoutSlice";
 import { CollapsibleSection, AnimatedConditional } from "./CollapsibleSection";
 import { HiddenNodesPanel } from "./HiddenNodesPanel";
 import { LayoutControls } from "./LayoutControls";
-import { StatsPanel, SavedGraphsPanel, TagsPanel, RulesPanel, RecentlyDeletedPanel, GalleryPanel } from ".";
-import { DiskUsagePanel } from "./DiskUsagePanel";
-import { hasDiskSizes } from "@/lib/fewer/diskUsage";
+import { StatsPanel, SavedPanel, TagsPanel, RulesPanel } from ".";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -41,18 +32,14 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { SlidingToggle } from "../ui/sliding-toggle";
 import { sectionsDockedInTree } from "@/lib/fewer/panelTree";
 import type { AreaEditor } from "@/lib/fewer/panelLayout";
 import { useActiveLeaf } from "@/hooks/use-active-leaf";
 import { NON_DOCKABLE_SECTIONS } from "./sectionRegistry";
 import { startSectionDrag } from "./SectionDragLayer";
 import { can } from "@/lib/fewer/tiers";
-import { isMorePanel, moveSectionInGroup, partitionSidebarOrder } from "@/lib/fewer/sidebarOrder";
+import { moveSection } from "@/lib/fewer/sidebarOrder";
 import { useReorderAnimation } from "@/hooks/use-reorder-animation";
-
-/** "More panels" open state is per device, not an account setting (T-407). */
-const MORE_PANELS_OPEN_KEY = "fewer-sidebar-more-open";
 
 interface SidebarProps {
   onOpenDirectory: () => void;
@@ -65,38 +52,21 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
   const { toast } = useToast();
   const activeLeaf = useActiveLeaf();
   const { nodes, edges, hiddenIds } = useGraphData();
-  const { direction, edgeStyle } = useLayoutConfig();
+  const { direction } = useLayoutConfig();
   const { selectedNodeIds } = useUiState();
   const { panelTree } = useViewState();
   const { sidebarSide, setSidebarSide, setClearCanvasConfirmOpen } = useDialogState();
-  const { setDirection, setEdgeStyle, deleteNodes } = useStoreActions();
+  const { setDirection, deleteNodes } = useStoreActions();
   const tags = useGraphStore((s) => s.tags);
   const ruleSets = useGraphStore((s) => s.ruleSets) as { rules: unknown[] }[];
-  const clearedSnapshots = useGraphStore((s) => (s.clearedSnapshots?.length ?? 0) as number);
   const hiddenPanelExpandTrigger = useGraphStore((s) => s.hiddenPanelExpandTrigger);
   const rulesPanelExpandTrigger = useGraphStore((s) => s.rulesPanelExpandTrigger);
   const savedGraphsExpandTrigger = useGraphStore((s) => s.savedGraphsExpandTrigger);
   const sidebarOrder = useGraphStore((s) => s.sidebarOrder);
   const setSidebarOrder = useGraphStore((s) => s.setSidebarOrder);
-  const sidebarShowAllPanels = useGraphStore((s) => s.sidebarShowAllPanels);
-  const setSidebarShowAllPanels = useGraphStore((s) => s.setSidebarShowAllPanels);
   const tutorialDismissed = useGraphStore((s) => s.tutorialDismissed);
   const tier = useGraphStore((s) => s.tier);
 
-  // More panels open state: hydrated after mount so SSR and the first client
-  // render agree, then remembered per device.
-  const [morePanelsOpen, setMorePanelsOpen] = useState(false);
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(MORE_PANELS_OPEN_KEY) === "true") setMorePanelsOpen(true);
-    } catch { /* ignore */ }
-  }, []);
-  const handleMorePanelsOpenChange = (next: boolean) => {
-    setMorePanelsOpen(next);
-    try {
-      localStorage.setItem(MORE_PANELS_OPEN_KEY, next ? "true" : "false");
-    } catch { /* ignore */ }
-  };
   const startTour = () => window.dispatchEvent(new Event("fewer-restart-tutorial"));
 
   // Section ids currently docked in an area: these get hidden from sidebar
@@ -144,20 +114,13 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
               if (dir === 0) return;
               e.preventDefault();
               const current = useGraphStore.getState().sidebarOrder;
-              const groupIds = current.filter((x) => isMorePanel(x) === isMorePanel(id));
-              const idx = groupIds.indexOf(id);
+              const idx = current.indexOf(id);
               if (idx === -1) return;
-              const next = moveSectionInGroup(current, id, idx + dir);
+              const next = moveSection(current, id, idx + dir);
               if (next !== current) animateReorder(() => useGraphStore.getState().setSidebarOrder(next));
             },
           },
         };
-
-  const availableEdgeStyles = useMemo(() => [
-    { value: "curved" as EdgeStyle, label: "Curved" },
-    { value: "straight" as EdgeStyle, label: "Straight" },
-    { value: "angled" as EdgeStyle, label: "Angled" },
-  ], []);
 
   const handleAddNode = (type: "file" | "folder") => {
     const selectedFolderId = selectedNodeIds.length === 1
@@ -234,33 +197,19 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
     );
   }
 
-  if (can("savedGraphs", tier) && !dockedIds.has("directories")) {
+  if (!dockedIds.has("directories")) {
     sections.directories = (
       <div ref={dirRef}>
         <CollapsibleSection
-          title="Saved Graphs"
+          title="Saved"
           icon={FolderOpen}
           forceOpen={savedGraphsExpandTrigger}
-          info="Your saved graphs: Save updates the open directory in place, Save as copy makes a new one, then reopen, rename, share or delete a saved graph later."
+          info="Everything you kept, in one place: your saved graphs (save, reopen, rename, share, delete), the community gallery of public graphs and themes, and the canvases you cleared on this device (Recently Deleted)."
           {...dragProps("directories")}
         >
-          <SavedGraphsPanel onRequireAuth={onRequireAuth} />
+          <SavedPanel onRequireAuth={onRequireAuth} focusTrigger={savedGraphsExpandTrigger} />
         </CollapsibleSection>
       </div>
-    );
-  }
-
-  if (!dockedIds.has("gallery")) {
-    sections.gallery = (
-      <CollapsibleSection
-        title="Gallery"
-        icon={Images}
-        defaultOpen={false}
-        info="Browse community graphs and themes without leaving the canvas: open a public graph onto this canvas, or apply and save a theme."
-        {...dragProps("gallery")}
-      >
-        <GalleryPanel />
-      </CollapsibleSection>
     );
   }
 
@@ -269,29 +218,10 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
       <CollapsibleSection
         title="Layout"
         icon={SlidersHorizontal}
-        info="How the tree flows and orders: vertical (top to bottom), horizontal (left to right), upward or reverse, plus the sort order, Crown Shyness spacing and display depth. With several panes open these edit the focused pane only. Organize re-runs the layout with the spacing you have set."
+        info="How the tree flows and orders: vertical (top to bottom), horizontal (left to right), upward or reverse, how connections are drawn (curved, straight or angled), plus the sort order, Crown Shyness spacing and display depth. With several panes open these edit the focused pane only. Organize re-runs the layout with the spacing you have set."
         {...dragProps("layout")}
       >
         <LayoutControls />
-      </CollapsibleSection>
-    );
-  }
-
-  if (!dockedIds.has("edges")) {
-    sections.edges = (
-      <CollapsibleSection
-        title="Connection Style"
-        icon={Spline}
-        defaultOpen={false}
-        info="How connections are drawn: solid, dashed or dotted."
-        {...dragProps("edges")}
-      >
-        <div className="flex flex-col gap-3 w-full min-w-0">
-          <div className="space-y-1.5 w-full min-w-0">
-            <Label className="text-xs font-medium text-muted-foreground">Style</Label>
-            <SlidingToggle options={availableEdgeStyles} value={activeLeaf?.resolved.edgeStyle ?? edgeStyle} onValueChange={(v) => { if (activeLeaf) useGraphStore.getState().updateViewSettings(activeLeaf.leafId, { edgeStyle: v as EdgeStyle }); else setEdgeStyle(v as EdgeStyle); }} />
-          </div>
-        </div>
       </CollapsibleSection>
     );
   }
@@ -330,33 +260,17 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
 
   if (!dockedIds.has("analytics")) {
     sections.analytics = (
-      <AnimatedConditional show={can("graphAnalytics", tier) && nodes.length > 0} delay={100}>
+      <AnimatedConditional show={nodes.length > 0} delay={100}>
         <CollapsibleSection
           title="Graph Stats"
           icon={Layers}
           defaultOpen={false}
-          info="What is on the canvas right now: cards by type, depth, and the tags in use."
+          info="What is on the canvas right now and where the bytes are: folders and files, cards by type and tag (click one to filter the focused pane), and the disk-usage ranking with the switch that sizes folder cards by it."
           {...dragProps("analytics")}
         >
           <StatsPanel />
         </CollapsibleSection>
       </AnimatedConditional>
-    );
-  }
-
-  // T-291: the pane is only meaningful where files report sizes (a folder,
-  // archive or index import); a pasted tree or script has nothing to rank.
-  if (!dockedIds.has("usage") && hasDiskSizes(nodes)) {
-    sections.usage = (
-      <CollapsibleSection
-        title="Disk Usage"
-        icon={Database}
-        defaultOpen={false}
-        info="Where the bytes are: folders and files ranked by size, and the switch that sizes folder cards by their disk usage."
-        {...dragProps("usage")}
-      >
-        <DiskUsagePanel />
-      </CollapsibleSection>
     );
   }
 
@@ -385,34 +299,20 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
     }
   }
 
-  // T-383: cleared canvases kept on this device (IndexedDB). Only shown while
-  // something is kept, so a fresh canvas has no empty section to scroll past.
-  if (!dockedIds.has("deleted") && clearedSnapshots > 0) {
-    sections.deleted = (
-      <CollapsibleSection
-        title="Recently Deleted"
-        icon={History}
-        badge={String(clearedSnapshots)}
-        defaultOpen={false}
-        info="Canvases cleared from this device. Restore one to put it back on the canvas, or delete it forever. Kept locally, never uploaded."
-        {...dragProps("deleted")}
-      >
-        <RecentlyDeletedPanel />
-      </CollapsibleSection>
-    );
-  }
-
-  // Only sections that will actually paint count toward the sidebar lists and
-  // the More panels badge. Graph Stats keeps its AnimatedConditional mount but
-  // is left out until there is a graph to summarize.
+  // T-383: cleared canvases kept on this device (IndexedDB) live in the Saved
+  // section's Recently Deleted tab (T-412), next to the saved graphs and the
+  // gallery, so there is no separate section for them.
+  //
+  // Only sections that will actually paint count toward the sidebar list. Graph
+  // Stats keeps its AnimatedConditional mount but is left out until there is a
+  // graph to summarize.
   const orderedIds = sidebarOrder.filter((id) => {
     if (!sections[id]) return false;
-    if (id === "analytics") return can("graphAnalytics", tier) && nodes.length > 0;
+    if (id === "analytics") return nodes.length > 0;
     return true;
   });
-  const { primary, more } = partitionSidebarOrder(orderedIds);
-  const renderSection = (id: AreaEditor, group: string) => (
-    <div key={id} data-section-id={id} data-section-group={group}>{sections[id]}</div>
+  const renderSection = (id: AreaEditor) => (
+    <div key={id} data-section-id={id}>{sections[id]}</div>
   );
   const showQuickStart = nodes.length === 0 && tutorialDismissed;
 
@@ -457,45 +357,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
             </div>
           </div>
         )}
-        {sidebarShowAllPanels ? (
-          <>
-            {orderedIds.map((id) => renderSection(id, "all"))}
-            <button
-              type="button"
-              onClick={() => setSidebarShowAllPanels(false)}
-              className="flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-2xs text-muted-foreground hover:text-foreground cursor-pointer"
-            >
-              Group panels
-            </button>
-          </>
-        ) : (
-          <>
-            {primary.map((id) => renderSection(id, "primary"))}
-            {more.length > 0 && (
-              <CollapsibleSection
-                title="More panels"
-                icon={Ellipsis}
-                badge={String(more.length)}
-                open={morePanelsOpen}
-                onOpenChange={handleMorePanelsOpenChange}
-                info="Connections, tags, rules, graph stats and disk usage, folded away until you need them."
-                headerAction={
-                  <button
-                    type="button"
-                    onClick={() => setSidebarShowAllPanels(true)}
-                    className="rounded px-1.5 py-0.5 text-2xs text-muted-foreground hover:bg-muted/50 hover:text-foreground cursor-pointer"
-                  >
-                    Show all
-                  </button>
-                }
-              >
-                <div className="flex w-full min-w-0 flex-col gap-3">
-                  {more.map((id) => renderSection(id, "more"))}
-                </div>
-              </CollapsibleSection>
-            )}
-          </>
-        )}
+        {orderedIds.map((id) => renderSection(id))}
         {!showQuickStart && (
           <button
             type="button"

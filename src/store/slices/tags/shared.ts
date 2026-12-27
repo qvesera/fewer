@@ -70,3 +70,47 @@ export function mergeTagHiddenLayers(
   const baseHidden = hiddenIds.filter((id) => !prevTagSet.has(id) || others.has(id));
   return [...new Set([...baseHidden, ...nextTagHidden])];
 }
+
+/** The slice of a per-view settings map the tag filter helpers rewrite. */
+type ViewTagFilters = Record<string, { tagFilter?: string[] } | undefined>;
+
+/**
+ * Rewrite every view's own tag filter (T-355) through `rewrite`; a view whose
+ * list comes back unchanged keeps its object, and nothing touched returns the
+ * map by identity.
+ */
+function rewriteViewTagFilters(
+  viewSettings: ViewTagFilters,
+  rewrite: (ids: string[]) => string[],
+): ViewTagFilters {
+  let changed = false;
+  const out: ViewTagFilters = {};
+  for (const [leafId, vs] of Object.entries(viewSettings ?? {})) {
+    const cur = vs?.tagFilter;
+    const next = cur ? rewrite(cur) : cur;
+    if (!cur || next === cur) {
+      out[leafId] = vs;
+      continue;
+    }
+    changed = true;
+    out[leafId] = { ...vs, tagFilter: next };
+  }
+  return changed ? out : viewSettings;
+}
+
+/**
+ * Drop a deleted tag from every pane's own tag filter. Without this a pane that
+ * filtered by that tag keeps its override, and the resolver hides every card on
+ * behalf of a tag that no longer exists.
+ */
+export function stripTagFromViewSettings(
+  viewSettings: ViewTagFilters,
+  tagId: string,
+): ViewTagFilters {
+  return rewriteViewTagFilters(viewSettings, (ids) => (ids.includes(tagId) ? ids.filter((t) => t !== tagId) : ids));
+}
+
+/** Release every pane's own tag filter (tier downgrade: no chip left to clear). */
+export function clearViewTagFilters(viewSettings: ViewTagFilters): ViewTagFilters {
+  return rewriteViewTagFilters(viewSettings, (ids) => (ids.length > 0 ? [] : ids));
+}

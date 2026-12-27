@@ -263,9 +263,9 @@ describe("dockLeaf (drag a section onto a leaf edge)", () => {
     expect(isSplit(top) && top.dir).toBe("v");
     expect(leafList(top).map((l) => l.area.editor)).toEqual(["tags", "graph"]);
 
-    const bottom = dockLeaf(root, root.area.id, "bottom", "usage");
+    const bottom = dockLeaf(root, root.area.id, "bottom", "analytics");
     expect(isSplit(bottom) && bottom.dir).toBe("v");
-    expect(leafList(bottom).map((l) => l.area.editor)).toEqual(["graph", "usage"]);
+    expect(leafList(bottom).map((l) => l.area.editor)).toEqual(["graph", "analytics"]);
   });
 
   it("splits only the target leaf: a middle leaf docks between its neighbours, the rest untouched", () => {
@@ -334,7 +334,7 @@ describe("dockGrid", () => {
 
   it("the 8-pane right-edge docking chain is 8 columns and needs 1628px at the 200px minimum", () => {
     let tree: PanelNode = defaultTree();
-    const editors = ["file", "directories", "tags", "edges", "deleted", "usage", "directories"] as const;
+    const editors = ["file", "directories", "tags", "rules", "hidden", "analytics", "directories"] as const;
     for (const editor of editors) {
       const leaves = leafList(tree);
       tree = dockLeaf(tree, leaves[leaves.length - 1].area.id, "right", editor);
@@ -375,8 +375,8 @@ describe("dockBandRect", () => {
   });
 });
 
-describe("T-291: the disk-usage editor is dockable", () => {
-  it("a saved layout with a Disk Usage pane survives parseTree", () => {
+describe("T-411: retired editors migrate into the merged panels", () => {
+  it("a saved Disk Usage pane opens as Graph Stats", () => {
     const saved = {
       kind: "split",
       dir: "h",
@@ -386,13 +386,52 @@ describe("T-291: the disk-usage editor is dockable", () => {
     };
     const tree = parseTree(saved as never)!;
     expect(tree).not.toBeNull();
-    expect(leafList(tree).map((l) => l.area.editor)).toEqual(["graph", "usage"]);
+    expect(leafList(tree).map((l) => l.area.editor)).toEqual(["graph", "analytics"]);
   });
 
-  it("dockLeaf accepts it like any other section", () => {
+  it("a saved Connection Style pane opens as Layout", () => {
+    const saved = {
+      kind: "split",
+      dir: "h",
+      ratio: 0.75,
+      first: { kind: "leaf", area: { id: "primary", width: 480, editor: "graph" }, primary: true },
+      second: { kind: "leaf", area: { id: "edges-1", width: 280, editor: "edges" } },
+    };
+    const tree = parseTree(saved as never)!;
+    expect(tree).not.toBeNull();
+    expect(leafList(tree).map((l) => l.area.editor)).toEqual(["graph", "layout"]);
+  });
+
+  it("T-412: a saved Gallery pane opens as Saved", () => {
+    const saved = {
+      kind: "split",
+      dir: "h",
+      ratio: 0.75,
+      first: { kind: "leaf", area: { id: "primary", width: 480, editor: "graph" }, primary: true },
+      second: { kind: "leaf", area: { id: "gallery-1", width: 280, editor: "gallery" } },
+    };
+    const tree = parseTree(saved as never)!;
+    expect(tree).not.toBeNull();
+    expect(leafList(tree).map((l) => l.area.editor)).toEqual(["graph", "directories"]);
+  });
+
+  it("T-412: a saved Recently Deleted pane opens as Saved", () => {
+    const saved = {
+      kind: "split",
+      dir: "h",
+      ratio: 0.75,
+      first: { kind: "leaf", area: { id: "primary", width: 480, editor: "graph" }, primary: true },
+      second: { kind: "leaf", area: { id: "deleted-1", width: 280, editor: "deleted" } },
+    };
+    const tree = parseTree(saved as never)!;
+    expect(tree).not.toBeNull();
+    expect(leafList(tree).map((l) => l.area.editor)).toEqual(["graph", "directories"]);
+  });
+
+  it("dockLeaf accepts the merged editors like any other section", () => {
     const root = defaultTree();
-    const tree = dockLeaf(root, root.area.id, "right", "usage");
-    expect(leafList(tree)[1].area.editor).toBe("usage");
+    const tree = dockLeaf(root, root.area.id, "right", "analytics");
+    expect(leafList(tree)[1].area.editor).toBe("analytics");
   });
 });
 
@@ -408,7 +447,7 @@ describe("T-278: every catalog editor survives parseTree", () => {
   // parseTree drops the whole layout for one unknown editor, so the allowlist
   // drifting from the AreaEditor union used to reset saved workspaces.
   const EDITORS: AreaEditor[] = [
-    "gallery", "file", "directories", "layout", "edges", "hidden", "deleted", "tags", "rules", "analytics", "usage",
+    "file", "directories", "layout", "hidden", "tags", "rules", "analytics",
   ];
   for (const editor of EDITORS) {
     it(`keeps a ${editor} pane`, () => {
@@ -417,9 +456,9 @@ describe("T-278: every catalog editor survives parseTree", () => {
     });
   }
 
-  it("dockLeaf accepts gallery like any other section", () => {
+  it("dockLeaf accepts the Saved editor like any other section", () => {
     const root = defaultTree();
-    const tree = dockLeaf(root, root.area.id, "right", "gallery");
-    expect(leafList(tree)[1].area.editor).toBe("gallery");
+    const tree = dockLeaf(root, root.area.id, "right", "directories");
+    expect(leafList(tree)[1].area.editor).toBe("directories");
   });
 });

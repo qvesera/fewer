@@ -1,18 +1,10 @@
 import { expect, type Page } from "@playwright/test";
 
 /**
- * T-407: open the sidebar's "More panels" group so a secondary section
- * (Connection Style, Tags, Rules, Graph Stats, Disk Usage) is on screen.
- * No-op when the group is not rendered (e.g. a saved layout hides every child).
- */
-export async function openMorePanels(page: Page): Promise<void> {
-  await openSidebarSection(page, "More panels");
-}
-
-/**
- * T-407: open a named sidebar section disclosure (Layout and the More group
- * start folded). Scoped to the visible sidebar: the app mounts a second copy
- * inside the mobile overlay.
+ * Open a named sidebar section disclosure (Layout and Rules start folded).
+ * The "More panels" group is gone (T-412): every section is a top-level row,
+ * so this is the only helper specs need. Scoped to the visible sidebar: the
+ * app mounts a second copy inside the mobile overlay.
  */
 export async function openSidebarSection(page: Page, title: string): Promise<void> {
   // The SSR markup paints before React hydrates; a click that lands first is
