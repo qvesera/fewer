@@ -19,7 +19,8 @@ import {
   levelInkFromPalette,
   levelInkOf,
 } from "./cardLevels";
-import { hexToRgb, lumaHex, toCssValue } from "./themeColors";
+import { hexToRgb, lumaHex, toCssColor, toCssValue } from "./themeColors";
+import { rotateHue } from "./colorSpace";
 import { DEFAULT_CUSTOM_THEME } from "./types";
 import type { CustomTheme, CustomThemeColor, FewerEdge } from "./types";
 
@@ -104,23 +105,23 @@ test("auto depth colours generate levels and explicit overrides still win (T-410
   const auto: CustomTheme = {
     ...DEFAULT_CUSTOM_THEME,
     background: { color: "#000000", opacity: 1 },
-    folderBg: { color: "#ff8800", opacity: 0.5 },
+    folderBg: { color: "#ff8800", opacity: 0.15 },
     cardBgByLevel: { auto: true, folder: [null, { color: "#00ff00", opacity: 1 }] },
   };
   expect(hasCardLevelColors(auto)).toBe(true);
 
   // level 0 is the flat body itself
-  expect(effectiveCardLevelColor(auto, "folder", 0)).toEqual({ color: "#ff8800", opacity: 0.5 });
+  expect(effectiveCardLevelColor(auto, "folder", 0)).toEqual({ color: "#ff8800", opacity: 0.15 });
   // the explicit override wins on level 1
   expect(effectiveCardLevelColor(auto, "folder", 1)).toEqual({ color: "#00ff00", opacity: 1 });
-  // level 2 is generated: mixed toward the canvas, opacity faded
+  // level 2 is generated: the hue turned 48 degrees, opacity untouched
   const generated = effectiveCardLevelColor(auto, "folder", 2)!;
-  expect(generated.color).not.toBe("#ff8800");
-  expect(generated.opacity).toBeCloseTo(0.5 * (1 - 0.1 * 2), 5);
+  expect(generated.color).toBe(rotateHue("#ff8800", 48));
+  expect(generated.opacity).toBe(0.15);
   // the slot CSS and the card body both resolve that generated colour
   expect(cardLevelSlotCss(auto, "folder", 2)).not.toBeNull();
   expect(cardBodyCss(auto, "folder", 2)).toBe(toCssValue(generated));
-  // a generated gradient follows the base: the file body here stays solid
+  // the file body here stays solid and turns the same way
   expect(effectiveCardLevelColor(auto, "file", 3)).toBeTruthy();
 
   // auto off: the generated levels disappear, the override stays
@@ -130,19 +131,33 @@ test("auto depth colours generate levels and explicit overrides still win (T-410
   expect(cardBodyCss(off, "folder", 2)).toBe("var(--fewer-folder-bg-gradient, var(--fewer-folder-bg))");
 });
 
-test("a gradient on the base body generates gradient levels that fade the same way (T-410)", () => {
+test("a gradient on the base body has both stops turned, the angle kept and the opacity untouched (T-410)", () => {
   const auto: CustomTheme = {
     ...DEFAULT_CUSTOM_THEME,
     background: { color: "#000000", opacity: 1 },
-    folderBg: { color: "#ff8800", opacity: 0.6, gradientTo: "#2244ff", gradientAngle: 45 },
+    folderBg: { color: "#ff8800", opacity: 0.15, gradientTo: "#2244ff", gradientAngle: 45 },
     cardBgByLevel: { auto: true },
   };
   const level2 = effectiveCardLevelColor(auto, "folder", 2)!;
-  expect(level2.gradientTo).toBeTruthy();
-  expect(level2.gradientTo).not.toBe("#2244ff"); // faded toward the canvas too
+  expect(level2.color).toBe(rotateHue("#ff8800", 48));
+  expect(level2.gradientTo).toBe(rotateHue("#2244ff", 48));
   expect(level2.gradientAngle).toBe(45);
+  expect(level2.opacity).toBe(0.15);
   // the generated gradient reaches the level variables the export reads
   expect(cardLevelGradientCss(auto, "folder", 2)).toContain("linear-gradient(45deg");
+});
+
+test("the border turns with the card hue and keeps the flat 45% (T-410)", () => {
+  const theme: CustomTheme = {
+    ...DEFAULT_CUSTOM_THEME,
+    folderBg: { color: "#ff8800", opacity: 0.15 },
+    cardBgByLevel: { auto: true },
+  };
+  // level 0 keeps the flat body's border
+  expect(levelInkOf(theme, "folder", 0).border).toBe("rgba(255, 136, 0, 0.45)");
+  // deeper levels keep a 45% border of their turned hue
+  expect(levelInkOf(theme, "folder", 2).border).toBe(toCssColor(rotateHue("#ff8800", 48), 0.45));
+  expect(levelInkOf(theme, "folder", 4).border).toBe(toCssColor(rotateHue("#ff8800", 96), 0.45));
 });
 
 test("a level gradient is published as its own variable and resolves first (T-409)", () => {

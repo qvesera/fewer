@@ -201,7 +201,7 @@ export function deriveCardInk(args: {
     subtle: subtle.css,
     icon: icon.css,
     // The same rule applyCustomThemeToDOM uses for the flat border: the body
-    // colour at 45%, so a level card's border follows its own hue.
+    // colour at 45%, so a level card's border follows its own (rotated) hue.
     border: toCssColor(args.body.color, 0.45),
     ratios: { text: text.ratio, subtle: subtle.ratio, icon: icon.ratio },
   };

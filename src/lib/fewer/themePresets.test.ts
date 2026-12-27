@@ -3,7 +3,8 @@ import { THEME_PRESETS } from "./themePresets";
 import { depthColorsForBody, generatedCardLevelColor } from "./depthRamp";
 import { CARD_LEVEL_SLOTS, THEME_COLOR_META, type CustomTheme, type CustomThemeColor } from "./types";
 import { deriveCardInk, effectiveCardLevelColor, INK_GLYPH_TARGET, INK_TEXT_TARGET } from "./cardLevels";
-import { lumaHex, migrateCustomTheme } from "./themeColors";
+import { migrateCustomTheme } from "./themeColors";
+import { hexToOklch } from "./colorSpace";
 
 /** Depth colours every preset ships (T-409), now generated from the flat bodies (T-410). */
 describe("preset depth colours", () => {
@@ -18,7 +19,7 @@ describe("preset depth colours", () => {
     for (const { theme } of THEME_PRESETS) {
       for (const kind of ["folder", "file"] as const) {
         const flat = kind === "folder" ? theme.folderBg : theme.fileBg;
-        const ramp = depthColorsForBody(flat, theme.background);
+        const ramp = depthColorsForBody(flat);
         expect(ramp.length).toBe(CARD_LEVEL_SLOTS);
         expect(ramp[0]).toEqual(flat);
         // the effective colour of a preset level is the generated one
@@ -27,27 +28,30 @@ describe("preset depth colours", () => {
     }
   });
 
-  it("levels stay valid colours, fade with depth, and move toward the canvas", () => {
+  it("levels turn the hue 24 degrees each and keep the flat opacity (no alpha ladder)", () => {
     for (const { name, theme } of THEME_PRESETS) {
       for (const kind of ["folder", "file"] as const) {
         const flat = kind === "folder" ? theme.folderBg : theme.fileBg;
-        const ramp = depthColorsForBody(flat, theme.background);
-        const base = lumaHex(flat.color) ?? 0;
-        const canvas = lumaHex(theme.background.color) ?? 0;
+        const ramp = depthColorsForBody(flat);
+        const base = hexToOklch(flat.color)!;
         for (let level = 0; level < CARD_LEVEL_SLOTS; level++) {
           const slot = ramp[level] as CustomThemeColor;
           expect(slot.color, `${name} ${kind} L${level}`).toMatch(/^#[0-9a-fA-F]{6}$/);
-          expect(slot.opacity, `${name} ${kind} L${level}`).toBeGreaterThan(0);
-          if (level > 0) {
-            expect(slot.opacity, `${name} ${kind} L${level}`).toBeLessThanOrEqual(ramp[level - 1].opacity);
-            const moved = Math.abs((lumaHex(slot.color) ?? 0) - base);
-            expect(moved, `${name} ${kind} L${level}`).toBeLessThanOrEqual(Math.abs(canvas - base) + 1);
+          // opacity is untouched at every level
+          expect(slot.opacity, `${name} ${kind} L${level} opacity`).toBe(flat.opacity);
+          const o = hexToOklch(slot.color)!;
+          // lightness survives the rotation (and the gamut clamp)
+          expect(Math.abs(o.l - base.l), `${name} ${kind} L${level} L`).toBeLessThan(0.01);
+          // chroma never rises; it gives way only when the hue leaves sRGB
+          expect(o.c, `${name} ${kind} L${level} C`).toBeLessThanOrEqual(base.c + 0.01);
+          // a chromatic base turns by exactly 24 degrees a level (grey bases
+          // have no hue to turn, so their hue reading is noise)
+          if (base.c >= 0.02) {
+            const expected = base.h + 24 * level;
+            const diff = Math.abs((((o.h - expected) % 360) + 540) % 360 - 180);
+            expect(diff, `${name} ${kind} L${level} hue`).toBeLessThan(2);
           }
         }
-        // deeper is closer to the canvas than shallow
-        const near = Math.abs((lumaHex(ramp[1].color) ?? 0) - canvas);
-        const deep = Math.abs((lumaHex(ramp[CARD_LEVEL_SLOTS - 1].color) ?? 0) - canvas);
-        expect(deep).toBeLessThanOrEqual(near);
       }
     }
   });
@@ -56,7 +60,7 @@ describe("preset depth colours", () => {
     for (const { name, theme } of THEME_PRESETS) {
       for (const kind of ["folder", "file"] as const) {
         const flat = kind === "folder" ? theme.folderBg : theme.fileBg;
-        const ramp = depthColorsForBody(flat, theme.background);
+        const ramp = depthColorsForBody(flat);
         for (let level = 0; level < CARD_LEVEL_SLOTS; level++) {
           const ink = deriveCardInk({
             body: ramp[level] as CustomThemeColor,

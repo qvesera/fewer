@@ -1,47 +1,48 @@
 import type { CardBgLevels, CustomTheme, CustomThemeColor } from "./types";
 import { CARD_LEVEL_SLOTS } from "./types";
-import { clampOpacity, mixHex } from "./themeColors";
+import { rotateHue } from "./colorSpace";
 
 /**
  * Depth ramps (T-409, T-410): how a card body turns into per-level card
  * colours. Shared by the presets and by a user's own auto depth colours, so
  * both produce exactly the same colours.
+ *
+ * Only the hue moves: each level turns the base colour by a fixed angle in
+ * OKLCH (constant perceptual lightness and chroma), and the gradient stops and
+ * the border turn with it. Opacity is left exactly as the base sets it, so a
+ * theme's card weight never changes with depth.
  */
 
-/** How far each deeper level's body moves toward the canvas. */
-export const DEPTH_TINT_STEP = 0.12;
-/** How much of the flat body's opacity each deeper level gives up. */
-export const DEPTH_OPACITY_FADE = 0.1;
+/** Hue rotation per level, in OKLCH degrees (constant lightness and chroma). */
+export const DEPTH_HUE_STEP = 24;
+
+/**
+ * The colour of one level: the base colour with its hue turned `DEPTH_HUE_STEP`
+ * degrees per level (level 0 untouched). Gradient stops turn with it and the
+ * angle is kept, so a gradient on the base deepens into the same hue band.
+ */
+export function depthLevelColor(body: CustomThemeColor, level: number): CustomThemeColor {
+  if (level <= 0) return { ...body };
+  const turn = DEPTH_HUE_STEP * level;
+  const slot: CustomThemeColor = { ...body, color: rotateHue(body.color, turn) };
+  if (body.gradientTo) slot.gradientTo = rotateHue(body.gradientTo, turn);
+  return slot;
+}
 
 /**
  * The ramp for one card body: level 0 is the body verbatim (gradient included),
- * and each level deeper keeps the same hue, fading it toward the canvas and
- * giving up a little opacity, so nesting reads as distance without changing the
- * theme's character. A gradient on the base is carried through: both stops fade
- * the same way and the angle is kept. The rule works on light and dark themes
- * because it always mixes toward that theme's own background.
+ * and each level deeper turns the hue, keeping opacity and gradient angle. A
+ * near-grey base has no hue to turn, so it comes back unchanged.
  */
-export function depthColorsForBody(body: CustomThemeColor, background: CustomThemeColor): CustomThemeColor[] {
-  return Array.from({ length: CARD_LEVEL_SLOTS }, (_, level) => {
-    if (level === 0) return { ...body };
-    const step = DEPTH_TINT_STEP * level;
-    const slot: CustomThemeColor = {
-      color: mixHex(body.color, background.color, step),
-      opacity: clampOpacity(body.opacity * (1 - DEPTH_OPACITY_FADE * level)),
-    };
-    if (body.gradientTo) {
-      slot.gradientTo = mixHex(body.gradientTo, background.color, step);
-      if (body.gradientAngle !== undefined) slot.gradientAngle = body.gradientAngle;
-    }
-    return slot;
-  });
+export function depthColorsForBody(body: CustomThemeColor): CustomThemeColor[] {
+  return Array.from({ length: CARD_LEVEL_SLOTS }, (_, level) => depthLevelColor(body, level));
 }
 
-/** The depth ramp for a theme: folders and files both fade with depth. */
+/** The depth ramp for a theme: folders and files both turn with level. */
 export function depthColorsFor(theme: CustomTheme): CardBgLevels {
   return {
-    folder: depthColorsForBody(theme.folderBg, theme.background),
-    file: depthColorsForBody(theme.fileBg, theme.background),
+    folder: depthColorsForBody(theme.folderBg),
+    file: depthColorsForBody(theme.fileBg),
   };
 }
 
@@ -51,8 +52,8 @@ function rampOf(theme: CustomTheme): { folder: CustomThemeColor[]; file: CustomT
   const hit = rampCache.get(theme);
   if (hit) return hit;
   const ramp = {
-    folder: depthColorsForBody(theme.folderBg, theme.background),
-    file: depthColorsForBody(theme.fileBg, theme.background),
+    folder: depthColorsForBody(theme.folderBg),
+    file: depthColorsForBody(theme.fileBg),
   };
   rampCache.set(theme, ramp);
   return ramp;

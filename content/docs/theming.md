@@ -101,12 +101,16 @@ folders and five for files: **Top level**, **Level 1**, **Level 2**, **Level 3**
 and **Level 4 and deeper**, which paints that level and everything deeper.
 
 **Generate depth colours** at the top of the tab does the work for you: level 0
-is the flat Folder Body / File Body colour, and each level deeper keeps that hue
-while fading it toward the canvas with a little less opacity, so nesting reads
-as distance. The generated colours follow live: change Folder Body, File Body or
-the Canvas Background and every level moves with it, and a gradient on the base
-is carried through (both stops fade the same way, the angle is kept). Every
-built-in preset switches this on.
+is the flat Folder Body / File Body colour, and each level deeper turns the hue
+by 24 degrees in OKLCH, at the same perceptual lightness and chroma, so the
+levels march around the colour wheel instead of getting lighter or heavier
+(the transform gives up saturation only where a rotated hue leaves sRGB, never
+lightness). The base opacity is left exactly as it is, so card weight never
+changes with depth, and each level's border takes that level's own hue at the
+flat 45%. A gradient on the base is carried through: both stops turn with the
+fill and the angle is kept. A near-grey body has no hue to turn, so it comes
+back unchanged. The generated colours follow live when you change Folder Body or
+File Body. Every built-in preset switches this on.
 
 Rows show what each level paints: **Auto** for a generated colour, **Custom**
 for one you pinned on top of auto (or **Gradient** when auto is off and the slot
