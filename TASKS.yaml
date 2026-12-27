@@ -11237,14 +11237,14 @@ tasks:
   session_count: 1
 - id: "T-384"
   title: "Research: direct Notion and Obsidian integrations (import/export scope, auth and effort)"
-  status: "triaged"
+  status: "review"
   type: "research"
   area: "import"
   tier: 1
   estimate_min: 480
   estimate_basis: "cli"
   issue: 841
-  pr: null
+  pr: 946
   internal: false
   milestone: null
   blocked_by: []
