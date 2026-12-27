@@ -12009,14 +12009,14 @@ tasks:
   session_count: 2
 - id: "T-410"
   title: "Auto depth colours: generate card colours per level from the base colours (gradients included), presets switch to auto"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "theme"
   tier: 1
   estimate_min: 480
   estimate_basis: "cli"
   issue: 928
-  pr: null
+  pr: 929
   internal: false
   milestone: null
   blocked_by: []
