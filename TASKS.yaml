@@ -12137,14 +12137,14 @@ tasks:
   session_count: 1
 - id: "T-415"
   title: "Tutorial overhaul: spotlight, grouped goals, contextual tips"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 2
   estimate_min: 900
   estimate_basis: "cli"
   issue: 939
-  pr: null
+  pr: 940
   internal: false
   milestone: null
   blocked_by: []
