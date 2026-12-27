@@ -483,4 +483,35 @@ describe("auto depth colours (T-410)", () => {
     // and that is not the flat body it would fall back to
     expect(expected).not.toBe(toCssValue(theme.folderBg));
   });
+
+  test("light and dark modes keep their own card palette when custom depth colours are on", async () => {
+    const { effectiveCardLevelColor } = await import("@/lib/fewer/cardLevels");
+    const { toCssValue } = await import("@/lib/fewer/themeColors");
+    const parent = { id: "f1", type: "folder", position: { x: 0, y: 0 }, data: FOLDER_DATA };
+    const child = {
+      id: "c1",
+      type: "folder",
+      position: { x: 0, y: 100 },
+      data: { ...FOLDER_DATA, label: "sub", path: "/src/sub" },
+    };
+    const edges = [{ id: "e1", source: "f1", target: "c1" }];
+    const depthTheme = {
+      ...initial.customTheme,
+      background: { color: "#000000", opacity: 1 },
+      folderBg: { color: "#ff8800", opacity: 0.5 },
+      cardBgByLevel: { auto: true },
+    };
+    const generated = toCssValue(effectiveCardLevelColor(depthTheme, "folder", 1)!);
+    const flat = "var(--fewer-folder-bg-gradient, var(--fewer-folder-bg))";
+
+    for (const mode of ["dark", "light"] as const) {
+      const { container, unmount } = renderNode("c1", child.data, { nodes: [parent, child], edges });
+      act(() => useGraphStore.setState({ themeMode: mode, customTheme: depthTheme }));
+      const card = container.querySelector(".gm-node-hover") as HTMLElement;
+      // the saved custom depth ramp must not paint over the built-in palette
+      expect(card.style.background).toBe(flat);
+      expect(card.style.background).not.toBe(generated);
+      unmount();
+    }
+  });
 });

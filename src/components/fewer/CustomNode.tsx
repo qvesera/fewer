@@ -1341,12 +1341,16 @@ function CustomNodeImpl({
   // selector's value reads the previous render's level on the store write.
   // The card body (T-410): resolved from the theme, so generated depth colours
   // and the base gradient they inherit paint straight away, without waiting for
-  // the root variables the export reads.
+  // the root variables the export reads. Light and dark are hand-tuned palettes
+  // with no level colors: only custom mode paints level bodies (same gate as
+  // the derived ink below), so a saved custom depth ramp cannot override them.
   const cardBg = useGraphStore((s) =>
     cardBodyCss(
       s.customTheme,
       isFolder ? "folder" : "file",
-      hasCardLevelColors(s.customTheme) ? cardLevelSlot(cardLevelOf(id, s.edges)) : null,
+      s.themeMode === "custom" && hasCardLevelColors(s.customTheme)
+        ? cardLevelSlot(cardLevelOf(id, s.edges))
+        : null,
     ),
   );
   // Ink that follows the body (T-385): text, icons and border are derived per
