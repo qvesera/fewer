@@ -7,8 +7,8 @@ Fewer lets you share graphs with anyone via a link, or with another account
 directly (membership). Three ways to share:
 
 1. **Share the current canvas** from the export toolbar (works without an account)
-2. **Share a saved graph as a link** from the "Saved Graphs" sidebar section (requires an account)
-3. **Share a saved graph with people** as members from the same section (Pro, requires an account)
+2. **Share a saved graph as a link** from the "Saved Graphs" tab of the Saved sidebar section (requires an account)
+3. **Share a saved graph with people** as members from the same tab (Pro, requires an account)
 
 ## Share the Current Graph
 
@@ -35,7 +35,7 @@ Anyone with the link can open it in their browser:
 
 If you've signed in and saved a graph (see [Settings](/docs/settings)), you can share it with more control:
 
-1. Open the **Saved Graphs** section in the sidebar
+1. Open the **Saved Graphs** tab in the sidebar's **Saved** section
 2. Click the **share** icon on a saved graph
 3. Choose access:
    - **Anyone with the link**: anyone can open the graph

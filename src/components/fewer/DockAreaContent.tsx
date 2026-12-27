@@ -10,7 +10,7 @@ import { type AreaEditor, type PanelArea } from "@/lib/fewer/panelLayout";
 import { sectionMetaById } from "./sectionRegistry";
 import { HiddenNodesPanel } from "./HiddenNodesPanel";
 import { LayoutControls } from "./LayoutControls";
-import { StatsPanel, SavedGraphsPanel, TagsPanel, RulesPanel, RecentlyDeletedPanel, GalleryPanel } from ".";
+import { StatsPanel, SavedPanel, TagsPanel, RulesPanel } from ".";
 import { useActiveLeaf } from "@/hooks/use-active-leaf";
 
 const GraphCanvasForArea = dynamic(
@@ -77,21 +77,17 @@ function SectionContent({ editor }: { editor: AreaEditor }) {
     case "file":
       return <FileSection />;
     case "directories":
-      return <SavedGraphsPanel onRequireAuth={() => useGraphStore.getState().setAuthOpen(true)} />;
+      return <SavedPanel onRequireAuth={() => useGraphStore.getState().setAuthOpen(true)} />;
     case "layout":
       return <LayoutSection />;
     case "hidden":
       return <HiddenNodesPanel />;
-    case "deleted":
-      return <RecentlyDeletedPanel />;
     case "tags":
       return <TagsPanel />;
     case "rules":
       return <RulesPanel />;
     case "analytics":
       return <StatsPanel />;
-    case "gallery":
-      return <GalleryPanel />;
     default:
       return null;
   }

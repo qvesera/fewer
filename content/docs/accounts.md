@@ -51,7 +51,7 @@ In **Settings → Account**, the **Delete account** action schedules your accoun
 ## Save a Graph
 
 1. Sign in
-2. Click **Save** in the **Saved Graphs** sidebar section
+2. Click **Save** in the **Saved Graphs** tab of the **Saved** sidebar section
 3. Name the directory and click **Save**
 
 The first save asks for a name and remembers that directory: from then on
@@ -83,7 +83,7 @@ Your app settings (layout direction, connection style, theme, card dimensions, m
 
 ## Load, Rename, Delete
 
-The **Saved Graphs** section lists your saved graphs. Each row lets you:
+The **Saved Graphs** tab (in the sidebar's **Saved** section) lists your saved graphs. Each row lets you:
 
 - **Load** the graph: click the graph name
 - **Rename**: click the pencil icon, type a new name, press Enter
