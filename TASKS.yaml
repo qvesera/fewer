@@ -11254,7 +11254,7 @@ tasks:
   session_count: 0
 - id: "T-385"
   title: "Per-tier card colors: user-chosen colors for main folders, subfolders, files and deeper hierarchy levels"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "theme"
   tier: 1
@@ -11933,7 +11933,7 @@ tasks:
   session_count: 3
 - id: "T-408"
   title: "Custom theme dialog rework: theme identity, live preview, tabs, anchored slot editor, opacity slider, theme undo/redo, contrast audit"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: 1
@@ -11974,7 +11974,7 @@ tasks:
   session_count: 3
 - id: "T-409"
   title: "Depth colours: gradients on depth slots and computed depth ramps in the preset themes"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "theme"
   tier: 1
@@ -12009,7 +12009,7 @@ tasks:
   session_count: 2
 - id: "T-410"
   title: "Auto depth colours: generate card colours per level from the base colours (gradients included), presets switch to auto"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "theme"
   tier: 1
@@ -12044,7 +12044,7 @@ tasks:
   session_count: 2
 - id: "T-411"
   title: "Merge Graph Stats with Disk Usage in one single-column panel, fold Connection Style into Layout, and make filter UI and stats reflect the focused pane's filters"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: 1
@@ -12079,7 +12079,7 @@ tasks:
   session_count: 2
 - id: "T-412"
   title: "Merge Gallery and Recently Deleted into Saved Graphs, drop the More panels group and the flat-sidebar setting"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: 1
@@ -12108,7 +12108,7 @@ tasks:
   session_count: 1
 - id: "T-413"
   title: "Share Saved and Gallery fetches: keep tabs mounted, combine graph reads, cache listings across dock and sidebar"
-  status: "review"
+  status: "done"
   type: "perf"
   area: "ux"
   tier: 1
