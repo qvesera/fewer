@@ -12044,7 +12044,7 @@ tasks:
   session_count: 2
 - id: "T-411"
   title: "Merge Graph Stats with Disk Usage in one single-column panel, fold Connection Style into Layout, and make filter UI and stats reflect the focused pane's filters"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 1
