@@ -512,3 +512,47 @@ decisions:
   accepted_by: qvesera
   evidence:
   - 'Task rows T-360 (issue #779, step B, parked, 750m) and T-361 (issue #780, step A, parked, 3000m, blocked_by T-360) carry the full plans, subtask splits and open questions. T-359 (issue #777) fixed the grip copy and the docs sentence that oversold the cross-pane drop. Counts come from this repo at ef9e19b1.'
+
+- id: 4b7d2c9e18a34f6fa0c5d1e8b3729d64
+  title: 'Obsidian is a vault-aware profile on the existing folder origin (first); Notion is a cloud provider over OAuth (later)'
+  decision: 'Obsidian stays inside the existing folder origin: a vault is a plain folder of Markdown notes whose root
+    holds an .obsidian directory with app config (hotkeys, themes, community plugins, workspace.json), so no new origin
+    and no server are needed. A vault-aware import profile adds: skip .obsidian/ and .trash/ even when includeHidden is
+    on; read YAML frontmatter tags: (and aliases:) into Fewer tags (Tag in types.ts, colours from TAG_PALETTE); turn
+    [[Note]], [[Note|alias]] and [[Note#heading]] wikilinks into edges between note cards, deduplicated, with unresolved
+    targets ignored; keep ![[file]] embeds as ordinary file cards rather than edges; and leave .canvas files (JSON
+    Canvas 1.0: nodes and edges arrays, node types text, file, link, group) for a later read as a subgraph. Export back
+    into a vault is out of the first cut. Notion is remote and belongs in the existing cloud connections system: a
+    notion value on CloudProvider (src/lib/fewer/cloud/types.ts) with an adapter registered in cloud/registry.ts,
+    reusing the connect, callback, connections, list and tree routes under src/app/api/cloud and the AES-256-GCM token
+    columns of public.cloud_connections (RLS owner-only). Notion OAuth 2.0 (authorization code, access_token plus
+    refresh_token, refresh step) matches the adapter contract (buildAuthUrl, exchangeCode, refreshToken, listChildren
+    and buildTree), so no second credential store is introduced: no paste-a-token path, no token in localStorage. The
+    provider value also needs a new migration widening the cloud_connections provider check constraint (numbered above
+    0107), and the crawl must be a queued breadth-first walk that honours Retry-After.'
+  reason: 'Costed against the code and the provider docs as of 2026-12-27. Obsidian is a parser plus one options profile
+    over code that already reads local folders (fsEntryWalk, fsHandleWalk, importOptions, fsFilters): pure helpers with
+    unit tests, no credentials, no migration, no server route, and the profile machinery T-005 studio profiles need
+    anyway. Notion cannot follow that shape: the API is remote and OAuth-gated (internal connection token, personal
+    access token, or public OAuth), a page must be explicitly shared with the connection or every request fails, and
+    the limits are 180 requests per minute per connection on non-Business plans (600 on Business and Enterprise) plus a
+    shared per-workspace budget, with data source queries near 3 per second and 429/529 responses carrying Retry-After,
+    so a large workspace is a scheduled crawl rather than a request. Reusing the cloud provider slot keeps one
+    encrypted token store and one RLS policy. Obsidian first delivers the common ask (bring my notes in) for a
+    fraction of the effort; Notion gets its own row and estimate. Nothing new is bundled: Notion is called over REST
+    with fetch (no client SDK), and the JSON Canvas spec is open.'
+  scope:
+  - src/lib/fewer/importFlow.ts
+  - src/lib/fewer/importOptions.ts
+  - src/lib/fewer/fsFilters.ts
+  - src/lib/fewer/cloud/types.ts
+  - src/lib/fewer/cloud/registry.ts
+  - supabase/migrations/
+  - content/docs/import-export.md
+  currency: active
+  source: cli
+  accepted_at: '2026-12-27T00:00:00Z'
+  accepted_by: qvesera
+  evidence:
+  - 'Task row T-384 (issue #841, milestone v0.14.0). Provider docs read 2026-12-27: help.obsidian.md/data-storage (vault is a plain folder, .obsidian config, workspace.json), jsoncanvas.org/spec/1.0 (JSON Canvas 1.0, text/file/link/group nodes, edges), developers.notion.com authorization and request-limits (auth modes, page sharing, 180 vs 600 requests per minute, Retry-After). Code read at 10d10cbb: importTypes.ts (four origins), cloud/types.ts (six providers), cloud/registry.ts, supabase/migrations/0011_cloud_connections.sql (provider check constraint, encrypted token columns, RLS). Follow-up rows filed for the Obsidian profile and the Notion provider.'
+
