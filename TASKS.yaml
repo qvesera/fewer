@@ -12254,10 +12254,10 @@ tasks:
   session_count: 2
 - id: "T-417"
   title: "Obsidian vault import profile: frontmatter tags, wikilink edges, .obsidian and .trash skip"
-  status: "backlog"
+  status: "triaged"
   type: "feat"
   area: "import"
-  tier: null
+  tier: 2
   estimate_min: 480
   estimate_basis: "cli"
   issue: 944
@@ -12267,14 +12267,20 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-27T21:23:18Z"
   notes: ["2026-12-27T21:24:44Z · Plan from the T-384 ADR: a vault profile on the existing folder origin, not a new origin. Skip .obsidian/ and .trash/ even with includeHidden on (fsFilters isSkipped); parse YAML frontmatter tags: and aliases: into Tag entries (types.ts, TAG_PALETTE colours); parse [[Note]], [[Note|alias]] and [[Note#heading]] into edges between note cards, deduplicated, unresolved targets ignored; ![[file]] embeds stay file cards; .canvas files (JSON Canvas 1.0) are a later subgraph read. Export back into a vault is out of the first cut. Pure helpers plus bun tests, docs in content/docs/import-export.md."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-28T12:29:15Z"
+    end: "2026-12-28T12:48:40Z"
+    measured: true
+    note: "Obsidian vault import profile shipped: Vault Profile option (auto/generic/obsidian) resolved inside the walk, .obsidian and .trash skipped on all four folder channels, pure obsidianVault parser (frontmatter tags, aliases, wikilinks, tag registry merge), note reads capped, wikilink edges in the store vaultLinks array merged only in useCanvasEdges."
+    proof: ["1b916c92"]
+    effort: {commits: 1, files: 21, insertions: 1386, deletions: 37}
+  spent_min: 19
+  session_count: 1
 - id: "T-418"
   title: "Notion cloud provider: OAuth connection, page and block tree adapter, rate-limit-aware crawl"
   status: "backlog"
