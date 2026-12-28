@@ -93,7 +93,7 @@ export interface FewerNodeData {
 }
 
 export type FewerNode = Node<FewerNodeData, "folder" | "file" | "groupPill">;
-export type FewerEdge = Edge<{ label?: string }, "default" | "smoothstep" | "straight">;
+export type FewerEdge = Edge<{ label?: string; relation?: "link" }, "default" | "smoothstep" | "straight">;
 
 export type LayoutDirection = "TB" | "LR" | "RL" | "BT";
 
@@ -195,6 +195,18 @@ export interface TreeEntry {
    * copied into graph nodes or serialized.
    */
   archiveBlob?: Blob;
+  /**
+   * True when the walk saw an `.obsidian` directory at the root (T-417). The
+   * raw listing knows before the hidden-files filter drops it, so the vault
+   * profile's "auto" decision reads this flag.
+   */
+  vaultDetected?: boolean;
+  /**
+   * Markdown text of a note, read by the server-side walk (the only channel
+   * that has no File handle or Blob for the leaf). Transient, like
+   * archiveBlob: the browser channels read the text through their own handle.
+   */
+  noteText?: string;
 }
 
 /** Optional File System Access handle stored on each node/item */

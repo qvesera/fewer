@@ -5,6 +5,8 @@ import type { ImportOptions } from "./importOptions";
 import { DEFAULT_IMPORT_OPTIONS } from "./importOptions";
 import { VENDORED_DIRS } from "./importOptions";
 import { isExtAllowed } from "./fsFilters";
+import { VAULT_SKIP_NAMES, effectiveVaultProfile } from "./obsidianVault";
+import type { ResolvedVaultProfile } from "./importOptions";
 import { isArchiveName } from "./archiveExpand";
 import { sortTreeFoldersFirst } from "./treeSort";
 import type { ImportProgressFn } from "./importFlow";
@@ -14,8 +16,10 @@ import { yieldToUI } from "./asyncYield";
 const READ_CHUNK = 2000;
 
 /** Segment guard shared by the file filter and the folder skeleton: hidden,
- *  vendored and depth apply to every directory on the path. */
-function pathAllowed(parts: string[], options: ImportOptions): boolean {
+ *  vendored and depth apply to every directory on the path. A vault profile
+ *  also drops `.obsidian` and `.trash` whatever includeHidden says (T-417). */
+function pathAllowed(parts: string[], options: ImportOptions, vault: ResolvedVaultProfile = "generic"): boolean {
+  if (vault === "obsidian" && parts.some((p) => VAULT_SKIP_NAMES.has(p))) return false;
   // Check hidden (applies to any path segment)
   if (!options.includeHidden && parts.some((p) => p.startsWith("."))) return false;
   // Check vendored (applies to any path segment)
@@ -27,11 +31,12 @@ function pathAllowed(parts: string[], options: ImportOptions): boolean {
 
 function filterInputFiles(
   allFiles: File[],
-  options: ImportOptions
+  options: ImportOptions,
+  vault: ResolvedVaultProfile = "generic",
 ): File[] {
   return allFiles.filter((file) => {
     const parts = file.webkitRelativePath.split("/");
-    if (!pathAllowed(parts, options)) return false;
+    if (!pathAllowed(parts, options, vault)) return false;
     // Check extension (only when includeFiles is true). An archive passes even
     // when its extension is not whitelisted, because expanding it is the whole
     // point of the option: the filter then applies to the files INSIDE it.
@@ -98,9 +103,16 @@ function buildTreeFromFileList(
   allFiles: File[],
   filteredFiles: File[],
   options: ImportOptions,
+  vault: ResolvedVaultProfile = "generic",
+  vaultDetected = false,
 ): TreeEntry {
   const rootName = allFiles[0].webkitRelativePath.split("/")[0] || "root";
-  const tree: TreeEntry = { name: rootName, type: "folder", children: [] };
+  const tree: TreeEntry = {
+    name: rootName,
+    type: "folder",
+    children: [],
+    ...(vaultDetected ? { vaultDetected: true } : {}),
+  };
 
   // Both passes sort by path so parents are processed first.
   const byPath = (a: File, b: File) =>
@@ -111,7 +123,7 @@ function buildTreeFromFileList(
   // extensions still exists on disk, so it must reach the skip-empty decision.
   for (const file of [...allFiles].sort(byPath)) {
     const parts = file.webkitRelativePath.split("/");
-    if (!pathAllowed(parts, options)) continue;
+    if (!pathAllowed(parts, options, vault)) continue;
     insertFolderPath(tree, parts.slice(1)); // drop root
   }
 
@@ -179,6 +191,13 @@ export async function pickDirectoryViaInput(
   const allFiles = Array.from(files ?? []);
   if (allFiles.length === 0) return null;
 
+  // Vault detection (T-417): the raw list still holds `.obsidian/...` paths,
+  // so "auto" resolves before the filter drops the hidden folders.
+  const vaultDetected = allFiles.some(
+    (file) => file.webkitRelativePath.split("/")[1] === ".obsidian",
+  );
+  const vault = effectiveVaultProfile(options.profile, vaultDetected);
+
   // Filter in chunks: one synchronous pass over 100k+ File objects blocks the
   // main thread for long enough that the dialog's progress bar would freeze at
   // 0%. filterInputFiles is per-file, so chunking changes nothing but the yields.
@@ -186,12 +205,12 @@ export async function pickDirectoryViaInput(
   const total = allFiles.length;
   for (let i = 0; i < total; i += READ_CHUNK) {
     const end = Math.min(i + READ_CHUNK, total);
-    filteredFiles.push(...filterInputFiles(allFiles.slice(i, end), options));
+    filteredFiles.push(...filterInputFiles(allFiles.slice(i, end), options, vault));
     onProgress?.({ phase: "Reading folder", processed: end, total });
     await yieldToUI();
   }
 
-  const tree = buildTreeFromFileList(allFiles, filteredFiles, options);
+  const tree = buildTreeFromFileList(allFiles, filteredFiles, options, vault, vaultDetected);
 
   // Expand archives BEFORE pruning empty folders: an expanded archive holds
   // real children, and pruning first would treat it as an empty directory and

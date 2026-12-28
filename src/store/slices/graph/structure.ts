@@ -175,7 +175,7 @@ export const createStructureSlice: StructureSliceCreator = (set, get) => ({
     fsHandleStore.clear();
     resetCardChildSlots();
     set({
-      nodes: [], edges: [], selectedNodeIds: [],
+      nodes: [], edges: [], vaultLinks: [], selectedNodeIds: [],
       searchQuery: "", categoryFilter: [], categoryHiddenIds: [], hiddenIds: [], renamingId: null, clipboard: null,
       // A clear is one undo step now (T-383): the history stacks and the
       // per-leaf stacks stay put, and `graphVersion` moves forward rather than

@@ -15,10 +15,12 @@ import {
   FolderX,
   FileIcon,
   Link2,
+  Notebook,
 } from "lucide-react";
 import {
   ARCHIVE_READ_LIMIT_MB,
   RELEVANT_OPTIONS,
+  VAULT_PROFILES,
   clampArchiveReadLimitMb,
   type ImportOptions,
   type OptionKey,
@@ -78,6 +80,50 @@ export function ImportOptionsPanel({
 
   return (
     <div className="space-y-4">
+      {/* Vault profile (T-417): a folder-walk concept, so the folder origin
+          only. "Auto" resolves inside the walk, because the picker opens on
+          Import, after these options were configured. */}
+      {show("profile") && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/40 p-3.5 hover:border-border/80 bg-card/10 transition-colors">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <Notebook className="h-4 w-4 text-muted-foreground/80 shrink-0" />
+            <div className="space-y-0.5">
+              <Label className="text-xs font-medium">Vault Profile</Label>
+              <p className="text-xs text-muted-foreground">
+                An Obsidian vault skips{" "}
+                <code className="font-mono text-2xs bg-muted px-1 rounded">.obsidian</code> and{" "}
+                <code className="font-mono text-2xs bg-muted px-1 rounded">.trash</code>, reads
+                frontmatter tags and turns wikilinks into links.
+              </p>
+            </div>
+          </div>
+          <div
+            role="radiogroup"
+            aria-label="Vault profile"
+            className="flex shrink-0 overflow-hidden rounded-lg border border-border/50"
+          >
+            {VAULT_PROFILES.map((p) => (
+              <button
+                key={p.value}
+                type="button"
+                role="radio"
+                aria-checked={options.profile === p.value}
+                title={p.blurb}
+                onClick={() => update({ profile: p.value })}
+                className={cn(
+                  "px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                  options.profile === p.value
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-transparent text-muted-foreground hover:bg-foreground/10",
+                )}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Max Scan Depth: a scan concept: only where Fewer enumerates a
           filesystem. A pasted file has no scan step, so this control has
           nothing to do and must not be shown. */}

@@ -144,6 +144,8 @@ function CanvasInner({ onOpenImport, onLoadSample, primary = true, leafId }: Can
   const autoHiddenIds = useGraphStore((s) => s.autoHiddenIds);
   const searchHiddenIds = useGraphStore((s) => s.searchHiddenIds);
   const tags = useGraphStore((s) => s.tags);
+  // Vault wikilink edges (T-417): never in `allEdges`, merged at the edge hook.
+  const vaultLinks = useGraphStore((s) => s.vaultLinks ?? []);
   const tier = useGraphStore((s) => s.tier);
   const graphVersion = useGraphStore((s) => s.graphVersion);
   const seedNodePositions = useGraphStore((s) => s.seedNodePositions);
@@ -494,6 +496,7 @@ function CanvasInner({ onOpenImport, onLoadSample, primary = true, leafId }: Can
   // live store state to avoid unstable reference deps.
   const { handleEdgesChange, dashArray, selectedEdgeIdsRef } = useCanvasEdges({
     onEdgesChange, setRfEdges, graphVersion, selectionVersion, allNodes, allEdges, visibleEdges: viewEdges,
+    linkEdges: vaultLinks,
     themeColors, vs, hiddenIds: effectiveHiddenIds, pillEdgeColors, animation, leafId, isActive,
   });
 

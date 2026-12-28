@@ -83,6 +83,7 @@ disk** instead, and the options are identical.
 | File Extensions | folder, archive, URL, cloud | None | Comma-separated whitelist (e.g. `ts, tsx, js`) |
 | Case-Sensitive Match | folder, archive, URL, cloud | Off | Match extensions case-sensitively |
 | Symlinks | folder only | Show as links | How the walk treats symbolic links (see below) |
+| Vault Profile | folder only | Auto | Obsidian vaults: skip `.obsidian` and `.trash`, read frontmatter tags and wikilinks (see below) |
 
 ### Max Scan Depth
 
@@ -128,6 +129,39 @@ CSV gains a `symlink_target` column and DOT marks link cards and connections.
 > picks and drag-and-drop inside the browser) cannot see symlinks: the API
 > resolves them transparently, so linked folders are walked like normal
 > folders there. The option applies to local-path imports.
+
+### Obsidian vaults
+
+An Obsidian vault is a plain folder of Markdown notes whose root holds an
+`.obsidian` directory, so it imports through **Import from disk** like any other
+folder. The **Vault Profile** option (folder imports only) adds what a vault
+needs on top:
+
+- **Auto** (default) applies the profile when the walk finds an `.obsidian`
+  directory at the root, and imports a plain folder otherwise. **Plain folder**
+  turns it off; **Obsidian vault** forces it on for a folder the walk did not
+  recognise.
+- **`.obsidian/` and `.trash/` are never imported**, whatever Include Hidden
+  Files says.
+- **Frontmatter `tags:` become Fewer tags** on the note's card. Colours come
+  from the tag palette, and a label that already exists is reused whatever its
+  case. Both the list form (`tags: [a, b]`, or a block list) and a scalar
+  (`tags: a, b`) are read, and a leading `#` is dropped.
+- **Wikilinks become links**: `[[Note]]`, `[[Note|alias]]` and
+  `[[Note#heading]]` draw a dashed connection from the linking note to the
+  linked one. Targets match by path, file name or frontmatter `aliases:` (case
+  insensitive). A target that matches nothing, or matches more than one note, is
+  ignored, and repeated links between two notes draw one connection.
+- **Embeds stay cards**: `![[file]]` is not a link.
+- Wikilinks inside code blocks or inline code are not read.
+
+Link connections are drawn at the canvas only: they are not tree edges, so
+layout, hiding, reparenting and Export Changes ignore them, and they are not
+written to saved graphs or to the SVG/PNG/JSON exports.
+
+Notes are read within a cap (1 MB per note, 2000 notes, 16 MB in total).
+Anything past a cap still imports as a plain card, and the import summary says
+how many were skipped. `.canvas` files import as ordinary file cards.
 
 ### Look Inside Archives
 

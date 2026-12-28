@@ -5,8 +5,14 @@
 
 import type { ImportOptions } from "./importOptions";
 import { VENDORED_DIRS } from "./importOptions";
+import { VAULT_SKIP_NAMES } from "./obsidianVault";
 
-export function isSkipped(name: string, options: ImportOptions): boolean {
+/**
+ * Should the walk drop this name? `vault` is the resolved profile (T-417): a
+ * vault skips `.obsidian` and `.trash` even when hidden files are included.
+ */
+export function isSkipped(name: string, options: ImportOptions, vault = false): boolean {
+  if (vault && VAULT_SKIP_NAMES.has(name)) return true;
   if (!options.includeHidden && name.startsWith(".")) return true;
   if (!options.includeVendored && VENDORED_DIRS.has(name)) return true;
   return false;
