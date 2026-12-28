@@ -12254,14 +12254,14 @@ tasks:
   session_count: 2
 - id: "T-417"
   title: "Obsidian vault import profile: frontmatter tags, wikilink edges, .obsidian and .trash skip"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "import"
   tier: 2
   estimate_min: 480
   estimate_basis: "cli"
   issue: 944
-  pr: null
+  pr: 947
   internal: false
   milestone: null
   blocked_by: []
