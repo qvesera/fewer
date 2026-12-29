@@ -12306,14 +12306,14 @@ tasks:
   session_count: 0
 - id: "T-419"
   title: "Import profile registry and built-in profiles: ignore lists in the walkers, profile picker"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "import"
   tier: 0
   estimate_min: 300
   estimate_basis: "cli"
   issue: 948
-  pr: null
+  pr: 950
   internal: false
   milestone: null
   blocked_by: []
