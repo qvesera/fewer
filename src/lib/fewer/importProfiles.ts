@@ -27,10 +27,11 @@ export const BUILTIN_PROFILE_IDS = [
   "obsidian",
   "unity",
   "unreal",
-  "gamedev",
-  "animation",
-  "frontend",
-  "backend",
+  "godot",
+  "blender",
+  "maya",
+  "houdini",
+  "nuke",
 ] as const;
 
 export type BuiltinProfileId = (typeof BUILTIN_PROFILE_IDS)[number];
@@ -94,9 +95,14 @@ export interface ImportProfile {
 }
 
 /**
- * The built-in catalogue. Everything here is data: a new project type is one
- * object, no walker change. `VENDORED_DIRS` (node_modules, dist, .git, ...)
- * applies for every profile on top of these lists.
+ * The built-in catalogue. Everything here is data: a new application is one
+ * object, no walker change. Profiles are named after the SOFTWARE that owns
+ * the tree (Obsidian, Unity, Unreal Engine, Godot, Blender, Maya, Houdini,
+ * Nuke), never after an industry or a job: generic build and dependency
+ * caches belong in `VENDORED_DIRS`, not in a profile.
+ *
+ * `VENDORED_DIRS` (node_modules, dist, .git, ...) applies for every profile on
+ * top of these lists.
  */
 export const BUILT_IN_PROFILES: readonly ImportProfile[] = [
   {
@@ -138,52 +144,47 @@ export const BUILT_IN_PROFILES: readonly ImportProfile[] = [
     label: "Unreal Engine",
     blurb: "Skips binaries, intermediates and the derived data cache",
     ignoreFolders: ["Binaries", "Intermediate", "Saved", "DerivedDataCache", ".vs", ".idea"],
-    // Studio trees run deep: content/show/seq/shot/task/step/app/version.
+    // Unreal content trees run deep: content/show/seq/shot/task/step/app/version.
     options: { maxDepth: 8 },
     detect: { anyFiles: ["*.uproject"] },
   },
   {
-    id: "gamedev",
-    label: "Game project",
-    blurb: "Engine-agnostic game project skips",
-    ignoreFolders: [
-      "Binaries",
-      "Intermediate",
-      "Saved",
-      "DerivedDataCache",
-      "Library",
-      "Temp",
-      ".vs",
-      ".idea",
-    ],
+    id: "godot",
+    label: "Godot",
+    blurb: "Skips the imported-asset and editor caches Godot writes into the project",
+    ignoreFolders: [".godot", ".import", ".mono"],
+    detect: { anyFiles: ["project.godot"] },
   },
   {
-    id: "animation",
-    label: "Animation / VFX",
-    blurb: "Skips caches, publishes and autosaves, scans deeper",
-    ignoreFolders: [
-      ".snapshot",
-      "backup",
-      "_publish",
-      "review",
-      ".autosave",
-      "renders",
-      ".swatches",
-      "swatches",
-    ],
-    options: { maxDepth: 9, symlinks: "leaf" },
+    id: "blender",
+    label: "Blender",
+    blurb: "Skips Cycles blend caches and the .blend1/.blend2 save backups",
+    ignoreFolders: ["blendcache_*"],
+    ignoreFiles: ["*.blend1", "*.blend2"],
+    detect: { anyFiles: ["*.blend"] },
   },
   {
-    id: "frontend",
-    label: "Frontend / web",
-    blurb: "Skips modern framework build caches",
-    ignoreFolders: [".nuxt", ".svelte-kit", ".parcel-cache", ".vercel", ".output"],
+    id: "maya",
+    label: "Maya",
+    blurb: "Skips swatches, autosaves and the IPR images folder",
+    ignoreFolders: ["swatches", ".mayaSwatches", "autosave", "ipimages"],
+    ignoreFiles: ["mayaRenderLog.txt"],
+    detect: { anyFiles: ["workspace.mel", "*.ma", "*.mb"] },
   },
   {
-    id: "backend",
-    label: "Backend / services",
-    blurb: "Skips virtualenvs, test caches and build output",
-    ignoreFolders: [".venv", "venv", ".tox", ".mypy_cache", ".ruff_cache", "bin", "obj", ".idea"],
+    id: "houdini",
+    label: "Houdini",
+    blurb: "Skips the backup copies Houdini keeps next to .hip files",
+    ignoreFolders: ["backup"],
+    detect: { anyFiles: ["*.hip", "*.hiplc", "*.hipnc"] },
+  },
+  {
+    id: "nuke",
+    label: "Nuke",
+    blurb: "Skips autosave folders and files",
+    ignoreFolders: [".autosave", "autosave"],
+    ignoreFiles: ["*.autosave"],
+    detect: { anyFiles: ["*.nk"] },
   },
 ];
 
@@ -192,7 +193,7 @@ export const PROFILE_CHOICES: readonly { id: string; label: string; blurb: strin
   {
     id: AUTO_PROFILE_ID,
     label: "Auto",
-    blurb: "Detects the project type at the folder root (Obsidian vault, Unity, Unreal)",
+    blurb: "Detects the application at the folder root (Obsidian, Unity, Unreal, Godot, Blender, Maya, Houdini, Nuke)",
   },
   ...BUILT_IN_PROFILES.map((p) => ({ id: p.id, label: p.label, blurb: p.blurb })),
 ];

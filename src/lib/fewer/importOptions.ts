@@ -118,6 +118,18 @@ export const VENDORED_DIRS = new Set([
   "target",
   ".gradle",
   ".maven",
+  // Language and web-framework build/dependency caches (T-419): generic enough
+  // to skip for every folder, so the import profiles stay application-specific.
+  ".venv",
+  "venv",
+  ".tox",
+  ".mypy_cache",
+  ".ruff_cache",
+  ".nuxt",
+  ".svelte-kit",
+  ".parcel-cache",
+  ".vercel",
+  ".output",
 ]);
 
 /**

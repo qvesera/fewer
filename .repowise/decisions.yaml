@@ -567,6 +567,10 @@ decisions:
     on; only the Obsidian vault keeps unconditional skips (.obsidian and .trash) plus its post-walk note pass. A
     built-in profile also presets base option values in the dialog (applyProfile). Two new folder-scope options,
     ignoreFolders and ignoreFiles, carry user and custom patterns and neutralise to [] outside the folder origin.
+    Profiles are named after the SOFTWARE that owns the tree (Obsidian, Unity, Unreal Engine, Godot, Blender, Maya,
+    Houdini, Nuke), never after an industry or a job: generic build and dependency caches belong in VENDORED_DIRS
+    (now also .nuxt, .svelte-kit, .parcel-cache, .vercel, .output, .venv, venv, .tox, .mypy_cache, .ruff_cache), not
+    in a profile.
     Custom profiles (child B, T-420) are data: their settings and ignore lists are copied into the options, so no
     registry lookup is needed server-side.'
   reason: 'The vault-only VaultProfile introduced in T-417 generalised into one concept rather than a second

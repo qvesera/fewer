@@ -83,7 +83,7 @@ disk** instead, and the options are identical.
 | File Extensions | folder, archive, URL, cloud | None | Comma-separated whitelist (e.g. `ts, tsx, js`) |
 | Case-Sensitive Match | folder, archive, URL, cloud | Off | Match extensions case-sensitively |
 | Symlinks | folder only | Show as links | How the walk treats symbolic links (see below) |
-| Import Profile | folder only | Auto | Project presets that skip that tool's noise folders (Obsidian vault, Unity, Unreal Engine, game, animation/VFX, frontend, backend; see below) |
+| Import Profile | folder only | Auto | Application presets that skip that tool's noise folders and files (Obsidian, Unity, Unreal Engine, Godot, Blender, Maya, Houdini, Nuke; see below) |
 | Ignore Folders | folder only | None | Extra folder names to skip (comma-separated, `*` and `?` wildcards). Skipped unless Include dependency &amp; build folders is on |
 | Ignore Files | folder only | None | Extra file names to skip, same wildcards and the same rule |
 
@@ -134,31 +134,37 @@ CSV gains a `symlink_target` column and DOT marks link cards and connections.
 
 ### Import profiles
 
-An import profile says what kind of project a folder is: it presets a few base
-settings and lists the folder and file names that are noise in that kind of
-project. Profiles apply to **folder imports only** (no other origin has a folder
-walk to recognise a project in), and the panel lists only what can act on the
-import you are making.
+An import profile says which application owns a folder: it presets a few base
+settings and lists the folder and file names that the application regenerates,
+so they are skipped. Profiles are named after the **software**, never after an
+industry or a job: generic build and dependency caches (`node_modules`, `dist`,
+`.next`, `.nuxt`, `.venv`, `__pycache__`, ...) are skipped for every folder
+instead. Profiles apply to **folder imports only** (no other origin has a folder
+walk to recognise an application in), and the panel lists only what can act on
+the import you are making.
 
-- **Auto** (default) reads the folder root and picks a profile: an `.obsidian`
-  directory makes it an **Obsidian vault**, `Assets` plus `ProjectSettings`
-  makes it **Unity**, and a `*.uproject` file makes it **Unreal Engine**. When
-  nothing matches, the folder imports as a plain folder.
+- **Auto** (default) reads the folder root and picks a profile from the file or
+  folder that identifies it: an `.obsidian` directory is **Obsidian**,
+  `Assets` plus `ProjectSettings` is **Unity**, a `*.uproject` file is
+  **Unreal Engine**, `project.godot` is **Godot**, a `*.blend` file is
+  **Blender**, `workspace.mel` or a `*.ma` / `*.mb` scene is **Maya**, a
+  `*.hip` / `*.hiplc` / `*.hipnc` file is **Houdini**, and a `*.nk` script is
+  **Nuke**. When nothing matches, the folder imports as a plain folder.
 - **A built-in profile** forces its skips on a folder Auto did not recognise.
-  The profile's own base settings (Unreal and Animation scan deeper, Animation
-  keeps symlinks as links) are written into the options panel, so you can see
-  and change them before importing.
+  The profile's own base settings (Unreal Engine scans to depth 8) are written
+  into the options panel, so you can see and change them before importing.
 
-| Profile | Skips (on top of `node_modules`, `dist`, `.git` and friends) |
+| Profile | Skips (on top of the shared dependency and build folders) |
 | --- | --- |
 | Plain folder | nothing |
 | Obsidian vault | `.obsidian`, `.trash` (never imported, whatever Include Hidden Files says) |
 | Unity | `Library`, `Temp`, `Obj`, `Logs`, `UserSettings`, `MemoryCaptures`, `Recordings`, `Build`, `Builds`, `.vs`, `.idea` |
 | Unreal Engine | `Binaries`, `Intermediate`, `Saved`, `DerivedDataCache`, `.vs`, `.idea` |
-| Game project | `Binaries`, `Intermediate`, `Saved`, `DerivedDataCache`, `Library`, `Temp`, `.vs`, `.idea` |
-| Animation / VFX | `.snapshot`, `backup`, `_publish`, `review`, `.autosave`, `renders`, `.swatches`, `swatches` |
-| Frontend / web | `.nuxt`, `.svelte-kit`, `.parcel-cache`, `.vercel`, `.output` |
-| Backend / services | `.venv`, `venv`, `.tox`, `.mypy_cache`, `.ruff_cache`, `bin`, `obj`, `.idea` |
+| Godot | `.godot`, `.import`, `.mono` |
+| Blender | `blendcache_*` folders; `*.blend1`, `*.blend2` save backups |
+| Maya | `swatches`, `.mayaSwatches`, `autosave`, `ipimages`; `mayaRenderLog.txt` |
+| Houdini | `backup` |
+| Nuke | `.autosave`, `autosave`; `*.autosave` files |
 
 Profile skips behave like the shared dependency folders: turn on **Include
 dependency & build folders** and they are scanned too (the Obsidian vault's

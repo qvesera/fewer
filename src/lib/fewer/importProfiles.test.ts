@@ -32,6 +32,20 @@ describe("built-in catalogue", () => {
     expect(ids).toEqual([...BUILTIN_PROFILE_IDS]);
   });
 
+  test("profiles are named after software, not an industry or a job", () => {
+    expect([...BUILTIN_PROFILE_IDS]).toEqual([
+      "generic",
+      "obsidian",
+      "unity",
+      "unreal",
+      "godot",
+      "blender",
+      "maya",
+      "houdini",
+      "nuke",
+    ]);
+  });
+
   test("every profile has a label and blurb, and presets only real option keys", () => {
     const realKeys = new Set(Object.keys(DEFAULT_IMPORT_OPTIONS));
     for (const profile of BUILT_IN_PROFILES) {
@@ -149,6 +163,15 @@ describe("detectProfileId (auto sniffing)", () => {
     expect(detectProfileId([dir("src"), file("package.json")])).toBeNull();
     expect(detectProfileId([])).toBeNull();
   });
+
+  test("each application's root marker resolves its own profile", () => {
+    expect(detectProfileId([file("project.godot")])).toBe("godot");
+    expect(detectProfileId([file("scene.blend")])).toBe("blender");
+    expect(detectProfileId([file("workspace.mel")])).toBe("maya");
+    expect(detectProfileId([file("shot.ma")])).toBe("maya");
+    expect(detectProfileId([file("geo.hip")])).toBe("houdini");
+    expect(detectProfileId([file("comp.nk")])).toBe("nuke");
+  });
 });
 
 describe("resolveImportProfile", () => {
@@ -226,10 +249,28 @@ describe("applyProfile", () => {
     expect(applied.profile).toBe("unreal");
   });
 
-  test("Animation sets its depth and symlink mode", () => {
-    const applied = applyProfile(opts({ maxDepth: 6, symlinks: "skip" }), "animation");
-    expect(applied.maxDepth).toBe(9);
-    expect(applied.symlinks).toBe("leaf");
+  test("a software profile skips its own noise folders and files", () => {
+    const godot = resolveImportProfile("godot");
+    expect(godot.skipDirs(".godot")).toBe(true);
+    expect(godot.skipDirs(".import")).toBe(true);
+    expect(godot.skipDirs("scenes")).toBe(false);
+
+    const blender = resolveImportProfile("blender");
+    expect(blender.skipDirs("blendcache_show")).toBe(true);
+    expect(blender.skipFiles("shot.blend1")).toBe(true);
+    expect(blender.skipFiles("shot.blend")).toBe(false);
+
+    const maya = resolveImportProfile("maya");
+    expect(maya.skipDirs("swatches")).toBe(true);
+    expect(maya.skipDirs("autosave")).toBe(true);
+    expect(maya.skipFiles("mayaRenderLog.txt")).toBe(true);
+
+    const houdini = resolveImportProfile("houdini");
+    expect(houdini.skipDirs("backup")).toBe(true);
+
+    const nuke = resolveImportProfile("nuke");
+    expect(nuke.skipDirs(".autosave")).toBe(true);
+    expect(nuke.skipFiles("comp.nk.autosave")).toBe(true);
   });
 
   test("auto and custom ids only set the id", () => {

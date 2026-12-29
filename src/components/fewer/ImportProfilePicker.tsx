@@ -53,7 +53,7 @@ const GROUP_LABEL_CLASS = "text-2xs uppercase tracking-wider text-muted-foregrou
 /** One line describing what the active profile does, for the panel hint. */
 function profileSummary(value: string): string {
   if (value === AUTO_PROFILE_ID) {
-    return "Detects the project type at the folder root (Obsidian vault, Unity, Unreal) and applies its skips.";
+    return "Detects the application at the folder root (Obsidian, Unity, Unreal, Godot, Blender, Maya, Houdini, Nuke) and applies its skips.";
   }
   const active = builtinProfile(value);
   if (!active) return "Custom profile: its settings and ignore lists are applied to this import.";
