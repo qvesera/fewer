@@ -12337,8 +12337,14 @@ tasks:
     note: "Follow-up: profile picker switched from a native select (OS-styled popup, unreadable in dark theme) to the app Radix Select used by the Rules editor; tests updated to drive the combobox and options."
     proof: ["2bc5abe2"]
     effort: {commits: 1, files: 2, insertions: 74, deletions: 37}
-  spent_min: 589
-  session_count: 2
+  - start: "2026-12-29T14:25:45Z"
+    end: "2026-12-29T14:29:24Z"
+    measured: true
+    note: "Built-in profiles renamed to software, not industry: Godot, Blender, Maya, Houdini and Nuke replace the game/animation/frontend/backend entries; generic language and framework caches (.nuxt, .svelte-kit, .parcel-cache, .vercel, .output, .venv, venv, .tox, .mypy_cache, .ruff_cache) moved into VENDORED_DIRS; docs, README, changelog and ADR updated."
+    proof: ["cba0ea4c"]
+    effort: {commits: 1, files: 8, insertions: 139, deletions: 74}
+  spent_min: 593
+  session_count: 3
 - id: "T-420"
   title: "Custom import profiles: settings persistence, save from settings, export and import document"
   status: "triaged"
