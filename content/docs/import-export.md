@@ -83,7 +83,9 @@ disk** instead, and the options are identical.
 | File Extensions | folder, archive, URL, cloud | None | Comma-separated whitelist (e.g. `ts, tsx, js`) |
 | Case-Sensitive Match | folder, archive, URL, cloud | Off | Match extensions case-sensitively |
 | Symlinks | folder only | Show as links | How the walk treats symbolic links (see below) |
-| Vault Profile | folder only | Auto | Obsidian vaults: skip `.obsidian` and `.trash`, read frontmatter tags and wikilinks (see below) |
+| Import Profile | folder only | Auto | Project presets that skip that tool's noise folders (Obsidian vault, Unity, Unreal Engine, game, animation/VFX, frontend, backend; see below) |
+| Ignore Folders | folder only | None | Extra folder names to skip (comma-separated, `*` and `?` wildcards). Skipped unless Include dependency &amp; build folders is on |
+| Ignore Files | folder only | None | Extra file names to skip, same wildcards and the same rule |
 
 ### Max Scan Depth
 
@@ -130,17 +132,58 @@ CSV gains a `symlink_target` column and DOT marks link cards and connections.
 > resolves them transparently, so linked folders are walked like normal
 > folders there. The option applies to local-path imports.
 
+### Import profiles
+
+An import profile says what kind of project a folder is: it presets a few base
+settings and lists the folder and file names that are noise in that kind of
+project. Profiles apply to **folder imports only** (no other origin has a folder
+walk to recognise a project in), and the panel lists only what can act on the
+import you are making.
+
+- **Auto** (default) reads the folder root and picks a profile: an `.obsidian`
+  directory makes it an **Obsidian vault**, `Assets` plus `ProjectSettings`
+  makes it **Unity**, and a `*.uproject` file makes it **Unreal Engine**. When
+  nothing matches, the folder imports as a plain folder.
+- **A built-in profile** forces its skips on a folder Auto did not recognise.
+  The profile's own base settings (Unreal and Animation scan deeper, Animation
+  keeps symlinks as links) are written into the options panel, so you can see
+  and change them before importing.
+
+| Profile | Skips (on top of `node_modules`, `dist`, `.git` and friends) |
+| --- | --- |
+| Plain folder | nothing |
+| Obsidian vault | `.obsidian`, `.trash` (never imported, whatever Include Hidden Files says) |
+| Unity | `Library`, `Temp`, `Obj`, `Logs`, `UserSettings`, `MemoryCaptures`, `Recordings`, `Build`, `Builds`, `.vs`, `.idea` |
+| Unreal Engine | `Binaries`, `Intermediate`, `Saved`, `DerivedDataCache`, `.vs`, `.idea` |
+| Game project | `Binaries`, `Intermediate`, `Saved`, `DerivedDataCache`, `Library`, `Temp`, `.vs`, `.idea` |
+| Animation / VFX | `.snapshot`, `backup`, `_publish`, `review`, `.autosave`, `renders`, `.swatches`, `swatches` |
+| Frontend / web | `.nuxt`, `.svelte-kit`, `.parcel-cache`, `.vercel`, `.output` |
+| Backend / services | `.venv`, `venv`, `.tox`, `.mypy_cache`, `.ruff_cache`, `bin`, `obj`, `.idea` |
+
+Profile skips behave like the shared dependency folders: turn on **Include
+dependency & build folders** and they are scanned too (the Obsidian vault's
+`.obsidian` and `.trash` are the one exception: never imported). Delete the
+folder yourself and nothing gets skipped.
+
+**Ignore Folders** and **Ignore Files** (Advanced Options) add your own patterns
+on top of the profile's list. Patterns are names, not paths: `Library`, `*.bak`,
+`v*_WIP`. `*` matches any run of characters and `?` one character, both matched
+case-insensitively, and everything else is literal. A folder pattern never drops
+a file and a file pattern never drops a folder. Up to 100 patterns of 120
+characters each; the same rule applies: they are honoured unless Include
+dependency & build folders is on.
+
 ### Obsidian vaults
 
 An Obsidian vault is a plain folder of Markdown notes whose root holds an
 `.obsidian` directory, so it imports through **Import from disk** like any other
-folder. The **Vault Profile** option (folder imports only) adds what a vault
-needs on top:
+folder. The **Import Profile** option picks it in **Auto** when the walk finds an
+`.obsidian` directory at the root, and the **Obsidian vault** profile forces it
+on for a folder the walk did not recognise. A plain folder imports as a plain
+folder.
 
-- **Auto** (default) applies the profile when the walk finds an `.obsidian`
-  directory at the root, and imports a plain folder otherwise. **Plain folder**
-  turns it off; **Obsidian vault** forces it on for a folder the walk did not
-  recognise.
+What the vault profile adds on top of the import:
+
 - **`.obsidian/` and `.trash/` are never imported**, whatever Include Hidden
   Files says.
 - **Frontmatter `tags:` become Fewer tags** on the note's card. Colours come

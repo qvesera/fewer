@@ -16,7 +16,8 @@ import { chunkTreeToGraph } from "@/lib/fewer/treeToGraph";
 import { resolveRootLocalPath } from "@/lib/fewer/fileOps";
 import type { TreeEntry } from "@/lib/fewer/types";
 import type { DroppedDirectorySource } from "@/lib/fewer/dropImport";
-import { applyVaultMetadata, effectiveVaultProfile } from "@/lib/fewer/obsidianVault";
+import { applyVaultMetadata } from "@/lib/fewer/obsidianVault";
+import { AUTO_PROFILE_ID } from "@/lib/fewer/importProfiles";
 import { readVaultNotes, type VaultReadSummary } from "@/lib/fewer/obsidianImport";
 import { useGraphStore } from "@/store/graphStore";
 /** Produce the tree for a dropped folder through whichever channel delivered it. */
@@ -82,12 +83,16 @@ export async function runFolderImport(
       return { ok: false, cancelled: true, title: "Import cancelled" };
     }
 
-    // Obsidian vault profile (T-417): the walk detected an `.obsidian` root and
-    // `options.profile` resolved. Read the notes now, before the graph exists,
-    // so the tags and wikilink edges can ride in with the import itself.
-    const profile = effectiveVaultProfile(options.profile, tree.vaultDetected === true);
+    // Obsidian vault profile (T-417, T-419): the vault pass runs when the
+    // profile is the Obsidian one, or when "auto" resolved to it at the walk
+    // root. `vaultDetected` is the walk's own finding: it saw `.obsidian`
+    // before its filters dropped the folder, so the tree itself no longer
+    // carries the evidence.
+    const vaultActive =
+      options.profile === "obsidian" ||
+      (options.profile === AUTO_PROFILE_ID && tree.vaultDetected === true);
     let vault: VaultReadSummary | null = null;
-    if (profile === "obsidian") {
+    if (vaultActive) {
       onProgress?.({ phase: "Reading notes" });
       vault = await readVaultNotes(tree);
       onProgress?.({ phase: "Resolving links" });

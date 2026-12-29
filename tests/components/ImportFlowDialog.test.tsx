@@ -609,3 +609,39 @@ describe("ImportFlowDialog closing mid-import", () => {
     expect(toast).not.toHaveBeenCalled();
   });
 });
+
+describe("ImportFlowDialog import profile (T-419)", () => {
+  test("the picker lists Auto and the built-in profiles", () => {
+    renderDialog();
+    const select = screen.getByLabelText("Import Profile") as HTMLSelectElement;
+    expect(select.value).toBe("auto");
+    const labels = Array.from(select.options).map((o) => o.textContent);
+    expect(labels[0]).toBe("Auto");
+    expect(labels).toContain("Unity");
+    expect(labels).toContain("Unreal Engine");
+    expect(labels).toContain("Obsidian vault");
+  });
+
+  test("picking a profile applies its base settings and remembers the id", async () => {
+    useGraphStore.setState({ advancedModeEnabled: true });
+    renderDialog();
+    const select = screen.getByLabelText("Import Profile") as HTMLSelectElement;
+    await act(async () => {
+      fireEvent.change(select, { target: { value: "unreal" } });
+    });
+    await waitFor(() => expect(useGraphStore.getState().importOptions.profile).toBe("unreal"));
+    expect(useGraphStore.getState().importOptions.maxDepth).toBe(8);
+  });
+
+  test("the step-3 summary names the active profile", async () => {
+    const interaction = userEvent.setup();
+    renderDialog();
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("Import Profile"), { target: { value: "unity" } });
+    });
+    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
+    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
+    const row = screen.getByText("Profile").closest("div")!;
+    expect(row.textContent).toContain("Unity");
+  });
+});

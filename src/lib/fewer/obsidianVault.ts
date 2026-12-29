@@ -3,7 +3,8 @@
  * profile. A vault is a plain folder of Markdown notes whose root holds an
  * `.obsidian` directory (help.obsidian.md/data-storage), so nothing here reads
  * a file: the walkers hand in the text, and every function is testable without
- * a filesystem.
+ * a filesystem. Which profile a walk runs is resolved in importProfiles.ts
+ * (T-419); its Obsidian entry is the one that sets `vaultNotePass`.
  *
  * What the profile does with a note:
  *  - frontmatter `tags:` becomes Fewer tags (see mergeTagRegistry);
@@ -16,7 +17,6 @@
 import { v4 as uuid } from "uuid";
 import type { FewerEdge, FewerNode, Tag } from "./types";
 import { TAG_PALETTE } from "./tags";
-import type { ResolvedVaultProfile, VaultProfile } from "./importOptions";
 
 /** Directories a vault profile never imports, even with includeHidden on. */
 export const VAULT_SKIP_NAMES: ReadonlySet<string> = new Set([".obsidian", ".trash"]);
@@ -31,20 +31,6 @@ export const VAULT_NOTE_LIMITS = {
   maxNotes: 2000,
   maxTotalBytes: 16_000_000,
 } as const;
-
-/**
- * Resolve the profile once the walk has looked at the root: "auto" follows the
- * `.obsidian` detection, the two explicit values stand. The picker opens on
- * Import, after the options were configured, so this is where "auto" learns
- * whether the folder is a vault.
- */
-export function effectiveVaultProfile(
-  profile: VaultProfile,
-  vaultDetected: boolean,
-): ResolvedVaultProfile {
-  if (profile === "auto") return vaultDetected ? "obsidian" : "generic";
-  return profile;
-}
 
 /** Is this filename a Markdown note? */
 export function isVaultNote(name: string): boolean {
