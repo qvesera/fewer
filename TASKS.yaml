@@ -12331,8 +12331,14 @@ tasks:
     note: "Built-in import profile registry (8 profiles), root-marker auto detection for Obsidian, Unity and Unreal, dir/file name ignore lists wired through all four walkers plus the webkitdirectory fallback, profile picker and extra Ignore Folders/Files fields, docs, ADR, changelog, tests."
     proof: ["7bd13b04"]
     effort: {commits: 1, files: 23, insertions: 1382, deletions: 176}
-  spent_min: 587
-  session_count: 1
+  - start: "2026-12-29T05:59:59Z"
+    end: "2026-12-29T06:01:42Z"
+    measured: true
+    note: "Follow-up: profile picker switched from a native select (OS-styled popup, unreadable in dark theme) to the app Radix Select used by the Rules editor; tests updated to drive the combobox and options."
+    proof: ["2bc5abe2"]
+    effort: {commits: 1, files: 2, insertions: 74, deletions: 37}
+  spent_min: 589
+  session_count: 2
 - id: "T-420"
   title: "Custom import profiles: settings persistence, save from settings, export and import document"
   status: "triaged"
