@@ -5,14 +5,29 @@
  * runs. "Auto" lets the walk sniff the root; a built-in id forces one; a
  * "Your profiles" group lists the user's own profiles (T-420). The panel owns
  * no profile logic: it reports the chosen id and the dialog applies it.
+ *
+ * Uses the app's Radix Select (the same one the Rules editor uses) rather than
+ * a native <select>, whose popup the browser paints with OS colours and which
+ * came out unreadable in the dark theme.
  */
 import { useId } from "react";
 import { Boxes } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   AUTO_PROFILE_ID,
   BUILT_IN_PROFILES,
   builtinProfile,
+  profileLabel,
 } from "@/lib/fewer/importProfiles";
 
 /** A user-defined profile row: enough to list and select it. */
@@ -29,6 +44,11 @@ interface ImportProfilePickerProps {
   /** The user's own profiles, listed under "Your profiles". */
   custom?: readonly CustomProfileChoice[];
 }
+
+const TRIGGER_CLASS =
+  "h-9 w-[180px] shrink-0 border-border/50 bg-muted/20 px-2.5 text-xs font-medium text-foreground";
+const ITEM_CLASS = "py-1.5 pl-2 pr-7 text-xs";
+const GROUP_LABEL_CLASS = "text-2xs uppercase tracking-wider text-muted-foreground/80";
 
 /** One line describing what the active profile does, for the panel hint. */
 function profileSummary(value: string): string {
@@ -50,6 +70,7 @@ export function ImportProfilePicker({
   custom = [],
 }: ImportProfilePickerProps) {
   const selectId = useId();
+  const activeLabel = custom.find((c) => c.id === value)?.label ?? profileLabel(value);
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/40 p-3.5 hover:border-border/80 bg-card/10 transition-colors">
       <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -61,30 +82,39 @@ export function ImportProfilePicker({
           <p className="text-xs text-muted-foreground">{profileSummary(value)}</p>
         </div>
       </div>
-      <select
-        id={selectId}
-        value={value}
-        onChange={(event) => onSelect(event.target.value)}
-        className="h-9 max-w-[190px] shrink-0 cursor-pointer rounded-lg border border-border/50 bg-muted/20 px-2.5 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-      >
-        <option value={AUTO_PROFILE_ID}>Auto</option>
-        <optgroup label="Built-in">
-          {BUILT_IN_PROFILES.map((profile) => (
-            <option key={profile.id} value={profile.id}>
-              {profile.label}
-            </option>
-          ))}
-        </optgroup>
-        {custom.length > 0 && (
-          <optgroup label="Your profiles">
-            {custom.map((profile) => (
-              <option key={profile.id} value={profile.id}>
+      <Select value={value} onValueChange={onSelect}>
+        <SelectTrigger
+          id={selectId}
+          aria-label="Import profile"
+          className={TRIGGER_CLASS}
+        >
+          <SelectValue>{activeLabel}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={AUTO_PROFILE_ID} className={ITEM_CLASS}>
+            Auto
+          </SelectItem>
+          <SelectSeparator />
+          <SelectGroup>
+            <SelectLabel className={GROUP_LABEL_CLASS}>Built-in</SelectLabel>
+            {BUILT_IN_PROFILES.map((profile) => (
+              <SelectItem key={profile.id} value={profile.id} className={ITEM_CLASS}>
                 {profile.label}
-              </option>
+              </SelectItem>
             ))}
-          </optgroup>
-        )}
-      </select>
+          </SelectGroup>
+          {custom.length > 0 && (
+            <SelectGroup>
+              <SelectLabel className={GROUP_LABEL_CLASS}>Your profiles</SelectLabel>
+              {custom.map((profile) => (
+                <SelectItem key={profile.id} value={profile.id} className={ITEM_CLASS}>
+                  {profile.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          )}
+        </SelectContent>
+      </Select>
     </div>
   );
 }
