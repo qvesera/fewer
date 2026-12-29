@@ -120,7 +120,7 @@ tasks:
   session_count: 0
 - id: "T-005"
   title: "Studio-aware import profiles"
-  status: "backlog"
+  status: "triaged"
   type: "feat"
   area: "import"
   tier: 0
@@ -137,7 +137,7 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-09-24T20:47:11Z"
-  notes: []
+  notes: ["2026-12-28T19:35:22Z · Split into two children per approved plan: A = profile registry + built-in profiles + ignore lists in walkers + picker (300m), B = custom profiles, persistence, export/import doc (180m). 480m total unchanged.", "2026-12-28T19:36:01Z · split into two children A (300m) and B (180m)"]
   sessions: []
   spent_min: 0
   session_count: 0
@@ -12301,6 +12301,58 @@ tasks:
   assignee: "qvesera"
   created_at: "2026-12-27T21:23:58Z"
   notes: ["2026-12-27T21:25:20Z · Plan from the T-384 ADR: add notion to the CloudProvider union (src/lib/fewer/cloud/types.ts) with an adapter in cloud/registry.ts implementing buildAuthUrl, exchangeCode, refreshToken, listChildren and buildTree; reuse the connect, callback, connections, list and tree routes under src/app/api/cloud and the AES-256-GCM token columns of public.cloud_connections. Needs a new migration widening the provider check constraint (numbered above 0107). Notion OAuth 2.0 returns access_token plus refresh_token; a page must be shared with the connection or requests fail. Limits: 180 requests per minute per connection (600 on Business/Enterprise), a shared per-workspace budget, data source queries near 3 per second, 429/529 with Retry-After, so the crawl is a queued breadth-first walk. No client SDK: REST over fetch."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-419"
+  title: "Import profile registry and built-in profiles: ignore lists in the walkers, profile picker"
+  status: "triaged"
+  type: "feat"
+  area: "import"
+  tier: 0
+  estimate_min: 300
+  estimate_basis: "cli"
+  issue: 948
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-005"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-28T19:36:48Z"
+  notes: []
+  sessions:
+  - start: "2026-12-28T19:44:44Z"
+    end: "2026-12-29T05:31:24Z"
+    measured: true
+    note: "Built-in import profile registry (8 profiles), root-marker auto detection for Obsidian, Unity and Unreal, dir/file name ignore lists wired through all four walkers plus the webkitdirectory fallback, profile picker and extra Ignore Folders/Files fields, docs, ADR, changelog, tests."
+    proof: ["7bd13b04"]
+    effort: {commits: 1, files: 23, insertions: 1382, deletions: 176}
+  spent_min: 587
+  session_count: 1
+- id: "T-420"
+  title: "Custom import profiles: settings persistence, save from settings, export and import document"
+  status: "triaged"
+  type: "feat"
+  area: "import"
+  tier: 0
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 949
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-005"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-28T19:37:30Z"
+  notes: []
   sessions: []
   spent_min: 0
   session_count: 0
