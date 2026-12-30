@@ -179,6 +179,43 @@ a file and a file pattern never drops a folder. Up to 100 patterns of 120
 characters each; the same rule applies: they are honoured unless Include
 dependency & build folders is on.
 
+### Custom profiles
+
+Beyond the built-in presets you can save the import form as your own profile.
+The **Manage** button next to the profile picker opens the profile manager:
+
+- **Save** captures the base settings plus the ignore lists in effect: the
+  active built-in profile's own ignores (for example Unity's `Library`,
+  `Temp`, ...) and the extra **Ignore Folders** / **Ignore Files** patterns, so
+  the profile is self-contained and behaves the same when shared.
+- Saved profiles appear under **Your profiles** in the picker. Picking one
+  writes its settings and ignore lists into the form and marks the import with
+  `custom:<id>`, which the walkers resolve to no built-in extras.
+- **Update** re-snapshots a saved profile from the form, **Rename** changes its
+  name, and **Delete** removes it. Deleting the profile the form is on switches
+  the picker to Auto and keeps the form's current ignore lists.
+- **Export** downloads one profile as `fewer-import-profile-<name>.json`:
+
+```json
+{
+  "kind": "fewer-import-profile",
+  "version": 1,
+  "name": "My pipeline",
+  "options": { "maxDepth": 8, "symlinks": "leaf" },
+  "ignoreFolders": ["cache", "Library"],
+  "ignoreFiles": ["*.bak"]
+}
+```
+
+- **Import file** reads such a document back. An identical profile is skipped,
+  so importing the same file twice is a no-op; a damaged or foreign file is
+  refused with a reason and nothing is applied.
+
+Caps: 20 saved profiles, 100 patterns of 120 characters per ignore list, and a
+32 KB budget across all saved profiles (the same settings sync limit the rest
+of the account uses). Profiles are account-scoped, so they follow you across
+devices.
+
 ### Obsidian vaults
 
 An Obsidian vault is a plain folder of Markdown notes whose root holds an

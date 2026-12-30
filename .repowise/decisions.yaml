@@ -572,7 +572,10 @@ decisions:
     (now also .nuxt, .svelte-kit, .parcel-cache, .vercel, .output, .venv, venv, .tox, .mypy_cache, .ruff_cache), not
     in a profile.
     Custom profiles (child B, T-420) are data: their settings and ignore lists are copied into the options, so no
-    registry lookup is needed server-side.'
+    registry lookup is needed server-side. Saved profiles are account-scoped (UserSettings.importProfiles, synced like
+    ruleSets) and shareable one per file as a fewer-import-profile JSON document (kind, version 1, name, options,
+    ignoreFolders, ignoreFiles), sanitized on every read and capped at 20 profiles and a 32 KB sync budget; saving
+    one materialises the active built-in profile's own ignores into the profile so it stays self-contained.'
   reason: 'The vault-only VaultProfile introduced in T-417 generalised into one concept rather than a second
     overlapping profile key. Keeping built-in ignore lists in code preserves stored blobs (profile "obsidian" still
     skips .obsidian) and lets the /api/list-directory server walk apply the same rules; keeping custom lists in the
@@ -580,6 +583,7 @@ decisions:
     globs avoid threading relative paths through three browser walkers and cannot trigger regex backtracking.'
   scope:
   - src/lib/fewer/importProfiles.ts
+  - src/lib/fewer/importProfileDoc.ts
   - src/lib/fewer/importOptions.ts
   - src/lib/fewer/fsFilters.ts
   - src/lib/fewer/fsHandleWalk.ts
@@ -588,7 +592,9 @@ decisions:
   - src/lib/fewer/localTree.ts
   - src/lib/fewer/obsidianVault.ts
   - src/lib/fewer/importActionFolder.ts
+  - src/store/slices/importProfilesSlice.ts
   - src/components/fewer/ImportProfilePicker.tsx
+  - src/components/fewer/ImportProfilesDialog.tsx
   - src/components/fewer/ImportOptionsPanel.tsx
   - src/components/fewer/ImportFlowDialog.tsx
   - content/docs/import-export.md

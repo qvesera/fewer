@@ -151,6 +151,7 @@ export function ImportOptionsPanel({
       {show("profile") && (
         <ImportProfilePicker
           value={options.profile}
+          options={options}
           onSelect={(id) => (onSelectProfile ? onSelectProfile(id) : update({ profile: id }))}
         />
       )}

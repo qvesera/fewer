@@ -382,12 +382,39 @@ export function resolveProfileForOptions(
 // ── Applying a profile to the options form ──────────────────────────
 
 /**
- * Apply a profile's base settings to the current options, the way picking one
- * in the dialog does. Built-ins merge their `options` overrides and set the
- * id; "auto" and custom ids only set the id (a custom profile's settings are
- * copied by the dialog, see T-420). Never mutates; returns a new object.
+ * What applying a custom profile needs: its base settings and its own ignore
+ * lists. `CustomImportProfile` (importProfileDoc.ts) satisfies it, and the
+ * minimal shape keeps this module free of a type cycle.
  */
-export function applyProfile(options: ImportOptions, id: string): ImportOptions {
+export interface ApplicableCustomProfile {
+  id: string;
+  options: ProfileOptionOverrides;
+  ignoreFolders: readonly string[];
+  ignoreFiles: readonly string[];
+}
+
+/**
+ * Apply a profile's settings to the current options, the way picking one in
+ * the dialog does. A built-in merges its `options` overrides and sets the id;
+ * a custom profile (T-420) also copies its own ignore lists into the form,
+ * because the walker resolves a custom id to no built-in extras; "auto" only
+ * sets the id. Never mutates; returns a new object.
+ */
+export function applyProfile(
+  options: ImportOptions,
+  id: string,
+  custom: readonly ApplicableCustomProfile[] = [],
+): ImportOptions {
+  const customProfile = custom.find((p) => p.id === id);
+  if (customProfile) {
+    return {
+      ...options,
+      ...customProfile.options,
+      ignoreFolders: [...customProfile.ignoreFolders],
+      ignoreFiles: [...customProfile.ignoreFiles],
+      profile: id,
+    };
+  }
   const profile = BUILTIN_BY_ID.get(id);
   if (!profile) return options.profile === id ? options : { ...options, profile: id };
   return { ...options, ...(profile.options ?? {}), profile: id };

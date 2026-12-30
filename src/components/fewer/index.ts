@@ -16,6 +16,7 @@ export { ImportFlowDialog } from "./ImportFlowDialog";
 export { ImportOriginStep } from "./ImportOriginStep";
 export { ImportOptionsPanel } from "./ImportOptionsPanel";
 export { ImportProfilePicker } from "./ImportProfilePicker";
+export { ImportProfilesDialog } from "./ImportProfilesDialog";
 export { KeyboardShortcuts } from "./KeyboardShortcuts";
 export { CommandPalette } from "./CommandPalette";
 export { Logo } from "./Logo";

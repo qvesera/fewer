@@ -652,3 +652,30 @@ describe("ImportFlowDialog import profile (T-419)", () => {
     expect(row.textContent).toContain("Unity");
   });
 });
+
+describe("ImportFlowDialog custom import profiles (T-420)", () => {
+  test("a saved profile shows under Your profiles and applies its settings and ignores", async () => {
+    const interaction = userEvent.setup();
+    useGraphStore.setState({
+      importProfiles: [
+        {
+          id: "custom:mine",
+          name: "My pipeline",
+          options: { maxDepth: 7 },
+          ignoreFolders: ["tmp"],
+          ignoreFiles: ["*.bak"],
+        },
+      ],
+    });
+    renderDialog();
+    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
+    await pickProfile(interaction, "My pipeline");
+    await waitFor(() =>
+      expect(useGraphStore.getState().importOptions.profile).toBe("custom:mine"),
+    );
+    const applied = useGraphStore.getState().importOptions;
+    expect(applied.maxDepth).toBe(7);
+    expect(applied.ignoreFolders).toEqual(["tmp"]);
+    expect(applied.ignoreFiles).toEqual(["*.bak"]);
+  });
+});
