@@ -120,7 +120,7 @@ tasks:
   session_count: 0
 - id: "T-005"
   title: "Studio-aware import profiles"
-  status: "triaged"
+  status: "done"
   type: "feat"
   area: "import"
   tier: 0
@@ -133,14 +133,20 @@ tasks:
   blocked_by: []
   parent: null
   source: "TO-DO.md#studio-aware-import-profiles"
-  time_source: null
+  time_source: "none"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-09-24T20:47:11Z"
   notes: ["2026-12-28T19:35:22Z · Split into two children per approved plan: A = profile registry + built-in profiles + ignore lists in walkers + picker (300m), B = custom profiles, persistence, export/import doc (180m). 480m total unchanged.", "2026-12-28T19:36:01Z · split into two children A (300m) and B (180m)"]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-30T11:19:00Z"
+    end: "2026-12-30T11:20:00Z"
+    measured: true
+    note: "Umbrella closed: both children shipped (T-419 PR #950, T-420 PR #951)."
+    proof: ["#950 #951"]
+    effort: null
+  spent_min: 1
+  session_count: 1
 - id: "T-006"
   title: "Symlink support"
   status: "done"
@@ -12347,7 +12353,7 @@ tasks:
   session_count: 3
 - id: "T-420"
   title: "Custom import profiles: settings persistence, save from settings, export and import document"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "import"
   tier: 0
