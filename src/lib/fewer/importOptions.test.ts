@@ -69,11 +69,19 @@ describe("RELEVANT_OPTIONS", () => {
     );
   });
 
-  test("symlinks and expandArchives are folder-only", () => {
+  test("symlinks, expandArchives and the vault profile are folder-only", () => {
     for (const scope of OPTION_SCOPES.filter((s) => s !== "folder")) {
       expect(RELEVANT_OPTIONS[scope]).not.toContain("symlinks");
       expect(RELEVANT_OPTIONS[scope]).not.toContain("expandArchives");
       expect(RELEVANT_OPTIONS[scope]).not.toContain("archiveReadLimitMb");
+      expect(RELEVANT_OPTIONS[scope]).not.toContain("profile");
+    }
+  });
+
+  test("the vault profile scopes to its neutral value outside the folder origin", () => {
+    expect(scoped("folder", { profile: "obsidian" }).profile).toBe("obsidian");
+    for (const scope of OPTION_SCOPES.filter((s) => s !== "folder")) {
+      expect(scoped(scope, { profile: "obsidian" }).profile).toBe("auto");
     }
   });
 

@@ -16,6 +16,8 @@ import { chunkTreeToGraph } from "@/lib/fewer/treeToGraph";
 import { resolveRootLocalPath } from "@/lib/fewer/fileOps";
 import type { TreeEntry } from "@/lib/fewer/types";
 import type { DroppedDirectorySource } from "@/lib/fewer/dropImport";
+import { applyVaultMetadata, effectiveVaultProfile } from "@/lib/fewer/obsidianVault";
+import { readVaultNotes, type VaultReadSummary } from "@/lib/fewer/obsidianImport";
 import { useGraphStore } from "@/store/graphStore";
 /** Produce the tree for a dropped folder through whichever channel delivered it. */
 async function treeFromDropped(
@@ -80,18 +82,44 @@ export async function runFolderImport(
       return { ok: false, cancelled: true, title: "Import cancelled" };
     }
 
-    const { nodes, edges, hiddenFileIds } = await chunkTreeToGraph(
+    // Obsidian vault profile (T-417): the walk detected an `.obsidian` root and
+    // `options.profile` resolved. Read the notes now, before the graph exists,
+    // so the tags and wikilink edges can ride in with the import itself.
+    const profile = effectiveVaultProfile(options.profile, tree.vaultDetected === true);
+    let vault: VaultReadSummary | null = null;
+    if (profile === "obsidian") {
+      onProgress?.({ phase: "Reading notes" });
+      vault = await readVaultNotes(tree);
+      onProgress?.({ phase: "Resolving links" });
+    }
+
+    const { nodes: builtNodes, edges, hiddenFileIds } = await chunkTreeToGraph(
       tree,
       { includeFiles: options.includeFiles },
       buildProgress(onProgress),
     );
 
+    // Tags stamped onto the note cards and wikilinks as link edges, computed
+    // before the store write: setGraph replaces the node array, so the tag ids
+    // have to be on the nodes it receives.
+    const meta = vault
+      ? applyVaultMetadata(builtNodes, vault.notes, useGraphStore.getState().tags ?? [], tree.name)
+      : null;
+    const nodes = meta ? meta.nodes : builtNodes;
+
     useGraphStore.setState({
       dataSource: "directory",
       includeFiles: options.includeFiles,
       maxDisplayDepth: options.displayMaxDepth,
+      ...(meta ? { tags: meta.tags } : {}),
     });
-    useGraphStore.getState().setGraph(nodes, edges, false, hiddenFileIds);
+    useGraphStore.getState().setGraph(
+      nodes,
+      edges,
+      false,
+      hiddenFileIds,
+      meta ? { vaultLinks: meta.linkEdges } : undefined,
+    );
 
     // Resolve the imported root to its absolute path on the dev machine once,
     // so later opens (and saved graphs) use it directly instead of searching.
@@ -113,6 +141,21 @@ export async function runFolderImport(
         });
       }
       if (expansion) notes.push(...expandNotes(expansion));
+    }
+
+    // Obsidian vault profile: say what the notes gave us, and what the caps
+    // left out, so a skipped note is never a silent surprise (T-417).
+    if (vault && meta) {
+      const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+      const parts: string[] = [];
+      if (meta.tagsCreated > 0) parts.push(plural(meta.tagsCreated, "tag", "tags"));
+      if (meta.linkCount > 0) parts.push(plural(meta.linkCount, "link", "links"));
+      if (vault.skipped > 0) parts.push(`${plural(vault.skipped, "note", "notes")} skipped (size or read cap)`);
+      if (vault.unreadable > 0) parts.push(`${plural(vault.unreadable, "note", "notes")} unreadable`);
+      notes.push({
+        title: "Obsidian vault read",
+        description: parts.length > 0 ? parts.join(", ") : "No frontmatter tags or wikilinks found.",
+      });
     }
 
     return {

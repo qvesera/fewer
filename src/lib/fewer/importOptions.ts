@@ -3,6 +3,29 @@ export type SymlinkMode = "skip" | "leaf" | "follow";
 
 import type { ImportOrigin } from "./importTypes";
 
+/**
+ * Which vault-aware profile a folder import runs (T-417). A vault is a plain
+ * folder whose root holds an `.obsidian` directory, so it stays on the folder
+ * origin and needs no new one.
+ *
+ * `"auto"` is the default and the only shape that works with the picker that
+ * opens when Import is pressed: the options are configured BEFORE the folder is
+ * known, so the vault has to be recognised by the walk itself. `"generic"`
+ * opts out, `"obsidian"` forces the profile on a folder the walk did not
+ * recognise.
+ */
+export type VaultProfile = "auto" | "generic" | "obsidian";
+
+/** The profile once the walk has had its say: the only two states that act. */
+export type ResolvedVaultProfile = "generic" | "obsidian";
+
+/** The profiles the import options panel offers, in display order. */
+export const VAULT_PROFILES: readonly { value: VaultProfile; label: string; blurb: string }[] = [
+  { value: "auto", label: "Auto", blurb: "Obsidian profile when the folder is a vault" },
+  { value: "generic", label: "Plain folder", blurb: "Never apply a vault profile" },
+  { value: "obsidian", label: "Obsidian vault", blurb: "Skip .obsidian and .trash, read tags and wikilinks" },
+];
+
 /** Every tunable key of ImportOptions. */
 export type OptionKey = keyof ImportOptions;
 
@@ -48,6 +71,12 @@ export interface ImportOptions {
    * the import options so the dialog and the saved account defaults carry it.
    */
   archiveReadLimitMb: number;
+  /**
+   * Vault-aware import profile (T-417): "auto" follows an `.obsidian` directory
+   * found at the walk root, see VaultProfile. Folder origin only: no other
+   * origin has a folder walk to recognise a vault in.
+   */
+  profile: VaultProfile;
 }
 
 /** Bounds and default of `archiveReadLimitMb`: 64 MB, adjustable from 8 to 512. */
@@ -71,6 +100,7 @@ export const DEFAULT_IMPORT_OPTIONS: ImportOptions = {
   symlinks: "leaf",
   expandArchives: false,
   archiveReadLimitMb: ARCHIVE_READ_LIMIT_MB.default,
+  profile: "auto",
 };
 
 /** Directories that are typically vendored/generated and skipped by default. */
@@ -152,6 +182,7 @@ export const RELEVANT_OPTIONS: Record<OptionScope, readonly OptionKey[]> = {
     "symlinks",
     "expandArchives",
     "archiveReadLimitMb",
+    "profile",
     "includeFiles",
     "displayMaxDepth",
   ],
@@ -212,6 +243,7 @@ const NO_OP_OPTIONS: Record<OptionKey, ImportOptions[OptionKey]> = {
   symlinks: "leaf",
   expandArchives: false,
   archiveReadLimitMb: ARCHIVE_READ_LIMIT_MB.default,
+  profile: "auto",
 };
 
 /**

@@ -97,6 +97,12 @@ docker run -p 3000:3000 fewer
 2. Select a folder: configurable depth, hidden files, extension filters
 3. The graph builds instantly with auto-layout
 
+Importing an **Obsidian vault**? Pick the folder as usual: the Vault Profile
+option (Auto by default) recognises the `.obsidian` directory, skips `.obsidian`
+and `.trash`, turns frontmatter `tags:` into Fewer tags and draws the
+`[[wikilinks]]` between notes as dashed links. See
+[docs/import-export](content/docs/import-export.md).
+
 > **Note:** In the **web build**, drag-and-drop import from your OS, "Open in
 > File Explorer", and "Open File" are switched off (build-time
 > `LOCAL_FS_FEATURES` flags in `src/lib/fewer/features.ts`): use

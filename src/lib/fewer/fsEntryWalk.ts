@@ -1,8 +1,9 @@
 "use client";
 
 import type { TreeEntry } from "./types";
-import type { ImportOptions } from "./importOptions";
+import type { ImportOptions, ResolvedVaultProfile } from "./importOptions";
 import { shouldKeepEmpty, isExtAllowed, isSkipped } from "./fsFilters";
+import { effectiveVaultProfile } from "./obsidianVault";
 import { isArchiveName } from "./archiveExpand";
 import { sortFoldersFirst } from "./treeSort";
 
@@ -49,9 +50,10 @@ async function buildEntryFileLeaf(entry: FileSystemFileEntry): Promise<TreeEntry
 async function buildEntryDirChild(
   entry: FileSystemDirectoryEntry,
   depth: number,
-  options: ImportOptions
+  options: ImportOptions,
+  profile?: ResolvedVaultProfile,
 ): Promise<{ childTree: TreeEntry; childCount: number; hasDiskEntries: boolean } | null> {
-  const childTree = await buildTreeFromEntry(entry, depth + 1, options);
+  const childTree = await buildTreeFromEntry(entry, depth + 1, options, profile);
   const childCount = childTree.children?.length ?? 0;
   // ponytail: at the depth limit we did NOT recurse, probing disk would
   // violate maxDepth, so treat the folder as "has entries" and keep it.
@@ -78,21 +80,32 @@ async function buildEntryDirChild(
 export async function buildTreeFromEntry(
   entry: FileSystemDirectoryEntry,
   depth: number,
-  options: ImportOptions
+  options: ImportOptions,
+  profile?: ResolvedVaultProfile,
 ): Promise<TreeEntry> {
   const children: TreeEntry[] = [];
   const shouldRecurse = options.maxDepth === 0 || depth < options.maxDepth;
+  const isRoot = depth === 0;
+  let vault: ResolvedVaultProfile = profile ?? "generic";
+  let detected = false;
 
   if (shouldRecurse) {
     const raw = await readLegacyEntries(entry);
+    if (isRoot) {
+      // Vault detection reads the RAW listing, before the hidden-files filter
+      // drops `.obsidian` (T-417).
+      detected = raw.some((child) => child.name === ".obsidian");
+      vault = effectiveVaultProfile(options.profile, detected);
+    }
     for (const child of raw) {
-      if (isSkipped(child.name, options)) continue;
+      if (isSkipped(child.name, options, vault === "obsidian")) continue;
 
       if (child.isDirectory) {
         const result = await buildEntryDirChild(
           child as FileSystemDirectoryEntry,
           depth,
-          options
+          options,
+          vault
         );
         if (!result) continue;
         children.push(result.childTree);
@@ -111,7 +124,12 @@ export async function buildTreeFromEntry(
   }
 
   sortFoldersFirst(children);
-  const tree: TreeEntry = { name: entry.name, type: "folder", children };
+  const tree: TreeEntry = {
+    name: entry.name,
+    type: "folder",
+    children,
+    ...(isRoot && detected ? { vaultDetected: true } : {}),
+  };
 
   // The legacy entry API already gave us every file as a Blob, so the reader
   // just hands back what buildEntryFileLeaf kept.
