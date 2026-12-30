@@ -12254,7 +12254,7 @@ tasks:
   session_count: 2
 - id: "T-417"
   title: "Obsidian vault import profile: frontmatter tags, wikilink edges, .obsidian and .trash skip"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "import"
   tier: 2
@@ -12306,7 +12306,7 @@ tasks:
   session_count: 0
 - id: "T-419"
   title: "Import profile registry and built-in profiles: ignore lists in the walkers, profile picker"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "import"
   tier: 0
@@ -12347,24 +12347,30 @@ tasks:
   session_count: 3
 - id: "T-420"
   title: "Custom import profiles: settings persistence, save from settings, export and import document"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "import"
   tier: 0
   estimate_min: 180
   estimate_basis: "cli"
   issue: 949
-  pr: null
+  pr: 951
   internal: false
   milestone: null
   blocked_by: []
   parent: "T-005"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-28T19:37:30Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-30T11:06:46Z"
+    end: "2026-12-30T11:21:26Z"
+    measured: true
+    note: "Custom import profiles: importProfileDoc.ts (document kind/version, sanitize, parse, merge, caps), UserSettings.importProfiles sync, importProfilesSlice, ImportProfilesDialog (save/update/rename/delete/export/import), store-backed Your profiles group in the picker, tests, docs, ADR and a content_pages reseed migration."
+    proof: ["fd3ce802"]
+    effort: {commits: 1, files: 19, insertions: 5548, deletions: 70}
+  spent_min: 15
+  session_count: 1

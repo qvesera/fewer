@@ -105,7 +105,9 @@ for other applications (Unity, Unreal Engine, Godot, Blender, Maya, Houdini,
 Nuke), each skipping the folders and backup files that application regenerates,
 and Auto recognises them from their project markers at the folder root
 (`Assets` + `ProjectSettings`, `*.uproject`, `project.godot`, `*.blend`,
-`workspace.mel`, `*.hip`, `*.nk`). See
+`workspace.mel`, `*.hip`, `*.nk`). You can also save the import form as your
+own profile and export or import it as a JSON file (**Manage** next to the
+picker). See
 [docs/import-export](content/docs/import-export.md).
 
 > **Note:** In the **web build**, drag-and-drop import from your OS, "Open in
