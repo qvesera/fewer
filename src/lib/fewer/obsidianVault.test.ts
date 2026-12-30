@@ -4,7 +4,6 @@ import {
   VAULT_NOTE_LIMITS,
   VAULT_SKIP_NAMES,
   applyVaultMetadata,
-  effectiveVaultProfile,
   frontmatterAliases,
   frontmatterTags,
   isVaultNote,
@@ -23,18 +22,6 @@ const note = (id: string, path: string): FewerNode =>
     position: { x: 0, y: 0 },
     data: { label: path.split("/").pop() ?? path, path, type: "file" },
   }) as FewerNode;
-
-describe("effectiveVaultProfile", () => {
-  test("auto follows the walk's detection", () => {
-    expect(effectiveVaultProfile("auto", true)).toBe("obsidian");
-    expect(effectiveVaultProfile("auto", false)).toBe("generic");
-  });
-
-  test("an explicit choice wins over detection", () => {
-    expect(effectiveVaultProfile("generic", true)).toBe("generic");
-    expect(effectiveVaultProfile("obsidian", false)).toBe("obsidian");
-  });
-});
 
 describe("vault constants", () => {
   test("the skip names are the app config and the trash", () => {

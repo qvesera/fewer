@@ -85,6 +85,18 @@ describe("RELEVANT_OPTIONS", () => {
     }
   });
 
+  test("the ignore lists are folder-only and neutralise to empty elsewhere", () => {
+    expect(RELEVANT_OPTIONS.folder).toContain("ignoreFolders");
+    expect(RELEVANT_OPTIONS.folder).toContain("ignoreFiles");
+    const withIgnores = { ignoreFolders: ["Library"], ignoreFiles: ["*.bak"] };
+    expect(scoped("folder", withIgnores)).toMatchObject(withIgnores);
+    for (const scope of OPTION_SCOPES.filter((s) => s !== "folder")) {
+      expect(RELEVANT_OPTIONS[scope]).not.toContain("ignoreFolders");
+      expect(RELEVANT_OPTIONS[scope]).not.toContain("ignoreFiles");
+      expect(scoped(scope, withIgnores)).toMatchObject({ ignoreFolders: [], ignoreFiles: [] });
+    }
+  });
+
   test("the archive read limit clamps to its bounds and falls back to the default", () => {
     expect(DEFAULT_IMPORT_OPTIONS.archiveReadLimitMb).toBe(ARCHIVE_READ_LIMIT_MB.default);
     expect(clampArchiveReadLimitMb(128)).toBe(128);

@@ -29,6 +29,7 @@ import { ImportOptionsPanel } from "./ImportOptionsPanel";
 import { ImportOriginStep, ORIGIN_ICONS } from "./ImportOriginStep";
 import { optionScopeFor, type ImportOptions } from "@/lib/fewer/importOptions";
 import { DEFAULT_IMPORT_OPTIONS } from "@/lib/fewer/importOptions";
+import { applyProfile, profileLabel } from "@/lib/fewer/importProfiles";
 import { Progress } from "@/components/ui/progress";
 import {
   ORIGIN_META,
@@ -167,6 +168,16 @@ export function ImportFlowDialog({
   useEffect(() => {
     useGraphStore.setState((s) => ({ importOptions: { ...s.importOptions, ...options } }));
   }, [options]);
+
+  // Picking a profile applies its base settings (T-419). In basic mode the
+  // hidden advanced fields are clamped back to their defaults, so a profile
+  // preset cannot leak a value the user cannot see or change.
+  const handleSelectProfile = (id: string) => {
+    setOptions((prev) => {
+      const applied = applyProfile(prev, id);
+      return advancedFormats ? applied : { ...applied, ...BASIC_MODE_OPTION_DEFAULTS };
+    });
+  };
 
   const handleImport = async () => {
     if (importing) return;
@@ -348,6 +359,7 @@ function isEditableTarget(el: HTMLElement): boolean {
                 }
                 advancedFormats={advancedFormats}
                 scope={optionScopeFor(source)}
+                onSelectProfile={handleSelectProfile}
               />
             )}
           </div>
@@ -381,6 +393,12 @@ function isEditableTarget(el: HTMLElement): boolean {
                     {options.displayMaxDepth === 0
                       ? "No limit"
                       : `${options.displayMaxDepth} levels`}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-3 border-b border-border/10 pb-1.5">
+                  <span>Profile</span>
+                  <span className="font-medium text-foreground/85">
+                    {profileLabel(options.profile)}
                   </span>
                 </div>
                 <div className="flex justify-between gap-3 border-b border-border/10 pb-1.5">

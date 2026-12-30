@@ -556,3 +556,46 @@ decisions:
   evidence:
   - 'Task row T-384 (issue #841, milestone v0.14.0). Provider docs read 2026-12-27: help.obsidian.md/data-storage (vault is a plain folder, .obsidian config, workspace.json), jsoncanvas.org/spec/1.0 (JSON Canvas 1.0, text/file/link/group nodes, edges), developers.notion.com authorization and request-limits (auth modes, page sharing, 180 vs 600 requests per minute, Retry-After). Code read at 10d10cbb: importTypes.ts (four origins), cloud/types.ts (six providers), cloud/registry.ts, supabase/migrations/0011_cloud_connections.sql (provider check constraint, encrypted token columns, RLS). Follow-up rows filed for the Obsidian profile and the Notion provider.'
 
+- id: b3f92a7c14d64e05a9c8d1f26e7b40ac
+  title: 'Import profiles are presets plus name ignores: built-in lists live in code, custom profiles are data'
+  decision: 'T-419 (T-005 child A). A profile is an ImportProfileId on ImportOptions: "auto"
+    sniffs the RAW folder root (.obsidian dir -> obsidian, Assets + ProjectSettings dirs -> unity, a *.uproject file
+    -> unreal, otherwise generic) in every walker (localTree, fsHandleWalk, fsEntryWalk, fsInputFallback); a built-in
+    id forces its catalogue entry (importProfiles.ts BUILT_IN_PROFILES); a custom or unknown id resolves to no
+    built-in extras. Built-in ignore lists are DIR and FILE NAME globs (asterisk and question mark, matched
+    case-insensitively, no paths, no regex) and are skipped wherever VENDORED_DIRS is, i.e. unless includeVendored is
+    on; only the Obsidian vault keeps unconditional skips (.obsidian and .trash) plus its post-walk note pass. A
+    built-in profile also presets base option values in the dialog (applyProfile). Two new folder-scope options,
+    ignoreFolders and ignoreFiles, carry user and custom patterns and neutralise to [] outside the folder origin.
+    Profiles are named after the SOFTWARE that owns the tree (Obsidian, Unity, Unreal Engine, Godot, Blender, Maya,
+    Houdini, Nuke), never after an industry or a job: generic build and dependency caches belong in VENDORED_DIRS
+    (now also .nuxt, .svelte-kit, .parcel-cache, .vercel, .output, .venv, venv, .tox, .mypy_cache, .ruff_cache), not
+    in a profile.
+    Custom profiles (child B, T-420) are data: their settings and ignore lists are copied into the options, so no
+    registry lookup is needed server-side.'
+  reason: 'The vault-only VaultProfile introduced in T-417 generalised into one concept rather than a second
+    overlapping profile key. Keeping built-in ignore lists in code preserves stored blobs (profile "obsidian" still
+    skips .obsidian) and lets the /api/list-directory server walk apply the same rules; keeping custom lists in the
+    options means a custom profile travels as plain data and works on a device that never imported it. Name-only
+    globs avoid threading relative paths through three browser walkers and cannot trigger regex backtracking.'
+  scope:
+  - src/lib/fewer/importProfiles.ts
+  - src/lib/fewer/importOptions.ts
+  - src/lib/fewer/fsFilters.ts
+  - src/lib/fewer/fsHandleWalk.ts
+  - src/lib/fewer/fsEntryWalk.ts
+  - src/lib/fewer/fsInputFallback.ts
+  - src/lib/fewer/localTree.ts
+  - src/lib/fewer/obsidianVault.ts
+  - src/lib/fewer/importActionFolder.ts
+  - src/components/fewer/ImportProfilePicker.tsx
+  - src/components/fewer/ImportOptionsPanel.tsx
+  - src/components/fewer/ImportFlowDialog.tsx
+  - content/docs/import-export.md
+  currency: active
+  source: cli
+  accepted_at: '2026-12-29T00:00:00Z'
+  accepted_by: qvesera
+  evidence:
+  - 'T-419 (issue #948, child of T-005 / issue #185). Design agreed with the user: the built-in table as a start (optimisable later), auto sniffs root markers for obsidian, unity and unreal, basename globs only in v1, profile ignores skipped unless includeVendored is on with the vault skips unconditional.'
+

@@ -97,10 +97,15 @@ docker run -p 3000:3000 fewer
 2. Select a folder: configurable depth, hidden files, extension filters
 3. The graph builds instantly with auto-layout
 
-Importing an **Obsidian vault**? Pick the folder as usual: the Vault Profile
+Importing an **Obsidian vault**? Pick the folder as usual: the Import Profile
 option (Auto by default) recognises the `.obsidian` directory, skips `.obsidian`
 and `.trash`, turns frontmatter `tags:` into Fewer tags and draws the
-`[[wikilinks]]` between notes as dashed links. See
+`[[wikilinks]]` between notes as dashed links. The same option carries profiles
+for other applications (Unity, Unreal Engine, Godot, Blender, Maya, Houdini,
+Nuke), each skipping the folders and backup files that application regenerates,
+and Auto recognises them from their project markers at the folder root
+(`Assets` + `ProjectSettings`, `*.uproject`, `project.godot`, `*.blend`,
+`workspace.mel`, `*.hip`, `*.nk`). See
 [docs/import-export](content/docs/import-export.md).
 
 > **Note:** In the **web build**, drag-and-drop import from your OS, "Open in

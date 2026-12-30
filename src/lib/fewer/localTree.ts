@@ -1,14 +1,14 @@
 import fs from "fs/promises";
 import path from "path";
-import type { SymlinkInfo, TreeEntry } from "./types";
-import type { ImportOptions, ResolvedVaultProfile } from "./importOptions";
+import type { TreeEntry, SymlinkInfo } from "./types";
+import type { ImportOptions } from "./importOptions";
 import { VENDORED_DIRS } from "./importOptions";
+import { VAULT_NOTE_LIMITS, isVaultNote } from "./obsidianVault";
 import {
-  VAULT_NOTE_LIMITS,
-  VAULT_SKIP_NAMES,
-  effectiveVaultProfile,
-  isVaultNote,
-} from "./obsidianVault";
+  GENERIC_RESOLVED_PROFILE,
+  resolveImportProfile,
+  type ResolvedImportProfile,
+} from "./importProfiles";
 import { isArchiveName } from "./archiveExpand";
 import { sortFoldersFirst } from "./treeSort";
 
@@ -85,12 +85,12 @@ export async function buildTreeFromPath(
   options: ImportOptions,
   rootDir: string = path.resolve(dirPath),
   visited: Set<string> = new Set(),
-  profile?: ResolvedVaultProfile,
+  profile?: ResolvedImportProfile,
   budget: NoteBudget = { count: 0, bytes: 0 },
 ): Promise<TreeEntry> {
   const children: TreeEntry[] = [];
   const isRoot = depth === 0;
-  let vault: ResolvedVaultProfile = profile ?? "generic";
+  let resolved: ResolvedImportProfile = profile ?? GENERIC_RESOLVED_PROFILE;
   let detected = false;
 
   // maxDepth 0 ("unlimited") is fine for the browser's sandboxed walk, but a
@@ -110,10 +110,14 @@ export async function buildTreeFromPath(
   if (shouldRecurse) {
     const dirents = await fs.readdir(dirPath, { withFileTypes: true });
     if (isRoot) {
-      // Vault detection (T-417) reads the RAW listing, before the hidden-files
-      // skip below drops `.obsidian`.
+      // Profile detection (T-417, T-419) reads the RAW listing, before the
+      // hidden-files skip below drops `.obsidian`.
       detected = dirents.some((dirent) => dirent.name === ".obsidian");
-      vault = effectiveVaultProfile(options.profile, detected);
+      resolved = resolveImportProfile(
+        options.profile,
+        dirents.map((dirent) => ({ name: dirent.name, isDir: dirent.isDirectory() })),
+        options,
+      );
     }
 
     const dirs: string[] = [];
@@ -130,15 +134,21 @@ export async function buildTreeFromPath(
     const statQueue: string[] = [];
 
     for (const dirent of dirents) {
-      // A vault profile never imports its app config or trash, whatever the
-      // hidden-files option says (T-417).
-      if (vault === "obsidian" && VAULT_SKIP_NAMES.has(dirent.name)) continue;
+      // Profile skips (T-419): unconditional ones (the Obsidian vault's app
+      // config and trash) whatever the hidden option says (T-417), then the
+      // profile's own ignore names and VENDORED_DIRS unless includeVendored is
+      // on. A symlink counts as a folder for pattern purposes.
+      const isDirLike = !dirent.isFile();
+      if (resolved.skipAlways(dirent.name)) continue;
 
       // Skip hidden files/folders if not included
       if (!options.includeHidden && dirent.name.startsWith(".")) continue;
 
       // Skip vendored directories if not included
-      if (!options.includeVendored && VENDORED_DIRS.has(dirent.name)) continue;
+      if (!options.includeVendored) {
+        if (VENDORED_DIRS.has(dirent.name)) continue;
+        if (isDirLike ? resolved.skipDirs(dirent.name) : resolved.skipFiles(dirent.name)) continue;
+      }
 
       const entryPath = path.join(dirPath, dirent.name);
 
@@ -213,7 +223,7 @@ export async function buildTreeFromPath(
         // dir degrades to a leaf (the recursion's own entry-mark is a no-op).
         visited.add(cand.targetKey!);
         links.push({
-          subtree: buildTreeFromPath(cand.entryPath, depth + 1, options, rootDir, visited, vault, budget)
+          subtree: buildTreeFromPath(cand.entryPath, depth + 1, options, rootDir, visited, resolved, budget)
             .then((tree) => ({ ...tree, symlink: { ...cand.info, followed: true } })),
         });
       } else {
@@ -231,7 +241,7 @@ export async function buildTreeFromPath(
     // Filesystem calls are data-independent: parallelize the recursion, the
     // link subtrees and the stats instead of awaiting each entry serially.
     const [dirTrees, linkTrees, fileSizes] = await Promise.all([
-      Promise.all(dirs.map((d) => buildTreeFromPath(d, depth + 1, options, rootDir, visited, vault, budget))),
+      Promise.all(dirs.map((d) => buildTreeFromPath(d, depth + 1, options, rootDir, visited, resolved, budget))),
       Promise.all(links.map((l) => l.subtree)),
       Promise.all(
         files.map(async (f) => {
@@ -240,7 +250,7 @@ export async function buildTreeFromPath(
             // The server channel has no client-side bytes, so a vault note's
             // text rides along on the leaf, within the shared read budget.
             if (
-              vault === "obsidian" &&
+              resolved.vaultNotePass &&
               isVaultNote(f.name) &&
               size <= VAULT_NOTE_LIMITS.maxNoteBytes &&
               budget.count < VAULT_NOTE_LIMITS.maxNotes &&

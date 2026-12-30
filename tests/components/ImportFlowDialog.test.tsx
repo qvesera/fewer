@@ -609,3 +609,46 @@ describe("ImportFlowDialog closing mid-import", () => {
     expect(toast).not.toHaveBeenCalled();
   });
 });
+
+/** Open the profile select (Radix) and pick a profile by its visible label. */
+async function pickProfile(
+  interaction: ReturnType<typeof userEvent.setup>,
+  label: string,
+) {
+  await interaction.click(screen.getByRole("combobox", { name: "Import profile" }));
+  await interaction.click(await screen.findByRole("option", { name: label }));
+}
+
+describe("ImportFlowDialog import profile (T-419)", () => {
+  test("the picker shows Auto and lists the built-in profiles", async () => {
+    const interaction = userEvent.setup();
+    renderDialog();
+    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
+    const trigger = screen.getByRole("combobox", { name: "Import profile" });
+    expect(trigger.textContent).toContain("Auto");
+    await interaction.click(trigger);
+    for (const label of ["Auto", "Plain folder", "Obsidian vault", "Unity", "Unreal Engine"]) {
+      expect(await screen.findByRole("option", { name: label })).toBeTruthy();
+    }
+  });
+
+  test("picking a profile applies its base settings and remembers the id", async () => {
+    const interaction = userEvent.setup();
+    useGraphStore.setState({ advancedModeEnabled: true });
+    renderDialog();
+    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
+    await pickProfile(interaction, "Unreal Engine");
+    await waitFor(() => expect(useGraphStore.getState().importOptions.profile).toBe("unreal"));
+    expect(useGraphStore.getState().importOptions.maxDepth).toBe(8);
+  });
+
+  test("the step-3 summary names the active profile", async () => {
+    const interaction = userEvent.setup();
+    renderDialog();
+    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
+    await pickProfile(interaction, "Unity");
+    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
+    const row = screen.getByText("Profile").closest("div")!;
+    expect(row.textContent).toContain("Unity");
+  });
+});

@@ -1,9 +1,13 @@
 "use client";
 
 import type { TreeEntry } from "./types";
-import type { ImportOptions, ResolvedVaultProfile } from "./importOptions";
+import type { ImportOptions } from "./importOptions";
 import { shouldKeepEmpty, isExtAllowed, isSkipped } from "./fsFilters";
-import { effectiveVaultProfile } from "./obsidianVault";
+import {
+  GENERIC_RESOLVED_PROFILE,
+  resolveImportProfile,
+  type ResolvedImportProfile,
+} from "./importProfiles";
 import { isArchiveName } from "./archiveExpand";
 import { sortFoldersFirst } from "./treeSort";
 
@@ -51,7 +55,7 @@ async function buildEntryDirChild(
   entry: FileSystemDirectoryEntry,
   depth: number,
   options: ImportOptions,
-  profile?: ResolvedVaultProfile,
+  profile?: ResolvedImportProfile,
 ): Promise<{ childTree: TreeEntry; childCount: number; hasDiskEntries: boolean } | null> {
   const childTree = await buildTreeFromEntry(entry, depth + 1, options, profile);
   const childCount = childTree.children?.length ?? 0;
@@ -81,31 +85,36 @@ export async function buildTreeFromEntry(
   entry: FileSystemDirectoryEntry,
   depth: number,
   options: ImportOptions,
-  profile?: ResolvedVaultProfile,
+  profile?: ResolvedImportProfile,
 ): Promise<TreeEntry> {
   const children: TreeEntry[] = [];
   const shouldRecurse = options.maxDepth === 0 || depth < options.maxDepth;
   const isRoot = depth === 0;
-  let vault: ResolvedVaultProfile = profile ?? "generic";
+  let resolved: ResolvedImportProfile = profile ?? GENERIC_RESOLVED_PROFILE;
   let detected = false;
 
   if (shouldRecurse) {
     const raw = await readLegacyEntries(entry);
     if (isRoot) {
-      // Vault detection reads the RAW listing, before the hidden-files filter
-      // drops `.obsidian` (T-417).
+      // Profile detection (T-417, T-419) reads the RAW listing, before the
+      // hidden-files filter drops `.obsidian`.
       detected = raw.some((child) => child.name === ".obsidian");
-      vault = effectiveVaultProfile(options.profile, detected);
+      resolved = resolveImportProfile(
+        options.profile,
+        raw.map((child) => ({ name: child.name, isDir: child.isDirectory })),
+        options,
+      );
     }
     for (const child of raw) {
-      if (isSkipped(child.name, options, vault === "obsidian")) continue;
+      const isDir = child.isDirectory;
+      if (isSkipped(child.name, options, resolved, isDir)) continue;
 
-      if (child.isDirectory) {
+      if (isDir) {
         const result = await buildEntryDirChild(
           child as FileSystemDirectoryEntry,
           depth,
           options,
-          vault
+          resolved
         );
         if (!result) continue;
         children.push(result.childTree);

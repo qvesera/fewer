@@ -15,6 +15,7 @@ export { FewerApp } from "./FewerApp";
 export { ImportFlowDialog } from "./ImportFlowDialog";
 export { ImportOriginStep } from "./ImportOriginStep";
 export { ImportOptionsPanel } from "./ImportOptionsPanel";
+export { ImportProfilePicker } from "./ImportProfilePicker";
 export { KeyboardShortcuts } from "./KeyboardShortcuts";
 export { CommandPalette } from "./CommandPalette";
 export { Logo } from "./Logo";
