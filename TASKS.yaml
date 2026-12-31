@@ -74,14 +74,14 @@ tasks:
   session_count: 1
 - id: "T-003"
   title: "DCC extension taxonomy"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "other"
   tier: 0
   estimate_min: 480
   estimate_basis: "todo-tier"
   issue: 183
-  pr: null
+  pr: 955
   internal: false
   milestone: null
   blocked_by: []
