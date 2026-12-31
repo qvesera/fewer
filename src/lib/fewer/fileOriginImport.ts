@@ -16,6 +16,7 @@ import type { ImportOptions } from "@/lib/fewer/importOptions";
 import type { ImportActionResult, ImportProgressFn, TextFileSource } from "@/lib/fewer/importFlow";
 import { buildProgress, collectAutoHideNotes } from "@/lib/fewer/importFlow";
 import { chunkTreeToGraph, filterTree } from "@/lib/fewer/treeToGraph";
+import { frameSummaryNote } from "@/lib/fewer/naming";
 import { parseGraphDocument } from "@/lib/fewer/localLibrary";
 import { applySnapshot } from "@/lib/fewer/snapshot";
 import { useGraphStore } from "@/store/graphStore";
@@ -68,7 +69,7 @@ export async function runFileImport(
       };
     }
 
-    const { nodes, edges, hiddenFileIds } = await chunkTreeToGraph(
+    const { nodes, edges, hiddenFileIds, frames } = await chunkTreeToGraph(
       tree,
       {
         idPrefix: "file-import",
@@ -86,6 +87,8 @@ export async function runFileImport(
     useGraphStore.getState().setGraph(nodes, edges, false, hiddenFileIds);
 
     const notes = await collectAutoHideNotes();
+    const frameNote = frameSummaryNote(frames);
+    if (frameNote) notes.push(frameNote);
 
     return {
       ok: true,

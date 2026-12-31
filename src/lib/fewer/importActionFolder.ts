@@ -13,6 +13,7 @@ import {
   setStoredRootHandle,
 } from "@/lib/fewer/fileSystem";
 import { chunkTreeToGraph } from "@/lib/fewer/treeToGraph";
+import { frameSummaryNote } from "@/lib/fewer/naming";
 import { resolveRootLocalPath } from "@/lib/fewer/fileOps";
 import type { TreeEntry } from "@/lib/fewer/types";
 import type { DroppedDirectorySource } from "@/lib/fewer/dropImport";
@@ -98,7 +99,7 @@ export async function runFolderImport(
       onProgress?.({ phase: "Resolving links" });
     }
 
-    const { nodes: builtNodes, edges, hiddenFileIds } = await chunkTreeToGraph(
+    const { nodes: builtNodes, edges, hiddenFileIds, frames } = await chunkTreeToGraph(
       tree,
       { includeFiles: options.includeFiles },
       buildProgress(onProgress),
@@ -132,6 +133,9 @@ export async function runFolderImport(
     await resolveRootLocalPath();
 
     const notes = await collectAutoHideNotes();
+    // Collapsed frame sequences and version gaps (T-004): one toast line.
+    const frameNote = frameSummaryNote(frames);
+    if (frameNote) notes.push(frameNote);
 
     // "Look Inside Archives": tell the user what was expanded, and why
     // anything was not. The walkers own the bytes, so they report via

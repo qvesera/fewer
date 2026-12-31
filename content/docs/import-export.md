@@ -216,6 +216,31 @@ Caps: 20 saved profiles, 100 patterns of 120 characters per ignore list, and a
 of the account uses). Profiles are account-scoped, so they follow you across
 devices.
 
+### Frame sequences
+
+A render or cache folder holds hundreds of files that are the same picture at
+different frame numbers. On import, sibling files that form a sequence collapse
+into one **sequence card** instead of one card per frame:
+
+- `shot.0001.exr` ... `shot.0048.exr` becomes `shot.0001-0048` (`.exr`, `48 frames`);
+  UDIM tiles (`tex.1001.exr` ... `tex.1006.exr`) collapse the same way and read
+  `6 tiles`.
+- A trailing number after a `.`, `_` or `-` separator is the frame token, and a
+  stem that is only digits (`0001.exr`) counts too. A `v001` token is a version,
+  not a frame; `S01E01` and `image2` are not frame tokens; `mark-512.png` next to
+  `mark-1024.png` stays two cards. A run must be dense and share one digit width
+  (an unpadded `1`..`12` run collapses once it is long enough and contiguous).
+- The card carries the summed size and a frame badge; hover it for the range. A
+  sequence with holes keeps its card and says how many frames are missing
+  (`48 frames, 2 missing`). The same badge is drawn in SVG/PNG export and on
+  folder child rows.
+- Version gaps are flagged too: files sharing a name that differ only in `v###`
+  (v001 next to v003, no v002) are counted after the import.
+- The import summary reports what collapsed, for example `Frame sequences
+  collapsed: 480 files shown as 3 sequence cards, 1 with gaps (shot.0001-0160, ...)`.
+- Symlinks and expanded archives are never collapsed, and a sequence card is a
+  summary card: its path is the range name, not one real file on disk.
+
 ### Obsidian vaults
 
 An Obsidian vault is a plain folder of Markdown notes whose root holds an

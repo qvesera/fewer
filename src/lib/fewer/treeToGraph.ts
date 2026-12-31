@@ -5,12 +5,42 @@ import { categorizeByExtension, getFileExtension } from "./categorize";
 import type { ImportOptions } from "./importOptions";
 import { VENDORED_DIRS } from "./importOptions";
 import { yieldToUI } from "./asyncYield";
+import {
+  collapseSiblingFrames,
+  emptyCollapseSummary,
+  mergeCollapseSummary,
+  versionRuns,
+  type FrameCollapseSummary,
+} from "./naming";
 
 interface BuildOptions {
   /** Bump this when you need to regenerate IDs without remounting. */
   idPrefix?: string;
   /** When true, files are rendered as nodes on canvas. When false, files are hidden nodes but still children of folders. */
   includeFiles?: boolean;
+}
+
+/** What a build produced; `frames` is the collapse/version summary (T-004). */
+export interface GraphBuildResult {
+  nodes: FewerNode[];
+  edges: FewerEdge[];
+  hiddenFileIds: string[];
+  frames: FrameCollapseSummary;
+}
+
+/**
+ * Sort one folder's children and collapse its frame sequences (T-004) before
+ * anything is turned into nodes. Version gaps are counted here too, on the
+ * raw names, so a v001 → v003 jump is reported even though the frames
+ * collapse.
+ */
+function prepareChildren(children: TreeEntry[], summary: FrameCollapseSummary): TreeEntry[] {
+  const sorted = [...children].sort((a, b) => a.name.localeCompare(b.name));
+  const names = sorted.filter((c) => c.type === "file").map((c) => c.name);
+  summary.versionGaps += versionRuns(names).filter((run) => run.missing.length > 0).length;
+  const { entries, groups } = collapseSiblingFrames(sorted);
+  if (groups.length > 0) mergeCollapseSummary(summary, groups);
+  return entries;
 }
 
 /**
@@ -20,10 +50,11 @@ interface BuildOptions {
 export function treeToGraph(
   root: TreeEntry,
   options: BuildOptions = {}
-): { nodes: FewerNode[]; edges: FewerEdge[]; hiddenFileIds: string[] } {
+): GraphBuildResult {
   const nodes: FewerNode[] = [];
   const edges: FewerEdge[] = [];
   const prefix = options.idPrefix ?? "n";
+  const frames = emptyCollapseSummary();
 
   function walk(entry: TreeEntry, parentId: string | null, depth: number, pathPrefix: string) {
     const id = `${prefix}-${uuid().slice(0, 8)}`;
@@ -59,6 +90,7 @@ export function treeToGraph(
         webUrl: entry.webUrl,
         symlink: entry.symlink,
         isArchive: entry.isArchive,
+        ...(entry.frames ? { frames: entry.frames } : {}),
       },
     });
 
@@ -72,8 +104,7 @@ export function treeToGraph(
     }
 
     if (entry.children) {
-      const sorted = [...entry.children].sort((a, b) => a.name.localeCompare(b.name));
-      for (const child of sorted) {
+      for (const child of prepareChildren(entry.children, frames)) {
         walk(child, id, depth + 1, fullPath);
       }
     }
@@ -81,7 +112,7 @@ export function treeToGraph(
 
   const hiddenFileIds: string[] = [];
   walk(root, null, 0, "");
-  return { nodes, edges, hiddenFileIds };
+  return { nodes, edges, hiddenFileIds, frames };
 }
 
 /** Drop the duplicate root node from a freshly-built tree and re-parent its
@@ -135,11 +166,12 @@ export async function chunkTreeToGraph(
   root: TreeEntry,
   options: BuildOptions = {},
   onProgress?: (progress: { processed: number; total: number; phase: string }) => void,
-): Promise<{ nodes: FewerNode[]; edges: FewerEdge[]; hiddenFileIds: string[] }> {
+): Promise<GraphBuildResult> {
   const nodes: FewerNode[] = [];
   const edges: FewerEdge[] = [];
   const prefix = options.idPrefix ?? "n";
   const hiddenFileIds: string[] = [];
+  const frames = emptyCollapseSummary();
 
   // First pass: count total entries
   let total = 0;
@@ -172,7 +204,7 @@ export async function chunkTreeToGraph(
       id,
       type: entry.type,
       position: { x: 0, y: 0 },
-      data: { label, path: fullPath, type: entry.type, extension, category, size: entry.size ?? 0, depth, isRoot: parentId === null, webUrl: entry.webUrl, symlink: entry.symlink, isArchive: entry.isArchive },
+      data: { label, path: fullPath, type: entry.type, extension, category, size: entry.size ?? 0, depth, isRoot: parentId === null, webUrl: entry.webUrl, symlink: entry.symlink, isArchive: entry.isArchive, ...(entry.frames ? { frames: entry.frames } : {}) },
     });
 
     if (parentId) {
@@ -186,8 +218,7 @@ export async function chunkTreeToGraph(
     }
 
     if (entry.children) {
-      const sorted = [...entry.children].sort((a, b) => a.name.localeCompare(b.name));
-      for (const child of sorted) {
+      for (const child of prepareChildren(entry.children, frames)) {
         await walk(child, id, depth + 1, fullPath);
       }
     }
@@ -195,7 +226,7 @@ export async function chunkTreeToGraph(
 
   await walk(root, null, 0, "");
   onProgress?.({ processed: total, total, phase: "building-tree" });
-  return { nodes, edges, hiddenFileIds };
+  return { nodes, edges, hiddenFileIds, frames };
 }
 
 export function filterTree(

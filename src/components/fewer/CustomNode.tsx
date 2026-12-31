@@ -47,6 +47,7 @@ import { SymlinkBadge } from "./SymlinkBadge";
 import { SymlinkMenuItems } from "./SymlinkMenuItems";
 import { getDescendants } from "@/lib/fewer/validation";
 import { CATEGORY_ICON, getHandlePositions, formatSize, providerLabelFromSource, renameSelection } from "@/lib/fewer/nodeDisplay";
+import { frameBadgeText, frameTooltip } from "@/lib/fewer/naming";
 import { childRowsOf, childCountOf, nodeByIdOf, EMPTY_ROWS } from "@/lib/fewer/cardChildRows";
 import { nodeIndexOf } from "@/lib/fewer/graphIndex";
 import { cardBodyCss, cardInkVars, cardLevelOf, cardLevelSlot, hasCardLevelColors, levelInkOf } from "@/lib/fewer/cardLevels";
@@ -1242,6 +1243,14 @@ function ChildEntry({ child }: { child: FewerNode }) {
           archive
         </span>
       )}
+      {child.data.frames && (
+        <span
+          className="shrink-0 rounded bg-fewer-file-icon/15 px-1 text-2xs font-medium text-fewer-file-icon"
+          title={frameTooltip(child.data.frames)}
+        >
+          {frameBadgeText(child.data.frames)}
+        </span>
+      )}
       <span className="ml-auto shrink-0 tabular-nums text-2xs text-fewer-text-subtle">
         {child.data.type === "folder"
           ? plural(folderChildCount, "item")
@@ -1757,6 +1766,14 @@ if (isCollapsed) {
           <div className="flex items-center gap-2 text-2xs text-fewer-file-subtle-text">
             {data.symlink && <SymlinkBadge info={data.symlink} className="normal-case tracking-normal" />}
             <span className="shrink-0">{data.extension ? `.${data.extension}` : "file"}</span>
+            {data.frames ? (
+              <>
+                <span className="opacity-50">·</span>
+                <span className="shrink-0" title={frameTooltip(data.frames)}>
+                  {frameBadgeText(data.frames)}
+                </span>
+              </>
+            ) : null}
             {data.size ? (
               <>
                 <span className="opacity-50">·</span>

@@ -10,6 +10,7 @@ import type { ImportActionResult, ImportProgressFn } from "@/lib/fewer/importFlo
 import { buildProgress, collectAutoHideNotes, importFailure } from "@/lib/fewer/importFlow";
 import { formatBytes } from "@/lib/fewer/stats";
 import { chunkTreeToGraph, filterTree } from "@/lib/fewer/treeToGraph";
+import { frameSummaryNote } from "@/lib/fewer/naming";
 import { useGraphStore } from "@/store/graphStore";
 
 export async function runArchiveImport(
@@ -48,7 +49,7 @@ export async function runArchiveImport(
     // knows to replay into the archive rather than onto a folder.
     tree.isArchive = true;
 
-    const { nodes, edges, hiddenFileIds } = await chunkTreeToGraph(
+    const { nodes, edges, hiddenFileIds, frames } = await chunkTreeToGraph(
       tree,
       {
         idPrefix: "archive-import",
@@ -66,6 +67,8 @@ export async function runArchiveImport(
     useGraphStore.getState().setGraph(nodes, edges, false, hiddenFileIds);
 
     const notes = await collectAutoHideNotes();
+    const frameNote = frameSummaryNote(frames);
+    if (frameNote) notes.push(frameNote);
     if (listing.truncated) {
       const cap = MAX_ARCHIVE_ENTRIES.toLocaleString();
       notes.unshift({
