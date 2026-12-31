@@ -16,13 +16,10 @@ export type AreaEditor =
   | "file"
   | "directories"
   | "layout"
-  | "edges"
   | "hidden"
-  | "deleted"
   | "tags"
   | "rules"
-  | "analytics"
-  | "usage";
+  | "analytics";
 
 export interface PanelArea {
   id: string;
@@ -391,7 +388,26 @@ export function serializeTree(root: PanelNode): object {
   return { kind: "split", dir: root.dir, ratio: root.ratio, first: serializeTree(root.first), second: serializeTree(root.second) };
 }
 
-const VALID_EDITORS: Set<string> = new Set(["graph", "file", "directories", "layout", "edges", "hidden", "tags", "analytics", "usage"]);
+// Every non-graph editor the tree can hold. Kept in step with AreaEditor:
+// parseTree drops the whole layout when one leaf names an editor it does not
+// know, so a missing id silently resets saved workspaces.
+const VALID_EDITORS: Set<string> = new Set([
+  "graph", "file", "directories", "layout", "hidden", "tags", "rules", "analytics",
+]);
+
+/**
+ * Editors that used to be their own section and now fold into another one:
+ * a stored workspace naming one opens the surviving panel instead of being
+ * dropped (`parseTree` rejects a layout with an unknown editor). Connection
+ * Style moved into Layout, Disk Usage into Graph Stats, and Gallery and
+ * Recently Deleted into the Saved pane (T-412).
+ */
+const LEGACY_EDITORS: Record<string, AreaEditor> = {
+  edges: "layout",
+  usage: "analytics",
+  gallery: "directories",
+  deleted: "directories",
+};
 
 function parseNode(v: unknown): PanelNode | null {
   if (!v || typeof v !== "object") return null;
@@ -399,8 +415,10 @@ function parseNode(v: unknown): PanelNode | null {
   if (o.kind === "leaf") {
     const a = o.area as Record<string, unknown> | undefined;
     if (!a || typeof a !== "object") return null;
-    if (typeof a.id !== "string" || typeof a.width !== "number" || typeof a.editor !== "string" || !VALID_EDITORS.has(a.editor)) return null;
-    return { kind: "leaf", area: { id: a.id, width: a.width, editor: a.editor as AreaEditor }, primary: !!o.primary };
+    if (typeof a.id !== "string" || typeof a.width !== "number" || typeof a.editor !== "string") return null;
+    const editor = LEGACY_EDITORS[a.editor] ?? a.editor;
+    if (!VALID_EDITORS.has(editor)) return null;
+    return { kind: "leaf", area: { id: a.id, width: a.width, editor: editor as AreaEditor }, primary: !!o.primary };
   }
   if (o.kind === "split") {
     const first = parseNode(o.first);
@@ -466,4 +484,34 @@ export function activeLeafTarget(state: { activeLeafId?: string | null; panelTre
   const leafId = (state.activeLeafId ?? null) as string | null;
   if (!leafId) return null;
   return hasLeaf(state.panelTree as PanelNode, leafId) ? leafId : null;
+}
+
+/** Per-view filter keys a write can land on. */
+export type FilterWriteKey = "categoryFilter" | "tagFilter";
+
+/**
+ * The view a category/tag filter write lands on.
+ *
+ * The active leaf when there is a live one (T-355: the pane filters on its own).
+ * With no active leaf the store's own layer is what every pane reads, so the
+ * write stays there, with one exception: a primary pane that already carries a
+ * restored per-view override (a reload, or a keyboard-only session). That
+ * override REPLACES the store layer in the pane the user is looking at, so a
+ * store-layer write would be invisible; the edit goes to that pane instead, so
+ * what the chips and the stats show is always what the next click changes.
+ */
+export function filterWriteTarget(
+  state: {
+    activeLeafId?: string | null;
+    panelTree?: unknown;
+    viewSettings?: Record<string, { categoryFilter?: string[]; tagFilter?: string[] } | undefined>;
+  },
+  key: FilterWriteKey,
+): string | null {
+  const active = activeLeafTarget(state);
+  if (active) return active;
+  const tree = state.panelTree as PanelNode | undefined;
+  const primary = tree ? getPrimary(tree)?.area.id ?? null : null;
+  if (!primary) return null;
+  return state.viewSettings?.[primary]?.[key] !== undefined ? primary : null;
 }

@@ -58,9 +58,9 @@ describe("shared graph helpers (T-370)", () => {
 });
 
 describe("member invite hash", () => {
-  test("builds a gm: link with or without a trailing slash on the origin", () => {
-    expect(memberInviteLink("https://fewer.app", "tok")).toBe("https://fewer.app/#gm:tok");
-    expect(memberInviteLink("https://fewer.app/", "tok")).toBe("https://fewer.app/#gm:tok");
+  test("builds a gm: link on the app path with or without a trailing slash on the origin", () => {
+    expect(memberInviteLink("https://fewer.app", "tok")).toBe("https://fewer.app/app#gm:tok");
+    expect(memberInviteLink("https://fewer.app/", "tok")).toBe("https://fewer.app/app#gm:tok");
   });
 
   test("parses only gm: hashes and leaves share hashes alone", () => {
@@ -81,7 +81,7 @@ describe("member invite hash", () => {
 
   test("an encrypted invite carries the graph key after a second colon (T-371)", () => {
     const link = memberInviteLink("https://fewer.app", "tok", "GRAPHKEY_-123");
-    expect(link).toBe("https://fewer.app/#gm:tok:GRAPHKEY_-123");
+    expect(link).toBe("https://fewer.app/app#gm:tok:GRAPHKEY_-123");
     const parsed = parseMemberInvite(link.split("#")[1]!);
     expect(parsed).toEqual({ token: "tok", key: "GRAPHKEY_-123" });
     expect(parseMemberInvite("gm:tok")).toEqual({ token: "tok", key: null });

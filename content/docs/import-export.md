@@ -83,6 +83,9 @@ disk** instead, and the options are identical.
 | File Extensions | folder, archive, URL, cloud | None | Comma-separated whitelist (e.g. `ts, tsx, js`) |
 | Case-Sensitive Match | folder, archive, URL, cloud | Off | Match extensions case-sensitively |
 | Symlinks | folder only | Show as links | How the walk treats symbolic links (see below) |
+| Import Profile | folder only | Auto | Application presets that skip that tool's noise folders and files (Obsidian, Unity, Unreal Engine, Godot, Blender, Maya, Houdini, Nuke; see below) |
+| Ignore Folders | folder only | None | Extra folder names to skip (comma-separated, `*` and `?` wildcards). Skipped unless Include dependency &amp; build folders is on |
+| Ignore Files | folder only | None | Extra file names to skip, same wildcards and the same rule |
 
 ### Max Scan Depth
 
@@ -128,6 +131,148 @@ CSV gains a `symlink_target` column and DOT marks link cards and connections.
 > picks and drag-and-drop inside the browser) cannot see symlinks: the API
 > resolves them transparently, so linked folders are walked like normal
 > folders there. The option applies to local-path imports.
+
+### Import profiles
+
+An import profile says which application owns a folder: it presets a few base
+settings and lists the folder and file names that the application regenerates,
+so they are skipped. Profiles are named after the **software**, never after an
+industry or a job: generic build and dependency caches (`node_modules`, `dist`,
+`.next`, `.nuxt`, `.venv`, `__pycache__`, ...) are skipped for every folder
+instead. Profiles apply to **folder imports only** (no other origin has a folder
+walk to recognise an application in), and the panel lists only what can act on
+the import you are making.
+
+- **Auto** (default) reads the folder root and picks a profile from the file or
+  folder that identifies it: an `.obsidian` directory is **Obsidian**,
+  `Assets` plus `ProjectSettings` is **Unity**, a `*.uproject` file is
+  **Unreal Engine**, `project.godot` is **Godot**, a `*.blend` file is
+  **Blender**, `workspace.mel` or a `*.ma` / `*.mb` scene is **Maya**, a
+  `*.hip` / `*.hiplc` / `*.hipnc` file is **Houdini**, and a `*.nk` script is
+  **Nuke**. When nothing matches, the folder imports as a plain folder.
+- **A built-in profile** forces its skips on a folder Auto did not recognise.
+  The profile's own base settings (Unreal Engine scans to depth 8) are written
+  into the options panel, so you can see and change them before importing.
+
+| Profile | Skips (on top of the shared dependency and build folders) |
+| --- | --- |
+| Plain folder | nothing |
+| Obsidian vault | `.obsidian`, `.trash` (never imported, whatever Include Hidden Files says) |
+| Unity | `Library`, `Temp`, `Obj`, `Logs`, `UserSettings`, `MemoryCaptures`, `Recordings`, `Build`, `Builds`, `.vs`, `.idea` |
+| Unreal Engine | `Binaries`, `Intermediate`, `Saved`, `DerivedDataCache`, `.vs`, `.idea` |
+| Godot | `.godot`, `.import`, `.mono` |
+| Blender | `blendcache_*` folders; `*.blend1`, `*.blend2` save backups |
+| Maya | `swatches`, `.mayaSwatches`, `autosave`, `ipimages`; `mayaRenderLog.txt` |
+| Houdini | `backup` |
+| Nuke | `.autosave`, `autosave`; `*.autosave` files |
+
+Profile skips behave like the shared dependency folders: turn on **Include
+dependency & build folders** and they are scanned too (the Obsidian vault's
+`.obsidian` and `.trash` are the one exception: never imported). Delete the
+folder yourself and nothing gets skipped.
+
+**Ignore Folders** and **Ignore Files** (Advanced Options) add your own patterns
+on top of the profile's list. Patterns are names, not paths: `Library`, `*.bak`,
+`v*_WIP`. `*` matches any run of characters and `?` one character, both matched
+case-insensitively, and everything else is literal. A folder pattern never drops
+a file and a file pattern never drops a folder. Up to 100 patterns of 120
+characters each; the same rule applies: they are honoured unless Include
+dependency & build folders is on.
+
+### Custom profiles
+
+Beyond the built-in presets you can save the import form as your own profile.
+The **Manage** button next to the profile picker opens the profile manager:
+
+- **Save** captures the base settings plus the ignore lists in effect: the
+  active built-in profile's own ignores (for example Unity's `Library`,
+  `Temp`, ...) and the extra **Ignore Folders** / **Ignore Files** patterns, so
+  the profile is self-contained and behaves the same when shared.
+- Saved profiles appear under **Your profiles** in the picker. Picking one
+  writes its settings and ignore lists into the form and marks the import with
+  `custom:<id>`, which the walkers resolve to no built-in extras.
+- **Update** re-snapshots a saved profile from the form, **Rename** changes its
+  name, and **Delete** removes it. Deleting the profile the form is on switches
+  the picker to Auto and keeps the form's current ignore lists.
+- **Export** downloads one profile as `fewer-import-profile-<name>.json`:
+
+```json
+{
+  "kind": "fewer-import-profile",
+  "version": 1,
+  "name": "My pipeline",
+  "options": { "maxDepth": 8, "symlinks": "leaf" },
+  "ignoreFolders": ["cache", "Library"],
+  "ignoreFiles": ["*.bak"]
+}
+```
+
+- **Import file** reads such a document back. An identical profile is skipped,
+  so importing the same file twice is a no-op; a damaged or foreign file is
+  refused with a reason and nothing is applied.
+
+Caps: 20 saved profiles, 100 patterns of 120 characters per ignore list, and a
+32 KB budget across all saved profiles (the same settings sync limit the rest
+of the account uses). Profiles are account-scoped, so they follow you across
+devices.
+
+### Frame sequences
+
+A render or cache folder holds hundreds of files that are the same picture at
+different frame numbers. On import, sibling files that form a sequence collapse
+into one **sequence card** instead of one card per frame:
+
+- `shot.0001.exr` ... `shot.0048.exr` becomes `shot.0001-0048` (`.exr`, `48 frames`);
+  UDIM tiles (`tex.1001.exr` ... `tex.1006.exr`) collapse the same way and read
+  `6 tiles`.
+- A trailing number after a `.`, `_` or `-` separator is the frame token, and a
+  stem that is only digits (`0001.exr`) counts too. A `v001` token is a version,
+  not a frame; `S01E01` and `image2` are not frame tokens; `mark-512.png` next to
+  `mark-1024.png` stays two cards. A run must be dense and share one digit width
+  (an unpadded `1`..`12` run collapses once it is long enough and contiguous).
+- The card carries the summed size and a frame badge; hover it for the range. A
+  sequence with holes keeps its card and says how many frames are missing
+  (`48 frames, 2 missing`). The same badge is drawn in SVG/PNG export and on
+  folder child rows.
+- Version gaps are flagged too: files sharing a name that differ only in `v###`
+  (v001 next to v003, no v002) are counted after the import.
+- The import summary reports what collapsed, for example `Frame sequences
+  collapsed: 480 files shown as 3 sequence cards, 1 with gaps (shot.0001-0160, ...)`.
+- Symlinks and expanded archives are never collapsed, and a sequence card is a
+  summary card: its path is the range name, not one real file on disk.
+
+### Obsidian vaults
+
+An Obsidian vault is a plain folder of Markdown notes whose root holds an
+`.obsidian` directory, so it imports through **Import from disk** like any other
+folder. The **Import Profile** option picks it in **Auto** when the walk finds an
+`.obsidian` directory at the root, and the **Obsidian vault** profile forces it
+on for a folder the walk did not recognise. A plain folder imports as a plain
+folder.
+
+What the vault profile adds on top of the import:
+
+- **`.obsidian/` and `.trash/` are never imported**, whatever Include Hidden
+  Files says.
+- **Frontmatter `tags:` become Fewer tags** on the note's card. Colours come
+  from the tag palette, and a label that already exists is reused whatever its
+  case. Both the list form (`tags: [a, b]`, or a block list) and a scalar
+  (`tags: a, b`) are read, and a leading `#` is dropped.
+- **Wikilinks become links**: `[[Note]]`, `[[Note|alias]]` and
+  `[[Note#heading]]` draw a dashed connection from the linking note to the
+  linked one. Targets match by path, file name or frontmatter `aliases:` (case
+  insensitive). A target that matches nothing, or matches more than one note, is
+  ignored, and repeated links between two notes draw one connection.
+- **Embeds stay cards**: `![[file]]` is not a link.
+- Wikilinks inside code blocks or inline code are not read.
+
+Link connections are drawn at the canvas only: they are not tree edges, so
+layout, hiding, reparenting and Export Changes ignore them, and they are not
+written to saved graphs or to the SVG/PNG/JSON exports.
+
+Notes are read within a cap (1 MB per note, 2000 notes, 16 MB in total).
+Anything past a cap still imports as a plain card, and the import summary says
+how many were skipped. `.canvas` files import as ordinary file cards.
 
 ### Look Inside Archives
 

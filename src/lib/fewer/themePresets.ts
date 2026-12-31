@@ -1,4 +1,5 @@
 import type { CustomTheme, CustomThemeColor } from "./types";
+import { depthColorsFor } from "./depthRamp";
 
 export interface ThemePreset {
   name: string;
@@ -11,7 +12,7 @@ function c(color: string, opacity: number = 1): CustomThemeColor {
   return { color, opacity };
 }
 
-export const THEME_PRESETS: ThemePreset[] = [
+const RAW_PRESETS: ThemePreset[] = [
   // ═══════════════════════════════════════════════════════════════════════════
   // CATPUCCIN
   // ═══════════════════════════════════════════════════════════════════════════
@@ -680,3 +681,18 @@ export const THEME_PRESETS: ThemePreset[] = [
     },
   },
 ];
+
+/**
+ * The presets with depth colours switched on (T-409, T-410): every preset's
+ * `cardBgByLevel` is auto, so its depths are generated from its own Folder
+ * Body / File Body and follow when those are edited. A preset that ships its
+ * own level colours keeps them as written.
+ */
+export const THEME_PRESETS: ThemePreset[] = RAW_PRESETS.map((preset) => ({
+  ...preset,
+  theme: preset.theme.cardBgByLevel
+    ? preset.theme
+    : { ...preset.theme, cardBgByLevel: { auto: true } },
+}));
+
+export { depthColorsFor };

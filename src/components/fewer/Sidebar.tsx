@@ -1,35 +1,30 @@
 "use client";
 
-import { useMemo, useState, useEffect, useRef } from "react";
+import { useMemo, useEffect, useRef } from "react";
 import { useGraphStore } from "@/store/graphStore";
 import { useGraphData, useLayoutConfig, useUiState, useViewState, useDialogState, useStoreActions } from "@/store/hooks";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
   FolderOpen,
   Trash2,
   Layers,
   HardDrive,
   SlidersHorizontal,
-  Spline,
   FilePlus,
   FolderPlus,
   EyeOff,
-  History,
   Tag as TagIcon,
   Workflow,
-  Database,
   PanelLeft,
   PanelRight,
+  Sparkles,
+  CirclePlay,
 } from "lucide-react";
-import type { EdgeStyle } from "@/lib/fewer/types";
 import { defaultDirection } from "@/store/slices/layoutSlice";
 import { CollapsibleSection, AnimatedConditional } from "./CollapsibleSection";
 import { HiddenNodesPanel } from "./HiddenNodesPanel";
 import { LayoutControls } from "./LayoutControls";
-import { StatsPanel, SavedGraphsPanel, TagsPanel, RulesPanel, RecentlyDeletedPanel } from ".";
-import { DiskUsagePanel } from "./DiskUsagePanel";
-import { hasDiskSizes } from "@/lib/fewer/diskUsage";
+import { StatsPanel, SavedPanel, TagsPanel, RulesPanel } from ".";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -37,39 +32,44 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { SlidingToggle } from "../ui/sliding-toggle";
 import { sectionsDockedInTree } from "@/lib/fewer/panelTree";
 import type { AreaEditor } from "@/lib/fewer/panelLayout";
 import { useActiveLeaf } from "@/hooks/use-active-leaf";
 import { NON_DOCKABLE_SECTIONS } from "./sectionRegistry";
 import { startSectionDrag } from "./SectionDragLayer";
 import { can } from "@/lib/fewer/tiers";
+import { FEWER_OPEN_TUTORIAL_GOALS } from "@/lib/fewer/tutorial";
 import { moveSection } from "@/lib/fewer/sidebarOrder";
 import { useReorderAnimation } from "@/hooks/use-reorder-animation";
 
 interface SidebarProps {
   onOpenDirectory: () => void;
   onRequireAuth: () => void;
+  /** Loads the sample graph; shown in the first-run card when provided. */
+  onLoadSample?: () => void;
 }
 
-export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
+export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: SidebarProps) {
   const { toast } = useToast();
   const activeLeaf = useActiveLeaf();
   const { nodes, edges, hiddenIds } = useGraphData();
-  const { direction, edgeStyle } = useLayoutConfig();
+  const { direction } = useLayoutConfig();
   const { selectedNodeIds } = useUiState();
   const { panelTree } = useViewState();
   const { sidebarSide, setSidebarSide, setClearCanvasConfirmOpen } = useDialogState();
-  const { setDirection, setEdgeStyle, deleteNodes } = useStoreActions();
+  const { setDirection, deleteNodes } = useStoreActions();
   const tags = useGraphStore((s) => s.tags);
   const ruleSets = useGraphStore((s) => s.ruleSets) as { rules: unknown[] }[];
-  const clearedSnapshots = useGraphStore((s) => (s.clearedSnapshots?.length ?? 0) as number);
   const hiddenPanelExpandTrigger = useGraphStore((s) => s.hiddenPanelExpandTrigger);
   const rulesPanelExpandTrigger = useGraphStore((s) => s.rulesPanelExpandTrigger);
   const savedGraphsExpandTrigger = useGraphStore((s) => s.savedGraphsExpandTrigger);
   const sidebarOrder = useGraphStore((s) => s.sidebarOrder);
   const setSidebarOrder = useGraphStore((s) => s.setSidebarOrder);
+  const tutorialDismissed = useGraphStore((s) => s.tutorialDismissed);
   const tier = useGraphStore((s) => s.tier);
+
+  const startTour = () => window.dispatchEvent(new Event("fewer-restart-tutorial"));
+  const openGoals = () => window.dispatchEvent(new Event(FEWER_OPEN_TUTORIAL_GOALS));
 
   // Section ids currently docked in an area: these get hidden from sidebar
   const dockedIds = useMemo(() => sectionsDockedInTree(panelTree), [panelTree]);
@@ -118,16 +118,11 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
               const current = useGraphStore.getState().sidebarOrder;
               const idx = current.indexOf(id);
               if (idx === -1) return;
-              animateReorder(() => useGraphStore.getState().setSidebarOrder(moveSection(current, id, idx + dir)));
+              const next = moveSection(current, id, idx + dir);
+              if (next !== current) animateReorder(() => useGraphStore.getState().setSidebarOrder(next));
             },
           },
         };
-
-  const availableEdgeStyles = useMemo(() => [
-    { value: "curved" as EdgeStyle, label: "Curved" },
-    { value: "straight" as EdgeStyle, label: "Straight" },
-    { value: "angled" as EdgeStyle, label: "Angled" },
-  ], []);
 
   const handleAddNode = (type: "file" | "folder") => {
     const selectedFolderId = selectedNodeIds.length === 1
@@ -147,11 +142,12 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
 
   // Build section nodes keyed by id, then render in sidebarOrder
   const sections: Record<string, React.ReactNode> = {};
+  const ruleCount = ruleSets.reduce((n, s) => n + s.rules.length, 0);
 
   if (!dockedIds.has("file")) {
     sections.file = (
       <CollapsibleSection
-        title="File & Actions"
+        title="Files & Import"
         icon={HardDrive}
         defaultOpen
         info="Import a folder, an archive, a link or a GitHub repo, add a single file or folder card by hand, clear the canvas, or reopen a recent folder."
@@ -203,18 +199,17 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
     );
   }
 
-  if (can("savedGraphs", tier) && !dockedIds.has("directories")) {
+  if (!dockedIds.has("directories")) {
     sections.directories = (
-      <div ref={dirRef} data-section-id="directories">
+      <div ref={dirRef}>
         <CollapsibleSection
-          title="Your Directories"
+          title="Saved"
           icon={FolderOpen}
-          defaultOpen
           forceOpen={savedGraphsExpandTrigger}
-          info="Your saved graphs: Save updates the open directory in place, Save as copy makes a new one, then reopen, rename, share or delete a saved graph later."
+          info="Everything you kept, in one place: your saved graphs (save, reopen, rename, share, delete), the community gallery of public graphs and themes, and the canvases you cleared on this device (Recently Deleted)."
           {...dragProps("directories")}
         >
-          <SavedGraphsPanel onRequireAuth={onRequireAuth} />
+          <SavedPanel onRequireAuth={onRequireAuth} focusTrigger={savedGraphsExpandTrigger} />
         </CollapsibleSection>
       </div>
     );
@@ -225,30 +220,10 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
       <CollapsibleSection
         title="Layout"
         icon={SlidersHorizontal}
-        defaultOpen
-        info="How the tree flows and orders: vertical (top to bottom), horizontal (left to right), upward or reverse, plus the sort order, Crown Shyness spacing and display depth. With several panes open these edit the focused pane only. Organize re-runs the layout with the spacing you have set."
+        info="How the tree flows and orders: vertical (top to bottom), horizontal (left to right), upward or reverse, how connections are drawn (curved, straight or angled), plus the sort order, Crown Shyness spacing and display depth. With several panes open these edit the focused pane only. Organize re-runs the layout with the spacing you have set."
         {...dragProps("layout")}
       >
         <LayoutControls />
-      </CollapsibleSection>
-    );
-  }
-
-  if (!dockedIds.has("edges")) {
-    sections.edges = (
-      <CollapsibleSection
-        title="Connections & Style"
-        icon={Spline}
-        defaultOpen={false}
-        info="How connections are drawn: solid, dashed or dotted."
-        {...dragProps("edges")}
-      >
-        <div className="flex flex-col gap-3 w-full min-w-0">
-          <div className="space-y-1.5 w-full min-w-0">
-            <Label className="text-xs font-medium text-muted-foreground">Style</Label>
-            <SlidingToggle options={availableEdgeStyles} value={activeLeaf?.resolved.edgeStyle ?? edgeStyle} onValueChange={(v) => { if (activeLeaf) useGraphStore.getState().updateViewSettings(activeLeaf.leafId, { edgeStyle: v as EdgeStyle }); else setEdgeStyle(v as EdgeStyle); }} />
-          </div>
-        </div>
       </CollapsibleSection>
     );
   }
@@ -270,7 +245,6 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
 
   // T-272: automation rules. Pro, like tags, because a rule can tag cards.
   if (can("rules", tier) && !dockedIds.has("rules")) {
-    const ruleCount = ruleSets.reduce((n, s) => n + s.rules.length, 0);
     sections.rules = (
       <CollapsibleSection
         title="Rules"
@@ -288,33 +262,17 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
 
   if (!dockedIds.has("analytics")) {
     sections.analytics = (
-      <AnimatedConditional show={can("graphAnalytics", tier) && nodes.length > 0} delay={100}>
+      <AnimatedConditional show={nodes.length > 0} delay={100}>
         <CollapsibleSection
-          title="Graph Analytics"
+          title="Graph Stats"
           icon={Layers}
           defaultOpen={false}
-          info="What is on the canvas right now: cards by type, depth, and the tags in use."
+          info="What is on the canvas right now and where the bytes are: folders and files, cards by type and tag (click one to filter the focused pane), and the disk-usage ranking with the switch that sizes folder cards by it."
           {...dragProps("analytics")}
         >
           <StatsPanel />
         </CollapsibleSection>
       </AnimatedConditional>
-    );
-  }
-
-  // T-291: the pane is only meaningful where files report sizes (a folder,
-  // archive or index import); a pasted tree or script has nothing to rank.
-  if (!dockedIds.has("usage") && hasDiskSizes(nodes)) {
-    sections.usage = (
-      <CollapsibleSection
-        title="Disk Usage"
-        icon={Database}
-        defaultOpen={false}
-        info="Where the bytes are: folders and files ranked by size, and the switch that sizes folder cards by their disk usage."
-        {...dragProps("usage")}
-      >
-        <DiskUsagePanel />
-      </CollapsibleSection>
     );
   }
 
@@ -343,22 +301,22 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
     }
   }
 
-  // T-383: cleared canvases kept on this device (IndexedDB). Only shown while
-  // something is kept, so a fresh canvas has no empty section to scroll past.
-  if (!dockedIds.has("deleted") && clearedSnapshots > 0) {
-    sections.deleted = (
-      <CollapsibleSection
-        title="Recently Deleted"
-        icon={History}
-        badge={String(clearedSnapshots)}
-        defaultOpen={false}
-        info="Canvases cleared from this device. Restore one to put it back on the canvas, or delete it forever. Kept locally, never uploaded."
-        {...dragProps("deleted")}
-      >
-        <RecentlyDeletedPanel />
-      </CollapsibleSection>
-    );
-  }
+  // T-383: cleared canvases kept on this device (IndexedDB) live in the Saved
+  // section's Recently Deleted tab (T-412), next to the saved graphs and the
+  // gallery, so there is no separate section for them.
+  //
+  // Only sections that will actually paint count toward the sidebar list. Graph
+  // Stats keeps its AnimatedConditional mount but is left out until there is a
+  // graph to summarize.
+  const orderedIds = sidebarOrder.filter((id) => {
+    if (!sections[id]) return false;
+    if (id === "analytics") return nodes.length > 0;
+    return true;
+  });
+  const renderSection = (id: AreaEditor) => (
+    <div key={id} data-section-id={id}>{sections[id]}</div>
+  );
+  const showQuickStart = nodes.length === 0 && tutorialDismissed;
 
   return (
     <aside
@@ -380,9 +338,49 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
       </div>
 
       <div data-sidebar-sections className="flex-1 flex flex-col gap-3 overflow-y-auto overflow-x-hidden pr-0.5 gm-scroll w-full min-w-0">
-        {sidebarOrder.filter((id) => sections[id]).map((id) => (
-          <div key={id} data-section-id={id}>{sections[id]}</div>
-        ))}
+        {showQuickStart && (
+          <div data-quick-start className="w-full min-w-0 rounded-xl border border-primary/30 bg-primary/5 p-3">
+            <p className="text-xs font-semibold text-foreground">Start here</p>
+            <p className="pt-1 text-2xs leading-relaxed text-muted-foreground">
+              Open a folder to see its tree, or try the sample first.
+            </p>
+            <div className="flex flex-col gap-1.5 pt-2.5">
+              <Button size="sm" className="w-full gap-1.5 text-xs" onClick={onOpenDirectory} data-tutorial="import">
+                <FolderOpen className="h-3.5 w-3.5" /> Import a folder
+              </Button>
+              {onLoadSample && (
+                <Button size="sm" variant="outline" className="w-full gap-1.5 text-xs" onClick={onLoadSample} data-tutorial="sample-button">
+                  <Sparkles className="h-3.5 w-3.5" /> Load sample
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" className="w-full gap-1.5 text-xs text-muted-foreground" onClick={startTour}>
+                <CirclePlay className="h-3.5 w-3.5" /> Take the tour
+              </Button>
+              <Button size="sm" variant="ghost" className="w-full gap-1.5 text-xs text-muted-foreground" onClick={openGoals}>
+                <Sparkles className="h-3.5 w-3.5" /> What else I can do
+              </Button>
+            </div>
+          </div>
+        )}
+        {orderedIds.map((id) => renderSection(id))}
+        {!showQuickStart && (
+          <div className="mt-1 flex flex-col items-stretch gap-0.5">
+            <button
+              type="button"
+              onClick={startTour}
+              className="flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-2xs text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <CirclePlay className="h-3.5 w-3.5" /> New here? Take the tour
+            </button>
+            <button
+              type="button"
+              onClick={openGoals}
+              className="flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-2xs text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <Sparkles className="h-3.5 w-3.5" /> What else I can do
+            </button>
+          </div>
+        )}
       </div>
     </aside>
   );

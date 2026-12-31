@@ -5,10 +5,30 @@
 
 import type { ImportOptions } from "./importOptions";
 import { VENDORED_DIRS } from "./importOptions";
+import type { ResolvedImportProfile } from "./importProfiles";
 
-export function isSkipped(name: string, options: ImportOptions): boolean {
+/**
+ * Should the walk drop this entry?
+ *
+ * `profile` is the resolved import profile (T-419): its unconditional skips
+ * (the Obsidian vault's `.obsidian` and `.trash`) apply whatever the hidden
+ * option says, and its own ignore patterns apply wherever VENDORED_DIRS does,
+ * i.e. unless includeVendored is on. `isDir` picks which ignore list applies:
+ * a directory pattern never drops a file and a file pattern never drops a
+ * folder.
+ */
+export function isSkipped(
+  name: string,
+  options: ImportOptions,
+  profile: ResolvedImportProfile,
+  isDir = true,
+): boolean {
+  if (profile.skipAlways(name)) return true;
   if (!options.includeHidden && name.startsWith(".")) return true;
-  if (!options.includeVendored && VENDORED_DIRS.has(name)) return true;
+  if (!options.includeVendored) {
+    if (VENDORED_DIRS.has(name)) return true;
+    if (isDir ? profile.skipDirs(name) : profile.skipFiles(name)) return true;
+  }
   return false;
 }
 

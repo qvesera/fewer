@@ -32,6 +32,7 @@ export function CanvasToolbar({ onLoadSample }: CanvasToolbarProps) {
           size="sm"
           className="h-8 gap-1.5 text-muted-foreground hover:text-foreground shrink-0"
           onClick={() => setSidebarOpen(!sidebarOpen)}
+          data-tutorial="sidebar"
         >
           {sidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeft className="h-4 w-4" />}
           <span className="text-s font-medium">Sidebar</span>
@@ -101,6 +102,7 @@ export function CanvasToolbar({ onLoadSample }: CanvasToolbarProps) {
           size="sm"
           className="h-8 gap-1.5 font-medium text-s bg-gradient-to-r bg-primary text-primary-foreground hover:opacity-90 shadow-sm shrink-0"
           onClick={() => setExportOpen(true)}
+          data-tutorial="export"
         >
           <Download className="h-3.5 w-3.5" />
           <span>Export</span>

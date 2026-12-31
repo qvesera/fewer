@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach } from "bun:test";
 import { useGraphStore, isAnyDialogOpen } from "@/store/graphStore";
 import type { FewerNode, FewerEdge } from "./types";
-import { TUTORIAL_STORAGE_KEY, TUTORIAL_BEGINNER_DONE_KEY } from "./tutorial";
+import { TUTORIAL_STORAGE_KEY, TUTORIAL_BEGINNER_DONE_KEY, TUTORIAL_GOALS_DONE_KEY, TUTORIAL_STEP_KEY, TUTORIAL_TIPS_KEY } from "./tutorial";
 import * as treeModule from "./panelTree";
 
 // bun's test env ships no localStorage; dialogsSlice gate-guards on
@@ -564,7 +564,9 @@ describe("dialogsSlice", () => {
     useGraphStore.setState({
       tutorialBeginnerDone: [],
       tutorialDismissed: false,
-      tutorialDemoStep: 0,
+      tutorialStepId: null,
+      tutorialGoalsDone: [],
+      tutorialTipsSeen: [],
       rightClickDetected: false,
     });
     localStorage.clear();
@@ -594,16 +596,57 @@ describe("dialogsSlice", () => {
     expect(localStorage.getItem(TUTORIAL_STORAGE_KEY)).toBe("true");
 
     s().markTutorialBeginnerStep("search");
-    s().setTutorialDemoStep(3);
+    s().markTutorialGoal("groups");
+    s().setTutorialStepId("export");
+    s().markTutorialTipSeen("multi-select");
     s().setRightClickDetected();
     s().resetTutorial();
 
     expect(s().tutorialDismissed).toBe(false);
     expect(s().tutorialBeginnerDone).toEqual([]);
-    expect(s().tutorialDemoStep).toBe(0);
+    expect(s().tutorialStepId).toBeNull();
+    expect(s().tutorialTipsSeen).toEqual([]);
     expect(s().rightClickDetected).toBe(false);
+    // Goal ticks record things the user really did: replaying the tour keeps them.
+    expect(s().tutorialGoalsDone).toEqual(["groups"]);
     expect(localStorage.getItem(TUTORIAL_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(TUTORIAL_BEGINNER_DONE_KEY)).toBeNull();
+    expect(localStorage.getItem(TUTORIAL_STEP_KEY)).toBeNull();
+    expect(localStorage.getItem(TUTORIAL_TIPS_KEY)).toBeNull();
+    expect(JSON.parse(localStorage.getItem(TUTORIAL_GOALS_DONE_KEY)!)).toEqual(["groups"]);
+  });
+
+  it("markTutorialGoal dedupes and persists into its own key and list", () => {
+    s().markTutorialGoal("groups");
+    s().markTutorialGoal("groups");
+    s().markTutorialGoal("theme");
+    expect(s().tutorialGoalsDone).toEqual(["groups", "theme"]);
+    expect(s().tutorialBeginnerDone).toEqual([]);
+    expect(JSON.parse(localStorage.getItem(TUTORIAL_GOALS_DONE_KEY)!)).toEqual([
+      "groups",
+      "theme",
+    ]);
+    expect(localStorage.getItem(TUTORIAL_BEGINNER_DONE_KEY)).toBeNull();
+  });
+
+  it("setTutorialStepId persists and clears the stored step", () => {
+    s().setTutorialStepId("search");
+    expect(s().tutorialStepId).toBe("search");
+    expect(localStorage.getItem(TUTORIAL_STEP_KEY)).toBe("search");
+    s().setTutorialStepId(null);
+    expect(s().tutorialStepId).toBeNull();
+    expect(localStorage.getItem(TUTORIAL_STEP_KEY)).toBeNull();
+  });
+
+  it("markTutorialTipSeen dedupes and persists", () => {
+    s().markTutorialTipSeen("multi-select");
+    s().markTutorialTipSeen("multi-select");
+    s().markTutorialTipSeen("hidden-cards");
+    expect(s().tutorialTipsSeen).toEqual(["multi-select", "hidden-cards"]);
+    expect(JSON.parse(localStorage.getItem(TUTORIAL_TIPS_KEY)!)).toEqual([
+      "multi-select",
+      "hidden-cards",
+    ]);
   });
 
   it("isAnyDialogOpen gates every *Open flag except the filter session and sidebar", () => {

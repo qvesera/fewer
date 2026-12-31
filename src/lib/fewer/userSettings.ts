@@ -11,6 +11,8 @@ import type {
 import type { SortKey, SortDir } from "@/lib/fewer/sorting";
 import type { ImportOptions } from "./importOptions";
 import { DEFAULT_IMPORT_OPTIONS } from "./importOptions";
+import type { CustomImportProfile } from "./importProfileDoc";
+import { sanitizeImportProfiles } from "./importProfileDoc";
 import type { A11ySettings } from "./a11ySettings";
 import { useGraphStore } from "@/store/graphStore";
 import type { PanelSide } from "./panelLayout";
@@ -91,6 +93,9 @@ export interface UserSettings {
    *  across devices and are never stored in a graph. Optional so blobs written
    *  before the field still read. */
   ruleSets?: RuleSet[];
+  /** Custom import profiles (T-420): account-scoped, so they follow the user
+   *  across devices. Optional so blobs written before the field still read. */
+  importProfiles?: CustomImportProfile[];
   // Sidebar
   sidebarOpen: boolean;
   sidebarOrder?: import("@/lib/fewer/sidebarOrder").AreaEditor[];
@@ -141,6 +146,7 @@ function pick(store: Record<string, unknown>): UserSettings {
     // Sanitized so the diff and the POST body always carry the canonical shape
     // (the store already holds a sanitized list; this is idempotent).
     ruleSets: sanitizeRuleSets(store.ruleSets),
+    importProfiles: sanitizeImportProfiles(store.importProfiles),
     sidebarOpen: store.sidebarOpen as boolean,
     sidebarOrder: store.sidebarOrder as import("@/lib/fewer/sidebarOrder").AreaEditor[] | undefined,
     advancedOpen: store.advancedOpen as boolean,
@@ -254,6 +260,9 @@ export function applyUserSettings(data: Partial<UserSettings>): void {
     // Missing field (an older blob) keeps what this device has; a present one
     // replaces it, sanitized, so a malformed cloud row cannot poison the store.
     ruleSets: data.ruleSets ? sanitizeRuleSets(data.ruleSets) : s.ruleSets,
+    importProfiles: data.importProfiles
+      ? sanitizeImportProfiles(data.importProfiles)
+      : s.importProfiles,
   });
 
   // Edge-affecting styling: these touch live edges but never re-lay out.

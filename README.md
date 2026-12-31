@@ -97,6 +97,19 @@ docker run -p 3000:3000 fewer
 2. Select a folder: configurable depth, hidden files, extension filters
 3. The graph builds instantly with auto-layout
 
+Importing an **Obsidian vault**? Pick the folder as usual: the Import Profile
+option (Auto by default) recognises the `.obsidian` directory, skips `.obsidian`
+and `.trash`, turns frontmatter `tags:` into Fewer tags and draws the
+`[[wikilinks]]` between notes as dashed links. The same option carries profiles
+for other applications (Unity, Unreal Engine, Godot, Blender, Maya, Houdini,
+Nuke), each skipping the folders and backup files that application regenerates,
+and Auto recognises them from their project markers at the folder root
+(`Assets` + `ProjectSettings`, `*.uproject`, `project.godot`, `*.blend`,
+`workspace.mel`, `*.hip`, `*.nk`). You can also save the import form as your
+own profile and export or import it as a JSON file (**Manage** next to the
+picker). See
+[docs/import-export](content/docs/import-export.md).
+
 > **Note:** In the **web build**, drag-and-drop import from your OS, "Open in
 > File Explorer", and "Open File" are switched off (build-time
 > `LOCAL_FS_FEATURES` flags in `src/lib/fewer/features.ts`): use
@@ -126,7 +139,7 @@ docker run -p 3000:3000 fewer
 - **4 layout directions**: Top→Bottom, Left→Right, Bottom→Top, Right→Left, and the view re-fits to the whole graph when you switch, or after Organize
 - **3 connection styles**: Curved, Angled (adjustable radius), Straight
 - **Custom Reingold-Tilford layout** with type-aware dimensions and crown-shyness spacing (subtree gaps scale with depth + size)
-- **Disk usage**: folder sizes roll up from the files under them, ranked in the Disk Usage pane; one switch turns on the overlay that sizes folder cards by their bytes and labels their total
+- **Disk usage**: folder sizes roll up from the files under them, ranked in the Graph Stats pane; one switch turns on the overlay that sizes folder cards by their bytes and labels their total
 - **Sibling sort**: order children by Name, Size, Type, or Tag (asc/desc); applies recursively
 - **Tags** *(Pro)*: assign named, colored tags to folders and files. Tagged cards show a permanent highlight ring with each tag's color split evenly around the border; filter the canvas by tag from the Ctrl+F filter row, manage tags in the sidebar, and assign via right-click → Tags
 - **Auto-organize into folders**: one action groups the selected file cards (or every card when nothing is selected) into folders by tag or by file category, reusing a folder that already has that name; the whole run is one undo step. In the canvas context menu under **Organize into folders** and in the command palette
@@ -212,9 +225,11 @@ docker run -p 3000:3000 fewer
 
 - **Light / Dark / Custom** modes
 - **16 CSS color variables**: separate folder and file colors
-- **Live custom theme editor** with hex input, per-color opacity, and a native color swatch
+- **Live custom theme editor** with hex input, per-color opacity, undo and redo, and a preview of a mini tree that highlights what each colour slot paints
 - **Community theme gallery**: publish your saved themes (attributed to your profile), search themes and authors, apply any theme instantly on the gallery page, and open `#t:` links that set it as your last-used theme
+- **In-app gallery panel**: the **Gallery** tab in the sidebar's **Saved** section (dockable as a pane) lists community graphs and themes; open a graph onto the canvas, or apply and save a theme (signed in)
 - **Gradient support** for canvas background, folder body, and file body (two-stop linear gradient with angle control)
+- **Card colors by level**: give top-level folders, subfolders, deeper levels and files their own card body color (five depth slots each, 4+ covers everything deeper); unset slots keep the Folder Body or File Body color, the colors follow a card when it moves, and text, icons and border adjust to each card body so it stays readable
 - Changes apply instantly to all cards
 
 </details>
@@ -233,7 +248,7 @@ docker run -p 3000:3000 fewer
 
 - **Optional accounts**: email/password sign-in, Google/GitHub sign-in, or passwordless email links (magic link) via Supabase Auth. Account deletion runs with a 7-day grace window (sign in again to cancel). The app works fully logged-out
 - **Save graphs**: save the current graph (cards, layout, theme, settings) to your account, then keep saving changes in place or save a copy
-- **Your Directories**: load, rename, share, delete, and restore saved graphs from the sidebar (deletes land in Trash for 30 days)
+- **Saved Graphs**: load, rename, share, delete, and restore saved graphs from the sidebar (deletes land in Trash for 30 days)
 - **Shared graphs (Pro)**: invite another account to a saved graph as Viewers or Editors, and graphs shared with you appear in your own sidebar under "Shared with you"
 - **Selective sharing**: share saved graphs as "anyone with the link" or invite-only
 - **Short share links**: large graphs use a short server-backed `#s:<id>` link instead of a long URL hash
@@ -265,6 +280,7 @@ docker run -p 3000:3000 fewer
 - **Bug report dialog**: structured form with auto-collected diagnostics
 - **Error boundary**: crash recovery with retry/reload UI
 - **Device detection**: mobile/tablet/desktop with responsive sidebar overlay
+- **Flat sidebar**: Files & Import, Saved (Saved Graphs, Gallery and Recently Deleted tabs), Layout, Tags, Rules and Graph Stats sit in one list of collapsible, reorderable sections; an empty canvas shows a Start here card and the sidebar footer replays the tour
 - **Stats panel**: file/folder counts, total size, by-category breakdown
 
 </details>

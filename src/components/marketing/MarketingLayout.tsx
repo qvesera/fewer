@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Github, ShieldCheck, ArrowRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { AppHashForward } from "./AppHashForward";
 
 /** Origin used by OAuth callbacks and share links. */
 export const APP_ORIGIN =
@@ -27,6 +28,7 @@ export function MarketingLayout({ children }: { children: React.ReactNode }) {
   const navItems = NAV;
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <AppHashForward />
       {/* Navbar */}
       <header className="sticky top-0 relative z-20 border-b border-border/40 bg-background/80 backdrop-blur-sm">
         <div className="mx-auto max-w-6xl px-6 py-3 flex items-center justify-between gap-4">

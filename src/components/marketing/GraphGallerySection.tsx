@@ -4,23 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { APP_URL } from "@/components/marketing/MarketingLayout";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
-import { galleryAuthorLine, galleryDisplayTitle } from "@/lib/fewer/galleryThemes";
+import { galleryAuthorLine, galleryDisplayTitle, type GalleryGraphItem as GraphGalleryItem } from "@/lib/fewer/galleryThemes";
 import { filterGalleryGraphs } from "@/lib/fewer/siteSearch";
 import { FolderTree, Loader2 } from "lucide-react";
 import { SearchField } from "./SearchField";
-
-interface GraphGalleryItem {
-  id: string;
-  title: string;
-  description: string;
-  node_count: number;
-  created_at: string;
-  author_name: string;
-  author_username: string;
-  gallery_category: string | null;
-  gallery_categories: Record<string, number> | null;
-  gallery_preview: { root: string; children: string[]; nodeCount: number } | null;
-}
 
 const PAGE_SIZE = 24;
 

@@ -21,6 +21,7 @@ import {
 import { isEnvelope } from "@/lib/fewer/e2ee";
 import { getSupabaseCookieClient } from "@/lib/fewer/supabaseServer";
 import { serverError } from "@/lib/fewer/apiHelpers";
+import { graphAccess } from "@/lib/fewer/graphAccess";
 
 const TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const SHARE_FREE_MAX_CHARS = 200_000;
@@ -83,7 +84,9 @@ async function sendInvite(
   }
   // Encrypted shares: the per-share key rides the fragment so the recipient can
   // decrypt. It is never stored: the server only passes it through this email.
-  const link = `${APP_ORIGIN}/#i:${token}${invite.shareKey ? `:${invite.shareKey}` : ""}`;
+  // `/app` is explicit: `/` is the marketing homepage on every host, so a root
+  // link only opened the app on the app hostname's middleware redirect.
+  const link = `${APP_ORIGIN}/app#i:${token}${invite.shareKey ? `:${invite.shareKey}` : ""}`;
   try {
     await resend.emails.send({
       from: FROM_EMAIL,
@@ -150,6 +153,21 @@ export async function POST(request: Request) {
     }
 
     const access = body?.access === "invite" ? "invite" : "public";
+
+    // A saved-graph share is owner-only: a member may read the graph (and, as
+    // an editor, save to it), never publish it or mint share links for it.
+    const savedGraphId =
+      typeof body?.saved_graph_id === "string" && body.saved_graph_id ? body.saved_graph_id : null;
+    if (savedGraphId) {
+      const accessLevel = await graphAccess(supabase, savedGraphId, user.id);
+      if (accessLevel === "none") {
+        return NextResponse.json({ error: "Not found" }, { status: 404 });
+      }
+      if (accessLevel !== "owner") {
+        return NextResponse.json({ error: "Only the owner can share this graph" }, { status: 403 });
+      }
+    }
+
     const plan = await sharePlanError(supabase, user.id, JSON.stringify(data).length, access);
     if (plan) {
       return NextResponse.json({ error: plan.error, code: plan.code }, { status: plan.status });
@@ -162,7 +180,6 @@ export async function POST(request: Request) {
     }
 
     const invitedEmails = normalizeInvitedEmails(body?.invited_emails);
-    const savedGraphId = body?.saved_graph_id ?? null;
     const gallery = galleryProps(body, access, user.id);
 
     // An encrypted payload is opaque here: the server cannot strip paths,

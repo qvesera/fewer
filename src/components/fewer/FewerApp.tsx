@@ -30,7 +30,8 @@ import { cloudFeature } from "@/lib/fewer/features";
 import { devTierOverride } from "@/lib/fewer/devTier";
 import { installE2EStoreHook } from "@/lib/fewer/e2eStoreHook";
 import { SEARCH_HISTORY_KEY } from "@/lib/fewer/searchHistory";
-import { TUTORIAL_STORAGE_KEY, TUTORIAL_BEGINNER_DONE_KEY } from "@/lib/fewer/tutorial";
+import { TUTORIAL_STORAGE_KEY, TUTORIAL_BEGINNER_DONE_KEY, TUTORIAL_GOALS_DONE_KEY, TUTORIAL_STEP_KEY, TUTORIAL_TIPS_KEY } from "@/lib/fewer/tutorial";
+import { splitTutorialProgress } from "@/lib/fewer/tutorialModel";
 import { applySnapshot, loadGraphLocal, saveGraphLocal, pruneNodeForSave } from "@/lib/fewer/snapshot";
 import { listClearedSnapshots } from "@/lib/fewer/clearedCanvas";
 import { saveHistoryLocal, loadHistoryLocal, clearHistoryLocal } from "@/lib/fewer/historyStorage";
@@ -54,6 +55,7 @@ const ExportPanel = dynamic(() => import("./ExportPanel").then((m) => m.ExportPa
 const ImportFlowDialog = dynamic(() => import("./ImportFlowDialog").then((m) => m.ImportFlowDialog), { ssr: false });
 const BugReportDialog = dynamic(() => import("./BugReportDialog").then((m) => m.BugReportDialog), { ssr: false });
 const TutorialDialog = dynamic(() => import("./TutorialDialog").then((m) => m.TutorialDialog), { ssr: false });
+const TutorialTips = dynamic(() => import("./TutorialTips").then((m) => m.TutorialTips), { ssr: false });
 const ShortcutsDialog = dynamic(() => import("./ShortcutsDialog").then((m) => m.ShortcutsDialog), { ssr: false });
 const SettingsDialog = dynamic(() => import("./SettingsDialog").then((m) => m.SettingsDialog), { ssr: false });
 const ShareDialog = dynamic(() => import("./ShareDialog").then((m) => m.ShareDialog), { ssr: false });
@@ -117,14 +119,35 @@ export function FewerApp() {
     const searchHistory = (() => {
       try { const v = sessionStorage.getItem(SEARCH_HISTORY_KEY); return v ? JSON.parse(v) as string[] : []; } catch { return []; }
     })();
-    const tutorialBeginnerDone = (() => {
+    const storedCore = (() => {
       try { const v = localStorage.getItem(TUTORIAL_BEGINNER_DONE_KEY); return v ? JSON.parse(v) : []; } catch { return []; }
     })();
+    const storedGoals = (() => {
+      try { const v = localStorage.getItem(TUTORIAL_GOALS_DONE_KEY); return v ? JSON.parse(v) : []; } catch { return []; }
+    })();
+    // One-time split: earlier builds kept goal ticks in the core done list.
+    const { core: tutorialBeginnerDone, goals: tutorialGoalsDone } =
+      splitTutorialProgress(storedCore, storedGoals);
+    if (
+      JSON.stringify(tutorialBeginnerDone) !== JSON.stringify(storedCore) ||
+      JSON.stringify(tutorialGoalsDone) !== JSON.stringify(storedGoals)
+    ) {
+      try {
+        localStorage.setItem(TUTORIAL_BEGINNER_DONE_KEY, JSON.stringify(tutorialBeginnerDone));
+        localStorage.setItem(TUTORIAL_GOALS_DONE_KEY, JSON.stringify(tutorialGoalsDone));
+      } catch { /* ignore */ }
+    }
     const tutorialDismissed = (() => {
       try { return localStorage.getItem(TUTORIAL_STORAGE_KEY) === "true"; } catch { return false; }
     })();
+    const tutorialStepId = (() => {
+      try { return localStorage.getItem(TUTORIAL_STEP_KEY); } catch { return null; }
+    })();
+    const tutorialTipsSeen = (() => {
+      try { const v = localStorage.getItem(TUTORIAL_TIPS_KEY); return v ? JSON.parse(v) as string[] : []; } catch { return []; }
+    })();
 
-    useGraphStore.setState({ searchHistory, tutorialBeginnerDone, tutorialDismissed });
+    useGraphStore.setState({ searchHistory, tutorialBeginnerDone, tutorialGoalsDone, tutorialDismissed, tutorialStepId, tutorialTipsSeen });
   }, []);
 
   // A ?ref=CODE link (settings → Invite friends) prefills the signup form and
@@ -655,9 +678,15 @@ export function FewerApp() {
       {/* The skip link in layout.tsx targets this landmark: tabindex -1 so
           focus lands inside the workspace, not back at the document top. */}
       <main id="main-content" tabIndex={-1} className="flex min-h-0 flex-1">
-        {/* Sidebar wrapper: positioned by sidebarSide */}
+        {/* Sidebar wrapper: positioned by sidebarSide. Only one Sidebar mounts per
+            device (T-413): the desktop wrapper on desktop, the overlay on mobile.
+            Both used to mount unconditionally, so every panel's mount fetch ran
+            twice while only one copy was visible. The `md:` (768px) CSS
+            breakpoints match useDevice's MOBILE_BREAKPOINT, so the JS gate and
+            the CSS can never disagree about which wrapper is on screen. */}
+        {!device.isMobile && (
         <div
-          className="relative hidden sm:block shrink-0 min-h-0 overflow-hidden"
+          className="relative hidden md:block shrink-0 min-h-0 overflow-hidden"
           style={{
             width: sidebarOpen ? sidebarWidth : 0,
             order: sidebarSide === "right" ? 999 : 0,
@@ -666,6 +695,7 @@ export function FewerApp() {
           <Sidebar
             onOpenDirectory={() => openImportFlow("folder")}
             onRequireAuth={() => setAuthOpen(true)}
+            onLoadSample={handleLoadSample}
           />
           {sidebarOpen && (
             <div
@@ -679,11 +709,13 @@ export function FewerApp() {
             />
           )}
         </div>
+        )}
 
         {/* Mobile sidebar overlay */}
+        {device.isMobile && (
         <div
           className={cn(
-            "sm:hidden fixed inset-0 z-40 flex transition-[opacity,visibility] duration-300 ease-out",
+            "md:hidden fixed inset-0 z-40 flex transition-[opacity,visibility] duration-300 ease-out",
             sidebarOpen ? "visible opacity-100" : "invisible opacity-0",
           )}
         >
@@ -703,9 +735,11 @@ export function FewerApp() {
           <Sidebar
             onOpenDirectory={() => openImportFlow("folder")}
             onRequireAuth={() => setAuthOpen(true)}
+            onLoadSample={handleLoadSample}
           />
           </div>
         </div>
+        )}
 
         {/* Tree-based layout: all areas including canvas */}
         <TreeRenderer
@@ -726,6 +760,7 @@ export function FewerApp() {
       <NotificationPanel open={notificationOpen} onClose={() => setNotificationOpen(false)} />
       <BugReportDialog />
       <TutorialDialog restartKey={tutorialRestartKey} />
+      <TutorialTips />
       <ShortcutsDialog />
       <SettingsDialog />
       <ThemeEditorDialog />

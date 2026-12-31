@@ -221,11 +221,11 @@ export function CommandPalette() {
   const setSearchQuery = useGraphStore((s) => s.setSearchQuery);
   const commitSearch = useGraphStore((s) => s.commitSearch);
   const searchHistory = useGraphStore((s) => s.searchHistory);
-  const categoryFilter = useGraphStore((s) => s.categoryFilter);
+  const storeCategoryFilter = useGraphStore((s) => s.categoryFilter);
   const toggleCategoryFilter = useGraphStore((s) => s.toggleCategoryFilter);
   const clearCategoryFilter = useGraphStore((s) => s.clearCategoryFilter);
   const tags = useGraphStore((s) => s.tags);
-  const tagFilter = useGraphStore((s) => s.tagFilter);
+  const storeTagFilter = useGraphStore((s) => s.tagFilter);
   const toggleTagFilter = useGraphStore((s) => s.toggleTagFilter);
   const clearTagFilter = useGraphStore((s) => s.clearTagFilter);
   const tier = useGraphStore((s) => s.tier);
@@ -234,6 +234,11 @@ export function CommandPalette() {
   const nodes = useGraphStore((s) => s.nodes);
   const hiddenIds = useGraphStore((s) => s.hiddenIds);
   const activeLeaf = useActiveLeaf();
+  // The chips show the FILTERED pane's state (T-355, fixed in T-411): an active
+  // pane keeps its category/tag filter in its own view settings, so reading the
+  // store's defaults left the chips looking off while the canvas was filtered.
+  const categoryFilter = activeLeaf?.resolved.categoryFilter ?? storeCategoryFilter;
+  const tagFilter = activeLeaf?.resolved.tagFilter ?? storeTagFilter;
   const hiddenSet = useMemo(
     () => new Set<string>(activeLeaf?.resolved.hiddenIds ?? hiddenIds),
     [activeLeaf?.resolved.hiddenIds, hiddenIds],

@@ -113,4 +113,30 @@ describe("pickDirectoryViaInput", () => {
     const tree = await pickTree(files, { skipEmptyFolders: false });
     expect(tree?.children?.map((c) => c.name)).toEqual(["visible"]);
   });
+
+  test("the options' ignore lists drop matching folders and files by name", async () => {
+    const files = [
+      pickedFile("root/Library/cache.db"),
+      pickedFile("root/Assets/Scene.unity"),
+      pickedFile("root/Assets/Scene.bak"),
+    ];
+    const tree = await pickTree(files, {
+      profile: "custom:mine",
+      ignoreFolders: ["Library"],
+      ignoreFiles: ["*.bak"],
+    });
+    expect(tree?.children?.map((c) => c.name).sort()).toEqual(["Assets"]);
+    const assets = tree?.children?.find((c) => c.name === "Assets");
+    expect(assets?.children?.map((c) => c.name)).toEqual(["Scene.unity"]);
+  });
+
+  test("auto detection resolves the Unity profile from the picked paths (T-419)", async () => {
+    const files = [
+      pickedFile("root/Assets/Scene.unity"),
+      pickedFile("root/ProjectSettings/ProjectVersion.txt"),
+      pickedFile("root/Library/cache.db"),
+    ];
+    const tree = await pickTree(files, {});
+    expect(tree?.children?.map((c) => c.name).sort()).toEqual(["Assets", "ProjectSettings"]);
+  });
 });

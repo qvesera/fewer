@@ -13,6 +13,7 @@ import {
   resetE2ee,
   sealGraphData,
   VERSION_SURFACES,
+  versionRestoreError,
   type E2eeState,
 } from "./e2eeKeys";
 
@@ -76,6 +77,14 @@ test("version restore tries graph_versions then saved_graphs", async () => {
   const envelope = { e2ee: 1, alg: "A256GCM", dv: 2, h: "h", iv: "iv", ct: "ct" };
   // No key loaded (and the refresh probe fails offline) → still locked, not a throw.
   expect(await openVersionData(envelope)).toBeNull();
+});
+
+// Turning encryption off discards the key a still-encrypted snapshot needs, so
+// pointing at the unlock screen (which no longer offers an unlock) is wrong.
+test("a version that cannot open says why: locked asks to unlock, disabled names the lost key", () => {
+  expect(versionRestoreError("locked")).toContain("Unlock end-to-end encryption");
+  expect(versionRestoreError("disabled")).toContain("Turning encryption off discarded its key");
+  expect(versionRestoreError("disabled")).not.toContain("Unlock");
 });
 
 // ── Lock / forget / reset semantics ────────────────────────────────────────

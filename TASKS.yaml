@@ -74,53 +74,65 @@ tasks:
   session_count: 1
 - id: "T-003"
   title: "DCC extension taxonomy"
-  status: "backlog"
+  status: "done"
   type: "feat"
   area: "other"
   tier: 0
   estimate_min: 480
   estimate_basis: "todo-tier"
   issue: 183
-  pr: null
+  pr: 955
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: "TO-DO.md#dcc-extension-taxonomy"
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-09-24T20:47:11Z"
-  notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  notes: ["2026-12-31T11:40:29Z · Starting DCC extension taxonomy: add studio file categories (geo, texture, cache, scene, editorial, audio) to categorize.ts, the FileCategory union and CATEGORY_META."]
+  sessions:
+  - start: "2026-12-31T11:41:30Z"
+    end: "2026-12-31T11:51:58Z"
+    measured: true
+    note: "DCC extension taxonomy: six studio categories (geo, texture, cache, scene, editorial, audio) in FileCategory, EXTENSION_MAP, CATEGORY_META, CATEGORY_ICON, stats buckets, gallery allowlist and the SVG export icon table; docs updated with a 0109 content reseed migration; new categorize.test.ts."
+    proof: ["23e8ef82"]
+    effort: {commits: 1, files: 13, insertions: 4310, deletions: 14}
+  spent_min: 10
+  session_count: 1
 - id: "T-004"
   title: "Frame-sequence collapsing + naming parse"
-  status: "backlog"
+  status: "done"
   type: "feat"
   area: "other"
   tier: 0
   estimate_min: 480
   estimate_basis: "todo-tier"
   issue: 184
-  pr: null
+  pr: 957
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: "TO-DO.md#frame-sequence-collapsing-naming-parse"
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-09-24T20:47:11Z"
-  notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  notes: ["2026-12-31T12:14:07Z · Frame-sequence collapsing + naming parse: pure naming.ts (version tokens, frame padding, UDIM tiles, shot prefixes), collapse sequential frames into one card, flag gaps and non-monotonic versions."]
+  sessions:
+  - start: "2026-12-31T12:15:08Z"
+    end: "2026-12-31T12:25:39Z"
+    measured: true
+    note: "Frame-sequence collapsing: pure naming.ts (frame/UDIM/version/shot/placeholder parsing, dense-run collapse with gap allowance, version-run gap flag, badges and import summary note), collapse wired into treeToGraph and chunkTreeToGraph so canvas, visibleRange, SVG/PNG export, folder rows and saved graphs agree, notes in folder/archive/cloud/file imports, docs + 0110 content reseed, naming.test.ts and treeToGraph tests."
+    proof: ["29e67048"]
+    effort: {commits: 1, files: 14, insertions: 4937, deletions: 13}
+  spent_min: 11
+  session_count: 1
 - id: "T-005"
   title: "Studio-aware import profiles"
-  status: "backlog"
+  status: "done"
   type: "feat"
   area: "import"
   tier: 0
@@ -133,14 +145,20 @@ tasks:
   blocked_by: []
   parent: null
   source: "TO-DO.md#studio-aware-import-profiles"
-  time_source: null
+  time_source: "none"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-09-24T20:47:11Z"
-  notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  notes: ["2026-12-28T19:35:22Z · Split into two children per approved plan: A = profile registry + built-in profiles + ignore lists in walkers + picker (300m), B = custom profiles, persistence, export/import doc (180m). 480m total unchanged.", "2026-12-28T19:36:01Z · split into two children A (300m) and B (180m)"]
+  sessions:
+  - start: "2026-12-30T11:19:00Z"
+    end: "2026-12-30T11:20:00Z"
+    measured: true
+    note: "Umbrella closed: both children shipped (T-419 PR #950, T-420 PR #951)."
+    proof: ["#950 #951"]
+    effort: null
+  spent_min: 1
+  session_count: 1
 - id: "T-006"
   title: "Symlink support"
   status: "done"
@@ -2113,10 +2131,10 @@ tasks:
   session_count: 1
 - id: "T-080"
   title: "Dragging on a large graph still re-renders the whole canvas per frame (MiniMap + React Flow node adoption)"
-  status: "backlog"
+  status: "done"
   type: "perf"
   area: "ux"
-  tier: null
+  tier: 1
   estimate_min: 240
   estimate_basis: "cli"
   issue: null
@@ -2126,14 +2144,20 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "reconstructed"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-09-30T13:02:07Z"
-  notes: ["2026-09-30T13:02:47Z · Measured 2026-09-30 while fixing #281 (T-079): after the lens/guard/context fixes, a drag on a 585-node graph went from ~1342ms to ~811ms average per frame (CDP-driven, dev build) — still a whole-canvas re-render per frame. Remaining suspects, in order: (1) React Flow's MiniMap subscribes to nodeLookup, so every per-frame setNodes redraws one SVG node per card — the per-view Hide Minimap toggle did not measurably help, so verify the toggle actually applied before blaming it; (2) useStoreActions() selects mousePosition/pastePosition, so every mousemove re-renders CanvasInner during a drag (drop those two fields or move them behind a narrower selector); (3) RF's adoptUserNodes rebuilds internals for the moved node, so a nodes-store write still invalidates whatever selects the whole lookup. Not a crash risk — the loop is closed and regression-tested."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  notes: ["2026-09-30T13:02:47Z · Measured 2026-09-30 while fixing #281 (T-079): after the lens/guard/context fixes, a drag on a 585-node graph went from ~1342ms to ~811ms average per frame (CDP-driven, dev build) — still a whole-canvas re-render per frame. Remaining suspects, in order: (1) React Flow's MiniMap subscribes to nodeLookup, so every per-frame setNodes redraws one SVG node per card — the per-view Hide Minimap toggle did not measurably help, so verify the toggle actually applied before blaming it; (2) useStoreActions() selects mousePosition/pastePosition, so every mousemove re-renders CanvasInner during a drag (drop those two fields or move them behind a narrower selector); (3) RF's adoptUserNodes rebuilds internals for the moved node, so a nodes-store write still invalidates whatever selects the whole lookup. Not a crash risk — the loop is closed and regression-tested.", "2026-12-27T21:16:23Z · Closing as done: the canvas now renders only visible elements (onlyRenderVisibleElements, GraphCanvas.tsx) and CanvasInner was split into 12 focused hooks, which removes the per-frame whole-canvas re-render the 2026-09-30 measurement captured. No separate perf work needed."]
+  sessions:
+  - start: "2026-12-27T21:05:00Z"
+    end: "2026-12-27T21:15:00Z"
+    measured: false
+    note: "Closed without new code: the per-frame whole-canvas re-render is gone via onlyRenderVisibleElements (GraphCanvas.tsx:613, fa0f7a51) plus the CanvasInner hook split (799c323c)."
+    proof: ["fa0f7a51", "799c323c"]
+    effort: {commits: 2, files: 74, insertions: 15713, deletions: 1378}
+  spent_min: 10
+  session_count: 1
 - id: "T-081"
   title: "Splitting the canvas while a card is selected loops into 'Maximum update depth exceeded' and tears down the tree"
   status: "done"
@@ -8055,27 +8079,39 @@ tasks:
   session_count: 1
 - id: "T-278"
   title: "In-app gallery browser: browse and open gallery graphs and themes from a dock panel"
-  status: "backlog"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: 1
   estimate_min: 480
   estimate_basis: "cli"
   issue: 630
-  pr: null
+  pr: 919
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-11-24T08:42:27Z"
-  notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  notes: ["2026-12-25T18:31:49Z · plan: gallery panel (sidebar + dock editor), reuse /api/gallery + /api/gallery/themes, shared galleryOpen helper, fix parseTree editor allowlist drift", "2026-12-25T18:32:24Z · plan: gallery panel (sidebar + dock editor), reuse /api/gallery + /api/gallery/themes, shared galleryOpen helper, fix parseTree editor allowlist drift"]
+  sessions:
+  - start: "2026-12-25T18:33:05Z"
+    end: "2026-12-25T18:41:41Z"
+    measured: true
+    note: "Gallery panel shipped: sidebar section plus dockable editor, graph open via shared store path, themes apply/save with sign-in gate; parseTree allowlist drift fixed; unit + e2e tests, docs and changelog"
+    proof: ["891fe02f", "aec0a950"]
+    effort: {commits: 2, files: 21, insertions: 955, deletions: 34}
+  - start: "2026-12-25T18:44:54Z"
+    end: "2026-12-25T18:44:54Z"
+    measured: true
+    note: "follow-up: inline error line when a load-more or search fetch fails while rows are on screen"
+    proof: ["785ff16c"]
+    effort: {commits: 1, files: 1, insertions: 2, deletions: 0}
+  spent_min: 9
+  session_count: 2
 - id: "T-279"
   title: "E2EE for saved graphs: threat model, key envelope and share/gallery/versions design"
   status: "done"
@@ -10870,27 +10906,33 @@ tasks:
   session_count: 1
 - id: "T-373"
   title: "Rekey the per-graph content key when a member is removed (identity-key wrapping)"
-  status: "blocked"
+  status: "done"
   type: "feat"
   area: "security"
   tier: 1
   estimate_min: 480
   estimate_basis: "cli"
   issue: 811
-  pr: null
+  pr: 917
   internal: false
   milestone: null
   blocked_by: ["T-371"]
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-21T20:43:26Z"
-  notes: ["2026-12-21T20:43:30Z · Design A upgrade path for T-371: account identity keypair (public key published, private half wrapped under the ADK), GCK wrapped to each member's public key instead of a key in the invite email, and a real rekey when a member is removed. v1 revocation is forward-looking; T-371 docs point here."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  notes: ["2026-12-21T20:43:30Z · Design A upgrade path for T-371: account identity keypair (public key published, private half wrapped under the ADK), GCK wrapped to each member's public key instead of a key in the invite email, and a real rekey when a member is removed. v1 revocation is forward-looking; T-371 docs point here.", "2026-12-25T16:55:26Z · Blocker T-371 is done; the blocked_by link is stale and readiness already ignores a done blocker. Pick for the next train (v1.0.0 milestone on #811)."]
+  sessions:
+  - start: "2026-12-25T17:01:10Z"
+    end: "2026-12-25T17:55:31Z"
+    measured: true
+    note: "Identity-wrapped graph keys (T-373): ECDH P-256 identity keypair published per account with its private half under the ADK, graph_keys wrapped_key v2 (ephemeral ECDH + HKDF + AES-GCM, AAD gk|v2|uid|gid), invite email no longer carries the key, owner-side wrapKeyForMembers and a real rekeySharedGraph on member removal wired into People with access, migration 0099 (identity tables + graph_keys owner policies) and 0100 content reseed, docs + design doc section 11, 7 new tests."
+    proof: ["af80dab1", "09d35ce1", "#917"]
+    effort: {commits: 2, files: 16, insertions: 4968, deletions: 63}
+  spent_min: 54
+  session_count: 1
 - id: "T-374"
   title: "Move Clear Canvas to canvas toolbar; add clear-cannot-be-undone confirmation"
   status: "done"
@@ -11213,50 +11255,68 @@ tasks:
   session_count: 1
 - id: "T-384"
   title: "Research: direct Notion and Obsidian integrations (import/export scope, auth and effort)"
-  status: "backlog"
+  status: "done"
   type: "research"
   area: "import"
   tier: 1
   estimate_min: 480
   estimate_basis: "cli"
   issue: 841
-  pr: null
+  pr: 946
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-22T20:54:17Z"
-  notes: ["2026-12-22T21:02:37Z · Nothing tracked today for either integration. Two different shapes. Obsidian: a vault is a local markdown folder (frontmatter tags, wikilinks, attachments, .obsidian/ config); folder import already reads it, so the gap is a vault-aware profile mapping frontmatter tags to tags, wikilinks to links/edges, skipping .obsidian/, and exporting back. Notion: remote, needs OAuth or a user integration token, pages/databases/blocks, rate limits, and a credential model question (client-side or account-scoped). Related: #185 studio-aware import profiles, #194 plugin system, #201 CSV/DOT import, #413 .fwr tags/groups. Deliverable: a short decision record, effort estimate and recommendation (likely Obsidian via folder import plus profile first, Notion as a separate integration), and the credential model if Notion proceeds. Check AGPL and no bundled proprietary SDKs."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  notes: ["2026-12-22T21:02:37Z · Nothing tracked today for either integration. Two different shapes. Obsidian: a vault is a local markdown folder (frontmatter tags, wikilinks, attachments, .obsidian/ config); folder import already reads it, so the gap is a vault-aware profile mapping frontmatter tags to tags, wikilinks to links/edges, skipping .obsidian/, and exporting back. Notion: remote, needs OAuth or a user integration token, pages/databases/blocks, rate limits, and a credential model question (client-side or account-scoped). Related: #185 studio-aware import profiles, #194 plugin system, #201 CSV/DOT import, #413 .fwr tags/groups. Deliverable: a short decision record, effort estimate and recommendation (likely Obsidian via folder import plus profile first, Notion as a separate integration), and the credential model if Notion proceeds. Check AGPL and no bundled proprietary SDKs.", "2026-12-27T21:18:16Z · Research scope fixed: Obsidian = vault-aware profile on the existing folder origin (skip .obsidian/, frontmatter tags, wikilinks, attachments, export back). Notion = decision via the existing cloud/ provider slot (OAuth). Deliverable: ADR in .repowise/decisions.yaml plus two follow-up rows.", "2026-12-27T21:25:44Z · ADR recorded in .repowise/decisions.yaml (id 4b7d2c9e18a34f6fa0c5d1e8b3729d64). Ruling: Obsidian first as a vault-aware profile on the existing folder origin (T-417, issue #944); Notion later as a cloud provider over the existing OAuth connection store (T-418, issue #945). No new dependency, no paste-a-token credential path."]
+  sessions:
+  - start: "2026-12-27T21:18:56Z"
+    end: "2026-12-27T21:28:04Z"
+    measured: true
+    note: "ADR recorded in .repowise/decisions.yaml: Obsidian is a vault-aware profile on the existing folder origin (frontmatter tags, wikilink edges, skip .obsidian and .trash), Notion is a cloud provider over the existing OAuth connection store and encrypted tokens. Follow-up rows T-417 (#944) and T-418 (#945) filed. Docs-only change: decisions.py validate and changelog validate pass, no em dashes introduced."
+    proof: ["66a455af", "18a8841a"]
+    effort: {commits: 2, files: 2, insertions: 116, deletions: 14}
+  spent_min: 9
+  session_count: 1
 - id: "T-385"
   title: "Per-tier card colors: user-chosen colors for main folders, subfolders, files and deeper hierarchy levels"
-  status: "backlog"
+  status: "done"
   type: "feat"
   area: "theme"
   tier: 1
   estimate_min: 960
   estimate_basis: "cli"
   issue: 842
-  pr: null
+  pr: 923
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-22T20:54:17Z"
-  notes: ["2026-12-22T21:02:37Z · #207/T-032 (automatic depth gradient by hierarchy) was closed wontfix; this is the explicit ask: user-chosen colors per hierarchy tier (main folders, subfolders, files, deeper nested levels) instead of one folderBg/fileBg pair. Today CustomTheme in src/lib/fewer/types.ts carries single folder*/file* slots applied as --fewer-* CSS vars; CustomNode paints from them and graphRenderer.ts reads the same vars for SVG/PNG export (around line 940), so per-node colors must reach the export renderer. Two traps: (1) nodes carry data.depth from treeToGraph/addNode, but moveNode in src/store/slices/graph/nodes/creation.ts:438 does not recompute depth for a moved subtree, so colors go stale after a reparent: derive level from the edge tree at render or recompute on move; (2) reuse the themeEditor.ts slotContrast check against each tier color and keep light/dark/custom modes working. UI: a Card colors by level section in ThemeEditorDialog (folder/file per depth with a depth+ overflow slot), defaulting to the current flat colors so existing themes and snapshots are unchanged; the new optional field must round-trip through saved/shared themes and .fwr. Keep tag rings and group frames intact. Reuse the #373 group color picker pattern."]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  notes: ["2026-12-22T21:02:37Z · #207/T-032 (automatic depth gradient by hierarchy) was closed wontfix; this is the explicit ask: user-chosen colors per hierarchy tier (main folders, subfolders, files, deeper nested levels) instead of one folderBg/fileBg pair. Today CustomTheme in src/lib/fewer/types.ts carries single folder*/file* slots applied as --fewer-* CSS vars; CustomNode paints from them and graphRenderer.ts reads the same vars for SVG/PNG export (around line 940), so per-node colors must reach the export renderer. Two traps: (1) nodes carry data.depth from treeToGraph/addNode, but moveNode in src/store/slices/graph/nodes/creation.ts:438 does not recompute depth for a moved subtree, so colors go stale after a reparent: derive level from the edge tree at render or recompute on move; (2) reuse the themeEditor.ts slotContrast check against each tier color and keep light/dark/custom modes working. UI: a Card colors by level section in ThemeEditorDialog (folder/file per depth with a depth+ overflow slot), defaulting to the current flat colors so existing themes and snapshots are unchanged; the new optional field must round-trip through saved/shared themes and .fwr. Keep tag rings and group frames intact. Reuse the #373 group color picker pattern.", "2026-12-26T12:01:57Z · v0.14.0 train: per-tier card colors, scope and traps are in the 2026-12-22 note on this row"]
+  sessions:
+  - start: "2026-12-26T12:07:27Z"
+    end: "2026-12-26T12:27:51Z"
+    measured: true
+    note: "Card colors by level: 5 depth slots per kind (4+ overflow), edge-tree level (no stale data.depth), DOM vars + pre-paint script, graphRenderer export fill, editor section with per-slot contrast, docs + changelog + migration 0101 reseed; 3099 unit/component tests, lint/tsc/build green"
+    proof: ["8ca4026e", "375cbec3"]
+    effort: {commits: 2, files: 18, insertions: 4455, deletions: 15}
+  - start: "2026-12-26T13:58:00Z"
+    end: "2026-12-26T14:32:59Z"
+    measured: true
+    note: "Contrast follow-up: per-card ink derived from the card body (4.5:1 text, 3:1 icons, body-hue border), canvas via inherited custom properties, export via per-card palette, data-theme kept in sync, docs/changelog/reseed; 3108 tests, lint/tsc/build green"
+    proof: ["73df14ec"]
+    effort: {commits: 1, files: 15, insertions: 400, deletions: 34}
+  spent_min: 55
+  session_count: 2
 - id: "T-386"
   title: "Release 0.11.0: cut the changelog, bump the version and promote dev to main"
   status: "done"
@@ -11433,7 +11493,7 @@ tasks:
   session_count: 1
 - id: "T-392"
   title: "Rules follow-ups: hardening and polish"
-  status: "backlog"
+  status: "done"
   type: "task"
   area: "rules"
   tier: 1
@@ -11446,14 +11506,20 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "reconstructed"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-12-24T12:30:27Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2026-12-25T16:49:59Z"
+    end: "2026-12-25T16:52:59Z"
+    measured: false
+    note: "Umbrella closure: no direct work on the umbrella; all effort lives on the children T-393 (4m, #882), T-394 (4m, #883), T-395 (15m, #884), T-396 (14m, #891) and T-397 (9m, #908), all done and shipped in 0.13.0. Leftover rules polish goes on a fresh row if it is ever needed."
+    proof: ["#882", "#883", "#884", "#891", "#908"]
+    effort: null
+  spent_min: 3
+  session_count: 1
 - id: "T-393"
   title: "Rules 1/5: correctness and data safety"
   status: "done"
@@ -11827,13 +11893,421 @@ tasks:
   session_count: 1
 - id: "T-406"
   title: "Release 0.13.0: cut the changelog, bump the version and promote dev to main"
-  status: "in-progress"
+  status: "done"
   type: "infra"
   area: "infra"
   tier: 0
   estimate_min: 90
   estimate_basis: "cli"
   issue: 910
+  pr: 911
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-25T13:59:18Z"
+  notes: ["2026-12-25T14:32:40Z · Cut 0.13.0: changelog release, package.json bump, release PR to dev, promote dev to main, main to release/prod, sync main to dev, close-out"]
+  sessions:
+  - start: "2026-12-25T14:41:39Z"
+    end: "2026-12-25T15:09:40Z"
+    measured: true
+    note: "Released 0.13.0: changelog finalized (## [0.13.0] - 2026-12-25 + fresh Unreleased), package.json 0.13.0, PR #911 to dev, promote #912 to main, #913 to release/prod, sync #914 main to dev"
+    proof: ["e0413c08"]
+    effort: {commits: 1, files: 3, insertions: 32, deletions: 1}
+  spent_min: 28
+  session_count: 1
+- id: "T-407"
+  title: "Beginner-friendly sidebar: essentials, More panels, copy pass and tour link"
+  status: "done"
+  type: "feat"
+  area: "ux"
+  tier: 1
+  estimate_min: 540
+  estimate_basis: "cli"
+  issue: 920
+  pr: 921
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-25T19:36:37Z"
+  notes: []
+  sessions:
+  - start: "2026-12-25T19:41:56Z"
+    end: "2026-12-25T20:11:00Z"
+    measured: true
+    note: "Beginner sidebar shipped: essentials + More panels group with remembered open state, Show all panels setting, rename copy pass, hover chrome, Start here card and tour link; unit/component/e2e coverage, docs and changelog"
+    proof: ["3cd8b000", "e7bee389"]
+    effort: {commits: 2, files: 37, insertions: 597, deletions: 99}
+  - start: "2026-12-25T20:27:42Z"
+    end: "2026-12-25T20:29:39Z"
+    measured: true
+    note: "CI fix: panes.spec opens the folded Layout section before editing pane controls; staged .kilo rule files committed with it"
+    proof: ["c35b8c73"]
+    effort: {commits: 1, files: 6, insertions: 459, deletions: 0}
+  - start: "2026-12-25T20:32:15Z"
+    end: "2026-12-25T20:32:22Z"
+    measured: true
+    note: "lint CI fix: em dashes removed from .kilo/agents/repowise.md"
+    proof: ["89364892"]
+    effort: {commits: 1, files: 1, insertions: 8, deletions: 8}
+  spent_min: 31
+  session_count: 3
+- id: "T-408"
+  title: "Custom theme dialog rework: theme identity, live preview, tabs, anchored slot editor, opacity slider, theme undo/redo, contrast audit"
+  status: "done"
+  type: "feat"
+  area: "ux"
+  tier: 1
+  estimate_min: 900
+  estimate_basis: "cli"
+  issue: 924
+  pr: 925
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-26T15:39:53Z"
+  notes: ["2026-12-26T15:40:35Z · A1 scope: identity header, pinned preview with slot highlighting, tabs (Canvas/Folder/File/Depth), anchored slot editor with a real opacity slider, theme-wide undo/redo, contrast audit with Fix all, depth tab rework; replaces per-section undo. Stacked on T-385 (PR #923) since it rewrites the same file."]
+  sessions:
+  - start: "2026-12-26T15:52:35Z"
+    end: "2026-12-26T15:58:20Z"
+    measured: true
+    note: "Theme dialog rework (A1): identity header with dirty dot, whole-theme undo/redo, pinned preview with slot highlighting, Canvas/Folder/File/Depth tabs, quiet slot rows, anchored editor with real opacity slider and Solid/Gradient switch, contrast audit with Fix all, reset confirmation; per-section undo removed; docs + README + changelog + reseed; 3112 unit/component tests, lint/tsc/build green"
+    proof: ["18d1d7e5"]
+    effort: {commits: 1, files: 13, insertions: 1737, deletions: 1100}
+  - start: "2026-12-26T19:07:10Z"
+    end: "2026-12-26T19:19:32Z"
+    measured: true
+    note: "Preview highlight fix: ancestor-aware dim (previewKeep/previewDim), canvas never faded, outline highlight (works on the selection ring), selection stays outlined while hovering, folder1Footer part dropped; 18 dialog tests + 24 themeUi tests, lint/tsc/build green"
+    proof: ["fe0500d0"]
+    effort: {commits: 1, files: 5, insertions: 214, deletions: 15}
+  - start: "2026-12-26T19:37:36Z"
+    end: "2026-12-26T19:50:42Z"
+    measured: true
+    note: "Gradient editor: From/To stops with a swap button, opaque picker, Solid really clears the gradient, opacity labelled as covering both stops; empty slot editor no longer renders a hint strip; docs, changelog and reseed updated; 3114 unit/component tests, lint/tsc/build green"
+    proof: ["c4ccb751", "966a90cb"]
+    effort: {commits: 2, files: 7, insertions: 222, deletions: 80}
+  spent_min: 31
+  session_count: 3
+- id: "T-409"
+  title: "Depth colours: gradients on depth slots and computed depth ramps in the preset themes"
+  status: "done"
+  type: "feat"
+  area: "theme"
+  tier: 1
+  estimate_min: 600
+  estimate_basis: "cli"
+  issue: 926
+  pr: 927
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-26T20:11:20Z"
+  notes: ["2026-12-26T20:12:02Z · Depth slots take gradients (migrate keeps gradient fields, per-level gradient vars + pre-paint, editor reuses the From/To stop editor, ink averaged over the gradient) and every preset gets a computed cardBgByLevel ramp (level 0 = flat body, deeper fades toward the canvas). Stacked on PR #925."]
+  sessions:
+  - start: "2026-12-26T20:20:51Z"
+    end: "2026-12-26T20:21:34Z"
+    measured: true
+    note: "Depth colours: level slots take gradients (migration keeps gradient fields, per-level -gradient vars + pre-paint, cardBgCss gradient-first chain, ink measured over the average tint, shared From/To stop editor and Solid/Gradient switch on depth rows) and all 26 presets ship a computed depth ramp (depthColorsFor); docs, changelog, reseed; 392 component + unit tests, lint/tsc/build green"
+    proof: ["8b06c2e7"]
+    effort: {commits: 1, files: 15, insertions: 543, deletions: 168}
+  - start: "2026-12-26T20:30:41Z"
+    end: "2026-12-26T20:33:15Z"
+    measured: true
+    note: "Dropped the Depth tab explainer paragraph; dialog tests, tsc and lint green"
+    proof: ["0a5ff599"]
+    effort: {commits: 1, files: 1, insertions: 0, deletions: 5}
+  spent_min: 4
+  session_count: 2
+- id: "T-410"
+  title: "Auto depth colours: generate card colours per level from the base colours (gradients included), presets switch to auto"
+  status: "done"
+  type: "feat"
+  area: "theme"
+  tier: 1
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 928
+  pr: 929
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-27T06:39:46Z"
+  notes: ["2026-12-27T06:39:55Z · cardBgByLevel.auto flag; depthRamp.ts generator (gradients inherit, both stops fade toward background); effectiveCardLevelColor + cardBodyCss so cards paint auto levels from the theme; Depth tab switch, Auto/Custom badges, Follow auto; presets ship auto: true. Stacked on PR #927."]
+  sessions:
+  - start: "2026-12-27T06:55:01Z"
+    end: "2026-12-27T06:57:04Z"
+    measured: true
+    note: "Auto depth colours: cardBgByLevel.auto flag, depthRamp.ts generator (gradients inherit, both stops fade), effectiveCardLevelColor + cardBodyCss so cards paint from the theme, Depth tab switch with Auto/Custom badges and Follow auto, presets ship auto: true; docs, changelog, reseed; 394 component + unit tests, lint/tsc/build green"
+    proof: ["13441566"]
+    effort: {commits: 1, files: 22, insertions: 574, deletions: 188}
+  - start: "2026-12-27T07:07:10Z"
+    end: "2026-12-27T08:02:01Z"
+    measured: true
+    note: "Depth ramp switched to hue rotation (OKLCH, 24 degrees a level, constant lightness and chroma) with a gamut bisection in the new colorSpace.ts; opacity, gradient angle and border at 45% left alone, grey bodies unchanged; docs, changelog and the reseed migration rewritten to match; colorSpace + depthRamp + cardLevels + preset tests (2763 unit, components included), lint/tsc/build green"
+    proof: ["a032c764"]
+    effort: {commits: 1, files: 10, insertions: 307, deletions: 96}
+  spent_min: 57
+  session_count: 2
+- id: "T-411"
+  title: "Merge Graph Stats with Disk Usage in one single-column panel, fold Connection Style into Layout, and make filter UI and stats reflect the focused pane's filters"
+  status: "done"
+  type: "feat"
+  area: "ux"
+  tier: 1
+  estimate_min: 360
+  estimate_basis: "cli"
+  issue: 930
+  pr: 931
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-27T08:23:18Z"
+  notes: []
+  sessions:
+  - start: "2026-12-27T08:30:44Z"
+    end: "2026-12-27T08:46:55Z"
+    measured: true
+    note: "Merged Graph Stats and Disk Usage into one single-column panel; folded Connection Style into Layout; filter chips and stats read the focused pane's filters (toggle fix, restored override, undo, tag pruning, Shift+H); tests, docs, changelog, reseed 0102; 3173 tests, lint/tsc/build green"
+    proof: ["621855d2"]
+    effort: {commits: 1, files: 41, insertions: 4845, deletions: 609}
+  - start: "2026-12-27T09:26:43Z"
+    end: "2026-12-27T09:32:46Z"
+    measured: true
+    note: "Graph Stats split into Folders, Files and Categories tabs under the sizing switch: ranking tabs by bytes, Categories tab holds By category and By tag with filtering intact, summary card stays separate; tests, docs, changelog, 0103 reseed; 2770 + 405 tests, lint/tsc/build green"
+    proof: ["3545ec02"]
+    effort: {commits: 1, files: 7, insertions: 4127, deletions: 200}
+  spent_min: 22
+  session_count: 2
+- id: "T-412"
+  title: "Merge Gallery and Recently Deleted into Saved Graphs, drop the More panels group and the flat-sidebar setting"
+  status: "done"
+  type: "feat"
+  area: "ux"
+  tier: 1
+  estimate_min: 300
+  estimate_basis: "cli"
+  issue: 932
+  pr: 933
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#932"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-27T11:21:37Z"
+  notes: []
+  sessions:
+  - start: "2026-12-27T11:21:39Z"
+    end: "2026-12-27T11:38:42Z"
+    measured: true
+    note: "Saved Graphs, Gallery and Recently Deleted merged into one Saved section with three tabs (SavedPanel); gallery/deleted editors retired and parseTree maps them to directories; More panels group, Show all/Group panels links and the Show all panels setting removed; section drag layer and reorder use the flat order; tests, e2e, docs, changelog, 0104 reseed; 2764 + 405 tests, lint/tsc/build green"
+    proof: ["9c95820c", "#933"]
+    effort: {commits: 1, files: 36, insertions: 4166, deletions: 473}
+  spent_min: 17
+  session_count: 1
+- id: "T-413"
+  title: "Share Saved and Gallery fetches: keep tabs mounted, combine graph reads, cache listings across dock and sidebar"
+  status: "done"
+  type: "perf"
+  area: "ux"
+  tier: 1
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 934
+  pr: 935
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#934"
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-27T12:58:36Z"
+  notes: []
+  sessions:
+  - start: "2026-12-27T12:58:39Z"
+    end: "2026-12-27T13:22:54Z"
+    measured: true
+    note: "Saved and Gallery tabs kept mounted (visited tabs hidden, not unmounted), galleryData.ts and savedGraphsCache.ts shared caches with TTL/in-flight dedupe/write-through, GraphsBackend.listAll (one GET /api/graphs) cuts a Saved load from 3 to 2 requests, one Sidebar per device, GALLERY_CHANGED_EVENT on publish/unshare/theme publish; tests, docs, changelog, 0105 reseed; 2777 + 415 tests, lint/tsc/build green"
+    proof: ["d414eabb", "#935"]
+    effort: {commits: 1, files: 19, insertions: 4828, deletions: 77}
+  spent_min: 24
+  session_count: 1
+- id: "T-414"
+  title: "Depth colours override the built-in Light and Dark card palettes"
+  status: "done"
+  type: "fix"
+  area: "theme"
+  tier: 0
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: 937
+  pr: 938
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-27T14:09:16Z"
+  notes: []
+  sessions:
+  - start: "2026-12-27T14:18:25Z"
+    end: "2026-12-27T14:38:56Z"
+    measured: true
+    note: "Custom mode is now the only mode that paints per-level card bodies: CustomNode card body selector gates depth colours on themeMode, matching the ink gate, so Light and Dark keep their built-in palettes; regression test for both modes, docs note and changelog entry; full test suite, lint, tsc and build green"
+    proof: ["51c6971d"]
+    effort: {commits: 1, files: 4, insertions: 41, deletions: 3}
+  spent_min: 21
+  session_count: 1
+- id: "T-415"
+  title: "Tutorial overhaul: spotlight, grouped goals, contextual tips"
+  status: "done"
+  type: "feat"
+  area: "ux"
+  tier: 2
+  estimate_min: 900
+  estimate_basis: "cli"
+  issue: 939
+  pr: 940
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-27T14:55:05Z"
+  notes: ["2026-12-27T14:55:42Z · Spotlight, grouped optional goals, contextual tips, welcome rewrite", "2026-12-27T14:56:21Z · Spotlight, grouped optional goals, contextual tips, welcome rewrite", "2026-12-27T14:57:39Z · Spotlight, grouped optional goals, contextual tips, welcome rewrite"]
+  sessions:
+  - start: "2026-12-27T14:59:10Z"
+    end: "2026-12-27T15:22:31Z"
+    measured: true
+    note: "Tutorial overhaul: spotlight, optional goal groups, contextual tips, welcome rewrite; tests, lint, tsc and build green"
+    proof: ["7dd05c07"]
+    effort: {commits: 1, files: 20, insertions: 1416, deletions: 194}
+  - start: "2026-12-27T15:36:57Z"
+    end: "2026-12-27T15:52:37Z"
+    measured: true
+    note: "Goal browser rework: Try next, group and goal views, ever-state ticks, separate goal progress, direct entry points, docs and tests"
+    proof: ["59fc7785"]
+    effort: {commits: 1, files: 17, insertions: 680, deletions: 236}
+  - start: "2026-12-27T18:50:21Z"
+    end: "2026-12-27T19:02:14Z"
+    measured: true
+    note: "Tutorial card yields to dialogs, drops below the dialog layer, goal views capped and compacted, restart resets drag, tests and docs"
+    proof: ["df314d27"]
+    effort: {commits: 1, files: 5, insertions: 123, deletions: 16}
+  spent_min: 51
+  session_count: 3
+- id: "T-416"
+  title: "Sharing and E2EE fixes: invite link path, member share gating, encrypted version restore"
+  status: "done"
+  type: "fix"
+  area: "security"
+  tier: null
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 941
+  pr: 943
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: "gh#941"
+  time_source: "measured"
+  reporter: "qvesera"
+  assignee: "qvesera"
+  created_at: "2026-12-27T19:32:20Z"
+  notes: ["2026-12-27T20:39:41Z · adopted at intake from GitHub (open)"]
+  sessions:
+  - start: "2026-12-27T20:39:42Z"
+    end: "2026-12-27T20:40:28Z"
+    measured: true
+    note: "rebase prep: re-attach under a fresh id after dev took T-414/T-415"
+    proof: []
+    effort: {commits: 0, files: 0, insertions: 0, deletions: 0}
+  - start: "2026-12-27T20:40:30Z"
+    end: "2026-12-27T20:44:04Z"
+    measured: true
+    note: "Rebased the sharing/E2EE fixes onto dev after T-414/T-415 were taken, renumbered the row to T-416, regenerated the docs reseed over the merged docs tree; tests, lint, tsc, build and migrations verify green"
+    proof: ["a5619b07", "#943"]
+    effort: {commits: 1, files: 25, insertions: 4557, deletions: 69}
+  spent_min: 5
+  session_count: 2
+- id: "T-417"
+  title: "Obsidian vault import profile: frontmatter tags, wikilink edges, .obsidian and .trash skip"
+  status: "done"
+  type: "feat"
+  area: "import"
+  tier: 2
+  estimate_min: 480
+  estimate_basis: "cli"
+  issue: 944
+  pr: 947
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-27T21:23:18Z"
+  notes: ["2026-12-27T21:24:44Z · Plan from the T-384 ADR: a vault profile on the existing folder origin, not a new origin. Skip .obsidian/ and .trash/ even with includeHidden on (fsFilters isSkipped); parse YAML frontmatter tags: and aliases: into Tag entries (types.ts, TAG_PALETTE colours); parse [[Note]], [[Note|alias]] and [[Note#heading]] into edges between note cards, deduplicated, unresolved targets ignored; ![[file]] embeds stay file cards; .canvas files (JSON Canvas 1.0) are a later subgraph read. Export back into a vault is out of the first cut. Pure helpers plus bun tests, docs in content/docs/import-export.md."]
+  sessions:
+  - start: "2026-12-28T12:29:15Z"
+    end: "2026-12-28T12:48:40Z"
+    measured: true
+    note: "Obsidian vault import profile shipped: Vault Profile option (auto/generic/obsidian) resolved inside the walk, .obsidian and .trash skipped on all four folder channels, pure obsidianVault parser (frontmatter tags, aliases, wikilinks, tag registry merge), note reads capped, wikilink edges in the store vaultLinks array merged only in useCanvasEdges."
+    proof: ["1b916c92"]
+    effort: {commits: 1, files: 21, insertions: 1386, deletions: 37}
+  spent_min: 19
+  session_count: 1
+- id: "T-418"
+  title: "Notion cloud provider: OAuth connection, page and block tree adapter, rate-limit-aware crawl"
+  status: "backlog"
+  type: "feat"
+  area: "import"
+  tier: null
+  estimate_min: 960
+  estimate_basis: "cli"
+  issue: 945
   pr: null
   internal: false
   milestone: null
@@ -11843,14 +12317,107 @@ tasks:
   time_source: null
   reporter: null
   assignee: "qvesera"
-  created_at: "2026-12-25T13:59:18Z"
-  notes: ["2026-12-25T14:32:40Z · Cut 0.13.0: changelog release, package.json bump, release PR to dev, promote dev to main, main to release/prod, sync main to dev, close-out"]
-  sessions:
-  - start: "2026-12-25T14:41:39Z"
-    end: null
-    measured: true
-    note: ""
-    proof: []
-    effort: null
+  created_at: "2026-12-27T21:23:58Z"
+  notes: ["2026-12-27T21:25:20Z · Plan from the T-384 ADR: add notion to the CloudProvider union (src/lib/fewer/cloud/types.ts) with an adapter in cloud/registry.ts implementing buildAuthUrl, exchangeCode, refreshToken, listChildren and buildTree; reuse the connect, callback, connections, list and tree routes under src/app/api/cloud and the AES-256-GCM token columns of public.cloud_connections. Needs a new migration widening the provider check constraint (numbered above 0107). Notion OAuth 2.0 returns access_token plus refresh_token; a page must be shared with the connection or requests fail. Limits: 180 requests per minute per connection (600 on Business/Enterprise), a shared per-workspace budget, data source queries near 3 per second, 429/529 with Retry-After, so the crawl is a queued breadth-first walk. No client SDK: REST over fetch."]
+  sessions: []
   spent_min: 0
+  session_count: 0
+- id: "T-419"
+  title: "Import profile registry and built-in profiles: ignore lists in the walkers, profile picker"
+  status: "done"
+  type: "feat"
+  area: "import"
+  tier: 0
+  estimate_min: 300
+  estimate_basis: "cli"
+  issue: 948
+  pr: 950
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-005"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-28T19:36:48Z"
+  notes: []
+  sessions:
+  - start: "2026-12-28T19:44:44Z"
+    end: "2026-12-29T05:31:24Z"
+    measured: true
+    note: "Built-in import profile registry (8 profiles), root-marker auto detection for Obsidian, Unity and Unreal, dir/file name ignore lists wired through all four walkers plus the webkitdirectory fallback, profile picker and extra Ignore Folders/Files fields, docs, ADR, changelog, tests."
+    proof: ["7bd13b04"]
+    effort: {commits: 1, files: 23, insertions: 1382, deletions: 176}
+  - start: "2026-12-29T05:59:59Z"
+    end: "2026-12-29T06:01:42Z"
+    measured: true
+    note: "Follow-up: profile picker switched from a native select (OS-styled popup, unreadable in dark theme) to the app Radix Select used by the Rules editor; tests updated to drive the combobox and options."
+    proof: ["2bc5abe2"]
+    effort: {commits: 1, files: 2, insertions: 74, deletions: 37}
+  - start: "2026-12-29T14:25:45Z"
+    end: "2026-12-29T14:29:24Z"
+    measured: true
+    note: "Built-in profiles renamed to software, not industry: Godot, Blender, Maya, Houdini and Nuke replace the game/animation/frontend/backend entries; generic language and framework caches (.nuxt, .svelte-kit, .parcel-cache, .vercel, .output, .venv, venv, .tox, .mypy_cache, .ruff_cache) moved into VENDORED_DIRS; docs, README, changelog and ADR updated."
+    proof: ["cba0ea4c"]
+    effort: {commits: 1, files: 8, insertions: 139, deletions: 74}
+  spent_min: 593
+  session_count: 3
+- id: "T-420"
+  title: "Custom import profiles: settings persistence, save from settings, export and import document"
+  status: "done"
+  type: "feat"
+  area: "import"
+  tier: 0
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 949
+  pr: 951
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-005"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-28T19:37:30Z"
+  notes: []
+  sessions:
+  - start: "2026-12-30T11:06:46Z"
+    end: "2026-12-30T11:21:26Z"
+    measured: true
+    note: "Custom import profiles: importProfileDoc.ts (document kind/version, sanitize, parse, merge, caps), UserSettings.importProfiles sync, importProfilesSlice, ImportProfilesDialog (save/update/rename/delete/export/import), store-backed Your profiles group in the picker, tests, docs, ADR and a content_pages reseed migration."
+    proof: ["fd3ce802"]
+    effort: {commits: 1, files: 19, insertions: 5548, deletions: 70}
+  spent_min: 15
+  session_count: 1
+- id: "T-421"
+  title: "Release 0.14.0: cut the changelog, bump the version and promote dev to main"
+  status: "review"
+  type: "infra"
+  area: "infra"
+  tier: 0
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 953
+  pr: 954
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-31T11:30:01Z"
+  notes: []
+  sessions:
+  - start: "2026-12-31T11:31:54Z"
+    end: "2026-12-31T11:33:45Z"
+    measured: true
+    note: "Cut 0.14.0: changelog release, package.json bump to 0.14.0, release PR to dev."
+    proof: ["419ff430"]
+    effort: {commits: 1, files: 2, insertions: 3, deletions: 1}
+  spent_min: 2
   session_count: 1

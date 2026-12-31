@@ -6,6 +6,7 @@ import { applyOps, undoOps, getUndoViewState, getRedoViewState, leafPositionsFor
 import { applySearchHighlight } from "./searchHighlight";
 import { clearedRestorePatch, peekClearedSnapshot } from "@/lib/fewer/clearedCanvas";
 import { resetCardChildSlots } from "@/lib/fewer/cardChildRows";
+import { getPrimary } from "@/lib/fewer/panelTree";
 
 const MAX_HISTORY = 50;
 const EMPTY_STACK: LeafStacks = { past: [], future: [] };
@@ -180,8 +181,13 @@ export const createHistorySlice: HistorySliceCreator = (set, get) => ({
     const state = get();
     const ops = Array.isArray(op) ? op : [op];
     const entry: HistoryEntry = { ops, timestamp: Date.now() };
-    const target = leafId ?? (state.activeLeafId as string | null);
-    if (target && target !== state.activeLeafId) {
+    // The live stacks belong to the pane the user is looking at: the active
+    // leaf, or the primary pane when none was clicked yet. A restored per-view
+    // filter is edited on that pane before the first click, and its undo has to
+    // land on the live stack like any other edit.
+    const liveLeaf = (state.activeLeafId as string | null) ?? getPrimary(state.panelTree)?.area.id ?? null;
+    const target = leafId ?? liveLeaf;
+    if (target && target !== liveLeaf) {
       // Op completed in a leaf that isn't active (drag in a split viewport), 
       // append to that leaf's stored stack instead of the active one.
       const prev = (state.leafHistories?.[target] ?? EMPTY_STACK) as LeafStacks;

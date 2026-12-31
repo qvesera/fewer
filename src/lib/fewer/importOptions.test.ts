@@ -69,11 +69,31 @@ describe("RELEVANT_OPTIONS", () => {
     );
   });
 
-  test("symlinks and expandArchives are folder-only", () => {
+  test("symlinks, expandArchives and the vault profile are folder-only", () => {
     for (const scope of OPTION_SCOPES.filter((s) => s !== "folder")) {
       expect(RELEVANT_OPTIONS[scope]).not.toContain("symlinks");
       expect(RELEVANT_OPTIONS[scope]).not.toContain("expandArchives");
       expect(RELEVANT_OPTIONS[scope]).not.toContain("archiveReadLimitMb");
+      expect(RELEVANT_OPTIONS[scope]).not.toContain("profile");
+    }
+  });
+
+  test("the vault profile scopes to its neutral value outside the folder origin", () => {
+    expect(scoped("folder", { profile: "obsidian" }).profile).toBe("obsidian");
+    for (const scope of OPTION_SCOPES.filter((s) => s !== "folder")) {
+      expect(scoped(scope, { profile: "obsidian" }).profile).toBe("auto");
+    }
+  });
+
+  test("the ignore lists are folder-only and neutralise to empty elsewhere", () => {
+    expect(RELEVANT_OPTIONS.folder).toContain("ignoreFolders");
+    expect(RELEVANT_OPTIONS.folder).toContain("ignoreFiles");
+    const withIgnores = { ignoreFolders: ["Library"], ignoreFiles: ["*.bak"] };
+    expect(scoped("folder", withIgnores)).toMatchObject(withIgnores);
+    for (const scope of OPTION_SCOPES.filter((s) => s !== "folder")) {
+      expect(RELEVANT_OPTIONS[scope]).not.toContain("ignoreFolders");
+      expect(RELEVANT_OPTIONS[scope]).not.toContain("ignoreFiles");
+      expect(scoped(scope, withIgnores)).toMatchObject({ ignoreFolders: [], ignoreFiles: [] });
     }
   });
 

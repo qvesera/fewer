@@ -13,9 +13,13 @@ import {
   setStoredRootHandle,
 } from "@/lib/fewer/fileSystem";
 import { chunkTreeToGraph } from "@/lib/fewer/treeToGraph";
+import { frameSummaryNote } from "@/lib/fewer/naming";
 import { resolveRootLocalPath } from "@/lib/fewer/fileOps";
 import type { TreeEntry } from "@/lib/fewer/types";
 import type { DroppedDirectorySource } from "@/lib/fewer/dropImport";
+import { applyVaultMetadata } from "@/lib/fewer/obsidianVault";
+import { AUTO_PROFILE_ID } from "@/lib/fewer/importProfiles";
+import { readVaultNotes, type VaultReadSummary } from "@/lib/fewer/obsidianImport";
 import { useGraphStore } from "@/store/graphStore";
 /** Produce the tree for a dropped folder through whichever channel delivered it. */
 async function treeFromDropped(
@@ -80,18 +84,48 @@ export async function runFolderImport(
       return { ok: false, cancelled: true, title: "Import cancelled" };
     }
 
-    const { nodes, edges, hiddenFileIds } = await chunkTreeToGraph(
+    // Obsidian vault profile (T-417, T-419): the vault pass runs when the
+    // profile is the Obsidian one, or when "auto" resolved to it at the walk
+    // root. `vaultDetected` is the walk's own finding: it saw `.obsidian`
+    // before its filters dropped the folder, so the tree itself no longer
+    // carries the evidence.
+    const vaultActive =
+      options.profile === "obsidian" ||
+      (options.profile === AUTO_PROFILE_ID && tree.vaultDetected === true);
+    let vault: VaultReadSummary | null = null;
+    if (vaultActive) {
+      onProgress?.({ phase: "Reading notes" });
+      vault = await readVaultNotes(tree);
+      onProgress?.({ phase: "Resolving links" });
+    }
+
+    const { nodes: builtNodes, edges, hiddenFileIds, frames } = await chunkTreeToGraph(
       tree,
       { includeFiles: options.includeFiles },
       buildProgress(onProgress),
     );
 
+    // Tags stamped onto the note cards and wikilinks as link edges, computed
+    // before the store write: setGraph replaces the node array, so the tag ids
+    // have to be on the nodes it receives.
+    const meta = vault
+      ? applyVaultMetadata(builtNodes, vault.notes, useGraphStore.getState().tags ?? [], tree.name)
+      : null;
+    const nodes = meta ? meta.nodes : builtNodes;
+
     useGraphStore.setState({
       dataSource: "directory",
       includeFiles: options.includeFiles,
       maxDisplayDepth: options.displayMaxDepth,
+      ...(meta ? { tags: meta.tags } : {}),
     });
-    useGraphStore.getState().setGraph(nodes, edges, false, hiddenFileIds);
+    useGraphStore.getState().setGraph(
+      nodes,
+      edges,
+      false,
+      hiddenFileIds,
+      meta ? { vaultLinks: meta.linkEdges } : undefined,
+    );
 
     // Resolve the imported root to its absolute path on the dev machine once,
     // so later opens (and saved graphs) use it directly instead of searching.
@@ -99,6 +133,9 @@ export async function runFolderImport(
     await resolveRootLocalPath();
 
     const notes = await collectAutoHideNotes();
+    // Collapsed frame sequences and version gaps (T-004): one toast line.
+    const frameNote = frameSummaryNote(frames);
+    if (frameNote) notes.push(frameNote);
 
     // "Look Inside Archives": tell the user what was expanded, and why
     // anything was not. The walkers own the bytes, so they report via
@@ -113,6 +150,21 @@ export async function runFolderImport(
         });
       }
       if (expansion) notes.push(...expandNotes(expansion));
+    }
+
+    // Obsidian vault profile: say what the notes gave us, and what the caps
+    // left out, so a skipped note is never a silent surprise (T-417).
+    if (vault && meta) {
+      const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+      const parts: string[] = [];
+      if (meta.tagsCreated > 0) parts.push(plural(meta.tagsCreated, "tag", "tags"));
+      if (meta.linkCount > 0) parts.push(plural(meta.linkCount, "link", "links"));
+      if (vault.skipped > 0) parts.push(`${plural(vault.skipped, "note", "notes")} skipped (size or read cap)`);
+      if (vault.unreadable > 0) parts.push(`${plural(vault.unreadable, "note", "notes")} unreadable`);
+      notes.push({
+        title: "Obsidian vault read",
+        description: parts.length > 0 ? parts.join(", ") : "No frontmatter tags or wikilinks found.",
+      });
     }
 
     return {

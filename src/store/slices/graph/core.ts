@@ -6,6 +6,7 @@ import type { GraphState } from "../types";
 import { layoutGraphSync } from "@/lib/fewer/layout";
 import { getDescendants } from "@/lib/fewer/validation";
 import { fsHandleStore, edgeDashPattern, edgeTypeFromStyle } from "@/lib/fewer/types";
+import type { FewerEdge } from "@/lib/fewer/types";
 import { makeTagLabelLookup } from "@/lib/fewer/tags";
 import { needsLayoutDerivation, pruneViewSettingsForGraph } from "@/lib/fewer/viewState";
 import { can } from "@/lib/fewer/tiers";
@@ -106,7 +107,7 @@ function setGraph(
   edges: any[],
   pushHistory = true,
   hiddenFileIds?: string[],
-  options?: { preservePositions?: boolean; preserveCurrent?: boolean },
+  options?: { preservePositions?: boolean; preserveCurrent?: boolean; vaultLinks?: FewerEdge[] },
 ): void {
   const state = get();
   if (pushHistory && state.nodes.length > 0) {
@@ -139,6 +140,9 @@ function setGraph(
   set({
     nodes: laidFinal,
     edges: sortedEdges,
+    // A fresh load is a new document; only an explicit vault import carries
+    // link edges (T-417), so anything else clears the previous graph's.
+    vaultLinks: options?.vaultLinks ?? [],
     // A fresh load (pushHistory === false) is a new document, so the canvas no
     // longer maps to the saved directory it came from. applySnapshot keeps it
     // for a version restore, and the saved-graphs panel sets the loaded row
@@ -335,6 +339,14 @@ export const createCoreSlice: CoreSliceCreator = (set, get) => ({
    * diffs against. Captured on every fresh load (see `setGraph`).
    */
   baseline: null,
+  /**
+   * Wikilink edges read from an Obsidian vault import (T-417). They live
+   * OUTSIDE `edges` on purpose: every tree walk in the app (layout, roots,
+   * hiding, validation, detach, organize, clipboard, rules, export) treats
+   * `edges` as the parent-child tree, and a note-to-note link is not one.
+   * The canvas merges this array at the render boundary only.
+   */
+  vaultLinks: [],
   graphVersion: 0,
   hiddenPanelExpandTrigger: 0,
   savedGraphsExpandTrigger: 0,

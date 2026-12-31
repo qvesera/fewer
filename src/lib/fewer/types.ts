@@ -34,6 +34,12 @@ export interface SymlinkInfo {
 export type RefreshStatus = "ok" | "no-handle" | "not-found" | "error";
 
 /** Categories used for icon + color selection */
+/**
+ * File-type bucket a card carries (T-003: the studio set, geo through audio,
+ * joins the original web-dev buckets). `image` keeps the web raster formats;
+ * DCC formats land in `geo`, `texture`, `cache`, `scene`, `editorial` or
+ * `audio`.
+ */
 export type FileCategory =
   | "code"
   | "config"
@@ -42,6 +48,12 @@ export type FileCategory =
   | "archive"
   | "data"
   | "media"
+  | "geo"
+  | "texture"
+  | "cache"
+  | "scene"
+  | "editorial"
+  | "audio"
   | "binary"
   | "text";
 
@@ -58,6 +70,8 @@ export interface FewerNodeData {
   category?: FileCategory;
   /** Approx size in bytes (files only) */
   size?: number;
+  /** Frame sequence this card stands for (T-004); absent on ordinary files. */
+  frames?: FrameSequence;
   /** Whether this entry is currently matched by the search query */
   highlighted?: boolean;
   /** Whether this entry is dimmed because it's NOT matched (search active) */
@@ -93,7 +107,7 @@ export interface FewerNodeData {
 }
 
 export type FewerNode = Node<FewerNodeData, "folder" | "file" | "groupPill">;
-export type FewerEdge = Edge<{ label?: string }, "default" | "smoothstep" | "straight">;
+export type FewerEdge = Edge<{ label?: string; relation?: "link" }, "default" | "smoothstep" | "straight">;
 
 export type LayoutDirection = "TB" | "LR" | "RL" | "BT";
 
@@ -157,6 +171,8 @@ export interface DirectoryStats {
   /** Nodes whose data.symlink is set (links to dirs count as folders, files as files). */
   totalSymlinks: number;
   byCategory: Record<FileCategory, number>;
+  /** Sum of file sizes per category (same buckets as `byCategory`). */
+  bytesByCategory: Record<FileCategory, number>;
 }
 
 export interface ExportSettings {
@@ -169,12 +185,30 @@ export interface ExportSettings {
   includeDeletions?: boolean;
 }
 
+/** A collapsed frame sequence (T-004): what one card stands for. */
+export interface FrameSequence {
+  /** "frame" for a plain counter, "udim" for a UDIM tile range (1001..1099). */
+  kind: "frame" | "udim";
+  /** First frame (or lowest tile) in the range. */
+  start: number;
+  /** Last frame (or highest tile) in the range. */
+  end: number;
+  /** Files the card stands for (end - start + 1 minus missing). */
+  count: number;
+  /** Numbers missing between start and end. */
+  missing: number[];
+  /** Digits as written (`0001` → 4), for the padded range label. */
+  width: number;
+}
+
 /** A simplified serializable file-tree entry used to build the graph */
 export interface TreeEntry {
   name: string;
   type: EntryType;
   size?: number;
   children?: TreeEntry[];
+  /** Set on a synthetic entry that stands for a whole frame sequence (T-004). */
+  frames?: FrameSequence;
   /** File System Access handle (if loaded from disk) */
   fsHandle?: FileSystemHandle | null;
   /** Provider web URL for cloud-imported entries (open in a new tab) */
@@ -193,6 +227,18 @@ export interface TreeEntry {
    * copied into graph nodes or serialized.
    */
   archiveBlob?: Blob;
+  /**
+   * True when the walk saw an `.obsidian` directory at the root (T-417). The
+   * raw listing knows before the hidden-files filter drops it, so the vault
+   * profile's "auto" decision reads this flag.
+   */
+  vaultDetected?: boolean;
+  /**
+   * Markdown text of a note, read by the server-side walk (the only channel
+   * that has no File handle or Blob for the leaf). Transient, like
+   * archiveBlob: the browser channels read the text through their own handle.
+   */
+  noteText?: string;
 }
 
 /** Optional File System Access handle stored on each node/item */
@@ -226,6 +272,29 @@ export interface CustomThemeColor {
  * When themeMode === "custom", these values are injected as inline CSS variables
  * on document.documentElement.
  */
+/**
+ * Per-hierarchy-level card backgrounds (T-385). Index = level (0 is the top
+ * level), and the last index is the overflow slot: it paints that level and
+ * everything deeper. An absent (null / missing) slot falls back to the flat
+ * `folderBg` / `fileBg`, so a theme that never set them looks exactly as it
+ * did before.
+ *
+ * `auto` (T-410) generates every level from the flat body instead: level 0 is
+ * the flat body itself and each level deeper keeps the hue while fading toward
+ * the canvas (a gradient on the base is carried through and faded the same
+ * way). Explicit slots in `folder` / `file` still win over the generated ones,
+ * so a theme can run auto and pin single levels.
+ */
+export interface CardBgLevels {
+  auto?: boolean;
+  folder?: (CustomThemeColor | null)[];
+  file?: (CustomThemeColor | null)[];
+}
+
+/** Editable per-level card background slots (T-385). The last one overflows:
+ *  it paints that level and everything deeper. */
+export const CARD_LEVEL_SLOTS = 5;
+
 export interface CustomTheme {
   background: CustomThemeColor;
   defaultText: CustomThemeColor;
@@ -247,6 +316,8 @@ export interface CustomTheme {
   fileText: CustomThemeColor;
   fileSubtleText: CustomThemeColor;
   fileIcon: CustomThemeColor;
+  // Optional per-level card backgrounds; absent means "use the flat body"
+  cardBgByLevel?: CardBgLevels;
   // Legacy fields retained for runtime migration from old plain-string schema
   nodeBg?: string;
   nodeBorder?: string;
@@ -270,7 +341,7 @@ export interface SavedTheme {
 
 /** Metadata for each editable color slot. */
 export interface ThemeColorMeta {
-  key: keyof Omit<CustomTheme, "nodeBg" | "nodeBorder" | "headerBg" | "headerText" | "icon" | "accent">;
+  key: keyof Omit<CustomTheme, "nodeBg" | "nodeBorder" | "headerBg" | "headerText" | "icon" | "accent" | "cardBgByLevel">;
   label: string;
   cssVar: string;
   description: string;

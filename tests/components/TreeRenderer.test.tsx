@@ -45,8 +45,8 @@ const noop = () => {};
 
 describe("TreeRenderer leaf chrome", () => {
   test("a leaf header truncates: min-w-0 chain, shrink override, title tooltip, clipped leaf", () => {
-    const edges = makeLeaf(createArea("edges"));
-    const tree = makeSplit("h", edges, makeLeaf(createArea("deleted")));
+    const edges = makeLeaf(createArea("analytics"));
+    const tree = makeSplit("h", edges, makeLeaf(createArea("tags")));
     render(<TreeRenderer tree={tree} onOpenImport={noop} onLoadSample={noop} />);
 
     const leaf = document.querySelector(`[data-leaf-id="${edges.area.id}"]`) as HTMLElement;
@@ -57,7 +57,7 @@ describe("TreeRenderer leaf chrome", () => {
     expect(header.className).toContain("min-w-0");
     expect(header.className).toContain("overflow-hidden");
 
-    const trigger = leaf.querySelector('button[title="Connections & Style"]') as HTMLElement;
+    const trigger = leaf.querySelector('button[title="Graph Stats"]') as HTMLElement;
     expect(trigger).toBeTruthy();
     const tokens = trigger.className.split(/\s+/);
     expect(tokens).toContain("min-w-0");
@@ -70,7 +70,7 @@ describe("TreeRenderer leaf chrome", () => {
   });
 
   test("split children carry the minimum pane size and the workspace clips", () => {
-    const tree = makeSplit("h", makeLeaf(createArea("layout")), makeLeaf(createArea("deleted")));
+    const tree = makeSplit("h", makeLeaf(createArea("layout")), makeLeaf(createArea("tags")));
     const { container } = render(<TreeRenderer tree={tree} onOpenImport={noop} onLoadSample={noop} />);
     const workspace = container.firstElementChild as HTMLElement;
     expect(workspace.className).toContain("overflow-hidden");
@@ -90,7 +90,7 @@ describe("TreeRenderer leaf chrome", () => {
     expect(first.style.minWidth).toBe("var(--dock-min-w)");
 
     // Vertical split: height shares with a minimum height.
-    const vtree = makeSplit("v", makeLeaf(createArea("layout")), makeLeaf(createArea("deleted")));
+    const vtree = makeSplit("v", makeLeaf(createArea("layout")), makeLeaf(createArea("tags")));
     const rendered = render(<TreeRenderer tree={vtree} onOpenImport={noop} onLoadSample={noop} />);
     const vws = rendered.container.querySelector("[data-panel-workspace]") as HTMLElement;
     expect(vws.style.getPropertyValue("--dock-min-h")).toBe("min(140px, calc(100cqb / 2 - 4px))");
@@ -124,7 +124,7 @@ describe("TreeRenderer leaf chrome", () => {
     const stacked = makeSplit(
       "h",
       makeLeaf(createArea("graph")),
-      makeSplit("v", makeLeaf(createArea("deleted")), makeLeaf(createArea("usage"))),
+      makeSplit("v", makeLeaf(createArea("tags")), makeLeaf(createArea("analytics"))),
     );
     const r = render(<TreeRenderer tree={stacked} onOpenImport={noop} onLoadSample={noop} />);
     expect(dockGrid(stacked)).toEqual({ cols: 2, rows: 2 });

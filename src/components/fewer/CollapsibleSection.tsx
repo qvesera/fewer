@@ -28,36 +28,49 @@ export function CollapsibleSection({
   title,
   icon: Icon,
   defaultOpen = false,
+  open: controlledOpen,
+  onOpenChange,
   badge,
   forceOpen,
   dragHandleProps,
+  headerAction,
   info,
   children,
 }: {
   title: string;
   icon: React.ComponentType<{ className?: string }>;
   defaultOpen?: boolean;
+  /** Controlled open state (optional). When set, the shell no longer owns it. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   badge?: string;
   forceOpen?: number;
+  /** Small control rendered beside the header (e.g. "Show all"), outside the toggle. */
+  headerAction?: React.ReactNode;
   /** When provided, renders a grip handle before the chevron for drag-to-dock/reorder. */
   dragHandleProps?: React.HTMLAttributes<HTMLButtonElement | HTMLDivElement>;
   /** A sentence explaining the section, shown on hover/focus of an info icon (T-172). */
   info?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setUncontrolledOpen(next);
+    onOpenChange?.(next);
+  };
   const sectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (forceOpen !== undefined && forceOpen > 0) {
-      setOpen(true);
+      if (controlledOpen === undefined) setUncontrolledOpen(true);
     }
-  }, [forceOpen]);
+  }, [forceOpen, controlledOpen]);
 
   return (
     <section 
       ref={sectionRef} 
-      className="w-full min-w-0 max-w-full shrink-0 overflow-hidden rounded-xl border border-border/30 bg-card/10 transition-colors duration-200 hover:border-border/60 focus-within:border-border/80"
+      className="group/section w-full min-w-0 max-w-full shrink-0 overflow-hidden rounded-xl border border-border/30 bg-card/10 transition-colors duration-200 hover:border-border/60 focus-within:border-border/80"
     >
       {/* The header splits so the info tip (T-172) is a sibling of the
           disclosure button, not another thing nested inside it: the clickable
@@ -78,7 +91,7 @@ export function CollapsibleSection({
             aria-label={`Reorder ${title}`}
             {...dragHandleProps}
             onClick={(e) => e.stopPropagation()}
-            className="cursor-grab active:cursor-grabbing shrink-0 -ml-1 p-0.5 rounded hover:bg-muted/50 touch-none"
+            className="cursor-grab active:cursor-grabbing shrink-0 -ml-1 p-0.5 rounded hover:bg-muted/50 touch-none opacity-0 transition-opacity group-hover/section:opacity-100 group-focus-within/section:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
           >
             <GripVertical className="h-3.5 w-3.5 text-muted-foreground/50" />
           </button>
@@ -92,8 +105,9 @@ export function CollapsibleSection({
           </span>
         )}
       </div>
+      {headerAction && <div className="shrink-0 pr-1">{headerAction}</div>}
       {info && (
-        <div className="shrink-0 pr-2.5">
+        <div className="shrink-0 pr-2.5 opacity-0 transition-opacity group-hover/section:opacity-100 group-focus-within/section:opacity-100 [@media(hover:none)]:opacity-100">
           <InfoTip label={title}>{info}</InfoTip>
         </div>
       )}

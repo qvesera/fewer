@@ -3,7 +3,7 @@
  * Tests shell renders, dialog open/close wiring, and key behaviors.
  */
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { act, cleanup, render, screen, fireEvent } from "@testing-library/react";
+import { act, cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 const toast = mock(() => {});
@@ -70,5 +70,12 @@ describe("FewerApp sidebar", () => {
     const before = useGraphStore.getState().sidebarOpen;
     act(() => useGraphStore.setState({ sidebarOpen: !before }));
     expect(useGraphStore.getState().sidebarOpen).toBe(!before);
+  });
+
+  test("mounts one sidebar per device, not the desktop and mobile copies together (T-413)", async () => {
+    const { container } = renderApp();
+    // happy-dom is desktop-wide: the desktop wrapper mounts, the mobile overlay
+    // does not, so every panel's mount fetch runs once instead of twice.
+    await waitFor(() => expect(container.querySelectorAll("aside").length).toBe(1));
   });
 });

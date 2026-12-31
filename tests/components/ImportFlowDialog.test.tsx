@@ -609,3 +609,73 @@ describe("ImportFlowDialog closing mid-import", () => {
     expect(toast).not.toHaveBeenCalled();
   });
 });
+
+/** Open the profile select (Radix) and pick a profile by its visible label. */
+async function pickProfile(
+  interaction: ReturnType<typeof userEvent.setup>,
+  label: string,
+) {
+  await interaction.click(screen.getByRole("combobox", { name: "Import profile" }));
+  await interaction.click(await screen.findByRole("option", { name: label }));
+}
+
+describe("ImportFlowDialog import profile (T-419)", () => {
+  test("the picker shows Auto and lists the built-in profiles", async () => {
+    const interaction = userEvent.setup();
+    renderDialog();
+    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
+    const trigger = screen.getByRole("combobox", { name: "Import profile" });
+    expect(trigger.textContent).toContain("Auto");
+    await interaction.click(trigger);
+    for (const label of ["Auto", "Plain folder", "Obsidian vault", "Unity", "Unreal Engine"]) {
+      expect(await screen.findByRole("option", { name: label })).toBeTruthy();
+    }
+  });
+
+  test("picking a profile applies its base settings and remembers the id", async () => {
+    const interaction = userEvent.setup();
+    useGraphStore.setState({ advancedModeEnabled: true });
+    renderDialog();
+    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
+    await pickProfile(interaction, "Unreal Engine");
+    await waitFor(() => expect(useGraphStore.getState().importOptions.profile).toBe("unreal"));
+    expect(useGraphStore.getState().importOptions.maxDepth).toBe(8);
+  });
+
+  test("the step-3 summary names the active profile", async () => {
+    const interaction = userEvent.setup();
+    renderDialog();
+    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
+    await pickProfile(interaction, "Unity");
+    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
+    const row = screen.getByText("Profile").closest("div")!;
+    expect(row.textContent).toContain("Unity");
+  });
+});
+
+describe("ImportFlowDialog custom import profiles (T-420)", () => {
+  test("a saved profile shows under Your profiles and applies its settings and ignores", async () => {
+    const interaction = userEvent.setup();
+    useGraphStore.setState({
+      importProfiles: [
+        {
+          id: "custom:mine",
+          name: "My pipeline",
+          options: { maxDepth: 7 },
+          ignoreFolders: ["tmp"],
+          ignoreFiles: ["*.bak"],
+        },
+      ],
+    });
+    renderDialog();
+    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
+    await pickProfile(interaction, "My pipeline");
+    await waitFor(() =>
+      expect(useGraphStore.getState().importOptions.profile).toBe("custom:mine"),
+    );
+    const applied = useGraphStore.getState().importOptions;
+    expect(applied.maxDepth).toBe(7);
+    expect(applied.ignoreFolders).toEqual(["tmp"]);
+    expect(applied.ignoreFiles).toEqual(["*.bak"]);
+  });
+});
