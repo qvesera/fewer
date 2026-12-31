@@ -11243,7 +11243,7 @@ tasks:
   session_count: 1
 - id: "T-384"
   title: "Research: direct Notion and Obsidian integrations (import/export scope, auth and effort)"
-  status: "review"
+  status: "done"
   type: "research"
   area: "import"
   tier: 1
@@ -12379,4 +12379,33 @@ tasks:
     proof: ["fd3ce802"]
     effort: {commits: 1, files: 19, insertions: 5548, deletions: 70}
   spent_min: 15
+  session_count: 1
+- id: "T-421"
+  title: "Release 0.14.0: cut the changelog, bump the version and promote dev to main"
+  status: "review"
+  type: "infra"
+  area: "infra"
+  tier: 0
+  estimate_min: 90
+  estimate_basis: "cli"
+  issue: 953
+  pr: 954
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2026-12-31T11:30:01Z"
+  notes: []
+  sessions:
+  - start: "2026-12-31T11:31:54Z"
+    end: "2026-12-31T11:33:45Z"
+    measured: true
+    note: "Cut 0.14.0: changelog release, package.json bump to 0.14.0, release PR to dev."
+    proof: ["419ff430"]
+    effort: {commits: 1, files: 2, insertions: 3, deletions: 1}
+  spent_min: 2
   session_count: 1
