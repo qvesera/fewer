@@ -103,14 +103,14 @@ tasks:
   session_count: 1
 - id: "T-004"
   title: "Frame-sequence collapsing + naming parse"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "other"
   tier: 0
   estimate_min: 480
   estimate_basis: "todo-tier"
   issue: 184
-  pr: null
+  pr: 957
   internal: false
   milestone: null
   blocked_by: []
