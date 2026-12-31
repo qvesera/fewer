@@ -1,5 +1,21 @@
 import type { ComponentType } from "react";
-import { FileCode, FileJson, FileImage, FileText, FileArchive, FileSpreadsheet, FileVideo, File as FileIcon, FileType } from "lucide-react";
+import {
+  FileCode,
+  FileJson,
+  FileImage,
+  FileText,
+  FileArchive,
+  FileSpreadsheet,
+  FileVideo,
+  File as FileIcon,
+  FileType,
+  Box,
+  Layers,
+  Database,
+  Clapperboard,
+  Scissors,
+  Music,
+} from "lucide-react";
 import type { FileCategory } from "./types";
 
 /**
@@ -19,6 +35,12 @@ export const CATEGORY_ICON: Record<FileCategory, ComponentType<{ className?: str
   archive: FileArchive,
   data: FileSpreadsheet,
   media: FileVideo,
+  geo: Box,
+  texture: Layers,
+  cache: Database,
+  scene: Clapperboard,
+  editorial: Scissors,
+  audio: Music,
   binary: FileIcon,
   text: FileType,
 };

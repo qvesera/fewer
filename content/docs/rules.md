@@ -23,7 +23,7 @@ Rules automate the repetitive part of tidying a graph: "if a card matches someth
 | Name | contains, is, matches, matches regex | The card's label |
 | Path | contains, is, matches, matches regex | Full path inside the graph |
 | Extension | contains, is, matches, matches regex | Written with a dot either way: `png`, `.png` and `*.png` all mean PNG |
-| Type | is, contains | File category: code, config, image, document, archive, data, media, binary, text |
+| Type | is, contains | File category: code, config, image, document, archive, data, media, geo, texture, cache, scene, editorial, audio, binary, text |
 | Size | is over, is under, is | Bytes, as the card reports them |
 | Depth | is over, is under, is | Levels below the top of the graph |
 | Tag | has tag, lacks tag | Matched by **name** (a tag's label), not by its internal id |
@@ -46,7 +46,7 @@ Folders are never moved by a rule, only file cards: a rule cannot move a folder 
 
 Every control in the Rules panel uses the app's own dropdowns, not the browser's native menus:
 
-- **Field**, **operator** and **action type** are picks from a list. Choosing **Type** as the field turns the value into a picker of the file categories (code, config, image, document, archive, data, media, binary, text) instead of a text box.
+- **Field**, **operator** and **action type** are picks from a list. Choosing **Type** as the field turns the value into a picker of the file categories (code, config, image, document, archive, data, media, geo, texture, cache, scene, editorial, audio, binary, text) instead of a text box.
 - **Tag** and **folder** fields (a `has tag` / `lacks tag` condition, the tag of an add or remove action, the destination of a move) suggest the names that already exist in the graph. The chevron opens a searchable list; typing a new name works too, so a rule can create a tag or a folder that does not exist yet. A `has tag` condition naming a tag the graph does not have says so under the field.
 - **Text fields save when you leave them or press Enter**; switches, dropdowns, picking a suggestion and adding or removing a row apply at once.
 - **An add-tag action picks a colour for a tag the run would create**: click the colour dot to open the picker (colour area plus a hex field), or **Default colour** to go back to the default. If the graph already has a tag with that name, the dot shows that tag's own colour instead and the rule uses it; rename or recolour the tag from the Tags panel.

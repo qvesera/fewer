@@ -34,6 +34,12 @@ export interface SymlinkInfo {
 export type RefreshStatus = "ok" | "no-handle" | "not-found" | "error";
 
 /** Categories used for icon + color selection */
+/**
+ * File-type bucket a card carries (T-003: the studio set, geo through audio,
+ * joins the original web-dev buckets). `image` keeps the web raster formats;
+ * DCC formats land in `geo`, `texture`, `cache`, `scene`, `editorial` or
+ * `audio`.
+ */
 export type FileCategory =
   | "code"
   | "config"
@@ -42,6 +48,12 @@ export type FileCategory =
   | "archive"
   | "data"
   | "media"
+  | "geo"
+  | "texture"
+  | "cache"
+  | "scene"
+  | "editorial"
+  | "audio"
   | "binary"
   | "text";
 

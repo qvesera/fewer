@@ -8,7 +8,9 @@ import type { FileCategory, FewerNode } from "./types";
 
 /** Gallery category is the dominant FileCategory from the graph's file nodes. */
 const VALID_CATEGORIES: ReadonlySet<FileCategory> = new Set([
-  "code", "config", "image", "document", "archive", "data", "media", "binary", "text",
+  "code", "config", "image", "document", "archive", "data", "media",
+  "geo", "texture", "cache", "scene", "editorial", "audio",
+  "binary", "text",
 ]);
 
 /** Cap for gallery_categories entries (top N). */
