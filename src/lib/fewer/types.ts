@@ -70,6 +70,8 @@ export interface FewerNodeData {
   category?: FileCategory;
   /** Approx size in bytes (files only) */
   size?: number;
+  /** Frame sequence this card stands for (T-004); absent on ordinary files. */
+  frames?: FrameSequence;
   /** Whether this entry is currently matched by the search query */
   highlighted?: boolean;
   /** Whether this entry is dimmed because it's NOT matched (search active) */
@@ -183,12 +185,30 @@ export interface ExportSettings {
   includeDeletions?: boolean;
 }
 
+/** A collapsed frame sequence (T-004): what one card stands for. */
+export interface FrameSequence {
+  /** "frame" for a plain counter, "udim" for a UDIM tile range (1001..1099). */
+  kind: "frame" | "udim";
+  /** First frame (or lowest tile) in the range. */
+  start: number;
+  /** Last frame (or highest tile) in the range. */
+  end: number;
+  /** Files the card stands for (end - start + 1 minus missing). */
+  count: number;
+  /** Numbers missing between start and end. */
+  missing: number[];
+  /** Digits as written (`0001` → 4), for the padded range label. */
+  width: number;
+}
+
 /** A simplified serializable file-tree entry used to build the graph */
 export interface TreeEntry {
   name: string;
   type: EntryType;
   size?: number;
   children?: TreeEntry[];
+  /** Set on a synthetic entry that stands for a whole frame sequence (T-004). */
+  frames?: FrameSequence;
   /** File System Access handle (if loaded from disk) */
   fsHandle?: FileSystemHandle | null;
   /** Provider web URL for cloud-imported entries (open in a new tab) */

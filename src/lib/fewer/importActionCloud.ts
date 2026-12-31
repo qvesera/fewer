@@ -8,6 +8,7 @@ import type { ImportActionResult, ImportProgressFn, OriginSource } from "@/lib/f
 import { buildProgress, collectAutoHideNotes, importFailure } from "@/lib/fewer/importFlow";
 import { buildCloudTree } from "@/hooks/use-cloud";
 import { chunkTreeToGraph, filterTree } from "@/lib/fewer/treeToGraph";
+import { frameSummaryNote } from "@/lib/fewer/naming";
 import type { TreeEntry } from "@/lib/fewer/types";
 import { useGraphStore } from "@/store/graphStore";
 
@@ -35,7 +36,7 @@ export async function runCloudImport(
       };
     }
 
-    const { nodes, edges, hiddenFileIds } = await chunkTreeToGraph(
+    const { nodes, edges, hiddenFileIds, frames } = await chunkTreeToGraph(
       tree,
       {
         idPrefix: `cloud-${source.provider}`,
@@ -52,6 +53,8 @@ export async function runCloudImport(
     useGraphStore.getState().setGraph(nodes, edges, false, hiddenFileIds);
 
     const notes = await collectAutoHideNotes();
+    const frameNote = frameSummaryNote(frames);
+    if (frameNote) notes.push(frameNote);
 
     return {
       ok: true,

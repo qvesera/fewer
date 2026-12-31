@@ -32,6 +32,70 @@ const linkTree: TreeEntry = {
   ],
 };
 
+describe("frame sequence collapsing (T-004)", () => {
+  const seqTree = (): TreeEntry => ({
+    name: "root",
+    type: "folder",
+    children: [
+      {
+        name: "renders",
+        type: "folder",
+        children: [
+          ...Array.from({ length: 4 }, (_, i) => ({
+            name: `shot.${String(i + 1).padStart(4, "0")}.exr`,
+            type: "file" as const,
+            size: 10,
+          })),
+          { name: "notes.txt", type: "file" as const, size: 1 },
+        ],
+      },
+      { name: "comp_v001.nk", type: "file", size: 2 },
+      { name: "comp_v003.nk", type: "file", size: 2 },
+    ],
+  });
+
+  test("treeToGraph collapses a sequence into one card with frames metadata", () => {
+    const { nodes, frames } = treeToGraph(seqTree());
+    const paths = nodes.map((n) => n.data.path);
+    expect(paths).toContain("root/renders/shot.0001-0004.exr");
+    expect(paths.some((p) => p.endsWith("/shot.0002.exr"))).toBe(false);
+    const seq = nodes.find((n) => n.data.path === "root/renders/shot.0001-0004.exr")!;
+    expect(seq.data.label).toBe("shot.0001-0004");
+    expect(seq.data.extension).toBe("exr");
+    expect(seq.data.category).toBe("texture");
+    expect(seq.data.size).toBe(40);
+    expect(seq.data.frames).toEqual({
+      kind: "frame",
+      start: 1,
+      end: 4,
+      count: 4,
+      missing: [],
+      width: 4,
+    });
+    expect(frames.sequences).toBe(1);
+    expect(frames.frames).toBe(4);
+    // comp_v001 -> comp_v003 is a version gap, reported even though nothing collapsed there.
+    expect(frames.versionGaps).toBe(1);
+    expect(nodes.some((n) => n.data.path === "root/renders/notes.txt")).toBe(true);
+    expect(nodes.some((n) => n.data.path === "root/comp_v003.nk")).toBe(true);
+  });
+
+  test("chunkTreeToGraph collapses identically", async () => {
+    const sync = treeToGraph(seqTree());
+    const chunked = await chunkTreeToGraph(seqTree());
+    expect(chunked.nodes.map((n) => n.data.path)).toEqual(sync.nodes.map((n) => n.data.path));
+    expect(chunked.frames).toEqual(sync.frames);
+    const seq = chunked.nodes.find((n) => n.data.path === "root/renders/shot.0001-0004.exr")!;
+    expect(seq.data.frames?.count).toBe(4);
+  });
+
+  test("a plain tree collapses nothing and reports an empty summary", () => {
+    const { nodes, frames } = treeToGraph(linkTree);
+    expect(frames).toEqual({ sequences: 0, frames: 0, gaps: 0, versionGaps: 0, examples: [] });
+    expect(nodes.some((n) => n.data.frames)).toBe(false);
+  });
+});
+
 describe("treeToGraph symlink propagation", () => {
   test("copies symlink metadata onto node data in both graph builders", () => {
     const { nodes } = treeToGraph(linkTree);

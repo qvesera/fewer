@@ -15,6 +15,7 @@ import { plural } from "./plural";
 import { formatBytes } from "./bytes";
 import { maxVisibleRows } from "./visibleRange";
 import { symlinkBadgeText } from "./symlinkDisplay";
+import { frameBadgeText } from "./naming";
 import {
   getBezierPath,
   getSmoothStepPath,
@@ -392,6 +393,8 @@ function renderEdge(
 
 /** Metric shown on a folder child row: item count for folders, size for files. */
 function childMetric(child: FewerNode, edges: FewerEdge[]): string {
+  // A collapsed frame sequence shows its badge instead of a byte total (T-004).
+  if (child.data.frames) return frameBadgeText(child.data.frames);
   if (child.data.type !== "folder") return formatSize(child.data.size ?? 0);
   const c = edges.filter((e) => e.source === child.id).length;
   return plural(c, "item");
@@ -733,6 +736,7 @@ function renderFileCard(n: FewerNode, size: { w: number; h: number }, o: GraphRe
   const meta = [
     ...(n.data.symlink ? [symlinkBadgeText(n.data.symlink)] : []),
     n.data.extension ? `.${n.data.extension}` : "file",
+    ...(n.data.frames ? [frameBadgeText(n.data.frames)] : []),
     ...(n.data.size ? [formatSize(n.data.size)] : []),
   ].join(" · ");
 

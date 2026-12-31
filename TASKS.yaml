@@ -103,27 +103,33 @@ tasks:
   session_count: 1
 - id: "T-004"
   title: "Frame-sequence collapsing + naming parse"
-  status: "backlog"
+  status: "review"
   type: "feat"
   area: "other"
   tier: 0
   estimate_min: 480
   estimate_basis: "todo-tier"
   issue: 184
-  pr: null
+  pr: 957
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: "TO-DO.md#frame-sequence-collapsing-naming-parse"
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-09-24T20:47:11Z"
-  notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  notes: ["2026-12-31T12:14:07Z · Frame-sequence collapsing + naming parse: pure naming.ts (version tokens, frame padding, UDIM tiles, shot prefixes), collapse sequential frames into one card, flag gaps and non-monotonic versions."]
+  sessions:
+  - start: "2026-12-31T12:15:08Z"
+    end: "2026-12-31T12:25:39Z"
+    measured: true
+    note: "Frame-sequence collapsing: pure naming.ts (frame/UDIM/version/shot/placeholder parsing, dense-run collapse with gap allowance, version-run gap flag, badges and import summary note), collapse wired into treeToGraph and chunkTreeToGraph so canvas, visibleRange, SVG/PNG export, folder rows and saved graphs agree, notes in folder/archive/cloud/file imports, docs + 0110 content reseed, naming.test.ts and treeToGraph tests."
+    proof: ["29e67048"]
+    effort: {commits: 1, files: 14, insertions: 4937, deletions: 13}
+  spent_min: 11
+  session_count: 1
 - id: "T-005"
   title: "Studio-aware import profiles"
   status: "done"
