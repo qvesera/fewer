@@ -11,6 +11,12 @@ function emptyCategoryMap(): DirectoryStats["byCategory"] {
     archive: 0,
     data: 0,
     media: 0,
+    geo: 0,
+    texture: 0,
+    cache: 0,
+    scene: 0,
+    editorial: 0,
+    audio: 0,
     binary: 0,
     text: 0,
   };

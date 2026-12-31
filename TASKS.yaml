@@ -74,27 +74,33 @@ tasks:
   session_count: 1
 - id: "T-003"
   title: "DCC extension taxonomy"
-  status: "backlog"
+  status: "review"
   type: "feat"
   area: "other"
   tier: 0
   estimate_min: 480
   estimate_basis: "todo-tier"
   issue: 183
-  pr: null
+  pr: 955
   internal: false
   milestone: null
   blocked_by: []
   parent: null
   source: "TO-DO.md#dcc-extension-taxonomy"
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2026-09-24T20:47:11Z"
-  notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  notes: ["2026-12-31T11:40:29Z · Starting DCC extension taxonomy: add studio file categories (geo, texture, cache, scene, editorial, audio) to categorize.ts, the FileCategory union and CATEGORY_META."]
+  sessions:
+  - start: "2026-12-31T11:41:30Z"
+    end: "2026-12-31T11:51:58Z"
+    measured: true
+    note: "DCC extension taxonomy: six studio categories (geo, texture, cache, scene, editorial, audio) in FileCategory, EXTENSION_MAP, CATEGORY_META, CATEGORY_ICON, stats buckets, gallery allowlist and the SVG export icon table; docs updated with a 0109 content reseed migration; new categorize.test.ts."
+    proof: ["23e8ef82"]
+    effort: {commits: 1, files: 13, insertions: 4310, deletions: 14}
+  spent_min: 10
+  session_count: 1
 - id: "T-004"
   title: "Frame-sequence collapsing + naming parse"
   status: "backlog"

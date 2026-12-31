@@ -90,7 +90,7 @@ The canvas selection menu also offers **selection helpers** (under a "Select" he
 Two one-shot actions tidy a flat canvas into folders: **Organize into folders by tag** and **Organize into folders by type**. Both live in the canvas context menu (right-click the background → **Organize into folders**) and in the command palette (`Ctrl+K`, type "organize into folders").
 
 - **Scope** is the selection when there is a selection, otherwise every file card on the canvas.
-- **By type** makes one folder per file category and names it the way the category filter does: Code, Config, Images, Docs, Archives, Data, Media, Binary, Text.
+- **By type** makes one folder per file category and names it the way the category filter does: Code, Config, Images, Docs, Archives, Data, Media, Geometry, Textures, Caches, Scenes, Editorial, Audio, Binary, Text. The studio buckets (Geometry, Textures, Caches, Scenes, Editorial, Audio) cover DCC formats such as USD and FBX, EXR and PSD, VDB and Alembic, Maya, Houdini, Nuke and Blender project files, EDL and OTIO lists, and WAV or AIFF audio.
 - **By tag** makes one folder per tag label. A card with several tags goes under its alphabetically first tag; a card with no tag is left where it is.
 - **Only file cards move.** Folders stay where they are, so an organize never nests a folder inside its own contents.
 - **Where the folders go**: inside the folder the group's cards share (the same parent), or at the top level when the cards come from different places. A folder that already has the group's name under that parent is reused instead of duplicated, and a card already sitting in a folder with its group's name stays put, so running the action twice changes nothing.

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Studio file categories: cards are now classified into Geometry (USD, FBX, OBJ, glTF, bgeo), Textures (EXR, TIFF, PSD, tx, rat, sbsar, mtlx, HDR), Caches (VDB, Alembic, sim), Scenes (hip, nk, ma, mb, blend, max, c4d, aep), Editorial (edl, ale, otio, rv, aaf) and Audio (WAV, MP3, FLAC, OGG, AIFF, M4A, split out of Media), each with its own icon, colour, filter chip, stats bucket, organize folder and SVG export glyph; the rules Type picker lists them too
+
 ## [0.14.0] - 2026-12-31
 
 ### Security
