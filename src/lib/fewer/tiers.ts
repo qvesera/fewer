@@ -41,7 +41,7 @@ export type Feature =
   | "tags"            // tag panel, tag menus, tag filter, tag ring (inert data stays)
   | "rules"           // automation rules: the Rules panel and running rule sets (T-272)
   // ── Saved graphs & sharing ──
-  | "savedGraphs"     // sidebar "Your Directories", save/load/rename/delete
+  | "savedGraphs"     // sidebar "Saved Graphs", save/load/rename/delete
   | "galleryPublish"  // publish to the theme gallery
   | "largeShareLinks" // DB-backed short share links for large payloads
   | "versionHistory"  // per-graph version snapshots

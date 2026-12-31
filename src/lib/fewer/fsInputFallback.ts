@@ -3,8 +3,13 @@
 import type { TreeEntry } from "./types";
 import type { ImportOptions } from "./importOptions";
 import { DEFAULT_IMPORT_OPTIONS } from "./importOptions";
-import { VENDORED_DIRS } from "./importOptions";
-import { isExtAllowed } from "./fsFilters";
+import { isExtAllowed, isSkipped } from "./fsFilters";
+import {
+  GENERIC_RESOLVED_PROFILE,
+  resolveImportProfile,
+  type ProfileRootEntry,
+  type ResolvedImportProfile,
+} from "./importProfiles";
 import { isArchiveName } from "./archiveExpand";
 import { sortTreeFoldersFirst } from "./treeSort";
 import type { ImportProgressFn } from "./importFlow";
@@ -13,13 +18,19 @@ import { yieldToUI } from "./asyncYield";
 /** Files filtered per main-thread slice while reading a picked folder. */
 const READ_CHUNK = 2000;
 
-/** Segment guard shared by the file filter and the folder skeleton: hidden,
- *  vendored and depth apply to every directory on the path. */
-function pathAllowed(parts: string[], options: ImportOptions): boolean {
-  // Check hidden (applies to any path segment)
-  if (!options.includeHidden && parts.some((p) => p.startsWith("."))) return false;
-  // Check vendored (applies to any path segment)
-  if (!options.includeVendored && parts.some((p) => VENDORED_DIRS.has(p))) return false;
+/**
+ * Segment guard for a picked file's path: every directory on the way in gets
+ * the same answer the walkers give (profile skips, hidden, VENDORED_DIRS,
+ * depth, T-419). The file name itself is checked by `filterInputFiles`.
+ */
+function pathAllowed(
+  parts: string[],
+  options: ImportOptions,
+  profile: ResolvedImportProfile = GENERIC_RESOLVED_PROFILE,
+): boolean {
+  for (let i = 0; i < parts.length - 1; i++) {
+    if (isSkipped(parts[i]!, options, profile, true)) return false;
+  }
   // Check depth (parts.length - 1 = depth from root)
   if (options.maxDepth > 0 && parts.length - 1 > options.maxDepth) return false;
   return true;
@@ -27,11 +38,13 @@ function pathAllowed(parts: string[], options: ImportOptions): boolean {
 
 function filterInputFiles(
   allFiles: File[],
-  options: ImportOptions
+  options: ImportOptions,
+  profile: ResolvedImportProfile = GENERIC_RESOLVED_PROFILE,
 ): File[] {
   return allFiles.filter((file) => {
     const parts = file.webkitRelativePath.split("/");
-    if (!pathAllowed(parts, options)) return false;
+    if (!pathAllowed(parts, options, profile)) return false;
+    if (isSkipped(file.name, options, profile, false)) return false;
     // Check extension (only when includeFiles is true). An archive passes even
     // when its extension is not whitelisted, because expanding it is the whole
     // point of the option: the filter then applies to the files INSIDE it.
@@ -98,9 +111,16 @@ function buildTreeFromFileList(
   allFiles: File[],
   filteredFiles: File[],
   options: ImportOptions,
+  profile: ResolvedImportProfile = GENERIC_RESOLVED_PROFILE,
+  vaultDetected = false,
 ): TreeEntry {
   const rootName = allFiles[0].webkitRelativePath.split("/")[0] || "root";
-  const tree: TreeEntry = { name: rootName, type: "folder", children: [] };
+  const tree: TreeEntry = {
+    name: rootName,
+    type: "folder",
+    children: [],
+    ...(vaultDetected ? { vaultDetected: true } : {}),
+  };
 
   // Both passes sort by path so parents are processed first.
   const byPath = (a: File, b: File) =>
@@ -111,7 +131,7 @@ function buildTreeFromFileList(
   // extensions still exists on disk, so it must reach the skip-empty decision.
   for (const file of [...allFiles].sort(byPath)) {
     const parts = file.webkitRelativePath.split("/");
-    if (!pathAllowed(parts, options)) continue;
+    if (!pathAllowed(parts, options, profile)) continue;
     insertFolderPath(tree, parts.slice(1)); // drop root
   }
 
@@ -167,6 +187,24 @@ function showInputPicker(): Promise<FileList | null> {
 }
 
 /**
+ * The root listing a `webkitdirectory` pick implies: the first path segment is
+ * the picked folder and the second is a top-level entry. Three or more segments
+ * mean the entry is a directory (the picker only reports files), so
+ * `root/Assets/Foo/x.png` lists `Assets` as a folder.
+ */
+function rootListingFromFiles(allFiles: File[]): ProfileRootEntry[] {
+  const seen = new Map<string, boolean>();
+  for (const file of allFiles) {
+    const parts = file.webkitRelativePath.split("/");
+    const name = parts[1];
+    if (!name) continue;
+    const isDir = parts.length > 2;
+    if (isDir || !seen.has(name)) seen.set(name, isDir);
+  }
+  return [...seen].map(([name, isDir]) => ({ name, isDir }));
+}
+
+/**
  * Fallback method using <input type="file" webkitdirectory>.
  * Processes the flat file list and reconstructs the directory hierarchy
  * from webkitRelativePath. Applies the same ImportOptions filtering.
@@ -179,6 +217,13 @@ export async function pickDirectoryViaInput(
   const allFiles = Array.from(files ?? []);
   if (allFiles.length === 0) return null;
 
+  // Profile detection (T-417, T-419): the raw list still holds `.obsidian/...`
+  // paths, so "auto" resolves before the filter drops the hidden folders.
+  const vaultDetected = allFiles.some(
+    (file) => file.webkitRelativePath.split("/")[1] === ".obsidian",
+  );
+  const profile = resolveImportProfile(options.profile, rootListingFromFiles(allFiles), options);
+
   // Filter in chunks: one synchronous pass over 100k+ File objects blocks the
   // main thread for long enough that the dialog's progress bar would freeze at
   // 0%. filterInputFiles is per-file, so chunking changes nothing but the yields.
@@ -186,12 +231,12 @@ export async function pickDirectoryViaInput(
   const total = allFiles.length;
   for (let i = 0; i < total; i += READ_CHUNK) {
     const end = Math.min(i + READ_CHUNK, total);
-    filteredFiles.push(...filterInputFiles(allFiles.slice(i, end), options));
+    filteredFiles.push(...filterInputFiles(allFiles.slice(i, end), options, profile));
     onProgress?.({ phase: "Reading folder", processed: end, total });
     await yieldToUI();
   }
 
-  const tree = buildTreeFromFileList(allFiles, filteredFiles, options);
+  const tree = buildTreeFromFileList(allFiles, filteredFiles, options, profile, vaultDetected);
 
   // Expand archives BEFORE pruning empty folders: an expanded archive holds
   // real children, and pruning first would treat it as an empty directory and

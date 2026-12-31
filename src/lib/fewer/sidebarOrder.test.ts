@@ -1,8 +1,8 @@
 import { describe, it, expect } from "bun:test";
 import {
   DEFAULT_SIDEBAR_ORDER,
-  normalizeSidebarOrder,
   moveSection,
+  normalizeSidebarOrder,
   insertIndexForY,
   type SectionRect,
   type AreaEditor,
@@ -32,48 +32,63 @@ describe("sidebarOrder", () => {
     });
 
     it("keeps the user's relative order and adds the missing ids", () => {
-      const result = normalizeSidebarOrder(["hidden", "edges"]);
-      // User placed hidden before edges, that order is preserved.
-      expect(result.indexOf("hidden")).toBeLessThan(result.indexOf("edges"));
+      const result = normalizeSidebarOrder(["hidden", "tags"]);
+      // User placed hidden before tags, that order is preserved.
+      expect(result.indexOf("hidden")).toBeLessThan(result.indexOf("tags"));
       // Missing ids all appear.
       expect(result).toContain("file");
       expect(result).toContain("layout");
       expect(result.length).toBe(DEFAULT_SIDEBAR_ORDER.length);
     });
 
-    it("places a newly introduced section next to its default neighbour (rules after tags)", () => {
+    it("inserts a missing section next to its default neighbour (rules after tags)", () => {
       const legacy: AreaEditor[] = [
         "file",
         "directories",
         "layout",
-        "edges",
         "tags",
         "analytics",
-        "usage",
         "hidden",
-        "deleted",
       ];
       expect(normalizeSidebarOrder(legacy)).toEqual([
         "file",
         "directories",
         "layout",
-        "edges",
         "tags",
         "rules",
         "analytics",
-        "usage",
         "hidden",
-        "deleted",
+      ]);
+    });
+
+    it("drops retired editors from a saved order (edges, usage, gallery, deleted)", () => {
+      const saved = ["file", "layout", "edges", "gallery", "tags", "analytics", "usage", "deleted", "hidden"];
+      const result = normalizeSidebarOrder(saved);
+      expect(result).toEqual(DEFAULT_SIDEBAR_ORDER);
+      for (const gone of ["edges", "usage", "gallery", "deleted"]) {
+        expect(result).not.toContain(gone);
+      }
+    });
+
+    it("the default order is the flat seven sections, no More panels members left", () => {
+      expect(DEFAULT_SIDEBAR_ORDER).toEqual([
+        "file",
+        "directories",
+        "layout",
+        "tags",
+        "rules",
+        "analytics",
+        "hidden",
       ]);
     });
   });
 
   describe("moveSection", () => {
-    const order = ["file", "layout", "edges", "hidden"] as AreaEditor[];
+    const order = ["file", "layout", "tags", "hidden"] as AreaEditor[];
 
     it("moves item to a new index", () => {
       const result = moveSection([...order], "layout", 3);
-      expect(result).toEqual(["file", "edges", "hidden", "layout"]);
+      expect(result).toEqual(["file", "tags", "hidden", "layout"]);
     });
 
     it("returns same reference if index unchanged", () => {
@@ -88,10 +103,10 @@ describe("sidebarOrder", () => {
     });
 
     it("downward move using filtered index", () => {
-      // [file,layout,edges,hidden] → drag layout → rawIndex 2 among others [file,edges,hidden] → [file,edges,layout,hidden]
-      const order = ["file", "layout", "edges", "hidden"] as AreaEditor[];
+      // [file,layout,tags,hidden] → drag layout → rawIndex 2 among others [file,tags,hidden] → [file,tags,layout,hidden]
+      const order = ["file", "layout", "tags", "hidden"] as AreaEditor[];
       const result = moveSection(order, "layout", 2);
-      expect(result).toEqual(["file", "edges", "layout", "hidden"]);
+      expect(result).toEqual(["file", "tags", "layout", "hidden"]);
     });
 
     it("returns original if id not found", () => {
@@ -104,7 +119,7 @@ describe("sidebarOrder", () => {
     const rects: SectionRect[] = [
       { id: "file", top: 0, bottom: 100 },
       { id: "layout", top: 100, bottom: 200 },
-      { id: "edges", top: 200, bottom: 300 },
+      { id: "tags", top: 200, bottom: 300 },
     ];
 
     it("returns 0 when above first midpoint", () => {

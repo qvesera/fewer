@@ -7,7 +7,7 @@ Fewer treats your graph like an editable outline. Every card supports the full s
 
 ## Adding Cards
 
-- Click **Add File** or **Add Folder** in the sidebar (the File & Actions section)
+- Click **Add File** or **Add Folder** in the sidebar (the Files & Import section)
 - Or press **Alt+N** and pick a type from the dialog
 - New cards are nested inside the currently selected folder when one is selected, otherwise they are added at the root
 - New cards auto-enter rename mode and the canvas zooms to them
@@ -35,11 +35,11 @@ From the context menu, **Paste** on a folder pastes the clipboard contents into 
 - **Delete / Backspace**: removes selected card(s)
 - **Right-click → Delete**: removes a single card
 - Deleting a folder cascades: all descendants (children, grandchildren, connections) are removed too
-- **Clear Canvas** (text button in the canvas toolbar, and in the **File & Actions** section of the sidebar / docked pane) wipes the whole graph after a confirmation dialog. The cleared canvas is kept on this device in **Recently Deleted**, and **Ctrl+Z** restores it in the same session. Nothing is uploaded.
+- **Clear Canvas** (text button in the canvas toolbar, and in the **Files & Import** section of the sidebar / docked pane) wipes the whole graph after a confirmation dialog. The cleared canvas is kept on this device in **Recently Deleted**, and **Ctrl+Z** restores it in the same session. Nothing is uploaded.
 
 ## Recently Deleted
 
-Every Clear Canvas keeps a copy of what it removed in the **Recently Deleted** section of the sidebar, on this device only (browser storage, never uploaded):
+Every Clear Canvas keeps a copy of what it removed in the **Recently Deleted** tab of the sidebar's **Saved** section, on this device only (browser storage, never uploaded):
 
 - **Restore** puts the canvas back as it was: cards, connections, tags, groups, the import baseline, the source it came from and the view it was left in (hidden cards, depth, filters). The copy then leaves the list.
 - Restoring over a canvas that already has cards asks first, and moves those cards into Recently Deleted too, so nothing is lost.
@@ -90,7 +90,7 @@ The canvas selection menu also offers **selection helpers** (under a "Select" he
 Two one-shot actions tidy a flat canvas into folders: **Organize into folders by tag** and **Organize into folders by type**. Both live in the canvas context menu (right-click the background → **Organize into folders**) and in the command palette (`Ctrl+K`, type "organize into folders").
 
 - **Scope** is the selection when there is a selection, otherwise every file card on the canvas.
-- **By type** makes one folder per file category and names it the way the category filter does: Code, Config, Images, Docs, Archives, Data, Media, Binary, Text.
+- **By type** makes one folder per file category and names it the way the category filter does: Code, Config, Images, Docs, Archives, Data, Media, Geometry, Textures, Caches, Scenes, Editorial, Audio, Binary, Text. The studio buckets (Geometry, Textures, Caches, Scenes, Editorial, Audio) cover DCC formats such as USD and FBX, EXR and PSD, VDB and Alembic, Maya, Houdini, Nuke and Blender project files, EDL and OTIO lists, and WAV or AIFF audio.
 - **By tag** makes one folder per tag label. A card with several tags goes under its alphabetically first tag; a card with no tag is left where it is.
 - **Only file cards move.** Folders stay where they are, so an organize never nests a folder inside its own contents.
 - **Where the folders go**: inside the folder the group's cards share (the same parent), or at the top level when the cards come from different places. A folder that already has the group's name under that parent is reused instead of duplicated, and a card already sitting in a folder with its group's name stays put, so running the action twice changes nothing.

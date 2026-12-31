@@ -50,7 +50,7 @@ export function TagsPanel() {
       {tags.length === 0 && !creating && (
         <p className="text-xs leading-relaxed text-muted-foreground/70">
           No tags yet. Tags highlight cards with a colored ring and let you
-          filter the graph from Graph Analytics.
+          filter the graph from Graph Stats.
         </p>
       )}
       <div className="flex flex-col gap-1 w-full min-w-0">

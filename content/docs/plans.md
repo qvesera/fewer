@@ -23,7 +23,7 @@ Some client-side features require sign-in or a Pro plan. These are cosmetic gate
 | Panel workspace (multi-view dock, split views, corner grips) | ✗     | ✗    | ✓   |
 | Tags (tag panel, tag menus, tag filter)                      | ✗     | ✗    | ✓   |
 | Saved graphs sidebar                                         | ✗     | ✓    | ✓   |
-| Graph Analytics                                              | ✗     | ✓    | ✓   |
+| Graph Stats                                              | ✗     | ✓    | ✓   |
 | Connection motion (animated connections)                     | ✗     | ✓    | ✓   |
 | Custom theme editor                                          | ✗     | ✓    | ✓   |
 | Saved themes (cloud library, 3 on Free)                      | ✗     | ✓    | ✓   |

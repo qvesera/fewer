@@ -9,6 +9,7 @@ import { navigate } from "./navigation";
 import { LOCAL_FS_FEATURES } from "./features";
 import { selectionBounds, viewportForBounds } from "./fitBounds";
 import { collapsedGroupMembers, type Group } from "./groups";
+import { getPrimary, type PanelNode } from "./panelTree";
 
 /** The store's own default when a reader is built from a partial state. */
 const DEFAULT_AUTO_HIDE_THRESHOLD = 10;
@@ -75,6 +76,10 @@ export interface StoreReader {
   mousePosition: { x: number; y: number } | null;
   localRootPath: string | null;
   activeLeafId: string | null;
+  /** The panel tree, so the reveal rules can fall back to the primary pane when
+   *  no leaf was clicked yet (the pane `useActiveLeaf` resolves, and the one a
+   *  restored per-view filter lives on). */
+  panelTree?: unknown;
   /** Per-view settings by leaf id. Named for the STORE field it projects, the
    *  rules read raw state in production, so a name that only existed in this
    *  adapter (`showFilesByLeaf`, a v1 leftover) threw a TypeError on Shift+H
@@ -130,15 +135,28 @@ function leafHiddenIds(vs: ViewSettings, allFileIds: string[]): Set<string> {
  * `showAll` empties that exemption set, so when it runs the filter re-applies
  * with no exemptions at all.
  */
+/**
+ * The pane the reveal rules act on: the active leaf, else the primary pane (the
+ * same fallback `useActiveLeaf` uses), so a Shift+H with no click yet still sees
+ * the pane's own hide layers and filters.
+ */
+function revealTargetLeaf(st: { activeLeafId?: string | null; panelTree?: unknown }): string | null {
+  if (st.activeLeafId) return st.activeLeafId;
+  const tree = st.panelTree as PanelNode | undefined;
+  return tree ? getPrimary(tree)?.area.id ?? null : null;
+}
+
 export function shiftHOutcome(
   st: Pick<StoreReader, "hiddenIds" | "nodes" | "edges" | "activeLeafId" | "viewSettings"
-    | "autoHideThreshold" | "maxDisplayDepth" | "revealedRootIds" | "groups" | "sortKey" | "tags">,
+    | "autoHideThreshold" | "maxDisplayDepth" | "revealedRootIds" | "groups" | "sortKey" | "tags"
+    | "panelTree">,
 ): { restored: number; stillHidden: number } {
   const fileIds = st.nodes.filter((n) => n.data.type === "file").map((n) => n.id);
   const hiddenNow = new Set<string>(st.hiddenIds);
   let collapsedHere = 0;
-  if (st.activeLeafId) {
-    const leafVs = st.viewSettings[st.activeLeafId];
+  const targetLeaf = revealTargetLeaf(st);
+  if (targetLeaf) {
+    const leafVs = st.viewSettings[targetLeaf];
     if (leafVs) {
       for (const id of leafHiddenIds(leafVs, fileIds)) hiddenNow.add(id);
       // Per-view collapsed groups (T-164) hide their members the same way, and
@@ -186,6 +204,7 @@ export function readShortcutStateFields(): (keyof StoreReader)[] {
     "mousePosition",
     "localRootPath",
     "activeLeafId",
+    "panelTree",
     "viewSettings",
     "autoHideThreshold",
     "maxDisplayDepth",
@@ -215,6 +234,7 @@ export function toStoreReader(s: Record<string, any>): StoreReader {
     mousePosition: s.mousePosition ?? null,
     localRootPath: s.localRootPath ?? null,
     activeLeafId: s.activeLeafId ?? null,
+    panelTree: s.panelTree,
     viewSettings: s.viewSettings ?? {},
     autoHideThreshold: s.autoHideThreshold ?? DEFAULT_AUTO_HIDE_THRESHOLD,
     maxDisplayDepth: s.maxDisplayDepth ?? 0,
@@ -410,9 +430,11 @@ export function buildKeyboardRules(): ShortcutRule[] {
           // Leaf-aware reveal: clear the active leaf's hide layers, then any global
           // ones. The store field is `viewSettings`, reading `showFilesByLeaf`
           // here (a name only the test adapter defines) threw a TypeError on every
-          // Shift+H, since any canvas selection sets activeLeafId.
-          const leafVs = st.activeLeafId ? st.viewSettings[st.activeLeafId] : undefined;
-          if (st.activeLeafId && leafVs?.hideLayers) ctx.revealAllForLeaf(st.activeLeafId);
+          // Shift+H, since any canvas selection sets activeLeafId. With no click
+          // yet the primary pane is the one the user is looking at.
+          const targetLeaf = revealTargetLeaf(st);
+          const leafVs = targetLeaf ? st.viewSettings[targetLeaf] : undefined;
+          if (targetLeaf && leafVs?.hideLayers) ctx.revealAllForLeaf(targetLeaf);
 
           // The count has to be what the press actually achieves: it ends with
           // setShowFiles(true), which re-applies the large-folder auto-hide and the
@@ -430,18 +452,19 @@ export function buildKeyboardRules(): ShortcutRule[] {
             groups: st.groups,
             sortKey: st.sortKey,
             tags: st.tags,
+            panelTree: st.panelTree,
           });
           // Also run when the only thing hiding cards is this view's collapsed
           // group (T-164): nothing sits in hiddenIds, but Reveal All still has
           // to open the pills (T-167).
-          const leafCollapsed = st.activeLeafId
-            ? (st.viewSettings[st.activeLeafId]?.collapsedGroupIds?.length ?? 0)
+          const leafCollapsed = targetLeaf
+            ? (st.viewSettings[targetLeaf]?.collapsedGroupIds?.length ?? 0)
             : 0;
           // A pane's own category/tag/depth filter hides cards through its
           // resolved layers, not through hiddenIds, so it has to arm the
           // shortcut too (T-355): otherwise Shift+H is dead in exactly the pane
-          // the filter was set in.
-          const leafFilters = st.activeLeafId ? st.viewSettings[st.activeLeafId] : undefined;
+          // the filter was set in (including a restored one, before any click).
+          const leafFilters = targetLeaf ? st.viewSettings[targetLeaf] : undefined;
           const leafHasFilters =
             (leafFilters?.categoryFilter?.length ?? 0) > 0 ||
             (leafFilters?.tagFilter?.length ?? 0) > 0 ||

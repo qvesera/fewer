@@ -31,6 +31,9 @@ async function openSeededCanvas(page: Page, tier: "pro" | "free") {
     localStorage.setItem("fewer-tutorial-dismissed", "true");
     localStorage.setItem("fewer-tutorial-beginner-done", JSON.stringify([]));
   });
+  // The test navigates here twice; drop the previous graph so the toolbar's
+  // Load Sample button (disabled while a graph is open) is clickable again.
+  await page.evaluate(() => { try { sessionStorage.clear(); } catch { /* first navigation is cross-origin */ } }).catch(() => {});
   await page.goto(`/app?tier=${tier}`);
   await page.getByRole("button", { name: "Load Sample" }).first().click();
   await expect(page.locator(".react-flow__node").first()).toBeVisible({ timeout: 15_000 });

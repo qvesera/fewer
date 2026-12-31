@@ -4,6 +4,7 @@ import { useGraphStore } from "@/store/graphStore";
 import { parseLayoutStorage } from "./panelLayout";
 import { DEFAULT_IMPORT_OPTIONS } from "./importOptions";
 import { sanitizeRuleSets } from "./rules";
+import { sanitizeImportProfiles } from "./importProfileDoc";
 
 const DEFAULT_EXPORT = { format: "json" as const, quality: 80, transparentBackground: false, includeStats: false, includeBranding: false };
 
@@ -256,6 +257,61 @@ describe("ruleSets persistence (T-272 child 2)", () => {
   it("settingsChanged notices a rule change so the account sync runs", () => {
     const prev = makeStore({ ruleSets: [] });
     const next = makeStore({ ruleSets: sanitizeRuleSets([{ name: "S" }], { makeId: () => "x" }) });
+    expect(settingsChanged(prev, next)).toBe(true);
+    expect(settingsChanged(next, next)).toBe(false);
+  });
+});
+
+describe("importProfiles persistence (T-420)", () => {
+  it("captures the store's custom profiles so they ride the settings payload", () => {
+    const stored = sanitizeImportProfiles([
+      {
+        id: "custom:a",
+        name: "Mine",
+        options: { maxDepth: 7 },
+        ignoreFolders: ["tmp"],
+        ignoreFiles: [],
+      },
+    ]);
+    useGraphStore.setState({ importProfiles: stored });
+    const captured = captureUserSettings();
+    expect(captured.importProfiles).toHaveLength(1);
+    expect(captured.importProfiles![0]).toMatchObject({ id: "custom:a", name: "Mine" });
+  });
+
+  it("applies saved profiles from the cloud payload, sanitized", () => {
+    applyUserSettings(
+      minimalSettings({
+        importProfiles: [
+          {
+            id: "custom:a",
+            name: "Saved",
+            options: { maxDepth: 99, bogus: true },
+            ignoreFolders: ["x"],
+            ignoreFiles: "not an array",
+          },
+        ],
+      }) as never,
+    );
+    const list = useGraphStore.getState().importProfiles;
+    expect(list).toHaveLength(1);
+    expect(list[0].options).toEqual({ maxDepth: 10 });
+    expect(list[0].ignoreFolders).toEqual(["x"]);
+    expect(list[0].ignoreFiles).toEqual([]);
+  });
+
+  it("an older blob without importProfiles leaves the device's profiles alone", () => {
+    const kept = sanitizeImportProfiles([{ id: "custom:k", name: "Local" }]);
+    useGraphStore.setState({ importProfiles: kept });
+    applyUserSettings(minimalSettings());
+    expect(useGraphStore.getState().importProfiles).toEqual(kept);
+  });
+
+  it("settingsChanged notices a profile change so the account sync runs", () => {
+    const prev = makeStore({ importProfiles: [] });
+    const next = makeStore({
+      importProfiles: sanitizeImportProfiles([{ id: "custom:a", name: "S" }]),
+    });
     expect(settingsChanged(prev, next)).toBe(true);
     expect(settingsChanged(next, next)).toBe(false);
   });

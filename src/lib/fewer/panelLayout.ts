@@ -25,16 +25,13 @@ export type PanelSide = "left" | "right";
 /** Visible label per editor type (for column header dropdowns + empty states). */
 export const AREA_EDITOR_LABELS: Record<AreaEditor, string> = {
   graph: "Graph View",
-  file: "File & Actions",
-  directories: "Your Directories",
+  file: "Files & Import",
+  directories: "Saved",
   layout: "Layout",
-  edges: "Connections & Style",
   hidden: "Hidden Cards",
-  deleted: "Recently Deleted",
   tags: "Tags",
   rules: "Rules",
-  analytics: "Graph Analytics",
-  usage: "Disk Usage",
+  analytics: "Graph Stats",
 };
 
 export const MIN_AREA_WIDTH = 200;
@@ -66,7 +63,7 @@ interface LayoutSnapshot {
 const STORAGE_KEY = "fewer:panelLayout";
 
 const VALID_EDITORS: Set<string> = new Set([
-  "graph", "file", "directories", "layout", "edges", "hidden", "deleted", "tags", "rules", "analytics", "usage",
+  "graph", "file", "directories", "layout", "hidden", "tags", "rules", "analytics",
 ]);
 const VALID_SIDES: Set<string> = new Set(["left", "right"]);
 

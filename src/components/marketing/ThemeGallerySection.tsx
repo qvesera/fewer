@@ -9,20 +9,13 @@ import { useToast } from "@/hooks/use-toast";
 import { useGraphStore } from "@/store/graphStore";
 import { can } from "@/lib/fewer/tiers";
 import { applyCustomThemeToDOM, clearCustomThemeFromDOM } from "@/store/slices/themeSlice";
-import { swatchColors, galleryDisplayTitle, galleryAuthorLine } from "@/lib/fewer/galleryThemes";
-import type { CustomTheme } from "@/lib/fewer/types";
+import {
+  swatchColors,
+  galleryDisplayTitle,
+  galleryAuthorLine,
+  type GalleryThemeItem as ThemeGalleryItem,
+} from "@/lib/fewer/galleryThemes";
 import { Loader2, Palette, Search, RotateCcw, Sparkles, Check } from "lucide-react";
-
-interface ThemeGalleryItem {
-  id: string;
-  name: string;
-  theme: CustomTheme;
-  title: string;
-  description: string;
-  author_name: string;
-  author_username: string;
-  created_at: string;
-}
 
 function prettyDate(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, {

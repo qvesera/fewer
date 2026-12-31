@@ -61,7 +61,7 @@ export function startSectionDrag(editor: AreaEditor, e: React.PointerEvent) {
   });
 }
 
-/** Collect rects of all [data-section-id] elements (for insertion index). */
+/** Collect rects of every visible [data-section-id] element in the sidebar. */
 function collectSectionRects(): SectionRect[] {
   const els = document.querySelectorAll("[data-section-id]");
   const rects: SectionRect[] = [];

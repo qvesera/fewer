@@ -24,6 +24,8 @@ import {
   type OptionKey,
   type OptionScope,
 } from "@/lib/fewer/importOptions";
+import { parseIgnoreList } from "@/lib/fewer/importProfiles";
+import { ImportProfilePicker } from "./ImportProfilePicker";
 import { cn } from "@/lib/utils";
 
 interface ImportOptionsPanelProps {
@@ -32,6 +34,70 @@ interface ImportOptionsPanelProps {
   advancedFormats: boolean;
   /** The source's option scope: decides which controls can exist on screen. */
   scope: OptionScope;
+  /**
+   * Picking a profile (T-419). The dialog applies the profile's base settings
+   * and clamps hidden advanced values; without a handler the panel only sets
+   * the id.
+   */
+  onSelectProfile?: (id: string) => void;
+}
+
+/**
+ * A comma-separated pattern field (ignore folders / files): the text is local
+ * while typing, like the extensions field, and committed on blur or Enter
+ * through `parseIgnoreList`, so a half-typed comma never rewrites the list.
+ */
+function IgnoreListField({
+  id,
+  label,
+  description,
+  placeholder,
+  values,
+  onCommit,
+}: {
+  id: string;
+  label: string;
+  description: React.ReactNode;
+  placeholder: string;
+  values: string[];
+  onCommit: (next: string[]) => void;
+}) {
+  const [text, setText] = useState(() => values.join(", "));
+  useEffect(() => {
+    setText((current) => {
+      const parsed = parseIgnoreList(current);
+      const same =
+        parsed.length === values.length && parsed.every((p, i) => p === values[i]);
+      return same ? current : values.join(", ");
+    });
+  }, [values]);
+  const commit = () => {
+    const parsed = parseIgnoreList(text);
+    onCommit(parsed);
+    setText(parsed.join(", "));
+  };
+  return (
+    <div className="space-y-2.5 rounded-xl border border-border/40 bg-card/10 p-4">
+      <Label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+        {label}
+      </Label>
+      <p className="text-xs text-muted-foreground">{description}</p>
+      <Input
+        id={id}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            commit();
+          }
+        }}
+        placeholder={placeholder}
+        className="font-mono text-xs h-9 bg-muted/20 border-border/50 focus-visible:ring-1 focus-visible:ring-ring"
+      />
+    </div>
+  );
 }
 
 export function ImportOptionsPanel({
@@ -39,6 +105,7 @@ export function ImportOptionsPanel({
   onChange,
   advancedFormats,
   scope,
+  onSelectProfile,
 }: ImportOptionsPanelProps) {
   const update = (partial: Partial<ImportOptions>) => onChange(partial);
 
@@ -78,6 +145,17 @@ export function ImportOptionsPanel({
 
   return (
     <div className="space-y-4">
+      {/* Import profile (T-419): a folder-walk concept, so the folder origin
+          only. "Auto" resolves inside the walk, because the picker opens on
+          Import, after these options were configured. */}
+      {show("profile") && (
+        <ImportProfilePicker
+          value={options.profile}
+          options={options}
+          onSelect={(id) => (onSelectProfile ? onSelectProfile(id) : update({ profile: id }))}
+        />
+      )}
+
       {/* Max Scan Depth: a scan concept: only where Fewer enumerates a
           filesystem. A pasted file has no scan step, so this control has
           nothing to do and must not be shown. */}
@@ -372,6 +450,42 @@ export function ImportOptionsPanel({
                 </Label>
               </div>
             </div>
+          )}
+
+          {/* Extra ignore patterns (T-419): the active profile's own skips are
+              applied by the walk; these are the user's additions on top. */}
+          {show("ignoreFolders") && (
+            <IgnoreListField
+              id="ip-ignore-folders"
+              label="Ignore Folders"
+              description={
+                <>
+                  Folder names to skip, comma-separated.{" "}
+                  <code className="font-mono text-2xs bg-muted px-1 rounded">*</code> and{" "}
+                  <code className="font-mono text-2xs bg-muted px-1 rounded">?</code> wildcards
+                  allowed. Skipped unless Include dependency &amp; build folders is on.
+                </>
+              }
+              placeholder="e.g. Library, Temp, *.cache"
+              values={options.ignoreFolders}
+              onCommit={(ignoreFolders) => update({ ignoreFolders })}
+            />
+          )}
+
+          {show("ignoreFiles") && (
+            <IgnoreListField
+              id="ip-ignore-files"
+              label="Ignore Files"
+              description={
+                <>
+                  File names to skip, comma-separated. Same wildcards as folders, and the same
+                  rule: skipped unless Include dependency &amp; build folders is on.
+                </>
+              }
+              placeholder="e.g. *.bak, *.tmp, Thumbs.db"
+              values={options.ignoreFiles}
+              onCommit={(ignoreFiles) => update({ ignoreFiles })}
+            />
           )}
         </>
       )}

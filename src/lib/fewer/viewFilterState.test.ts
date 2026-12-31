@@ -162,3 +162,61 @@ describe("per-view filters", () => {
     expect(resolveHidden("leafB")).toEqual([]);
   });
 });
+
+describe("T-411: filter toggles and reads agree with the pane", () => {
+  test("toggling the same category twice on an active pane turns it off", () => {
+    useGraphStore.setState({ activeLeafId: "leafB" });
+    s().toggleCategoryFilter("image");
+    expect(s().viewSettings.leafB?.categoryFilter).toEqual(["image"]);
+    s().toggleCategoryFilter("image");
+    expect(s().viewSettings.leafB?.categoryFilter).toEqual([]);
+  });
+
+  test("toggling a second category keeps the first", () => {
+    useGraphStore.setState({ activeLeafId: "leafB" });
+    s().toggleCategoryFilter("image");
+    s().toggleCategoryFilter("code");
+    expect(s().viewSettings.leafB?.categoryFilter).toEqual(["image", "code"]);
+  });
+
+  test("toggling tags on an active pane is symmetric too", () => {
+    useGraphStore.setState({ activeLeafId: "leafB" });
+    s().toggleTagFilter("t1");
+    s().toggleTagFilter("t9");
+    expect(s().viewSettings.leafB?.tagFilter).toEqual(["t1", "t9"]);
+    s().toggleTagFilter("t1");
+    expect(s().viewSettings.leafB?.tagFilter).toEqual(["t9"]);
+    s().toggleTagFilter("t9");
+    expect(s().viewSettings.leafB?.tagFilter).toEqual([]);
+  });
+
+  test("a restored primary-pane filter is edited when no leaf is active", () => {
+    // Reload shape: the override came back from storage, activeLeafId is null.
+    useGraphStore.setState({ viewSettings: { leafA: { categoryFilter: ["code"] } }, activeLeafId: null });
+    s().toggleCategoryFilter("image");
+    expect(s().viewSettings.leafA?.categoryFilter).toEqual(["code", "image"]);
+    s().toggleCategoryFilter("image");
+    expect(s().viewSettings.leafA?.categoryFilter).toEqual(["code"]);
+  });
+
+  test("undo of a filter edit on the primary pane works before any click", () => {
+    useGraphStore.setState({
+      viewSettings: { leafA: { categoryFilter: ["code"] } },
+      activeLeafId: null,
+      past: [],
+      future: [],
+      leafHistories: {},
+    });
+    s().toggleCategoryFilter("image");
+    expect(s().past.length).toBe(1);
+    s().undo();
+    expect(s().viewSettings.leafA?.categoryFilter).toEqual(["code"]);
+  });
+
+  test("deleting a tag strips it from every pane's own tag filter", () => {
+    const tag = s().createTag("Gone");
+    useGraphStore.setState({ viewSettings: { leafA: { tagFilter: [tag.id] } } });
+    s().deleteTag(tag.id);
+    expect(s().viewSettings.leafA?.tagFilter).toEqual([]);
+  });
+});

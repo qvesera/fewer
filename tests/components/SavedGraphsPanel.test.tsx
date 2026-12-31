@@ -36,6 +36,9 @@ mock.module("@/lib/fewer/snapshot", () => ({
 mock.module("@/components/fewer/VersionHistoryDialog", () => ({ VersionHistoryDialog: () => null }));
 
 const { SavedGraphsPanel } = await import("@/components/fewer/SavedGraphsPanel");
+const { GraphMembersDialog } = await import("@/components/fewer/GraphMembersDialog");
+const { invalidateSavedGraphsCache } = await import("@/lib/fewer/savedGraphsCache");
+const { GRAPHS_CHANGED_EVENT } = await import("@/lib/fewer/memberModel");
 const { useGraphStore } = await import("@/store/graphStore");
 const initial = useGraphStore.getInitialState();
 
@@ -60,6 +63,8 @@ const savedRow = (over: Record<string, unknown> = {}) => ({
 const oneNode = [{ id: "n1", position: { x: 0, y: 0 }, data: { label: "root", type: "folder" } }];
 
 beforeEach(() => {
+  // The listing cache is module scope and survives across tests (T-413).
+  invalidateSavedGraphsCache();
   graphs = [];
   trashRows = [];
   sharedRows = [];
@@ -377,5 +382,72 @@ describe("Saved graphs panel: share path", () => {
       ),
     );
     expect(requests.filter((r) => r.url === "/api/share" && r.init?.method === "POST")).toHaveLength(0);
+  });
+});
+
+describe("shared listing cache (T-413)", () => {
+  test("one GET /api/graphs plus one Trash request per load, and a remount inside the TTL asks for nothing", async () => {
+    useGraphStore.setState({ ...initial, tier: "free", nodes: [], edges: [] }, true);
+    graphs = [savedRow({ id: "g1", name: "One" })];
+    const first = render(<SavedGraphsPanel onRequireAuth={onRequireAuth} />);
+    await waitFor(() => expect(screen.getByText("One")).toBeTruthy());
+    // T-413: live + shared ride one request; Trash is the only second call.
+    expect(requests.filter((r) => r.url === "/api/graphs")).toHaveLength(1);
+    expect(requests.filter((r) => r.url === "/api/graphs?trash=1")).toHaveLength(1);
+
+    first.unmount();
+    cleanup();
+    requests.length = 0;
+    render(<SavedGraphsPanel onRequireAuth={onRequireAuth} />);
+    await waitFor(() => expect(screen.getByText("One")).toBeTruthy());
+    // No listing request on the remount (other suites can leak a signed-in
+    // auth mock, which adds /api/profile and /api/e2ee calls: count only the
+    // graph endpoints).
+    expect(requests.filter((r) => r.url.startsWith("/api/graphs")).map((r) => r.url)).toEqual([]);
+  });
+
+  test("GRAPHS_CHANGED_EVENT forces a refetch even inside the TTL", async () => {
+    useGraphStore.setState({ ...initial, tier: "free", nodes: [], edges: [] }, true);
+    graphs = [savedRow({ id: "g1", name: "One" })];
+    render(<SavedGraphsPanel onRequireAuth={onRequireAuth} />);
+    await waitFor(() => expect(screen.getByText("One")).toBeTruthy());
+    requests.length = 0;
+    graphs = [savedRow({ id: "g1", name: "One" }), savedRow({ id: "g2", name: "Two" })];
+    act(() => { window.dispatchEvent(new Event(GRAPHS_CHANGED_EVENT)); });
+    await waitFor(() => expect(screen.getByText("Two")).toBeTruthy());
+    expect(requests.filter((r) => r.url === "/api/graphs")).toHaveLength(1);
+  });
+});
+
+describe("Saved graphs panel: shared rows never expose owner actions", () => {
+  test("a shared row that reaches the owned list renders no owner controls and appears once", async () => {
+    useGraphStore.setState({ tier: "free" });
+    const sharedRow = savedRow({ id: "g9", name: "Team roadmap", role: "viewer", owner_name: "Ada" });
+    graphs = [savedRow(), sharedRow];
+    sharedRows = [sharedRow];
+    render(<SavedGraphsPanel onRequireAuth={onRequireAuth} />);
+    await waitFor(() => expect(screen.getByTitle("Share")).toBeTruthy());
+    // One owned row: one of each owner-only action, none for the shared graph.
+    expect(screen.getAllByTitle("Share")).toHaveLength(1);
+    expect(screen.getAllByTitle("People with access")).toHaveLength(1);
+    expect(screen.getAllByTitle("Delete")).toHaveLength(1);
+    expect(screen.getAllByTitle("Rename")).toHaveLength(1);
+    // The shared graph shows once, in its own list.
+    expect(screen.getAllByText("Team roadmap")).toHaveLength(1);
+    expect(screen.getByText("Shared with you")).toBeTruthy();
+  });
+
+  test("the people dialog offers no invite controls to a member", async () => {
+    render(
+      <GraphMembersDialog
+        graph={savedRow({ id: "g9", name: "Team roadmap", role: "viewer", owner_name: "Ada" }) as never}
+        onClose={() => {}}
+      />,
+    );
+    await waitFor(() =>
+      expect(screen.getByText(/Only the owner can invite people or change access/)).toBeTruthy(),
+    );
+    expect(screen.queryByLabelText("Invite by email")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Invite$/ })).toBeNull();
   });
 });

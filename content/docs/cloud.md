@@ -17,7 +17,7 @@ Each provider uses its own OAuth app. Before you can link, the provider's creden
 
 ## Browse cloud storage
 
-1. Open the **Cloud** section in the sidebar and click **Browse** (or open the Cloud browser from the File & Actions menu).
+1. Open the **Cloud** section in the sidebar and click **Browse** (or open the Cloud browser from the Files & Import menu).
 2. Pick a linked account.
 3. Navigate folders. Click a folder to open it; use the breadcrumb trail to go back up.
 4. Click the external-link icon on any entry to open it in the provider's web UI in a new tab.

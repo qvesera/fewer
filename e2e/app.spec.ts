@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openSidebarSection } from "./morePanels";
 import { readFile } from "node:fs/promises";
 
 /**
@@ -217,6 +218,8 @@ test("Organize re-flows the tree after a card was dragged", async ({ page }) => 
     .poll(async () => (await node.boundingBox())!.x, { timeout: 10000 })
     .toBeGreaterThan(before!.x + 120);
 
+  // Layout starts folded (T-407): open it before using Organize.
+  await openSidebarSection(page, "Layout");
   await page.getByRole("button", { name: "Organize" }).first().click();
 
   // The card snaps back to the arrangement the sample loaded with, i.e. the
@@ -906,6 +909,7 @@ test("Organize re-fits the view to the whole graph (#286)", async ({ page }) => 
 
   const zoomedIn = await zoomIntoTheGraph(page);
 
+  await openSidebarSection(page, "Layout");
   await page.getByRole("button", { name: "Organize" }).click();
   // The fit runs 120ms after the re-flow so it targets the settled layout.
   await page.waitForTimeout(900);
@@ -922,6 +926,7 @@ test("changing the layout direction re-fits the view to the whole graph (#286)",
   const zoomedIn = await zoomIntoTheGraph(page);
 
   // LayoutPicker: "Vertical" (TB) → "Horizontal" (LR).
+  await openSidebarSection(page, "Layout");
   await page.getByRole("button", { name: /Horizontal/ }).first().click();
   await page.waitForTimeout(900);
 
@@ -964,15 +969,15 @@ test("sidebar sections and settings explain themselves on hover (T-173)", async 
   await page.goto("/app?tier=pro");
 
   // Sidebar: each section carries an About tip; hovering it shows the sentence
-  // without opening the section it explains. Connections & Style starts folded
-  // (Layout ships defaultOpen), so "still closed" is provable. The header's
+  // without opening the section it explains. Rules is a top-level folded
+  // section since T-412, so "still closed" is provable. The header's
   // accessible name carries its drag label, so it is found by its section id.
   const sectionHeader = page
-    .locator('[data-section-id="edges"] [role="button"][aria-expanded]')
+    .locator('[data-section-id="rules"] [role="button"][aria-expanded]')
     .first();
   await expect(sectionHeader).toHaveAttribute("aria-expanded", "false");
-  await page.getByRole("button", { name: "About Connections & Style" }).hover();
-  await expect(page.getByRole("tooltip")).toContainText(/solid, dashed or dotted/);
+  await page.getByRole("button", { name: "About Rules" }).hover();
+  await expect(page.getByRole("tooltip")).toContainText(/If a card matches a rule/);
   await expect(sectionHeader).toHaveAttribute("aria-expanded", "false");
 
   // Settings: the explainers are off the panel - sr-only, wired to their

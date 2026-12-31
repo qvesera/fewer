@@ -54,6 +54,9 @@ export interface CanvasEdgesDeps {
   /** The view's visible edges (hidden already filtered), the base style array
    *  is derived from these and memoised, so a selection change reuses it. */
   visibleEdges: FewerEdge[];
+  /** Vault wikilink edges (T-417): kept out of `edges` so no tree walk sees
+   *  them, merged into the painted set here and styled as references. */
+  linkEdges?: FewerEdge[];
   themeColors: EdgeThemeColors;
   vs: ResolvedViewSettings;
   /** Content-stable effective hidden ids (see useStableHiddenIds), the
@@ -76,7 +79,7 @@ export interface CanvasEdgesDeps {
  * `selectedEdgeIdsRef` is owned here and shared with `useCanvasSelection`
  * (which writes it from RF's authoritative edge-snapshot on selection change).
  */
-export function useCanvasEdges({ onEdgesChange, setRfEdges, graphVersion, selectionVersion, allNodes, allEdges, visibleEdges, themeColors, vs, hiddenIds, pillEdgeColors, animation, leafId, isActive }: CanvasEdgesDeps): CanvasEdgesHandlers {
+export function useCanvasEdges({ onEdgesChange, setRfEdges, graphVersion, selectionVersion, allNodes, allEdges, visibleEdges, linkEdges = [], themeColors, vs, hiddenIds, pillEdgeColors, animation, leafId, isActive }: CanvasEdgesDeps): CanvasEdgesHandlers {
   // Track RF's live edge-selection so rebuilds (highlight/sync) don't wipe it.
   const selectedEdgeIdsRef = useRef<Set<string>>(new Set());
 
@@ -107,7 +110,7 @@ export function useCanvasEdges({ onEdgesChange, setRfEdges, graphVersion, select
   // reuses it and only restyles the path edges.
   const baseEdges = useMemo(() => {
     const hidden = new Set(hiddenIds);
-    return applyPillEdgeColors(
+    const treeEdges = applyPillEdgeColors(
       buildEdgeBase(
         visibleEdges.filter((e: FewerEdge) => !hidden.has(e.source) && !hidden.has(e.target)),
         themeColors,
@@ -117,7 +120,32 @@ export function useCanvasEdges({ onEdgesChange, setRfEdges, graphVersion, select
       ).map((e: FewerEdge) => ({ ...e, type: edgeTypeFor(vs.edgeStyle) })),
       pillEdgeColors,
     );
-  }, [visibleEdges, hiddenIds, themeColors, vs.edgeWidth, animation, vs.edgeStyle, symlinkTargetIds, pillEdgeColors]);
+    if (linkEdges.length === 0) return treeEdges;
+    // Vault wikilink edges (T-417): dashed, static and non-interactive so they
+    // read as references, never as tree structure. The store's edge actions do
+    // not know they exist, so nothing may select or delete one.
+    const links = linkEdges
+      .filter((e) => !hidden.has(e.source) && !hidden.has(e.target))
+      .map((e) => ({
+        ...e,
+        type: edgeTypeFor(vs.edgeStyle),
+        animated: false,
+        selectable: false,
+        deletable: false,
+        focusable: false,
+        markerEnd: undefined,
+        style: {
+          ...e.style,
+          stroke: themeColors.edge,
+          strokeWidth: vs.edgeWidth,
+          // A fixed dash: the link style must stay distinct from whatever the
+          // global stroke style is, the way symlink edges invert it.
+          strokeDasharray: "4 4",
+          opacity: 0.7,
+        },
+      }));
+    return links.length > 0 ? [...treeEdges, ...links] : treeEdges;
+  }, [visibleEdges, linkEdges, hiddenIds, themeColors, vs.edgeWidth, animation, vs.edgeStyle, symlinkTargetIds, pillEdgeColors]);
 
   useEffect(() => {
     const state = useGraphStore.getState();

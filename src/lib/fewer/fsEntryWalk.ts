@@ -3,6 +3,11 @@
 import type { TreeEntry } from "./types";
 import type { ImportOptions } from "./importOptions";
 import { shouldKeepEmpty, isExtAllowed, isSkipped } from "./fsFilters";
+import {
+  GENERIC_RESOLVED_PROFILE,
+  resolveImportProfile,
+  type ResolvedImportProfile,
+} from "./importProfiles";
 import { isArchiveName } from "./archiveExpand";
 import { sortFoldersFirst } from "./treeSort";
 
@@ -49,9 +54,10 @@ async function buildEntryFileLeaf(entry: FileSystemFileEntry): Promise<TreeEntry
 async function buildEntryDirChild(
   entry: FileSystemDirectoryEntry,
   depth: number,
-  options: ImportOptions
+  options: ImportOptions,
+  profile?: ResolvedImportProfile,
 ): Promise<{ childTree: TreeEntry; childCount: number; hasDiskEntries: boolean } | null> {
-  const childTree = await buildTreeFromEntry(entry, depth + 1, options);
+  const childTree = await buildTreeFromEntry(entry, depth + 1, options, profile);
   const childCount = childTree.children?.length ?? 0;
   // ponytail: at the depth limit we did NOT recurse, probing disk would
   // violate maxDepth, so treat the folder as "has entries" and keep it.
@@ -78,21 +84,37 @@ async function buildEntryDirChild(
 export async function buildTreeFromEntry(
   entry: FileSystemDirectoryEntry,
   depth: number,
-  options: ImportOptions
+  options: ImportOptions,
+  profile?: ResolvedImportProfile,
 ): Promise<TreeEntry> {
   const children: TreeEntry[] = [];
   const shouldRecurse = options.maxDepth === 0 || depth < options.maxDepth;
+  const isRoot = depth === 0;
+  let resolved: ResolvedImportProfile = profile ?? GENERIC_RESOLVED_PROFILE;
+  let detected = false;
 
   if (shouldRecurse) {
     const raw = await readLegacyEntries(entry);
+    if (isRoot) {
+      // Profile detection (T-417, T-419) reads the RAW listing, before the
+      // hidden-files filter drops `.obsidian`.
+      detected = raw.some((child) => child.name === ".obsidian");
+      resolved = resolveImportProfile(
+        options.profile,
+        raw.map((child) => ({ name: child.name, isDir: child.isDirectory })),
+        options,
+      );
+    }
     for (const child of raw) {
-      if (isSkipped(child.name, options)) continue;
+      const isDir = child.isDirectory;
+      if (isSkipped(child.name, options, resolved, isDir)) continue;
 
-      if (child.isDirectory) {
+      if (isDir) {
         const result = await buildEntryDirChild(
           child as FileSystemDirectoryEntry,
           depth,
-          options
+          options,
+          resolved
         );
         if (!result) continue;
         children.push(result.childTree);
@@ -111,7 +133,12 @@ export async function buildTreeFromEntry(
   }
 
   sortFoldersFirst(children);
-  const tree: TreeEntry = { name: entry.name, type: "folder", children };
+  const tree: TreeEntry = {
+    name: entry.name,
+    type: "folder",
+    children,
+    ...(isRoot && detected ? { vaultDetected: true } : {}),
+  };
 
   // The legacy entry API already gave us every file as a Blob, so the reader
   // just hands back what buildEntryFileLeaf kept.

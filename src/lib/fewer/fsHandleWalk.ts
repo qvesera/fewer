@@ -3,6 +3,11 @@
 import type { TreeEntry } from "./types";
 import type { ImportOptions } from "./importOptions";
 import { shouldKeepEmpty, isExtAllowed, isSkipped } from "./fsFilters";
+import {
+  GENERIC_RESOLVED_PROFILE,
+  resolveImportProfile,
+  type ResolvedImportProfile,
+} from "./importProfiles";
 import { isArchiveName } from "./archiveExpand";
 import { sortFoldersFirst } from "./treeSort";
 
@@ -58,21 +63,37 @@ function keepDirChild(
 export async function buildTreeFromHandle(
   handle: FileSystemDirectoryHandle,
   depth: number,
-  options: ImportOptions
+  options: ImportOptions,
+  profile?: ResolvedImportProfile,
 ): Promise<TreeEntry> {
   const children: TreeEntry[] = [];
   const shouldRecurse = options.maxDepth === 0 || depth < options.maxDepth;
+  const isRoot = depth === 0;
+  let resolved: ResolvedImportProfile = profile ?? GENERIC_RESOLVED_PROFILE;
+  let detected = false;
 
   if (shouldRecurse) {
     const entries = await listHandleEntries(handle);
+    if (isRoot) {
+      // Profile detection (T-417, T-419) reads the RAW listing: the
+      // hidden-files filter below would drop `.obsidian` before it was seen.
+      detected = entries.some((entry) => entry.name === ".obsidian");
+      resolved = resolveImportProfile(
+        options.profile,
+        entries.map((entry) => ({ name: entry.name, isDir: entry.kind === "directory" })),
+        options,
+      );
+    }
     for (const entry of entries) {
-      if (isSkipped(entry.name, options)) continue;
+      const isDir = entry.kind === "directory";
+      if (isSkipped(entry.name, options, resolved, isDir)) continue;
 
-      if (entry.kind === "directory") {
+      if (isDir) {
         const childTree = await buildTreeFromHandle(
           entry as FileSystemDirectoryHandle,
           depth + 1,
-          options
+          options,
+          resolved,
         );
         childTree.fsHandle = entry as FileSystemDirectoryHandle;
         const childCount = childTree.children?.length ?? 0;
@@ -98,7 +119,13 @@ export async function buildTreeFromHandle(
   }
 
   sortFoldersFirst(children);
-  const tree: TreeEntry = { name: handle.name, type: "folder", children, fsHandle: handle };
+  const tree: TreeEntry = {
+    name: handle.name,
+    type: "folder",
+    children,
+    fsHandle: handle,
+    ...(isRoot && detected ? { vaultDetected: true } : {}),
+  };
 
   // Expand archives AFTER the walk (so we see the finished tree) but BEFORE
   // the caller's empty-folder prune. The reader re-reads bytes through each

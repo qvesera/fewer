@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { swatchColors, galleryDisplayTitle, galleryAuthorLine } from "./galleryThemes";
+import { galleryAuthorLine, galleryDisplayTitle, swatchColors } from "./galleryThemes";
 import { DEFAULT_CUSTOM_THEME } from "./types";
 
 describe("swatchColors", () => {

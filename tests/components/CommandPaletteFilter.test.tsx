@@ -11,6 +11,7 @@ import { ReactFlowProvider } from "@xyflow/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CommandPalette } from "@/components/fewer/CommandPalette";
 import { useGraphStore } from "@/store/graphStore";
+import { getPrimary } from "@/lib/fewer/panelTree";
 
 const initial = useGraphStore.getInitialState();
 
@@ -96,6 +97,30 @@ describe("launcher filter mode", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear card filters" }));
     expect(useGraphStore.getState().tagFilter).toEqual([]);
     expect(useGraphStore.getState().categoryFilter).toEqual([]);
+  });
+
+  test("T-411: chips show the focused pane's own filter, and toggling twice turns it off", () => {
+    const leaf = getPrimary(useGraphStore.getState().panelTree)!.area.id;
+    open({ activeLeafId: leaf });
+
+    fireEvent.click(screen.getByRole("button", { name: "Images" }));
+    expect(useGraphStore.getState().viewSettings[leaf]?.categoryFilter).toEqual(["image"]);
+    expect(useGraphStore.getState().categoryFilter).toEqual([]);
+    expect(screen.getByRole("button", { name: "Images" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Clear card filters" })).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Images" }));
+    expect(useGraphStore.getState().viewSettings[leaf]?.categoryFilter).toEqual([]);
+    expect(screen.getByRole("button", { name: "Images" }).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  test("T-411: a restored pane filter shows on the chip before any pane is clicked", () => {
+    const leaf = getPrimary(useGraphStore.getState().panelTree)!.area.id;
+    open({ activeLeafId: null, viewSettings: { [leaf]: { categoryFilter: ["code"] } } });
+
+    expect(screen.getByRole("button", { name: "Code" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Images" }));
+    expect(useGraphStore.getState().viewSettings[leaf]?.categoryFilter).toEqual(["code", "image"]);
   });
 
   test("a hidden card is listed with its badge and revealed when opened", () => {

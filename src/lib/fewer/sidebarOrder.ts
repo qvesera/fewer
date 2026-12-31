@@ -1,8 +1,9 @@
 /**
  * Sidebar section ordering: pure helpers, bun-testable, no DOM.
  *
- * DEFAULT_SIDEBAR_ORDER matches the original hardcoded JSX order in Sidebar.tsx,
- * so existing users see zero visual change on upgrade.
+ * One flat list since T-412: there is no "More panels" group any more (the
+ * sidebar holds seven sections after the Disk Usage, Connection Style, Gallery
+ * and Recently Deleted merges), so every section is a top-level row.
  */
 export type { AreaEditor } from "./panelLayout";
 import type { AreaEditor } from "./panelLayout";
@@ -11,13 +12,10 @@ export const DEFAULT_SIDEBAR_ORDER: AreaEditor[] = [
   "file",
   "directories",
   "layout",
-  "edges",
   "tags",
   "rules",
   "analytics",
-  "usage",
   "hidden",
-  "deleted",
 ];
 
 export const VALID_SECTION_IDS = new Set<string>(DEFAULT_SIDEBAR_ORDER);

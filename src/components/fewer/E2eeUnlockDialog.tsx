@@ -24,7 +24,7 @@ import {
 } from "@/lib/fewer/e2eePasskey";
 
 /**
- * Decrypt saved graphs straight from Your Directories: one Unlock button opens
+ * Decrypt saved graphs straight from Saved Graphs: one Unlock button opens
  * this dialog, which carries the same passphrase / passkey / recovery-code
  * paths as Settings → Account without leaving the sidebar. A successful unlock
  * flips the shared E2EE state, and SavedGraphsPanel's status effect reloads

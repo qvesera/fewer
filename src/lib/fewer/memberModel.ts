@@ -70,13 +70,18 @@ export function roleLabel(role: MemberRole): string {
  * membership invite from a share invite (`#i:`) and from a share link (`#s:`).
  * An encrypted graph appends its encoded graph key after a second colon, the
  * same out-of-band trick share invites use (T-371).
+ *
+ * The link targets the app path (`/app`), not the origin root: `/` is the
+ * marketing homepage on every host, so a root link only worked on the app
+ * hostname where middleware redirects `/` to `/app`. With the path explicit
+ * the link opens the app in dev, self-hosted and production alike.
  */
 export function memberInviteLink(
   origin: string,
   token: string,
   graphKey?: string | null,
 ): string {
-  const base = `${origin.replace(/\/+$/, "")}/#gm:${encodeURIComponent(token)}`;
+  const base = `${origin.replace(/\/+$/, "")}/app#gm:${encodeURIComponent(token)}`;
   return graphKey ? `${base}:${encodeURIComponent(graphKey)}` : base;
 }
 

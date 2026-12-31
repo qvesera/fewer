@@ -62,7 +62,7 @@ const baseReport = (): BugReport => ({
     totalFiles: 2,
     totalFolders: 1,
     totalSize: 100,
-    byCategory: { code: 1, config: 1, image: 0, document: 0, archive: 0, data: 0, media: 0, binary: 0, text: 0 },
+    byCategory: { code: 1, config: 1, image: 0, document: 0, archive: 0, data: 0, media: 0, geo: 0, texture: 0, cache: 0, scene: 0, editorial: 0, audio: 0, binary: 0, text: 0 },
     hiddenNodes: 1,
     layoutDirection: "TB",
     edgeStyle: "smoothstep",

@@ -27,7 +27,7 @@ import {
   type Envelope,
   type WrappedAdk,
 } from "./e2ee";
-import { graphKeyCrypto, openGraphEnvelope } from "./e2eeGraphKeys";
+import { ensureIdentity, graphKeyCrypto, openGraphEnvelope } from "./e2eeGraphKeys";
 
 export const MIN_PASSPHRASE = 12;
 
@@ -287,6 +287,9 @@ export async function enableE2ee(passphrase: string): Promise<string> {
   });
   const raw = new Uint8Array(await crypto.subtle.exportKey("raw", adk));
   await setUnlocked(userId, adk);
+  // Publish the account identity keypair (T-373) so an owner can wrap a shared
+  // graph's key to this account. Best effort: a failure only delays that.
+  await ensureIdentity({ adk, userId }).catch(() => null);
   return encodeRecoveryCode(raw);
 }
 
@@ -367,9 +370,13 @@ export async function forgetDevice(): Promise<void> {
 }
 
 /** Turn E2EE off. Callers must decrypt every graph first, this only drops the
- *  key row, so skipping that step leaves unreadable rows behind. */
+ *  key row, so skipping that step leaves unreadable rows behind. The identity
+ *  keypair goes too (T-373): its private half was wrapped under the ADK that is
+ *  going away, so it could never open again. Graph keys wrapped to it stop
+ *  opening; the account repairs its own shared graphs by re-keying them. */
 export async function disableE2ee(): Promise<void> {
   await jsonFetch("/api/e2ee/keys", { method: "DELETE" });
+  await fetch("/api/e2ee/identity", { method: "DELETE" }).catch(() => null);
   if (state.userId) await forgetAdk(state.userId);
   setState({ status: "disabled", adk: null, remembered: false });
 }
@@ -432,6 +439,18 @@ export async function openVersionData(data: unknown): Promise<unknown | null> {
   return openEnvelopeWithSurfaces(adk, data, VERSION_SURFACES, userId);
 }
 
+/**
+ * Message for a snapshot that still reads as an envelope after openVersionData
+ * returned null. While the account is locked, unlocking is the way in. Once
+ * encryption has been turned off its key was discarded, so pointing at the
+ * unlock setting would name a screen that no longer offers an unlock.
+ */
+export function versionRestoreError(status: E2eeStatus): string {
+  return status === "disabled"
+    ? "This snapshot was saved while encryption was on. Turning encryption off discarded its key, so it can no longer be opened."
+    : "This version is encrypted. Unlock end-to-end encryption in Settings → Account to restore it.";
+}
+
 
 /** Adopt an ADK obtained out-of-band (passkey unlock) after checking it against
  *  the stored check envelope, so a mismatched key never silently takes over. */
@@ -475,10 +494,14 @@ export async function adoptPasskeyAdk(
  * Re-encrypt every saved graph (`seal`) or turn them back into plaintext
  * (`open`). Runs client-side because only the browser holds the key, the
  * server cannot do this pass. Per-graph failures are counted, not fatal.
+ *
+ * Trash is part of the pass: `GET /api/graphs` is the live list and `?trash=1`
+ * the Trash, so a graph trashed while encrypted is decrypted too (and a trashed
+ * plaintext graph gets sealed by `seal`). The list endpoints are owner-scoped
+ * server-side, so a shared graph is never rewritten here.
  */
 export async function rewrapAllGraphs(mode: "seal" | "open"): Promise<{ ok: number; failed: number }> {
-  const list = await jsonFetch<{ graphs: { id: string; name: string; data: unknown }[] }>("/api/graphs");
-  const graphs = Array.isArray(list.graphs) ? list.graphs : [];
+  const graphs = await listOwnedGraphs();
   let ok = 0;
   let failed = 0;
   for (const graph of graphs) {
@@ -500,6 +523,98 @@ export async function rewrapAllGraphs(mode: "seal" | "open"): Promise<{ ok: numb
       ok++;
     } catch {
       failed++;
+    }
+  }
+  return { ok, failed };
+}
+
+interface OwnedGraphRow {
+  id: string;
+  name: string;
+  data: unknown;
+}
+
+/** Every saved graph the caller owns (live and Trash), deduped by id. A failed
+ *  request throws: skipping a whole list would let the caller drop a key while
+ *  rows it could not see stay encrypted. */
+async function listOwnedGraphs(): Promise<OwnedGraphRow[]> {
+  const rows: OwnedGraphRow[] = [];
+  const seen = new Set<string>();
+  for (const url of ["/api/graphs", "/api/graphs?trash=1"]) {
+    const list = await jsonFetch<{ graphs?: unknown[] }>(url);
+    for (const raw of Array.isArray(list.graphs) ? list.graphs : []) {
+      const g = raw as { id?: unknown; name?: unknown; data?: unknown } | null;
+      if (!g || typeof g.id !== "string" || seen.has(g.id)) continue;
+      seen.add(g.id);
+      rows.push({ id: g.id, name: typeof g.name === "string" ? g.name : "Untitled", data: g.data });
+    }
+  }
+  return rows;
+}
+
+/** Version ids of one saved graph inside the caller's retention window. */
+async function listVersionIds(gid: string): Promise<string[]> {
+  const res = await fetch(`/api/graphs/${gid}/versions`);
+  if (!res.ok) return [];
+  const json = (await res.json().catch(() => ({}))) as { versions?: { id?: unknown }[] };
+  return (Array.isArray(json.versions) ? json.versions : [])
+    .map((v) => v?.id)
+    .filter((id): id is string => typeof id === "string" && id.length > 0);
+}
+
+/**
+ * Decrypt every encrypted version snapshot (live and Trash) back to plaintext.
+ * Run before turning encryption off: a version row stores the save-time
+ * envelope verbatim, so dropping the account key without this pass would leave
+ * the whole history under a key that no longer exists.
+ *
+ * A snapshot sealed under an older per-graph key generation cannot open even
+ * while unlocked; it is counted in `failed` and left in place (the restore
+ * dialog now says it can no longer be opened instead of pointing at an unlock).
+ */
+export async function decryptAllVersions(): Promise<{ ok: number; failed: number }> {
+  const graphs = await listOwnedGraphs();
+  let ok = 0;
+  let failed = 0;
+  for (const graph of graphs) {
+    let versionIds: string[];
+    try {
+      versionIds = await listVersionIds(graph.id);
+    } catch {
+      failed++;
+      continue;
+    }
+    for (const versionId of versionIds) {
+      try {
+        const res = await fetch(`/api/graphs/${graph.id}/versions/${versionId}`);
+        if (!res.ok) {
+          failed++;
+          continue;
+        }
+        const json = (await res.json()) as { version?: { data?: unknown } };
+        const data = json.version?.data;
+        if (!isEnvelope(data)) {
+          ok++; // already plaintext
+          continue;
+        }
+        const opened = await openVersionData(data);
+        if (opened == null) {
+          failed++;
+          continue;
+        }
+        const rewrite = await fetch(`/api/graphs/${graph.id}/versions/${versionId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ data: opened }),
+        });
+        if (!rewrite.ok) {
+          failed++;
+          continue;
+        }
+        ok++;
+      } catch {
+        failed++;
+      }
     }
   }
   return { ok, failed };

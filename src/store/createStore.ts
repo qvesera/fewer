@@ -10,6 +10,7 @@ import { createThemeSlice } from "./slices/themeSlice";
 import { createTagsSlice } from "./slices/tagsSlice";
 import { createGroupsSlice } from "./slices/groupsSlice";
 import { createRulesSlice } from "./slices/rulesSlice";
+import { createImportProfilesSlice } from "./slices/importProfilesSlice";
 
 export const useGraphStore = create<GraphState>()((set, get, api) => ({
   ...createHistorySlice(set, get, api),
@@ -21,6 +22,7 @@ export const useGraphStore = create<GraphState>()((set, get, api) => ({
   ...createTagsSlice(set, get, api),
   ...createGroupsSlice(set, get, api),
   ...createRulesSlice(set, get, api),
+  ...createImportProfilesSlice(set, get, api),
   /**
    * Record a completed drag operation so undo restores original positions.
    * Called by GraphCanvas on drag stop (single node or multi-selection).

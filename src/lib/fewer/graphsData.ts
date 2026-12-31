@@ -33,11 +33,12 @@ export interface MembersPayload {
 }
 
 export interface GraphsBackend {
-  list(): Promise<SavedGraph[]>;
+  /** The live saved graphs AND the graphs other accounts shared with the
+   *  caller, from ONE request: `GET /api/graphs` answers `{ graphs, shared }`
+   *  (T-413: it used to be two identical GETs). */
+  listAll(): Promise<{ graphs: SavedGraph[]; shared: SharedGraph[] }>;
   /** Rows in Trash: deleted in the last 30 days, restorable (T-283). */
   listTrash(): Promise<SavedGraph[]>;
-  /** Graphs other accounts shared with the caller (T-282 / T-370). */
-  listShared(): Promise<SharedGraph[]>;
   /** Create or update a saved graph. Resolves with the stored row's identity so
    *  the caller can remember which directory the canvas now maps to. */
   save(input: GraphSaveInput): Promise<GraphSaveResult>;
@@ -68,25 +69,29 @@ async function ensureE2eeKnown(): Promise<void> {
   if (e2eeState().status === "unknown") await refreshE2ee();
 }
 
-async function cloudList(trash = false): Promise<SavedGraph[]> {
+/** One `GET /api/graphs` carries both lists (`graphs` and `shared`). */
+async function cloudListAll(): Promise<{ graphs: SavedGraph[]; shared: SharedGraph[] }> {
   await ensureE2eeKnown();
-  const res = await fetch(trash ? "/api/graphs?trash=1" : "/api/graphs");
+  const res = await fetch("/api/graphs");
+  if (res.status === 401) return { graphs: [], shared: [] };
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || `Failed to load (${res.status})`);
+  const graphs = Array.isArray(json.graphs) ? (json.graphs as SavedGraph[]) : [];
+  const shared = Array.isArray(json.shared) ? (json.shared as SharedGraph[]) : [];
+  return {
+    graphs: await openRows(graphs),
+    shared: (await openRows(shared)) as SharedGraph[],
+  };
+}
+
+async function cloudListTrash(): Promise<SavedGraph[]> {
+  await ensureE2eeKnown();
+  const res = await fetch("/api/graphs?trash=1");
   if (res.status === 401) return [];
   const json = await res.json();
   if (!res.ok) throw new Error(json.error || `Failed to load (${res.status})`);
   const graphs = Array.isArray(json.graphs) ? (json.graphs as SavedGraph[]) : [];
   return openRows(graphs);
-}
-
-/** Graphs other accounts shared with the caller (T-282 / T-370). */
-async function cloudShared(): Promise<SharedGraph[]> {
-  await ensureE2eeKnown();
-  const res = await fetch("/api/graphs");
-  if (res.status === 401) return [];
-  const json = await res.json();
-  if (!res.ok) throw new Error(json.error || `Failed to load (${res.status})`);
-  const shared = Array.isArray(json.shared) ? (json.shared as SharedGraph[]) : [];
-  return (await openRows(shared)) as SharedGraph[];
 }
 
 /** Encrypted rows are opened here (owner or member, in-browser). A locked
@@ -118,9 +123,8 @@ async function memberFetch<T>(url: string, init?: RequestInit): Promise<T> {
 
 export function cloudGraphsBackend(): GraphsBackend {
   return {
-    list: () => cloudList(false),
-    listTrash: () => cloudList(true),
-    listShared: () => cloudShared(),
+    listAll: () => cloudListAll(),
+    listTrash: () => cloudListTrash(),
     async save({ id, name, data }) {
       await ensureE2eeKnown();
       // A locked session has no key: writing now would replace ciphertext with
