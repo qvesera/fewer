@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-31
+
 ### Security
 
 - Removing a member from an encrypted shared graph now rotates its key: a fresh per-graph key is wrapped for the owner and for every member who remains and the graph is re-sealed under it, so the removed member's copy opens nothing that is still stored
