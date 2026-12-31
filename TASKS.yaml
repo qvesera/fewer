@@ -12394,7 +12394,7 @@ tasks:
   session_count: 1
 - id: "T-421"
   title: "Release 0.14.0: cut the changelog, bump the version and promote dev to main"
-  status: "review"
+  status: "done"
   type: "infra"
   area: "infra"
   tier: 0
