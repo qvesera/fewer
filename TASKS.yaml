@@ -12626,7 +12626,7 @@ tasks:
   session_count: 0
 - id: "T-429"
   title: "Beginner UI 3/4: copy and density pass (one-line info, More options fold, sidebar order)"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 1
