@@ -12546,7 +12546,7 @@ tasks:
   estimate_min: 180
   estimate_basis: "cli"
   issue: 971
-  pr: null
+  pr: 978
   internal: false
   milestone: null
   blocked_by: []
@@ -12626,14 +12626,14 @@ tasks:
   session_count: 0
 - id: "T-429"
   title: "Beginner UI 3/4: copy and density pass (one-line info, More options fold, sidebar order)"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 1
   estimate_min: 420
   estimate_basis: "cli"
   issue: 974
-  pr: null
+  pr: 980
   internal: false
   milestone: null
   blocked_by: []
