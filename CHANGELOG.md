@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Studio file categories: cards are now classified into Geometry (USD, FBX, OBJ, glTF, bgeo), Textures (EXR, TIFF, PSD, tx, rat, sbsar, mtlx, HDR), Caches (VDB, Alembic, sim), Scenes (hip, nk, ma, mb, blend, max, c4d, aep), Editorial (edl, ale, otio, rv, aaf) and Audio (WAV, MP3, FLAC, OGG, AIFF, M4A, split out of Media), each with its own icon, colour, filter chip, stats bucket, organize folder and SVG export glyph; the rules Type picker lists them too
 - Frame sequences collapse into one card on import: sibling files that share a name and differ only by a trailing frame number (or UDIM tile 1001-1099) become a single sequence card such as shot.0001-0048.exr with the summed size and a 48 frames badge (hover for the range; SVG/PNG export and folder rows show the same badge), gaps read 48 frames, 2 missing, version gaps (v001 next to v003) are counted in the import summary, and versions, S01E01-style names, icon-size pairs, symlinks and archives are left alone
 
+### Changed
+
+- Watch digest emails now report modified files (a path re-exported in place), not just additions and removals
+
 ## [0.14.0] - 2026-12-31
 
 ### Security

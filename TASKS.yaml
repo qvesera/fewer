@@ -12452,27 +12452,33 @@ tasks:
   session_count: 1
 - id: "T-423"
   title: "Watch digest reports modified files"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "import"
   tier: 2
   estimate_min: 180
   estimate_basis: "cli"
   issue: 964
-  pr: null
+  pr: 967
   internal: false
   milestone: null
   blocked_by: []
   parent: "T-007"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2027-01-01T06:42:49Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2027-01-01T09:04:27Z"
+    end: "2027-01-01T09:12:17Z"
+    measured: true
+    note: "Digest now counts and renders modified files; guard extracted to digestHasChanges so it is unit tested. PR #967."
+    proof: ["402141f2", "7701e714", "#967"]
+    effort: {commits: 2, files: 5, insertions: 142, deletions: 20}
+  spent_min: 8
+  session_count: 1
 - id: "T-424"
   title: "TreeEntry.mtime, autoindex dates and the renamed heuristic in diffTrees"
   status: "triaged"
