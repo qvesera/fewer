@@ -12655,14 +12655,14 @@ tasks:
   session_count: 1
 - id: "T-430"
   title: "Beginner UI 4/4: tutorial revamp (anchored coach marks and a Learn hub)"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 1
   estimate_min: 600
   estimate_basis: "cli"
   issue: 975
-  pr: null
+  pr: 981
   internal: false
   milestone: null
   blocked_by: []
