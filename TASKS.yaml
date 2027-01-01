@@ -197,7 +197,7 @@ tasks:
   estimate_min: 900
   estimate_basis: "cli"
   issue: 187
-  pr: null
+  pr: 969
   internal: false
   milestone: null
   blocked_by: []
