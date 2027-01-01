@@ -12568,14 +12568,14 @@ tasks:
   session_count: 1
 - id: "T-427"
   title: "Beginner UI 2/4: one first-run surface (drop the welcome scrim and the Start here card)"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 1
   estimate_min: 240
   estimate_basis: "cli"
   issue: 972
-  pr: null
+  pr: 979
   internal: false
   milestone: null
   blocked_by: []
@@ -12593,8 +12593,14 @@ tasks:
     note: "First-run consolidation: the empty-canvas card is the only first-run surface (Import a folder, Load sample, Take the tour), the tutorial welcome scrim and the sidebar Start here card are gone, the tour starts at step one, duplicate sample-button target removed; unit/component/lint/tsc/build green, docs and changelog updated"
     proof: ["4e25e336"]
     effort: {commits: 1, files: 12, insertions: 52, deletions: 208}
-  spent_min: 10
-  session_count: 1
+  - start: "2027-01-01T21:52:08Z"
+    end: "2027-01-01T21:52:54Z"
+    measured: true
+    note: "e2e fix: the sidebar spec located the empty-state card through .gm-float, which the breadcrumb bar and zoom controls also carry; it now uses the unique data-tutorial hooks and the exact Take the tour name"
+    proof: ["dfa2397b", "#979"]
+    effort: {commits: 1, files: 1, insertions: 7, deletions: 6}
+  spent_min: 11
+  session_count: 2
 - id: "T-428"
   title: "Beginner UI 2/4: one first-run surface (drop the welcome scrim and the Start here card)"
   status: "wontfix"
