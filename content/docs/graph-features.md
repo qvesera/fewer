@@ -282,7 +282,7 @@ Non-graph panes (Layout, Files & Import, Saved, Hidden Cards, Tags, Graph Stats)
 - **Drag-resizable**: drag the right edge to resize (200-560px)
 - **One flat list**: Files & Import, Saved, Layout, Tags, Rules and Graph Stats are top-level sections, plus Hidden Cards while something is hidden. There is no "More panels" group; every section is a collapsible row you can reorder and dock.
 - **Saved**: one section with three tabs: **Saved Graphs** (your account's graphs), **Gallery** (community graphs and themes, open to signed-out visitors too) and **Recently Deleted** (canvases Clear Canvas kept on this device). Each tab shows its own empty state, a tab you opened keeps what it loaded so switching between them never reloads, the loaded lists are shared with the docked Saved pane, and the account menu's **Your saved graphs** opens this section on the Saved Graphs tab.
-- **Start here**: on an empty canvas the sidebar offers Import a folder, Load sample and Take the tour. The footer keeps **New here? Take the tour** at any time and replays the walkthrough.
+- **Start here**: on an empty canvas the canvas card offers Import a folder, Load sample and Take the tour. The sidebar footer keeps **New here? Take the tour** at any time and replays the walkthrough.
 - **Collapsible sections**: Files & Import, Saved, Layout, Tags, Rules, Graph Stats, Hidden Cards
 - Grips and info tips appear on hover or keyboard focus (always visible on touch devices). Docking still works from an expanded section.
 

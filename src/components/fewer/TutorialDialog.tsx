@@ -34,7 +34,6 @@ import {
   shouldAutoDismiss,
 } from "@/lib/fewer/tutorialModel";
 import { useTargetBox } from "@/hooks/use-target-box";
-import { Logo } from "./Logo";
 
 /* -------------------------------------------------------------------------- */
 /*  Checklist item                                                            */
@@ -285,7 +284,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
     if (restartKey > 0) {
       useGraphStore.getState().resetTutorial();
       setOpen(true);
-      setStarted(false);
+      setStarted(true);
       setMinimized(false);
       setForceOpen(false);
       setView("wizard");
@@ -340,7 +339,6 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
   }, [basics, allGoalItems]);
 
   const resuming = tutorialStepId !== null || doneList.length > 0;
-  const showWelcome = !started && !resuming;
 
   const currentId = resolveStartStep(basics, tutorialStepId, doneList);
   const stepIndex = Math.max(0, basics.findIndex((i) => i.id === currentId));
@@ -368,7 +366,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
 
   // Spotlight on the current step's control, when it is on screen.
   const box = useTargetBox(
-    showWelcome || activeView !== "wizard" || minimized ? null : current?.targetSelector,
+    activeView !== "wizard" || minimized ? null : current?.targetSelector,
     true,
   );
 
@@ -379,7 +377,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
   useEffect(() => {
     const prev = prevDoneRef.current;
     prevDoneRef.current = doneList;
-    if (showWelcome || activeView !== "wizard") return;
+    if (activeView !== "wizard") return;
     if (!current) return;
     const justDone = doneList.includes(current.id) && !prev.includes(current.id);
     if (!justDone) return;
@@ -390,16 +388,12 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
       useGraphStore.getState().setTutorialStepId(next);
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [doneList, current, basics, activeView, showWelcome]);
+  }, [doneList, current, basics, activeView]);
 
   const handleDismiss = () => {
     useGraphStore.getState().setTutorialDismissed();
     setOpen(false);
     setForceOpen(false);
-  };
-
-  const handleStart = () => {
-    setStarted(true);
   };
 
   const handleMarkDone = (id: string) => {
@@ -449,113 +443,11 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
     );
   }
 
-  /* ── Welcome screen ── */
-  if (showWelcome) {
-    return (
-      <Portal>
-        <style suppressHydrationWarning>{DEMO_KEYFRAMES}</style>
-        <div
-          className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-md p-4"
-          // Parent `body` gets `pointer-events: none` while any Radix modal
-          // dialog is open (outside-click shielding). This portal lives
-          // outside that tree, so re-enable clicks to keep z + click priority
-          // identical.
-          style={{ pointerEvents: "auto" }}
-        >
-  <div
-    ref={ref}
-    className="w-full max-w-[380px] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-3xl border border-primary/40 bg-card/90 p-6 shadow-2xl shadow-primary/25 backdrop-blur-2xl transition-[colors,transform] animate-in fade-in zoom-in-95 duration-200"
-    style={offset ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : undefined}
-  >
-    
-    {/* Header & Logo */}
-    <div className="flex items-start justify-between gap-3 mb-4">
-      <Logo size={44} showText className="[&>img]:shadow-lg [&>img]:shadow-orange-500/20" />
-      {/* A welcome card covering a small viewport is a wall: let it be moved
-          out of the way or tucked into the pill, like the checklist card. */}
-      <div className="flex shrink-0 items-center gap-2">
-        <button
-          type="button"
-          onPointerDown={onDragStart}
-          aria-label="Drag tutorial to move it"
-          title="Drag to move"
-          className="cursor-grab touch-none rounded p-2.5 min-hit text-muted-foreground/40 transition-colors hover:text-muted-foreground active:cursor-grabbing"
-        >
-          <GripHorizontal className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setOpen(false);
-            setMinimized(true);
-          }}
-          aria-label="Minimize tutorial"
-          title="Minimize"
-          className="rounded p-2.5 min-hit text-muted-foreground/40 transition-colors hover:text-foreground"
-        >
-          <Minus className="h-4 w-4" />
-        </button>
-      </div>
-    </div>
-
-    {/* Body Text */}
-    <p className="text-sm leading-relaxed text-foreground mb-3">
-      See a folder as a graph: every file and subfolder on one canvas.
-    </p>
-    <ul className="mb-4 space-y-1.5 text-xs leading-relaxed text-muted-foreground">
-      <li><span className="font-medium text-foreground">Open it:</span> a folder, a file, a URL or an archive, then search and zoom.</li>
-      <li><span className="font-medium text-foreground">Shape it:</span> rename, group, tag and reflow the layout.</li>
-      <li><span className="font-medium text-foreground">Keep it:</span> export as image, script or data, save it, or share a link.</li>
-    </ul>
-    <p className="mb-5 text-2xs leading-relaxed text-muted-foreground/80">
-      Nothing is uploaded unless you pick a cloud source or sign in.
-    </p>
-
-    {/* Actions */}
-    <div className="space-y-2.5">
-      <Button
-        type="button"
-        onClick={handleStart}
-        size="sm"
-        className="w-full h-10 rounded-xl gap-2 bg-gradient-to-r from-primary to-primary font-medium text-primary-foreground shadow-md shadow-orange-500/15 hover:opacity-90 active:scale-[0.96] transition-[colors,transform]"
-      >
-        <BookOpen className="h-4 w-4" />
-        Start Tutorial
-      </Button>
-
-      <button
-        type="button"
-        onClick={handleDismiss}
-        className="w-full py-1 text-xs text-muted-foreground/70 hover:text-foreground font-medium transition-colors text-center"
-      >
-        Explore on my own
-      </button>
-
-      <button
-        type="button"
-        onClick={() => {
-          setStarted(true);
-          openGoals("wizard");
-        }}
-        className="block w-full py-1 text-center text-2xs text-muted-foreground/60 hover:text-foreground transition-colors"
-      >
-        Already know the basics? What else I can do
-      </button>
-
-      <a
-        href="/docs"
-        target="_blank"
-        rel="noreferrer"
-        className="block w-full text-center text-2xs text-muted-foreground/60 hover:text-foreground transition-colors"
-      >
-        Read the docs
-      </a>
-    </div>
-
-  </div>
-</div>
-      </Portal>
-    );
+  // The tour shows only once the visitor starts it (the empty-canvas card, the
+  // sidebar link) or there is progress to resume. There is no blocking welcome
+  // screen: the first-run surface is the canvas itself.
+  if (!started && !resuming) {
+    return null;
   }
 
   /* ── Tour card / completion ── */

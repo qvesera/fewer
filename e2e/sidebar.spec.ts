@@ -1,7 +1,7 @@
 /**
  * Sidebar (T-412): one flat list of collapsible sections, the Saved section
- * holding Saved Graphs, Gallery and Recently Deleted as tabs, a first-run card
- * on an empty canvas and a tour link.
+ * holding Saved Graphs, Gallery and Recently Deleted as tabs, and a tour link.
+ * The first-run card moved to the empty canvas (T-427).
  */
 import { test, expect, type Page } from "@playwright/test";
 import { openSidebarSection } from "./morePanels";
@@ -48,19 +48,22 @@ test("the sidebar is one flat list of sections, with no More panels group and th
   await expect(saved.getByRole("button", { name: "Recently Deleted" })).toBeVisible();
 });
 
-test("an empty canvas offers a Start here card, and the footer opens the tour", async ({ page }) => {
+test("an empty canvas offers the first-run card, and the sidebar carries no second one", async ({ page }) => {
   await openApp(page);
 
-  const card = sidebar(page).locator("[data-quick-start]");
-  await expect(card).toBeVisible();
-  await expect(sidebar(page).getByRole("button", { name: /New here\? Take the tour/ })).toHaveCount(0);
+  // The two tutorial targets are unique to the canvas card: an empty graph
+  // disables the toolbar's Load Sample and the sidebar has no card any more.
+  await expect(page.locator('[data-tutorial="import"]')).toBeVisible();
+  await expect(page.locator('[data-tutorial="sample-button"]')).toBeVisible();
+  await expect(page.getByRole("button", { name: "Take the tour", exact: true })).toBeVisible();
+  await expect(sidebar(page).locator("[data-quick-start]")).toHaveCount(0);
 
-  await card.getByRole("button", { name: "Load sample" }).click();
+  await page.locator('[data-tutorial="sample-button"]').click();
   await expect(page.locator(".react-flow__node").first()).toBeVisible({ timeout: 15_000 });
-  await expect(card).toHaveCount(0);
+  await expect(page.locator('[data-tutorial="sample-button"]')).toHaveCount(0);
 
   await sidebar(page).getByRole("button", { name: /New here\? Take the tour/ }).click();
   // Loading the sample already ticked the first core step (T-415 auto-detects
-  // steps), so replaying the tour resumes at the next step, not the welcome.
+  // steps), so replaying the tour resumes at the next step.
   await expect(page.locator("[data-tutorial-card]")).toBeVisible();
 });

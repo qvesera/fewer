@@ -91,7 +91,6 @@ export function CanvasToolbar({ onLoadSample }: CanvasToolbarProps) {
           className="h-8 gap-1.5 font-medium text-s text-muted-foreground hover:text-foreground shrink-0"
           onClick={onLoadSample}
           disabled={hasNodes}
-          data-tutorial="sample-button"
         >
           <Sparkles className="h-3.5 w-3.5 text-primary" />
           <span>Load Sample</span>

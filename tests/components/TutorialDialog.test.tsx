@@ -40,10 +40,10 @@ beforeEach(() => { toast.mockClear(); document.body.innerHTML = ""; seedStore();
 afterEach(() => { cleanup(); document.body.innerHTML = ""; });
 
 describe("TutorialDialog rendering", () => {
-  test("renders welcome screen when not dismissed", async () => {
+  test("renders nothing on a fresh first run: the tour starts from the canvas", async () => {
     render(<TutorialDialog />);
     await waitFor(() => {
-      expect(bodyText()).toContain("Start Tutorial");
+      expect(bodyText()).toBe("");
     });
   });
 
@@ -53,37 +53,26 @@ describe("TutorialDialog rendering", () => {
     expect(container.textContent).toBe("");
   });
 
-  test("dismissed + restartKey > 0 → resets and renders", async () => {
+  test("dismissed + restartKey > 0 → resets and renders the first step", async () => {
     seedStore({ tutorialDismissed: true });
     render(<TutorialDialog restartKey={1} />);
     await waitFor(() => {
-      expect(bodyText()).toContain("Start Tutorial");
+      expect(bodyText()).toContain("Load a sample project");
     });
     expect(state().tutorialDismissed).toBe(false);
   });
 });
 
 describe("TutorialDialog actions", () => {
-  test("Explore on my own → dismisses", async () => {
-    render(<TutorialDialog />);
-    await waitFor(() => expect(bodyText()).toContain("Start Tutorial"));
-    clickByText("Explore on my own");
-    expect(state().tutorialDismissed).toBe(true);
-  });
-
-  test("Start Tutorial → shows checklist, Skip tutorial visible", async () => {
-    render(<TutorialDialog />);
-    await waitFor(() => expect(bodyText()).toContain("Start Tutorial"));
-    clickByText("Start Tutorial");
+  test("restartKey > 0 shows the checklist with Skip tutorial", async () => {
+    render(<TutorialDialog restartKey={1} />);
     await waitFor(() => {
       expect(bodyText()).toContain("Skip tutorial");
     });
   });
 
   test("Skip tutorial → dismisses", async () => {
-    render(<TutorialDialog />);
-    await waitFor(() => expect(bodyText()).toContain("Start Tutorial"));
-    clickByText("Start Tutorial");
+    render(<TutorialDialog restartKey={1} />);
     await waitFor(() => expect(bodyText()).toContain("Skip tutorial"));
     clickByText("Skip tutorial");
     expect(state().tutorialDismissed).toBe(true);
