@@ -120,7 +120,7 @@ export function TutorialTips() {
             type="button"
             onClick={dismiss}
             aria-label="Dismiss tip"
-            className="-mr-1 -mt-1 rounded p-1 opacity-40 transition-opacity hover:opacity-100"
+            className="-mr-1 -mt-1 rounded p-2.5 min-hit opacity-40 transition-opacity hover:opacity-100"
           >
             <X className="h-3 w-3" />
           </button>

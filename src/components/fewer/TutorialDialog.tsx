@@ -464,7 +464,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
         >
   <div
     ref={ref}
-    className="w-full max-w-[380px] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-3xl border border-primary/40 bg-card/90 p-6 shadow-2xl shadow-primary/25 backdrop-blur-2xl transition-all animate-in fade-in zoom-in-95 duration-200"
+    className="w-full max-w-[380px] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-3xl border border-primary/40 bg-card/90 p-6 shadow-2xl shadow-primary/25 backdrop-blur-2xl transition-[colors,transform] animate-in fade-in zoom-in-95 duration-200"
     style={offset ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : undefined}
   >
     
@@ -473,13 +473,13 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
       <Logo size={44} showText className="[&>img]:shadow-lg [&>img]:shadow-orange-500/20" />
       {/* A welcome card covering a small viewport is a wall: let it be moved
           out of the way or tucked into the pill, like the checklist card. */}
-      <div className="flex shrink-0 items-center gap-0.5">
+      <div className="flex shrink-0 items-center gap-2">
         <button
           type="button"
           onPointerDown={onDragStart}
           aria-label="Drag tutorial to move it"
           title="Drag to move"
-          className="cursor-grab touch-none rounded p-1.5 text-muted-foreground/40 transition-colors hover:text-muted-foreground active:cursor-grabbing"
+          className="cursor-grab touch-none rounded p-2.5 min-hit text-muted-foreground/40 transition-colors hover:text-muted-foreground active:cursor-grabbing"
         >
           <GripHorizontal className="h-4 w-4" />
         </button>
@@ -491,7 +491,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
           }}
           aria-label="Minimize tutorial"
           title="Minimize"
-          className="rounded p-1.5 text-muted-foreground/40 transition-colors hover:text-foreground"
+          className="rounded p-2.5 min-hit text-muted-foreground/40 transition-colors hover:text-foreground"
         >
           <Minus className="h-4 w-4" />
         </button>
@@ -566,7 +566,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
       {box && !coreDone && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed z-[39] rounded-xl border-2 border-primary ring-4 ring-primary/25 transition-all duration-200 motion-safe:animate-pulse"
+          className="pointer-events-none fixed z-[39] rounded-xl border-2 border-primary ring-4 ring-primary/25 transition-[left,top,width,height] duration-200 motion-safe:animate-pulse"
           style={{
             left: box.left - 4,
             top: box.top - 4,
@@ -596,7 +596,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
         }}
         ref={ref}
       >
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between gap-2 mb-3">
           <div
             className="flex items-center gap-2 cursor-grab touch-none select-none active:cursor-grabbing"
             onPointerDown={onDragStart}
@@ -617,7 +617,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
               setOpen(false)
               setMinimized(true)
             }}
-            className="rounded p-1 text-current opacity-40 transition-opacity hover:opacity-100"
+            className="rounded p-2.5 min-hit text-current opacity-40 transition-opacity hover:opacity-100"
             title="Minimize"
           >
             <Minus className="h-3 w-3" />
@@ -625,7 +625,9 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
           <button
             type="button"
             onClick={handleDismiss}
-            className="rounded p-1 text-current opacity-40 transition-opacity hover:opacity-100"
+            className="rounded p-2.5 min-hit text-current opacity-40 transition-opacity hover:opacity-100"
+            aria-label="Close tutorial"
+            title="Close"
           >
             <X className="h-3 w-3" />
           </button>

@@ -154,7 +154,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
         {...dragProps("file")}
       >
         <div className="space-y-2.5 w-full min-w-0">
-          <Button className="w-full gap-2 text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 shadow-sm transition-transform active:scale-[0.98] min-w-0 h-10" onClick={onOpenDirectory}>
+          <Button className="w-full gap-2 text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 shadow-sm transition-transform active:scale-[0.96] min-w-0 h-10" onClick={onOpenDirectory}>
             <FolderOpen className="h-4 w-4 shrink-0" />
             <span className="truncate">Import</span>
           </Button>
@@ -329,7 +329,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
       <div className="flex items-center justify-end shrink-0 pb-1">
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-foreground" onClick={() => setSidebarSide(sidebarSide === "left" ? "right" : "left")} title={`Move sidebar to ${sidebarSide === "left" ? "right" : "left"} side`}>
+            <Button variant="ghost" size="icon" className="h-8 w-8 min-hit text-muted-foreground hover:text-foreground" onClick={() => setSidebarSide(sidebarSide === "left" ? "right" : "left")} title={`Move sidebar to ${sidebarSide === "left" ? "right" : "left"} side`}>
               {sidebarSide === "left" ? <PanelRight className="h-3.5 w-3.5" /> : <PanelLeft className="h-3.5 w-3.5" />}
             </Button>
           </TooltipTrigger>
