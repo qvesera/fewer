@@ -12581,14 +12581,20 @@ tasks:
   blocked_by: []
   parent: "T-425"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2027-01-01T20:47:19Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2027-01-01T21:26:54Z"
+    end: "2027-01-01T21:37:15Z"
+    measured: true
+    note: "First-run consolidation: the empty-canvas card is the only first-run surface (Import a folder, Load sample, Take the tour), the tutorial welcome scrim and the sidebar Start here card are gone, the tour starts at step one, duplicate sample-button target removed; unit/component/lint/tsc/build green, docs and changelog updated"
+    proof: ["4e25e336"]
+    effort: {commits: 1, files: 12, insertions: 52, deletions: 208}
+  spent_min: 10
+  session_count: 1
 - id: "T-428"
   title: "Beginner UI 2/4: one first-run surface (drop the welcome scrim and the Start here card)"
   status: "wontfix"
