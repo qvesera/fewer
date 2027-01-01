@@ -106,6 +106,39 @@ export function clampBox(
   return { left, top, width: right - left, height: bottom - top };
 }
 
+export interface CardPlacement {
+  left: number;
+  top: number;
+  width: number;
+}
+
+/** The anchored tour card's box: wide enough to read, never taller than needed. */
+const CARD_WIDTH = 400;
+const CARD_HEIGHT = 240;
+const CARD_GAP = 16;
+const CARD_EDGE = 8;
+
+/**
+ * Where the tour card sits when it can be anchored to the spotlit control: under
+ * the target when there is room, above it otherwise, clamped inside the
+ * viewport. null when there is no usable target, so the caller can fall back to
+ * the bottom-centre card (a closed sidebar, a phone, a step with no selector).
+ */
+export function cardPlacement(
+  box: Box | null,
+  viewport: { width: number; height: number },
+): CardPlacement | null {
+  if (!box) return null;
+  const width = Math.min(CARD_WIDTH, Math.max(0, viewport.width - CARD_EDGE * 2));
+  const below = box.top + box.height + CARD_GAP;
+  const above = box.top - CARD_HEIGHT - CARD_GAP;
+  const top = below + CARD_HEIGHT <= viewport.height - CARD_EDGE
+    ? below
+    : Math.max(CARD_EDGE, above);
+  const left = Math.max(CARD_EDGE, Math.min(box.left, viewport.width - width - CARD_EDGE));
+  return { left, top, width };
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Contextual tips                                                           */
 /* -------------------------------------------------------------------------- */

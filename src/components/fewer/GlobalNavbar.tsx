@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Search, Bell, Settings, LogIn, LogOut, ChevronRight, FolderOpen, CreditCard, Loader2 } from "lucide-react";
+import { Search, Bell, Settings, LogIn, LogOut, ChevronRight, FolderOpen, CreditCard, Loader2, CircleHelp } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useGraphStore } from "@/store/graphStore";
 import { useToast } from "@/hooks/use-toast";
@@ -13,6 +13,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProfile, userDisplayName, initialsOf } from "@/hooks/use-profile";
 import { getBrowserSupabase } from "@/lib/supabase";
 import { isMac } from "@/lib/fewer/platform";
+import { FEWER_OPEN_TUTORIAL_GOALS } from "@/lib/fewer/tutorial";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -204,6 +205,18 @@ export function GlobalNavbar({ onToggleNotifications, onOpenAuth }: GlobalNavbar
             </DropdownMenuContent>
           </DropdownMenu>
         )}
+
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 text-muted-foreground hover:text-foreground min-hit"
+          onClick={() => window.dispatchEvent(new Event(FEWER_OPEN_TUTORIAL_GOALS))}
+          title="What can I do?"
+          aria-label="What can I do?"
+          data-tutorial="help"
+        >
+          <CircleHelp className="h-4 w-4" />
+        </Button>
 
         <Button
           variant="ghost"

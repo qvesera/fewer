@@ -9,7 +9,6 @@ import {
   BookOpen,
   GripHorizontal,
   Minus,
-  ChevronRight,
 } from "lucide-react";
 import { MinimizedDialogPill, useDialogDrag } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -21,12 +20,11 @@ import {
   getBeginnerChecklist,
   getGoalGroups,
   type TutorialChecklistItem,
-  type TutorialGroup,
-  type TutorialGroupId,
   type TutorialReveal,
 } from "@/lib/fewer/tutorial";
 import { useDevice } from "@/hooks/use-device";
 import {
+  cardPlacement,
   isStepComplete,
   nextStepId,
   pickSuggestion,
@@ -196,36 +194,6 @@ function GoalRow({
   );
 }
 
-/** One group on the goal browser's first screen. */
-function GroupRow({
-  group,
-  doneCount,
-  onOpen,
-}: {
-  group: TutorialGroup;
-  doneCount: number;
-  onOpen: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex w-full items-center gap-3 rounded-lg border border-current/10 px-2.5 py-2 text-left transition-colors hover:bg-current/5"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block text-xs font-semibold">{group.title}</span>
-        <span className="mt-0.5 block text-2xs opacity-60">{group.blurb}</span>
-      </span>
-      {doneCount > 0 && (
-        <span className="shrink-0 text-2xs tabular-nums opacity-60">
-          {`${doneCount} done`}
-        </span>
-      )}
-      <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden="true" />
-    </button>
-  );
-}
-
 /* -------------------------------------------------------------------------- */
 /*  Portal wrapper: renders children to document.body                        */
 /* -------------------------------------------------------------------------- */
@@ -241,7 +209,7 @@ function Portal({ children }: { children: React.ReactNode }) {
 /*  Main Tutorial Dialog                                                      */
 /* -------------------------------------------------------------------------- */
 
-type TutorialView = "wizard" | "done" | "goals" | "group";
+type TutorialView = "wizard" | "done" | "goals";
 
 export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
   const { isTouch, isMobile } = useDevice();
@@ -260,7 +228,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
   const [minimized, setMinimized] = useState(false);
   const [forceOpen, setForceOpen] = useState(false);
   const [view, setView] = useState<TutorialView>("wizard");
-  const [openGroupId, setOpenGroupId] = useState<TutorialGroupId | null>(null);
+  const [goalQuery, setGoalQuery] = useState("");
   const [goalsBack, setGoalsBack] = useState<"done" | "wizard">("done");
   const [suggestionOffset, setSuggestionOffset] = useState(0);
   const { ref, offset, onDragStart, resetOffset } = useDialogDrag();
@@ -288,7 +256,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
       setMinimized(false);
       setForceOpen(false);
       setView("wizard");
-      setOpenGroupId(null);
+      setGoalQuery("");
       setSuggestionOffset(0);
       resetOffset();
     }
@@ -306,7 +274,6 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
       setStarted(true);
       setGoalsBack(coreNow ? "done" : "wizard");
       setView("goals");
-      setOpenGroupId(null);
     };
     window.addEventListener(FEWER_OPEN_TUTORIAL_GOALS, handleOpenGoals);
     return () => window.removeEventListener(FEWER_OPEN_TUTORIAL_GOALS, handleOpenGoals);
@@ -346,21 +313,28 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
   const coreDone = basics.every((i) => doneList.includes(i.id));
   const doneCount = basics.filter((i) => doneList.includes(i.id)).length;
 
-  const openGroup = groups.find((g) => g.id === openGroupId) ?? null;
   const activeView: TutorialView =
-    view === "goals"
-      ? "goals"
-      : view === "group" && openGroup
-        ? "group"
-        : coreDone
-          ? "done"
-          : "wizard";
+    view === "goals" ? "goals" : coreDone ? "done" : "wizard";
 
   const suggestion = pickSuggestion(allGoalItems, goalsDone, suggestionOffset);
 
+  // One searchable list: a group is a heading, not another screen to click through.
+  const query = goalQuery.trim().toLowerCase();
+  const visibleGroups = useMemo(() => {
+    if (!query) return groups;
+    return groups
+      .map((group) => ({
+        ...group,
+        items: group.items.filter((item) =>
+          `${item.label} ${item.description}`.toLowerCase().includes(query),
+        ),
+      }))
+      .filter((group) => group.items.length > 0);
+  }, [groups, query]);
+
   const openGoals = (back: "done" | "wizard") => {
     setGoalsBack(back);
-    setOpenGroupId(null);
+    setGoalQuery("");
     setView("goals");
   };
 
@@ -369,6 +343,13 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
     activeView !== "wizard" || minimized ? null : current?.targetSelector,
     true,
   );
+
+  // Anchor the card to the spotlit control when there is one; the bottom-centre
+  // card stays the fallback (no selector, a target off screen, the goal browser).
+  const placement =
+    activeView === "wizard" && box && typeof window !== "undefined"
+      ? cardPlacement(box, { width: window.innerWidth, height: window.innerHeight })
+      : null;
 
   const manualNavAtRef = useRef(0);
   const prevDoneRef = useRef<string[]>([]);
@@ -471,10 +452,13 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
       <div
         data-tutorial-card=""
         className={cn(
-          "fixed bottom-5 left-1/2 -translate-x-1/2 w-[calc(100vw-2rem)] sm:w-[400px] overflow-y-auto overscroll-contain rounded-2xl border border-primary/50 p-4 shadow-2xl shadow-primary/25 backdrop-blur-xl animate-[tutorial-pop-in_0.45s_cubic-bezier(0.16,1,0.3,1)]",
+          "fixed overflow-y-auto overscroll-contain rounded-2xl border border-primary/50 p-4 shadow-2xl shadow-primary/25 backdrop-blur-xl animate-[tutorial-pop-in_0.45s_cubic-bezier(0.16,1,0.3,1)]",
+          placement
+            ? ""
+            : "bottom-5 left-1/2 -translate-x-1/2 w-[calc(100vw-2rem)] sm:w-[400px]",
           // The goal browser is a list, not a step: cap it so it stays a card
           // instead of a full-height slab over the canvas.
-          activeView === "goals" || activeView === "group"
+          activeView === "goals"
             ? "max-h-[min(60dvh,520px)]"
             : "max-h-[calc(100dvh-2.5rem)]",
           darkCard ? "bg-zinc-950/95 text-zinc-100" : "bg-white/95 text-zinc-900",
@@ -484,6 +468,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
           // untracked dialog still paints over the card.
           zIndex: 40,
           pointerEvents: "auto",
+          ...(placement ?? {}),
           transform: offset ? `translate(${offset.x}px, ${offset.y}px)` : undefined,
         }}
         ref={ref}
@@ -615,64 +600,58 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
         )}
 
         {activeView === "goals" && (
-          /* ── Goal browser: group list ── */
-          <div className="space-y-3" aria-live="polite">
-            <button
-              type="button"
-              onClick={() => setView(goalsBack)}
-              className="text-2xs opacity-60 transition-opacity hover:opacity-100"
-            >
-              ← Back
-            </button>
-            <p className="text-xs font-bold">What else I can do?</p>
-            <div className="space-y-1.5">
-              {groups.map((group) => (
-                <GroupRow
-                  key={group.id}
-                  group={group}
-                  doneCount={group.items.filter((i) => goalsDone.includes(i.id)).length}
-                  onOpen={() => {
-                    setOpenGroupId(group.id);
-                    setView("group");
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {activeView === "group" && openGroup && (
-          /* ── Goal browser: one group ── */
+          /* ── Goal browser: one searchable list, groups as headings ── */
           <div className="space-y-3" aria-live="polite">
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={() => setView("goals")}
+                onClick={() => setView(goalsBack)}
                 className="text-2xs opacity-60 transition-opacity hover:opacity-100"
               >
                 ← Back
               </button>
               <a
-                href={openGroup.docsHref}
+                href="/docs"
                 target="_blank"
                 rel="noreferrer"
                 className="text-2xs opacity-60 transition-opacity hover:opacity-100"
               >
-                Read the guide
+                Docs
               </a>
             </div>
-            <p className="text-xs font-bold">{openGroup.title}</p>
-            <div className="space-y-0.5">
-              {openGroup.items.map((item) => (
-                <GoalRow
-                  key={item.id}
-                  item={item}
-                  done={goalsDone.includes(item.id)}
-                  darkCard={darkCard}
-                  onOpen={item.reveal ? () => runReveal(item.reveal!) : undefined}
-                />
-              ))}
-            </div>
+            <p className="text-xs font-bold">What else I can do?</p>
+            <input
+              type="search"
+              value={goalQuery}
+              onChange={(e) => setGoalQuery(e.target.value)}
+              placeholder="Search what you can do"
+              aria-label="Search what you can do"
+              className="w-full rounded-lg border border-current/15 bg-transparent px-2.5 py-1.5 text-xs outline-none placeholder:opacity-50 focus-visible:ring-2 focus-visible:ring-primary"
+            />
+            {visibleGroups.length === 0 ? (
+              <p className="px-1 py-2 text-2xs opacity-60">Nothing matches that. Try a shorter word.</p>
+            ) : (
+              <div className="space-y-2">
+                {visibleGroups.map((group) => (
+                  <div key={group.id}>
+                    <p className="px-1 pb-1 text-2xs font-semibold uppercase tracking-wider opacity-50">
+                      {group.title}
+                    </p>
+                    <div className="space-y-0.5">
+                      {group.items.map((item) => (
+                        <GoalRow
+                          key={item.id}
+                          item={item}
+                          done={goalsDone.includes(item.id)}
+                          darkCard={darkCard}
+                          onOpen={item.reveal ? () => runReveal(item.reveal!) : undefined}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
