@@ -47,7 +47,18 @@ async function openSeededCanvas(page: Page) {
     });
     h.state().setGraph([file("a", "ts", "code"), file("b", "ts", "code"), file("c", "png", "image")], [], false);
   });
-  await expect(page.locator(".react-flow__node")).toHaveCount(3);
+  // Readiness is asserted on the STORE, not the DOM: the canvas mounts with
+  // onlyRenderVisibleElements (GraphCanvas.tsx), so the three seeded cards are
+  // culled (zero nodes) whenever the sample graph's initial fit has already
+  // moved the viewport past the layout origin. Every assertion below reads the
+  // store too, so this is the gate that matches them.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as unknown as { __fewer: StoreHandle }).__fewer.state().nodes.length,
+      ),
+    )
+    .toBe(3);
 }
 
 const folderNames = (page: Page) =>
