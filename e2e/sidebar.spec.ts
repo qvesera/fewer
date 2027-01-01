@@ -51,15 +51,16 @@ test("the sidebar is one flat list of sections, with no More panels group and th
 test("an empty canvas offers the first-run card, and the sidebar carries no second one", async ({ page }) => {
   await openApp(page);
 
-  const card = page.locator(".gm-float").first();
-  await expect(card.getByRole("button", { name: "Import a folder" })).toBeVisible();
-  await expect(card.getByRole("button", { name: "Load sample" })).toBeVisible();
-  await expect(card.getByRole("button", { name: "Take the tour" })).toBeVisible();
+  // The two tutorial targets are unique to the canvas card: an empty graph
+  // disables the toolbar's Load Sample and the sidebar has no card any more.
+  await expect(page.locator('[data-tutorial="import"]')).toBeVisible();
+  await expect(page.locator('[data-tutorial="sample-button"]')).toBeVisible();
+  await expect(page.getByRole("button", { name: "Take the tour", exact: true })).toBeVisible();
   await expect(sidebar(page).locator("[data-quick-start]")).toHaveCount(0);
 
-  await card.getByRole("button", { name: "Load sample" }).click();
+  await page.locator('[data-tutorial="sample-button"]').click();
   await expect(page.locator(".react-flow__node").first()).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator(".gm-float")).toHaveCount(0);
+  await expect(page.locator('[data-tutorial="sample-button"]')).toHaveCount(0);
 
   await sidebar(page).getByRole("button", { name: /New here\? Take the tour/ }).click();
   // Loading the sample already ticked the first core step (T-415 auto-detects
