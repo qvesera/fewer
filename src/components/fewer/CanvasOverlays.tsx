@@ -48,7 +48,7 @@ export function CanvasOverlays({
         <Panel position="top-center" className="!top-[15%]">
           <div className="gm-float flex flex-col items-center gap-4 rounded-2xl px-6 sm:px-8 py-8 sm:py-6 text-center w-[90vw] sm:w-auto">
             <EyeOff className="h-12 w-12 text-muted-foreground/60" />
-            <div className="text-lg font-semibold">Everything is hidden</div>
+            <div className="text-lg font-semibold text-balance">Everything is hidden</div>
             <div className="sm:max-w-xs text-sm text-muted-foreground leading-relaxed">
               {vs.showFiles
                 ? "All cards on this graph are currently hidden on the canvas."
@@ -75,7 +75,7 @@ export function CanvasOverlays({
         <Panel position="top-center" className="!top-[15%]">
           <div className="gm-float flex flex-col items-center gap-4 rounded-2xl px-6 sm:px-8 py-8 sm:py-6 text-center w-[90vw] sm:w-auto">
             <FolderOpen className="h-12 w-12 text-muted-foreground/60" />
-            <div className="text-lg font-semibold">No directory loaded</div>
+            <div className="text-lg font-semibold text-balance">No directory loaded</div>
             <div className="sm:max-w-xs text-sm text-muted-foreground leading-relaxed">
               Use the sidebar to open a directory from your file system, or
               load one of the sample datasets to explore the visualization.

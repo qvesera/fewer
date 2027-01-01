@@ -12552,14 +12552,20 @@ tasks:
   blocked_by: []
   parent: "T-425"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2027-01-01T20:40:45Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2027-01-01T21:14:39Z"
+    end: "2027-01-01T21:20:58Z"
+    measured: true
+    note: "P0 a11y and interaction fixes: visible focus ring on sidebar section headers, 40px hit areas on the drag grip, side toggle and tutorial card controls, accessible name on the tutorial close button, specific transition properties, balanced empty-state headings; lint/tsc/build/unit/component green"
+    proof: ["b0eab1c2"]
+    effort: {commits: 1, files: 6, insertions: 24, deletions: 18}
+  spent_min: 6
+  session_count: 1
 - id: "T-427"
   title: "Beginner UI 2/4: one first-run surface (drop the welcome scrim and the Start here card)"
   status: "triaged"

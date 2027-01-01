@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Watch digest emails now report modified files (a path re-exported in place), not just additions and removals
 - Change detection now reads the last-modified date from auto-index listings, so a file re-exported in place with an unchanged byte size counts as modified instead of no change
 
+### Fixed
+
+- Sidebar section headers show a visible keyboard focus ring again, small controls in the sidebar and the tutorial card have larger hit areas (section drag grips, the sidebar side toggle, the tutorial minimize and close buttons, the tip dismiss), and the tutorial close button has an accessible name
+
 ## [0.14.0] - 2026-12-31
 
 ### Security
