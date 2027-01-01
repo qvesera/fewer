@@ -45,11 +45,9 @@ import { useReorderAnimation } from "@/hooks/use-reorder-animation";
 interface SidebarProps {
   onOpenDirectory: () => void;
   onRequireAuth: () => void;
-  /** Loads the sample graph; shown in the first-run card when provided. */
-  onLoadSample?: () => void;
 }
 
-export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: SidebarProps) {
+export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
   const { toast } = useToast();
   const activeLeaf = useActiveLeaf();
   const { nodes, edges, hiddenIds } = useGraphData();
@@ -65,7 +63,6 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
   const savedGraphsExpandTrigger = useGraphStore((s) => s.savedGraphsExpandTrigger);
   const sidebarOrder = useGraphStore((s) => s.sidebarOrder);
   const setSidebarOrder = useGraphStore((s) => s.setSidebarOrder);
-  const tutorialDismissed = useGraphStore((s) => s.tutorialDismissed);
   const tier = useGraphStore((s) => s.tier);
 
   const startTour = () => window.dispatchEvent(new Event("fewer-restart-tutorial"));
@@ -316,7 +313,6 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
   const renderSection = (id: AreaEditor) => (
     <div key={id} data-section-id={id}>{sections[id]}</div>
   );
-  const showQuickStart = nodes.length === 0 && tutorialDismissed;
 
   return (
     <aside
@@ -338,33 +334,8 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
       </div>
 
       <div data-sidebar-sections className="flex-1 flex flex-col gap-3 overflow-y-auto overflow-x-hidden pr-0.5 gm-scroll w-full min-w-0">
-        {showQuickStart && (
-          <div data-quick-start className="w-full min-w-0 rounded-xl border border-primary/30 bg-primary/5 p-3">
-            <p className="text-xs font-semibold text-foreground">Start here</p>
-            <p className="pt-1 text-2xs leading-relaxed text-muted-foreground">
-              Open a folder to see its tree, or try the sample first.
-            </p>
-            <div className="flex flex-col gap-1.5 pt-2.5">
-              <Button size="sm" className="w-full gap-1.5 text-xs" onClick={onOpenDirectory} data-tutorial="import">
-                <FolderOpen className="h-3.5 w-3.5" /> Import a folder
-              </Button>
-              {onLoadSample && (
-                <Button size="sm" variant="outline" className="w-full gap-1.5 text-xs" onClick={onLoadSample} data-tutorial="sample-button">
-                  <Sparkles className="h-3.5 w-3.5" /> Load sample
-                </Button>
-              )}
-              <Button size="sm" variant="ghost" className="w-full gap-1.5 text-xs text-muted-foreground" onClick={startTour}>
-                <CirclePlay className="h-3.5 w-3.5" /> Take the tour
-              </Button>
-              <Button size="sm" variant="ghost" className="w-full gap-1.5 text-xs text-muted-foreground" onClick={openGoals}>
-                <Sparkles className="h-3.5 w-3.5" /> What else I can do
-              </Button>
-            </div>
-          </div>
-        )}
         {orderedIds.map((id) => renderSection(id))}
-        {!showQuickStart && (
-          <div className="mt-1 flex flex-col items-stretch gap-0.5">
+        <div className="mt-1 flex flex-col items-stretch gap-0.5">
             <button
               type="button"
               onClick={startTour}
@@ -380,7 +351,6 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
               <Sparkles className="h-3.5 w-3.5" /> What else I can do
             </button>
           </div>
-        )}
       </div>
     </aside>
   );

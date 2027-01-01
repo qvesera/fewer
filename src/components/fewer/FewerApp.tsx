@@ -695,7 +695,6 @@ export function FewerApp() {
           <Sidebar
             onOpenDirectory={() => openImportFlow("folder")}
             onRequireAuth={() => setAuthOpen(true)}
-            onLoadSample={handleLoadSample}
           />
           {sidebarOpen && (
             <div
@@ -735,7 +734,6 @@ export function FewerApp() {
           <Sidebar
             onOpenDirectory={() => openImportFlow("folder")}
             onRequireAuth={() => setAuthOpen(true)}
-            onLoadSample={handleLoadSample}
           />
           </div>
         </div>

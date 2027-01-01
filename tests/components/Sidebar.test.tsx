@@ -218,27 +218,10 @@ describe("Sidebar flat sections (T-412)", () => {
     expect(hiddenAfter.some((el) => el.textContent?.includes("Nothing here. Clearing the canvas keeps a copy here."))).toBe(true);
   });
 
-  test("the quick start card shows only on an empty canvas once the tour is dismissed", () => {
+  test("the sidebar has no first-run card: the empty canvas owns that surface", () => {
     const { container } = renderSidebar({ nodes: [], tutorialDismissed: true });
-    expect(container.querySelector("[data-quick-start]")).not.toBeNull();
-    expect(screen.getByRole("button", { name: /Import a folder/ })).toBeDefined();
-    cleanup();
-    const fresh = renderSidebar({ nodes: [], tutorialDismissed: false });
-    expect(fresh.container.querySelector("[data-quick-start]")).toBeNull();
-  });
-
-  test("the quick start Load sample button calls the handler", () => {
-    const onLoadSample = mock(() => {});
-    act(() =>
-      useGraphStore.setState({ ...initial, nodes: [], edges: [], tutorialDismissed: true, tier: "guest" }),
-    );
-    render(
-      <TooltipProvider>
-        <Sidebar onOpenDirectory={() => {}} onRequireAuth={() => {}} onLoadSample={onLoadSample} />
-      </TooltipProvider>,
-    );
-    act(() => screen.getByRole("button", { name: /Load sample/ }).click());
-    expect(onLoadSample).toHaveBeenCalledTimes(1);
+    expect(container.querySelector("[data-quick-start]")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Import a folder/ })).toBeNull();
   });
 
   test("the footer tour link asks the app to restart the tutorial", () => {

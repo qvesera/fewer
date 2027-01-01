@@ -20,13 +20,16 @@ Open `http://localhost:3000`.
 
 ## Quick Start
 
-1. Click **Load sample project** in the welcome dialog
+1. Click **Load sample** on the empty canvas
 2. Use **arrow keys** (↑↓←→) to navigate the tree
 3. **Right-click** (or **long-press** on touch) any card for context menu
 4. Press **Ctrl+I** to see all keyboard shortcuts
 5. Click **Export** to save the graph
 
 ## Guided tour
+
+There is no blocking welcome screen. An empty canvas shows one card with **Import
+a folder**, **Load sample** and **Take the tour**, and the tour starts from there.
 
 The tutorial card walks six core steps and ticks each one off as you do it:
 
@@ -64,8 +67,8 @@ Tutorial** replays the six core steps without clearing goals you already
 completed.
 
 Open the goal browser any time without replaying the tour: **What else I can
-do** sits in the sidebar footer, in **Settings → Learn**, in the command
-palette, and on the welcome card for returning visitors.
+do** sits in the sidebar footer, in **Settings → Learn**, and in the command
+palette.
 
 Restart the tour any time from **Settings → Learn**, the sidebar **Take the tour**
 link, or the command palette row **Replay the tutorial**.
