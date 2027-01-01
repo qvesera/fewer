@@ -190,12 +190,12 @@ tasks:
   session_count: 1
 - id: "T-007"
   title: "Diff v2 with change detection"
-  status: "backlog"
+  status: "triaged"
   type: "feat"
   area: "import"
   tier: 1
-  estimate_min: 2400
-  estimate_basis: "todo-tier"
+  estimate_min: 900
+  estimate_basis: "cli"
   issue: 187
   pr: null
   internal: false
@@ -207,7 +207,7 @@ tasks:
   reporter: null
   assignee: "qvesera"
   created_at: "2026-09-24T20:47:11Z"
-  notes: []
+  notes: ["2027-01-01T06:42:08Z · decomposed at pickup: 007a watch digest reads modified (180m), 007b mtime + renamed (720m); estimate revised from the todo-tier 2400m because diffTrees already computes modified"]
   sessions: []
   spent_min: 0
   session_count: 0
@@ -1092,7 +1092,7 @@ tasks:
   session_count: 0
 - id: "T-041"
   title: "Diff view between directory versions (composes with T-007 Diff v2)"
-  status: "backlog"
+  status: "blocked"
   type: "feat"
   area: "import"
   tier: null
@@ -1102,7 +1102,7 @@ tasks:
   pr: null
   internal: false
   milestone: null
-  blocked_by: []
+  blocked_by: ["T-007"]
   parent: null
   source: null
   time_source: null
@@ -12423,7 +12423,7 @@ tasks:
   session_count: 1
 - id: "T-422"
   title: "autoOrganize e2e: seed readiness reads the culled DOM instead of the store"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "testing"
   tier: 2
@@ -12450,3 +12450,49 @@ tasks:
     effort: {commits: 1, files: 1, insertions: 12, deletions: 1}
   spent_min: 6
   session_count: 1
+- id: "T-423"
+  title: "Watch digest reports modified files"
+  status: "triaged"
+  type: "feat"
+  area: "import"
+  tier: 2
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 964
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-007"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2027-01-01T06:42:49Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-424"
+  title: "TreeEntry.mtime, autoindex dates and the renamed heuristic in diffTrees"
+  status: "triaged"
+  type: "feat"
+  area: "import"
+  tier: 2
+  estimate_min: 720
+  estimate_basis: "cli"
+  issue: 965
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-007"
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2027-01-01T06:44:11Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
