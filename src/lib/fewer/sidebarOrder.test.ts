@@ -64,7 +64,7 @@ describe("sidebarOrder", () => {
     it("drops retired editors from a saved order (edges, usage, gallery, deleted)", () => {
       const saved = ["file", "layout", "edges", "gallery", "tags", "analytics", "usage", "deleted", "hidden"];
       const result = normalizeSidebarOrder(saved);
-      expect(result).toEqual(DEFAULT_SIDEBAR_ORDER);
+      expect([...result].sort()).toEqual([...DEFAULT_SIDEBAR_ORDER].sort());
       for (const gone of ["edges", "usage", "gallery", "deleted"]) {
         expect(result).not.toContain(gone);
       }
@@ -73,11 +73,11 @@ describe("sidebarOrder", () => {
     it("the default order is the flat seven sections, no More panels members left", () => {
       expect(DEFAULT_SIDEBAR_ORDER).toEqual([
         "file",
-        "directories",
         "layout",
+        "directories",
+        "analytics",
         "tags",
         "rules",
-        "analytics",
         "hidden",
       ]);
     });

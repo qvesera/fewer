@@ -38,15 +38,20 @@ interface ShortcutGroup {
 
 const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
-    title: "General",
+    title: "Start here",
     shortcuts: [
       { keys: ["⌘", "Ctrl", "K"], action: "Open the command palette" },
       { keys: ["⌘", "Ctrl", "F"], action: "Filter cards on the canvas" },
       { keys: ["⌘", "Ctrl", "E"], action: "Open export panel" },
       { keys: ["⌘", "Ctrl", "L"], action: "Cycle layout direction" },
-      { keys: ["⌘", "Ctrl", "I"], action: "Show shortcuts" },
       { keys: ["Space"], action: "Fit graph to viewport" },
       { keys: ["Esc"], action: "Clear selection / close panels" },
+    ],
+  },
+  {
+    title: "Zoom & help",
+    shortcuts: [
+      { keys: ["⌘", "Ctrl", "I"], action: "Show shortcuts" },
       { keys: ["+"], action: "Zoom in" },
       { keys: ["-"], action: "Zoom out" },
       { keys: ["0"], action: "Reset zoom" },
