@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { crawlTree, MAX_DEPTH, MAX_PAGES } from "./crawl";
-import { diffTrees } from "./treeDiff";
+import { diffTrees, type TreeDiff } from "./treeDiff";
 import type { TreeEntry } from "./types";
 import { emailShell, escapeHtml } from "./emailTemplate";
 import { effectivePlan, type Plan } from "./plans";
@@ -37,6 +37,8 @@ interface IndexChange {
   url: string;
   added: string[];
   removed: string[];
+  /** Files on both sides whose size or last-modified date differs (T-423). */
+  modified: string[];
 }
 
 /**
@@ -92,6 +94,17 @@ async function buildPlanMap(supabase: SupabaseClient): Promise<Map<string, strin
   return planById;
 }
 
+/**
+ * Does this crawl differ in a way the digest reports? Added, removed and
+ * modified all count: a modified-only night is exactly the update studios
+ * watch for, and it used to mail nothing (T-423).
+ */
+export function digestHasChanges(
+  diff: Pick<TreeDiff, "added" | "removed" | "modified">,
+): boolean {
+  return diff.added.length > 0 || diff.removed.length > 0 || diff.modified.length > 0;
+}
+
 /** Crawl every watched row, diff against its baseline, update the baseline,
  *  and group the non-empty changes per user. */
 async function collectChangesByUser(
@@ -110,10 +123,18 @@ async function collectChangesByUser(
       .update({ last_tree: tree, last_crawled_at: new Date().toISOString() })
       .eq("id", row.id);
 
-    if (diff.added.length === 0 && diff.removed.length === 0) continue;
+    // A file re-exported in place is a change too: same path, different size
+    // or date. Without `modified` in the guard the digest stayed silent for
+    // exactly the update studios watch for (T-423).
+    if (!digestHasChanges(diff)) continue;
 
     const list = changesByUser.get(row.user_id) ?? [];
-    list.push({ url: row.url, added: diff.added, removed: diff.removed });
+    list.push({
+      url: row.url,
+      added: diff.added,
+      removed: diff.removed,
+      modified: diff.modified,
+    });
     changesByUser.set(row.user_id, list);
   }
 
@@ -162,29 +183,38 @@ export async function runWatchDigest(): Promise<{ users: number; emails: number 
 }
 
 /** Totals shown in the digest header/subject. */
-function digestCounts(changes: IndexChange[]): { totalAdded: number; totalRemoved: number } {
+function digestCounts(changes: IndexChange[]): {
+  totalAdded: number;
+  totalRemoved: number;
+  totalModified: number;
+} {
   return {
     totalAdded: changes.reduce((n, c) => n + c.added.length, 0),
     totalRemoved: changes.reduce((n, c) => n + c.removed.length, 0),
+    totalModified: changes.reduce((n, c) => n + c.modified.length, 0),
   };
 }
 
 /** HTML body of the consolidated digest email (pure). */
 export function digestHtml(changes: IndexChange[]): string {
-  const { totalAdded, totalRemoved } = digestCounts(changes);
+  const { totalAdded, totalRemoved, totalModified } = digestCounts(changes);
 
   const sections = changes
     .map((c) => {
       const added = c.added.slice(0, MAX_ITEMS_PER_INDEX);
       const removed = c.removed.slice(0, MAX_ITEMS_PER_INDEX);
+      const modified = c.modified.slice(0, MAX_ITEMS_PER_INDEX);
       const addedMore = c.added.length - added.length;
       const removedMore = c.removed.length - removed.length;
+      const modifiedMore = c.modified.length - modified.length;
       const rows = [
         ...added.map((p) => `<li style="color:#51cf66;">+ ${escapeHtml(p)}</li>`),
         ...removed.map((p) => `<li style="color:#ff6b6b;">− ${escapeHtml(p)}</li>`),
+        ...modified.map((p) => `<li style="color:#fcc419;">~ ${escapeHtml(p)}</li>`),
       ];
       if (addedMore > 0) rows.push(`<li style="color:#868e96;">… and ${addedMore} more added</li>`);
       if (removedMore > 0) rows.push(`<li style="color:#868e96;">… and ${removedMore} more removed</li>`);
+      if (modifiedMore > 0) rows.push(`<li style="color:#868e96;">… and ${modifiedMore} more modified</li>`);
       return `
         <div style="margin:0 0 24px;">
           <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#f8f9fa;word-break:break-all;">${escapeHtml(c.url)}</p>
@@ -195,7 +225,7 @@ export function digestHtml(changes: IndexChange[]): string {
     })
     .join("");
 
-  const intro = `<strong style="color:#f8f9fa;">${totalAdded}</strong> added · <strong style="color:#f8f9fa;">${totalRemoved}</strong> removed across ${changes.length} watched index${changes.length === 1 ? "" : "es"}.`;
+  const intro = `<strong style="color:#f8f9fa;">${totalAdded}</strong> added · <strong style="color:#f8f9fa;">${totalRemoved}</strong> removed · <strong style="color:#f8f9fa;">${totalModified}</strong> modified across ${changes.length} watched index${changes.length === 1 ? "" : "es"}.`;
 
   return emailShell({
     preheader: intro,
@@ -208,9 +238,16 @@ export function digestHtml(changes: IndexChange[]): string {
 
 /** Plain-text body of the consolidated digest email (pure). */
 export function digestText(changes: IndexChange[]): string {
-  const { totalAdded, totalRemoved } = digestCounts(changes);
-  return `Daily directory changes\n\n${totalAdded} added · ${totalRemoved} removed across ${changes.length} watched index${changes.length === 1 ? "" : "es"}.\n\n${changes
-    .map((c) => `${c.url}\n${[...c.added.map((p) => `+ ${p}`), ...c.removed.map((p) => `- ${p}`)].join("\n")}`)
+  const { totalAdded, totalRemoved, totalModified } = digestCounts(changes);
+  return `Daily directory changes\n\n${totalAdded} added · ${totalRemoved} removed · ${totalModified} modified across ${changes.length} watched index${changes.length === 1 ? "" : "es"}.\n\n${changes
+    .map(
+      (c) =>
+        `${c.url}\n${[
+          ...c.added.map((p) => `+ ${p}`),
+          ...c.removed.map((p) => `- ${p}`),
+          ...c.modified.map((p) => `~ ${p}`),
+        ].join("\n")}`,
+    )
     .join("\n\n")}`;
 }
 
@@ -222,13 +259,13 @@ async function sendDigest(email: string, changes: IndexChange[]): Promise<boolea
     return false;
   }
   const resend = new Resend(resendKey);
-  const { totalAdded, totalRemoved } = digestCounts(changes);
+  const { totalAdded, totalRemoved, totalModified } = digestCounts(changes);
 
   try {
     await resend.emails.send({
       from: FROM_EMAIL,
       to: [email],
-      subject: `fewer digest: ${totalAdded} added, ${totalRemoved} removed`,
+      subject: `fewer digest: ${totalAdded} added, ${totalRemoved} removed, ${totalModified} modified`,
       html: digestHtml(changes),
       text: digestText(changes),
     });

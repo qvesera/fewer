@@ -12,7 +12,9 @@ Fewer can watch the public file indexes you import and email you a daily digest 
 1. Import a public file index URL (Apache or nginx auto-index).
 2. Toggle **Watch for changes** on when you import it.
 3. Fewer crawls every watched index each night at **23:59**.
-4. If anything changed, you get **one consolidated email** the next morning with the additions and removals. No changes, no email.
+4. If anything changed, you get **one consolidated email** the next morning with the additions, removals and modified files. No changes, no email.
+
+A file counts as **modified** when the same path comes back with a different reported size or last-modified date (a re-export in place). Fewer compares the listing only, it never reads file contents.
 
 Watching requires a Pro account and only works for public file index URLs (not GitHub repositories).
 
