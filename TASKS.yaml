@@ -190,7 +190,7 @@ tasks:
   session_count: 1
 - id: "T-007"
   title: "Diff v2 with change detection"
-  status: "triaged"
+  status: "done"
   type: "feat"
   area: "import"
   tier: 1
@@ -208,9 +208,15 @@ tasks:
   assignee: "qvesera"
   created_at: "2026-09-24T20:47:11Z"
   notes: ["2027-01-01T06:42:08Z · decomposed at pickup: 007a watch digest reads modified (180m), 007b mtime + renamed (720m); estimate revised from the todo-tier 2400m because diffTrees already computes modified"]
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2027-01-01T16:06:25Z"
+    end: "2027-01-01T16:07:25Z"
+    measured: true
+    note: "Umbrella closed: both children shipped (T-423 PR #967, T-424 PR #968)."
+    proof: ["#967 #968"]
+    effort: null
+  spent_min: 1
+  session_count: 1
 - id: "T-008"
   title: "Raise depth cap + add node budget"
   status: "backlog"
@@ -12452,7 +12458,7 @@ tasks:
   session_count: 1
 - id: "T-423"
   title: "Watch digest reports modified files"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "import"
   tier: 2
@@ -12481,7 +12487,7 @@ tasks:
   session_count: 1
 - id: "T-424"
   title: "TreeEntry.mtime, autoindex dates and the renamed heuristic in diffTrees"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "import"
   tier: 2
