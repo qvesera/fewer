@@ -12423,14 +12423,14 @@ tasks:
   session_count: 1
 - id: "T-422"
   title: "autoOrganize e2e: seed readiness reads the culled DOM instead of the store"
-  status: "triaged"
+  status: "review"
   type: "fix"
   area: "testing"
   tier: 2
   estimate_min: 30
   estimate_basis: "cli"
   issue: null
-  pr: null
+  pr: 963
   internal: true
   milestone: null
   blocked_by: []
