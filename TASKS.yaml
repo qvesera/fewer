@@ -12421,3 +12421,32 @@ tasks:
     effort: {commits: 1, files: 2, insertions: 3, deletions: 1}
   spent_min: 2
   session_count: 1
+- id: "T-422"
+  title: "autoOrganize e2e: seed readiness reads the culled DOM instead of the store"
+  status: "review"
+  type: "fix"
+  area: "testing"
+  tier: 2
+  estimate_min: 30
+  estimate_basis: "cli"
+  issue: null
+  pr: 963
+  internal: true
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2027-01-01T06:18:42Z"
+  notes: []
+  sessions:
+  - start: "2027-01-01T06:20:40Z"
+    end: "2027-01-01T06:26:15Z"
+    measured: true
+    note: "e2e gate reads the store; measured 12/12 culled-DOM zero-count with viewport left on the sample fit"
+    proof: ["5fc9ebcd"]
+    effort: {commits: 1, files: 1, insertions: 12, deletions: 1}
+  spent_min: 6
+  session_count: 1
