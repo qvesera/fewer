@@ -104,6 +104,9 @@ async function attachEntries(
         name: entry.name,
         type: "file",
         size: entry.size,
+        // Files only (T-424): folders are never `modified` in the 8-state
+        // compare, so their date would only grow the stored baseline.
+        mtime: entry.mtime,
         webUrl,
       });
       continue;

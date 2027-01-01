@@ -79,7 +79,11 @@ test("crawlTree sorts folders first and links files to their item URL", async ()
   const file = tree.children!.find((c) => c.name === "a.txt")!;
   expect(file.type).toBe("file");
   expect(file.size).toBe(1024);
+  // The listing's date column lands on the file leaf (T-424).
+  expect(file.mtime).toBe(Date.UTC(2026, 5, 10, 14, 8));
   expect(file.webUrl).toBe("https://x/root/a.txt");
+  // Folders keep no date: they are never `modified` in the compare.
+  expect(tree.children!.find((c) => c.name === "Alpha")!.mtime).toBeUndefined();
   expect(tree.children!.find((c) => c.name === "Alpha")!.webUrl).toBe("https://x/root/Alpha/");
 });
 

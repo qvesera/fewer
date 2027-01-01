@@ -15,6 +15,8 @@ export interface AutoIndexEntry {
   name: string;
   type: "folder" | "file";
   size?: number;
+  /** Last-modified time from the listing's date column, epoch ms in UTC (T-424). */
+  mtime?: number;
 }
 
 const SIZE_RE = /([\d.]+)\s*([KMGTP]?)(?:i?B)?/i;
@@ -22,6 +24,52 @@ const SIZE_RE = /([\d.]+)\s*([KMGTP]?)(?:i?B)?/i;
 /** Binary unit → exponent. `T` and `P` matter: a 2.0T entry in an auto-index
  *  listing used to parse as 2 bytes (T-271). */
 const UNIT_EXPONENT: Record<string, number> = { "": 0, K: 1, M: 2, G: 3, T: 4, P: 5 };
+
+/** Apache: `2026-06-10 14:08`, also tolerates seconds and a `T` separator. */
+const APACHE_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/;
+
+/** nginx: `12-Sep-2025 14:52`. */
+const NGINX_DATE_RE = /^(\d{1,2})-([A-Za-z]{3})-(\d{4}) (\d{2}):(\d{2})$/;
+
+const MONTHS: Record<string, number> = {
+  jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+  jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+};
+
+/**
+ * Parse one date token to epoch ms. Listings carry no timezone, so it is read
+ * as UTC: the same page then yields the same number on every crawl, which is
+ * what makes the diff stable (T-424).
+ */
+function parseDateToken(raw: string): number | undefined {
+  const apache = raw.match(APACHE_DATE_RE);
+  if (apache) {
+    const [, y, mo, d, h, mi, s] = apache;
+    return Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), s ? Number(s) : 0);
+  }
+  const nginx = raw.match(NGINX_DATE_RE);
+  if (nginx) {
+    const [, d, mon, y, h, mi] = nginx;
+    const month = MONTHS[mon!.toLowerCase()];
+    if (month === undefined) return undefined;
+    return Date.UTC(Number(y), month, Number(d), Number(h), Number(mi));
+  }
+  return undefined;
+}
+
+/**
+ * Date column (e.g. `2026-06-10 14:08`) from the columns following an anchor.
+ * Kept out of the size lookup, which skips tokens containing `-` for exactly
+ * this reason.
+ */
+function dateFromColumns(rest: string): number | undefined {
+  const tokens = rest.split(/\s{2,}|\t/).map((t) => t.trim()).filter(Boolean);
+  for (const token of tokens) {
+    const mtime = parseDateToken(token);
+    if (mtime !== undefined) return mtime;
+  }
+  return undefined;
+}
 
 function parseSize(raw: string): number | undefined {
   const m = raw.match(SIZE_RE);
@@ -58,6 +106,7 @@ function anchorToEntry(href: string, inner: string, rest: string): AutoIndexEntr
     name,
     type: isDir ? "folder" : "file",
     size: isDir || !rest ? undefined : sizeFromColumns(rest),
+    mtime: rest ? dateFromColumns(rest) : undefined,
   };
 }
 

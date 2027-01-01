@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Watch digest emails now report modified files (a path re-exported in place), not just additions and removals
+- Change detection now reads the last-modified date from auto-index listings, so a file re-exported in place with an unchanged byte size counts as modified instead of no change
 
 ## [0.14.0] - 2026-12-31
 

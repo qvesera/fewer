@@ -12481,24 +12481,30 @@ tasks:
   session_count: 1
 - id: "T-424"
   title: "TreeEntry.mtime, autoindex dates and the renamed heuristic in diffTrees"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "import"
   tier: 2
   estimate_min: 720
   estimate_basis: "cli"
   issue: 965
-  pr: null
+  pr: 968
   internal: false
   milestone: null
   blocked_by: []
   parent: "T-007"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2027-01-01T06:44:11Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2027-01-01T12:13:24Z"
+    end: "2027-01-01T12:17:32Z"
+    measured: true
+    note: "mtime plumbed from autoindex to crawl to TreeEntry; diffTrees reads it for modified and pairs renames 1:1 by size+date. PR #968."
+    proof: ["3c525553", "e075813b", "#968"]
+    effort: {commits: 2, files: 9, insertions: 274, deletions: 25}
+  spent_min: 4
+  session_count: 1

@@ -118,3 +118,86 @@ describe("diffTrees: 8-state compare model", () => {
     expect(b.states.get("r/x")).toBe("same");
   });
 });
+
+// T-424: the compare also reads the reported last-modified date, and pairs
+// what looks like one file renamed.
+const stamped = (name: string, size: number, mtime: number): TreeEntry => ({
+  name,
+  type: "file",
+  size,
+  mtime,
+});
+
+describe("diffTrees: mtime and the rename heuristic (T-424)", () => {
+  test("a date change with the same size is a modification", () => {
+    const diff = diffTrees(
+      folder("r", [stamped("a.exr", 10, 1000)]),
+      folder("r", [stamped("a.exr", 10, 2000)]),
+    );
+    expect(diff.states.get("r/a.exr")).toBe("modified");
+    expect(diff.modified).toEqual(["r/a.exr"]);
+  });
+
+  test("a size change with the same date is still a modification", () => {
+    const diff = diffTrees(
+      folder("r", [stamped("a.exr", 10, 1000)]),
+      folder("r", [stamped("a.exr", 12, 1000)]),
+    );
+    expect(diff.modified).toEqual(["r/a.exr"]);
+  });
+
+  test("a date on one side only proves nothing (old baselines carry no mtime)", () => {
+    const diff = diffTrees(
+      folder("r", [file("a.exr", 10)]),
+      folder("r", [stamped("a.exr", 10, 2000)]),
+    );
+    expect(diff.states.get("r/a.exr")).toBe("same");
+    expect(diff.modified).toEqual([]);
+  });
+
+  test("identical size and date across a new name pairs as a rename", () => {
+    const diff = diffTrees(
+      folder("r", [stamped("old.exr", 10, 1000)]),
+      folder("r", [stamped("new.exr", 10, 1000)]),
+    );
+    expect(diff.renamed).toEqual([{ from: "r/old.exr", to: "r/new.exr" }]);
+    // A pairing, not a state: both paths keep their own state and list entry.
+    expect(diff.states.get("r/old.exr")).toBe("removed-file");
+    expect(diff.states.get("r/new.exr")).toBe("added-file");
+    expect(diff.removed).toEqual(["r/old.exr"]);
+    expect(diff.added).toEqual(["r/new.exr"]);
+    expect(diff.modified).toEqual([]);
+  });
+
+  test("a move to another folder under the same name is not a rename", () => {
+    const diff = diffTrees(
+      folder("r", [folder("a", [stamped("x.exr", 10, 1000)])]),
+      folder("r", [folder("b", [stamped("x.exr", 10, 1000)])]),
+    );
+    expect(diff.renamed).toEqual([]);
+  });
+
+  test("an ambiguous signature claims no rename", () => {
+    const diff = diffTrees(
+      folder("r", [stamped("a.exr", 10, 1000), stamped("b.exr", 10, 1000)]),
+      folder("r", [stamped("c.exr", 10, 1000)]),
+    );
+    expect(diff.renamed).toEqual([]);
+  });
+
+  test("no date means no rename, however well the sizes match", () => {
+    const diff = diffTrees(
+      folder("r", [file("old.exr", 10)]),
+      folder("r", [file("new.exr", 10)]),
+    );
+    expect(diff.renamed).toEqual([]);
+  });
+
+  test("sizes differ, dates match: no rename, the paths stay add and remove", () => {
+    const diff = diffTrees(
+      folder("r", [stamped("old.exr", 10, 1000)]),
+      folder("r", [stamped("new.exr", 11, 1000)]),
+    );
+    expect(diff.renamed).toEqual([]);
+  });
+});

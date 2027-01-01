@@ -206,6 +206,13 @@ export interface TreeEntry {
   name: string;
   type: EntryType;
   size?: number;
+  /**
+   * Last-modified time in epoch milliseconds (UTC), when the source reports one
+   * (T-424): the auto-index crawl reads the listing's date column, the
+   * server-side walk could take it from stat. Absent means unknown, and
+   * diffTrees never claims a change from a date only one side carries.
+   */
+  mtime?: number;
   children?: TreeEntry[];
   /** Set on a synthetic entry that stands for a whole frame sequence (T-004). */
   frames?: FrameSequence;
