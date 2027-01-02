@@ -1,6 +1,6 @@
 "use client";
 
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useGraphStore } from "@/store/graphStore";
 import {
   Keyboard,
@@ -210,7 +210,7 @@ export function ShortcutsDialog() {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="overflow-y-auto pr-1 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6">
+        <DialogBody className="pr-1 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6">
           {SHORTCUT_GROUPS.map((group) => (
             <div key={group.title} className="flex flex-col gap-2">
               <h3 className="text-xs font-bold uppercase tracking-widest text-primary/80 border-b border-border/40 pb-1 mb-1">
@@ -225,7 +225,7 @@ export function ShortcutsDialog() {
               </div>
             </div>
           ))}
-        </div>
+        </DialogBody>
       </DialogContent>
     </Dialog>
   );

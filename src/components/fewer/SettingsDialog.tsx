@@ -6,6 +6,7 @@ import { useGraphStore } from "@/store/graphStore";
 import { useActiveLeaf } from "@/hooks/use-active-leaf";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,  DialogHeader,
   DialogTitle,
@@ -2067,7 +2068,7 @@ export function SettingsDialog() {
             </TabsList>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+          <DialogBody>
             {tabs.map((id) => (
               <TabsContent key={id} value={id} className="m-0">
                 {id === "account" && <AccountTab />}
@@ -2080,7 +2081,7 @@ export function SettingsDialog() {
                 {id === "help" && <HelpTab />}
               </TabsContent>
             ))}
-          </div>
+          </DialogBody>
         </Tabs>
       </DialogContent>
     </Dialog>

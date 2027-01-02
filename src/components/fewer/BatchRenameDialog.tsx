@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -41,8 +41,13 @@ export function BatchRenameDialog() {
 
   // Capture the ids at open time: the menu selection is what the user acts on.
   const [ids, setIds] = useState<string[]>([]);
+  const findRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (open) setIds(useGraphStore.getState().selectedNodeIds);
+    if (!open) return;
+    setIds(useGraphStore.getState().selectedNodeIds);
+    // Land the caret in Find so the dialog opens ready to type (T-434).
+    const t = setTimeout(() => findRef.current?.focus(), 50);
+    return () => clearTimeout(t);
   }, [open]);
 
   const nodes = useGraphStore((s) => s.nodes);
@@ -103,7 +108,7 @@ export function BatchRenameDialog() {
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="batch-find">Find</Label>
-              <Input id="batch-find" value={find} onChange={(e) => setFind(e.target.value)} placeholder="text to replace" />
+              <Input ref={findRef} id="batch-find" value={find} onChange={(e) => setFind(e.target.value)} placeholder="text to replace" />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="batch-replace">Replace with</Label>
