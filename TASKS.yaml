@@ -12546,7 +12546,7 @@ tasks:
   estimate_min: 180
   estimate_basis: "cli"
   issue: 971
-  pr: null
+  pr: 978
   internal: false
   milestone: null
   blocked_by: []
@@ -12626,27 +12626,39 @@ tasks:
   session_count: 0
 - id: "T-429"
   title: "Beginner UI 3/4: copy and density pass (one-line info, More options fold, sidebar order)"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 1
   estimate_min: 420
   estimate_basis: "cli"
   issue: 974
-  pr: null
+  pr: 980
   internal: false
   milestone: null
   blocked_by: []
   parent: "T-425"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2027-01-01T20:49:38Z"
   notes: []
-  sessions: []
+  sessions:
+  - start: "2027-01-01T21:57:53Z"
+    end: "2027-01-01T21:57:54Z"
+    measured: true
+    note: "Copy and density pass rebuilt on the rebased stack: Layout tuning controls under More options, one-line section info tips, sidebar order, shortcuts group split"
+    proof: ["4aad75e1"]
+    effort: {commits: 1, files: 10, insertions: 116, deletions: 65}
+  - start: "2027-01-01T22:12:16Z"
+    end: "2027-01-01T22:12:17Z"
+    measured: true
+    note: "e2e fix: panes.spec opens the Layout More options fold before clicking Sort"
+    proof: ["e05d79e5"]
+    effort: {commits: 1, files: 1, insertions: 3, deletions: 1}
   spent_min: 0
-  session_count: 0
+  session_count: 2
 - id: "T-430"
   title: "Beginner UI 4/4: tutorial revamp (anchored coach marks and a Learn hub)"
   status: "triaged"

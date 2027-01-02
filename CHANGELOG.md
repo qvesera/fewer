@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Watch digest emails now report modified files (a path re-exported in place), not just additions and removals
 - Change detection now reads the last-modified date from auto-index listings, so a file re-exported in place with an unchanged byte size counts as modified instead of no change
 - The first run is one surface: an empty canvas offers Import a folder, Load sample and Take the tour, the blocking welcome dialog and the sidebar Start here card are gone, and the tour starts at its first step instead of a greeting screen
+- The Layout section shows direction, connection style and Organize first and folds Sort, Crown Shyness and Max Depth under More options; sidebar section tips are one line each; the sidebar lists Layout and Graph Stats before Tags and Rules; the shortcuts dialog opens on the six essentials before the rest
 
 ### Fixed
 

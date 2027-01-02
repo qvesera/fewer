@@ -66,11 +66,15 @@ describe("Sidebar rendering", () => {
     // Regression: sort, Crown Shyness and Max Depth used to render only in the
     // dock-area Layout panel, which needs the panel workspace (Pro). With the
     // section left in the sidebar (the default) they were unreachable.
+    // T-429: they now sit one click away, behind More options.
     renderSidebar();
+    expect(screen.getByText("Connection Style")).toBeDefined();
+    expect(screen.getByRole("button", { name: /Organize/ })).toBeDefined();
+    expect(screen.queryByText("Sort")).toBeNull();
+    act(() => screen.getByRole("button", { name: /More options/ }).click());
     expect(screen.getByText("Sort")).toBeDefined();
     expect(screen.getByText("Crown Shyness")).toBeDefined();
     expect(screen.getByText("Max Depth")).toBeDefined();
-    expect(screen.getByRole("button", { name: /Organize/ })).toBeDefined();
   });
 
   test("Tags section hidden when no nodes", () => {
@@ -185,7 +189,7 @@ describe("Sidebar flat sections (T-412)", () => {
     expect(screen.queryByRole("button", { name: "Show all" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Group panels" })).toBeNull();
     const ids = [...container.querySelectorAll("[data-section-id]")].map((el) => el.getAttribute("data-section-id"));
-    expect(ids).toEqual(["file", "directories", "layout", "tags", "rules", "analytics"]);
+    expect(ids).toEqual(["file", "layout", "directories", "analytics", "tags", "rules"]);
   });
 
   test("the Saved section carries Saved Graphs, Gallery and Recently Deleted as tabs", () => {

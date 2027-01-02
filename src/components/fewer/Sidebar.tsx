@@ -147,7 +147,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
         title="Files & Import"
         icon={HardDrive}
         defaultOpen
-        info="Import a folder, an archive, a link or a GitHub repo, add a single file or folder card by hand, clear the canvas, or reopen a recent folder."
+        info="Import a folder, file, link or repo; add cards by hand; clear the canvas."
         {...dragProps("file")}
       >
         <div className="space-y-2.5 w-full min-w-0">
@@ -203,7 +203,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
           title="Saved"
           icon={FolderOpen}
           forceOpen={savedGraphsExpandTrigger}
-          info="Everything you kept, in one place: your saved graphs (save, reopen, rename, share, delete), the community gallery of public graphs and themes, and the canvases you cleared on this device (Recently Deleted)."
+          info="Your saved graphs, the community gallery and cleared canvases."
           {...dragProps("directories")}
         >
           <SavedPanel onRequireAuth={onRequireAuth} focusTrigger={savedGraphsExpandTrigger} />
@@ -217,7 +217,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
       <CollapsibleSection
         title="Layout"
         icon={SlidersHorizontal}
-        info="How the tree flows and orders: vertical (top to bottom), horizontal (left to right), upward or reverse, how connections are drawn (curved, straight or angled), plus the sort order, Crown Shyness spacing and display depth. With several panes open these edit the focused pane only. Organize re-runs the layout with the spacing you have set."
+        info="How the tree flows: direction, connections, order and spacing. Organize re-runs the layout."
         {...dragProps("layout")}
       >
         <LayoutControls />
@@ -232,7 +232,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
         icon={TagIcon}
         badge={tags.length > 0 ? String(tags.length) : undefined}
         defaultOpen={false}
-        info="Tag cards to group work across folders. Click a tag to filter the canvas; add, rename, recolour or delete tags here."
+        info="Tag cards, then click a tag to filter the canvas."
         {...dragProps("tags")}
       >
         <TagsPanel />
@@ -249,7 +249,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
         badge={ruleCount > 0 ? String(ruleCount) : undefined}
         forceOpen={rulesPanelExpandTrigger}
         defaultOpen={false}
-        info="If a card matches a rule, tag it or move it into a folder. Rules are saved to your account and run on this graph when you ask."
+        info="If a card matches a rule, tag it or move it into a folder."
         {...dragProps("rules")}
       >
         <RulesPanel />
@@ -264,7 +264,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
           title="Graph Stats"
           icon={Layers}
           defaultOpen={false}
-          info="What is on the canvas right now and where the bytes are: folders and files, cards by type and tag (click one to filter the focused pane), and the disk-usage ranking with the switch that sizes folder cards by it."
+          info="What is on the canvas and where the bytes are."
           {...dragProps("analytics")}
         >
           <StatsPanel />
@@ -289,7 +289,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
           badge={String(hiddenCount)}
           forceOpen={hiddenPanelExpandTrigger}
           defaultOpen
-          info="Cards hidden from this view. Search them, reveal one at a time, or Reveal All to bring them back."
+          info="Cards hidden from this view: reveal one, or Reveal All."
           {...dragProps("hidden")}
         >
           <HiddenNodesPanel />
