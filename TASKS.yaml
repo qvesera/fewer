@@ -12771,27 +12771,33 @@ tasks:
   session_count: 1
 - id: "T-434"
   title: "Dialog pass 2/5: one dialog frame (DialogBody, concentric radii, footer, focus)"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 1
   estimate_min: 420
   estimate_basis: "cli"
   issue: 986
-  pr: null
+  pr: 991
   internal: false
   milestone: null
   blocked_by: []
   parent: "T-432"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2027-01-02T07:19:31Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2027-01-02T07:40:46Z"
+    end: "2027-01-02T07:46:58Z"
+    measured: true
+    note: "One dialog frame: the shell radius is rounded-2xl for all 19 dialogs, a DialogBody primitive owns the scrolling middle and Settings, Shortcuts and Import use it, and Batch rename focuses Find on open; D0 merged as #990, lint/tsc/build, 3032 unit and 448 component tests green"
+    proof: ["4cc2e67f"]
+    effort: {commits: 1, files: 6, insertions: 36, deletions: 11}
+  spent_min: 6
+  session_count: 1
 - id: "T-435"
   title: "Dialog pass 3/5: import flow (optional options step, one Depth card, origin hint)"
   status: "triaged"

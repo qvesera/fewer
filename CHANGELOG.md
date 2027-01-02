@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The first run is one surface: an empty canvas offers Import a folder, Load sample and Take the tour, the blocking welcome dialog and the sidebar Start here card are gone, and the tour starts at its first step instead of a greeting screen
 - The Layout section shows direction, connection style and Organize first and folds Sort, Crown Shyness and Max Depth under More options; sidebar section tips are one line each; the sidebar lists Layout and Graph Stats before Tags and Rules; the shortcuts dialog opens on the six essentials before the rest
 - The guided tour is four steps (load a sample, right-click, search, export) with the card sitting next to the spotlit control instead of the bottom of the screen, selecting a card and viewing shortcuts moved to goals, the goal browser is one searchable list with group headings instead of a screen per group, and a ? button in the top bar opens it
+- Every dialog shares one rounded frame, the Settings, Shortcuts and Import dialogs keep their header and footer fixed while only the middle scrolls (so no double scrollbar), and Batch rename opens with the caret already in Find
 
 ### Fixed
 

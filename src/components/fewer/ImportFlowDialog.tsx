@@ -13,6 +13,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,  DialogFooter,
   DialogHeader,
@@ -320,7 +321,7 @@ function isEditableTarget(el: HTMLElement): boolean {
           </div>
         </DialogHeader>
 
-        <div className="gm-scroll flex-1 overflow-y-auto py-4 pr-1">
+        <DialogBody className="gm-scroll px-0 pr-1 py-4">
           {/* All 3 steps stay mounted; inactive ones are hidden. This keeps
               local source state (e.g. cloud browse position) alive across
               Back navigation. */}
@@ -466,7 +467,7 @@ function isEditableTarget(el: HTMLElement): boolean {
                   : "builds the graph with the options above."}</>}
               </p>
           </div>
-        </div>
+        </DialogBody>
 
         {(step === 2 || step === 3) && (
           <p className="pb-1 text-right text-2xs text-muted-foreground/60">
