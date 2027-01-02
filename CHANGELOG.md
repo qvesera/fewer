@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Sidebar section headers show a visible keyboard focus ring again, small controls in the sidebar and the tutorial card have larger hit areas (section drag grips, the sidebar side toggle, the tutorial minimize and close buttons, the tip dismiss), and the tutorial close button has an accessible name
+- The import dialog's confirm button says Import (Choose folder when the origin is a folder) instead of Browse, the folder note names the same button, a minimized dialog keeps its own name in the pill (two dialogs fell back to Dialog), the dialog drag, minimize and close controls have 40px hit areas, and the Add card and Move dialogs use the shared input with its visible focus ring
 
 ## [0.14.0] - 2026-12-31
 

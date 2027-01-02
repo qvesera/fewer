@@ -312,13 +312,16 @@ export function AuthDialog({ open, onOpenChange, initialReferralCode, initialMod
     return submitSignin(identifier);
   };
 
+  const modeTitle =
+    mode === "signin" ? "Sign in" : mode === "signup" ? "Create account" : mode === "magic" ? "Sign in with a link" : "Reset password";
+
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? onOpenChange(true) : close())}>
-      <DialogContent dialogTitle="Account" className="sm:max-w-sm">
+      <DialogContent dialogTitle={modeTitle} className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {mode === "signin" ? <LogIn className="h-4 w-4 text-primary" /> : mode === "signup" ? <UserPlus className="h-4 w-4 text-primary" /> : mode === "magic" ? <Mail className="h-4 w-4 text-primary" /> : <KeyRound className="h-4 w-4 text-primary" />}
-            {mode === "signin" ? "Sign in" : mode === "signup" ? "Create account" : mode === "magic" ? "Sign in with a link" : "Reset password"}
+            {modeTitle}
           </DialogTitle>
           <DialogDescription>
             {mode === "signin"

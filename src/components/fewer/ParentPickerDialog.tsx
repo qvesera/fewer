@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Folder } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { getDescendants } from "@/lib/fewer/validation";
 import { useGraphStore } from "@/store/graphStore";
@@ -89,12 +90,11 @@ export function ParentPickerDialog() {
           </DialogDescription>
         </DialogHeader>
 
-        <input
+        <Input
           ref={inputRef}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search folders…"
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors border-border focus:border-foreground/40"
         />
 
         <div className="max-h-64 overflow-y-auto rounded-lg border">

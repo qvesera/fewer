@@ -10,7 +10,7 @@ Every source goes through one **3-step import dialog**:
 1. **Origin**: pick where the tree comes from: folder, file, archive, URL, or a linked cloud account
 2. **Options**: the same configuration panel for every origin (depth, hidden files, filters, …)
 3. **Import**: a summary of what will be imported, then **Import** (labelled
-   **Browse** for folders, because pressing it opens your device's folder picker)
+   **Choose folder** for folders, because pressing it opens your device's folder picker)
 
 Press **Enter** to move through the steps. The same dialog is reachable from
 **Import from disk**, **Import from file**, **Import from URL**, and the cloud

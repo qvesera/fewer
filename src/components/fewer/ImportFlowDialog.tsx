@@ -542,7 +542,7 @@ function isEditableTarget(el: HTMLElement): boolean {
                 ) : (
                   <Download className="h-4 w-4" />
                 )}
-                {importing ? "Importing..." : "Browse"}
+                {importing ? "Importing..." : origin === "folder" ? "Choose folder" : "Import"}
               </Button>
             </>
           )}
