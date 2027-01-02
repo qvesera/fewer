@@ -85,7 +85,7 @@ docker run -p 3000:3000 fewer
 
 | Step  | Action                                                                      |
 | ----- | --------------------------------------------------------------------------- |
-| **1** | Click **Load sample project** in the welcome dialog                         |
+| **1** | Click **Load sample** on the empty canvas                               |
 | **2** | Use **arrow keys** (↑↓←→) to navigate the tree                              |
 | **3** | **Right-click** any card for context menu                                   |
 | **4** | Press **Ctrl+I** to see all keyboard shortcuts                              |
@@ -280,7 +280,7 @@ picker). See
 - **Bug report dialog**: structured form with auto-collected diagnostics
 - **Error boundary**: crash recovery with retry/reload UI
 - **Device detection**: mobile/tablet/desktop with responsive sidebar overlay
-- **Flat sidebar**: Files & Import, Saved (Saved Graphs, Gallery and Recently Deleted tabs), Layout, Tags, Rules and Graph Stats sit in one list of collapsible, reorderable sections; an empty canvas shows a Start here card and the sidebar footer replays the tour
+- **Flat sidebar**: Files & Import, Saved (Saved Graphs, Gallery and Recently Deleted tabs), Layout, Tags, Rules and Graph Stats sit in one list of collapsible, reorderable sections; an empty canvas shows the first-run card (Import a folder, Load sample, Take the tour) and the sidebar footer replays the tour
 - **Stats panel**: file/folder counts, total size, by-category breakdown
 
 </details>

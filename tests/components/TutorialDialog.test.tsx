@@ -3,7 +3,7 @@
  * Tests state transitions through the store + portal renders.
  */
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const toast = mock(() => {});
 mock.module("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
@@ -40,10 +40,10 @@ beforeEach(() => { toast.mockClear(); document.body.innerHTML = ""; seedStore();
 afterEach(() => { cleanup(); document.body.innerHTML = ""; });
 
 describe("TutorialDialog rendering", () => {
-  test("renders welcome screen when not dismissed", async () => {
+  test("renders nothing on a fresh first run: the tour starts from the canvas", async () => {
     render(<TutorialDialog />);
     await waitFor(() => {
-      expect(bodyText()).toContain("Start Tutorial");
+      expect(bodyText()).toBe("");
     });
   });
 
@@ -53,37 +53,26 @@ describe("TutorialDialog rendering", () => {
     expect(container.textContent).toBe("");
   });
 
-  test("dismissed + restartKey > 0 → resets and renders", async () => {
+  test("dismissed + restartKey > 0 → resets and renders the first step", async () => {
     seedStore({ tutorialDismissed: true });
     render(<TutorialDialog restartKey={1} />);
     await waitFor(() => {
-      expect(bodyText()).toContain("Start Tutorial");
+      expect(bodyText()).toContain("Load a sample project");
     });
     expect(state().tutorialDismissed).toBe(false);
   });
 });
 
 describe("TutorialDialog actions", () => {
-  test("Explore on my own → dismisses", async () => {
-    render(<TutorialDialog />);
-    await waitFor(() => expect(bodyText()).toContain("Start Tutorial"));
-    clickByText("Explore on my own");
-    expect(state().tutorialDismissed).toBe(true);
-  });
-
-  test("Start Tutorial → shows checklist, Skip tutorial visible", async () => {
-    render(<TutorialDialog />);
-    await waitFor(() => expect(bodyText()).toContain("Start Tutorial"));
-    clickByText("Start Tutorial");
+  test("restartKey > 0 shows the checklist with Skip tutorial", async () => {
+    render(<TutorialDialog restartKey={1} />);
     await waitFor(() => {
       expect(bodyText()).toContain("Skip tutorial");
     });
   });
 
   test("Skip tutorial → dismisses", async () => {
-    render(<TutorialDialog />);
-    await waitFor(() => expect(bodyText()).toContain("Start Tutorial"));
-    clickByText("Start Tutorial");
+    render(<TutorialDialog restartKey={1} />);
     await waitFor(() => expect(bodyText()).toContain("Skip tutorial"));
     clickByText("Skip tutorial");
     expect(state().tutorialDismissed).toBe(true);
@@ -100,7 +89,7 @@ describe("TutorialDialog actions", () => {
 });
 
 describe("TutorialDialog goal browser", () => {
-  const CORE = ["load-sample", "explore-nodes", "right-click", "search", "shortcuts", "export"];
+  const CORE = ["load-sample", "right-click", "search", "export"];
 
   test("resumes at the stored step without the welcome card", async () => {
     seedStore({ tutorialStepId: "search" });
@@ -126,21 +115,24 @@ describe("TutorialDialog goal browser", () => {
     expect(bodyText()).not.toContain("Shape it");
   });
 
-  test("the goals view lists groups, drills into one, and goes back", async () => {
+  test("the goals view is one searchable list with group headings", async () => {
     seedStore({ tutorialBeginnerDone: CORE, tutorialStepId: "export" });
     render(<TutorialDialog />);
     await waitFor(() => expect(bodyText()).toContain("You're set"));
 
     act(() => { clickByText("What else I can do?"); });
     await waitFor(() => expect(bodyText()).toContain("Shape it"));
-    expect(bodyText()).toContain("Edit, organise and export");
+    // Every group is on one screen: no second click to reach a group's rows.
+    expect(bodyText()).toContain("Group cards");
+    expect(bodyText()).toContain("Keep & share");
     expect(bodyText()).not.toContain("0 done");
 
-    act(() => { clickByText("Shape it"); });
-    await waitFor(() => expect(bodyText()).toContain("Group cards"));
-
-    act(() => { clickByText("← Back"); });
-    await waitFor(() => expect(bodyText()).toContain("Keep & share"));
+    // The search field narrows the list.
+    act(() => {
+      fireEvent.change(screen.getByLabelText("Search what you can do"), { target: { value: "theme" } });
+    });
+    await waitFor(() => expect(bodyText()).toContain("Change the theme"));
+    expect(bodyText()).not.toContain("Group cards");
   });
 
   test("a detected goal ticks tutorialGoalsDone, never the core list", async () => {
@@ -181,8 +173,6 @@ describe("TutorialDialog goal browser", () => {
     render(<TutorialDialog />);
     await waitFor(() => expect(bodyText()).toContain("You're set"));
     act(() => { clickByText("What else I can do?"); });
-    await waitFor(() => expect(bodyText()).toContain("Shape it"));
-    act(() => { clickByText("Shape it"); });
     await waitFor(() => expect(bodyText()).toContain("Group cards"));
     expect(bodyText()).not.toContain("Tag a card");
   });
@@ -206,14 +196,14 @@ describe("TutorialDialog goal browser", () => {
       { timeout: 2000 },
     );
     await waitFor(
-      () => expect(state().tutorialStepId).toBe("explore-nodes"),
+      () => expect(state().tutorialStepId).toBe("right-click"),
       { timeout: 2500 },
     );
   });
 });
 
 describe("TutorialDialog yields to panels it does not own", () => {
-  const CORE = ["load-sample", "explore-nodes", "right-click", "search", "shortcuts", "export"];
+  const CORE = ["load-sample", "right-click", "search", "export"];
   const card = () => document.querySelector("[data-tutorial-card]");
 
   test("hides while a tracked dialog is open and comes back when it closes", async () => {
@@ -242,8 +232,6 @@ describe("TutorialDialog yields to panels it does not own", () => {
     await waitFor(() => expect(bodyText()).toContain("You're set"));
 
     act(() => { clickByText("What else I can do?"); });
-    await waitFor(() => expect(bodyText()).toContain("Shape it"));
-    act(() => { clickByText("Shape it"); });
     await waitFor(() => expect(bodyText()).toContain("Open your own data"));
 
     act(() => { clickByText("Open your own data"); });
@@ -279,10 +267,6 @@ describe("TutorialDialog yields to panels it does not own", () => {
 
     act(() => { clickByText("What else I can do?"); });
     await waitFor(() => expect(bodyText()).toContain("Shape it"));
-    expect(card()?.className).toContain("max-h-[min(60dvh,520px)]");
-
-    act(() => { clickByText("Shape it"); });
-    await waitFor(() => expect(bodyText()).toContain("Group cards"));
     expect(card()?.className).toContain("max-h-[min(60dvh,520px)]");
   });
 });

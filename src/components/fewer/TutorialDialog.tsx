@@ -9,7 +9,6 @@ import {
   BookOpen,
   GripHorizontal,
   Minus,
-  ChevronRight,
 } from "lucide-react";
 import { MinimizedDialogPill, useDialogDrag } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -21,12 +20,11 @@ import {
   getBeginnerChecklist,
   getGoalGroups,
   type TutorialChecklistItem,
-  type TutorialGroup,
-  type TutorialGroupId,
   type TutorialReveal,
 } from "@/lib/fewer/tutorial";
 import { useDevice } from "@/hooks/use-device";
 import {
+  cardPlacement,
   isStepComplete,
   nextStepId,
   pickSuggestion,
@@ -34,7 +32,6 @@ import {
   shouldAutoDismiss,
 } from "@/lib/fewer/tutorialModel";
 import { useTargetBox } from "@/hooks/use-target-box";
-import { Logo } from "./Logo";
 
 /* -------------------------------------------------------------------------- */
 /*  Checklist item                                                            */
@@ -197,36 +194,6 @@ function GoalRow({
   );
 }
 
-/** One group on the goal browser's first screen. */
-function GroupRow({
-  group,
-  doneCount,
-  onOpen,
-}: {
-  group: TutorialGroup;
-  doneCount: number;
-  onOpen: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex w-full items-center gap-3 rounded-lg border border-current/10 px-2.5 py-2 text-left transition-colors hover:bg-current/5"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block text-xs font-semibold">{group.title}</span>
-        <span className="mt-0.5 block text-2xs opacity-60">{group.blurb}</span>
-      </span>
-      {doneCount > 0 && (
-        <span className="shrink-0 text-2xs tabular-nums opacity-60">
-          {`${doneCount} done`}
-        </span>
-      )}
-      <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" aria-hidden="true" />
-    </button>
-  );
-}
-
 /* -------------------------------------------------------------------------- */
 /*  Portal wrapper: renders children to document.body                        */
 /* -------------------------------------------------------------------------- */
@@ -242,7 +209,7 @@ function Portal({ children }: { children: React.ReactNode }) {
 /*  Main Tutorial Dialog                                                      */
 /* -------------------------------------------------------------------------- */
 
-type TutorialView = "wizard" | "done" | "goals" | "group";
+type TutorialView = "wizard" | "done" | "goals";
 
 export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
   const { isTouch, isMobile } = useDevice();
@@ -261,7 +228,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
   const [minimized, setMinimized] = useState(false);
   const [forceOpen, setForceOpen] = useState(false);
   const [view, setView] = useState<TutorialView>("wizard");
-  const [openGroupId, setOpenGroupId] = useState<TutorialGroupId | null>(null);
+  const [goalQuery, setGoalQuery] = useState("");
   const [goalsBack, setGoalsBack] = useState<"done" | "wizard">("done");
   const [suggestionOffset, setSuggestionOffset] = useState(0);
   const { ref, offset, onDragStart, resetOffset } = useDialogDrag();
@@ -285,11 +252,11 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
     if (restartKey > 0) {
       useGraphStore.getState().resetTutorial();
       setOpen(true);
-      setStarted(false);
+      setStarted(true);
       setMinimized(false);
       setForceOpen(false);
       setView("wizard");
-      setOpenGroupId(null);
+      setGoalQuery("");
       setSuggestionOffset(0);
       resetOffset();
     }
@@ -307,7 +274,6 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
       setStarted(true);
       setGoalsBack(coreNow ? "done" : "wizard");
       setView("goals");
-      setOpenGroupId(null);
     };
     window.addEventListener(FEWER_OPEN_TUTORIAL_GOALS, handleOpenGoals);
     return () => window.removeEventListener(FEWER_OPEN_TUTORIAL_GOALS, handleOpenGoals);
@@ -340,7 +306,6 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
   }, [basics, allGoalItems]);
 
   const resuming = tutorialStepId !== null || doneList.length > 0;
-  const showWelcome = !started && !resuming;
 
   const currentId = resolveStartStep(basics, tutorialStepId, doneList);
   const stepIndex = Math.max(0, basics.findIndex((i) => i.id === currentId));
@@ -348,29 +313,43 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
   const coreDone = basics.every((i) => doneList.includes(i.id));
   const doneCount = basics.filter((i) => doneList.includes(i.id)).length;
 
-  const openGroup = groups.find((g) => g.id === openGroupId) ?? null;
   const activeView: TutorialView =
-    view === "goals"
-      ? "goals"
-      : view === "group" && openGroup
-        ? "group"
-        : coreDone
-          ? "done"
-          : "wizard";
+    view === "goals" ? "goals" : coreDone ? "done" : "wizard";
 
   const suggestion = pickSuggestion(allGoalItems, goalsDone, suggestionOffset);
 
+  // One searchable list: a group is a heading, not another screen to click through.
+  const query = goalQuery.trim().toLowerCase();
+  const visibleGroups = useMemo(() => {
+    if (!query) return groups;
+    return groups
+      .map((group) => ({
+        ...group,
+        items: group.items.filter((item) =>
+          `${item.label} ${item.description}`.toLowerCase().includes(query),
+        ),
+      }))
+      .filter((group) => group.items.length > 0);
+  }, [groups, query]);
+
   const openGoals = (back: "done" | "wizard") => {
     setGoalsBack(back);
-    setOpenGroupId(null);
+    setGoalQuery("");
     setView("goals");
   };
 
   // Spotlight on the current step's control, when it is on screen.
   const box = useTargetBox(
-    showWelcome || activeView !== "wizard" || minimized ? null : current?.targetSelector,
+    activeView !== "wizard" || minimized ? null : current?.targetSelector,
     true,
   );
+
+  // Anchor the card to the spotlit control when there is one; the bottom-centre
+  // card stays the fallback (no selector, a target off screen, the goal browser).
+  const placement =
+    activeView === "wizard" && box && typeof window !== "undefined"
+      ? cardPlacement(box, { width: window.innerWidth, height: window.innerHeight })
+      : null;
 
   const manualNavAtRef = useRef(0);
   const prevDoneRef = useRef<string[]>([]);
@@ -379,7 +358,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
   useEffect(() => {
     const prev = prevDoneRef.current;
     prevDoneRef.current = doneList;
-    if (showWelcome || activeView !== "wizard") return;
+    if (activeView !== "wizard") return;
     if (!current) return;
     const justDone = doneList.includes(current.id) && !prev.includes(current.id);
     if (!justDone) return;
@@ -390,16 +369,12 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
       useGraphStore.getState().setTutorialStepId(next);
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [doneList, current, basics, activeView, showWelcome]);
+  }, [doneList, current, basics, activeView]);
 
   const handleDismiss = () => {
     useGraphStore.getState().setTutorialDismissed();
     setOpen(false);
     setForceOpen(false);
-  };
-
-  const handleStart = () => {
-    setStarted(true);
   };
 
   const handleMarkDone = (id: string) => {
@@ -449,113 +424,11 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
     );
   }
 
-  /* ── Welcome screen ── */
-  if (showWelcome) {
-    return (
-      <Portal>
-        <style suppressHydrationWarning>{DEMO_KEYFRAMES}</style>
-        <div
-          className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-md p-4"
-          // Parent `body` gets `pointer-events: none` while any Radix modal
-          // dialog is open (outside-click shielding). This portal lives
-          // outside that tree, so re-enable clicks to keep z + click priority
-          // identical.
-          style={{ pointerEvents: "auto" }}
-        >
-  <div
-    ref={ref}
-    className="w-full max-w-[380px] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-3xl border border-primary/40 bg-card/90 p-6 shadow-2xl shadow-primary/25 backdrop-blur-2xl transition-all animate-in fade-in zoom-in-95 duration-200"
-    style={offset ? { transform: `translate(${offset.x}px, ${offset.y}px)` } : undefined}
-  >
-    
-    {/* Header & Logo */}
-    <div className="flex items-start justify-between gap-3 mb-4">
-      <Logo size={44} showText className="[&>img]:shadow-lg [&>img]:shadow-orange-500/20" />
-      {/* A welcome card covering a small viewport is a wall: let it be moved
-          out of the way or tucked into the pill, like the checklist card. */}
-      <div className="flex shrink-0 items-center gap-0.5">
-        <button
-          type="button"
-          onPointerDown={onDragStart}
-          aria-label="Drag tutorial to move it"
-          title="Drag to move"
-          className="cursor-grab touch-none rounded p-1.5 text-muted-foreground/40 transition-colors hover:text-muted-foreground active:cursor-grabbing"
-        >
-          <GripHorizontal className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setOpen(false);
-            setMinimized(true);
-          }}
-          aria-label="Minimize tutorial"
-          title="Minimize"
-          className="rounded p-1.5 text-muted-foreground/40 transition-colors hover:text-foreground"
-        >
-          <Minus className="h-4 w-4" />
-        </button>
-      </div>
-    </div>
-
-    {/* Body Text */}
-    <p className="text-sm leading-relaxed text-foreground mb-3">
-      See a folder as a graph: every file and subfolder on one canvas.
-    </p>
-    <ul className="mb-4 space-y-1.5 text-xs leading-relaxed text-muted-foreground">
-      <li><span className="font-medium text-foreground">Open it:</span> a folder, a file, a URL or an archive, then search and zoom.</li>
-      <li><span className="font-medium text-foreground">Shape it:</span> rename, group, tag and reflow the layout.</li>
-      <li><span className="font-medium text-foreground">Keep it:</span> export as image, script or data, save it, or share a link.</li>
-    </ul>
-    <p className="mb-5 text-2xs leading-relaxed text-muted-foreground/80">
-      Nothing is uploaded unless you pick a cloud source or sign in.
-    </p>
-
-    {/* Actions */}
-    <div className="space-y-2.5">
-      <Button
-        type="button"
-        onClick={handleStart}
-        size="sm"
-        className="w-full h-10 rounded-xl gap-2 bg-gradient-to-r from-primary to-primary font-medium text-primary-foreground shadow-md shadow-orange-500/15 hover:opacity-90 active:scale-[0.96] transition-[colors,transform]"
-      >
-        <BookOpen className="h-4 w-4" />
-        Start Tutorial
-      </Button>
-
-      <button
-        type="button"
-        onClick={handleDismiss}
-        className="w-full py-1 text-xs text-muted-foreground/70 hover:text-foreground font-medium transition-colors text-center"
-      >
-        Explore on my own
-      </button>
-
-      <button
-        type="button"
-        onClick={() => {
-          setStarted(true);
-          openGoals("wizard");
-        }}
-        className="block w-full py-1 text-center text-2xs text-muted-foreground/60 hover:text-foreground transition-colors"
-      >
-        Already know the basics? What else I can do
-      </button>
-
-      <a
-        href="/docs"
-        target="_blank"
-        rel="noreferrer"
-        className="block w-full text-center text-2xs text-muted-foreground/60 hover:text-foreground transition-colors"
-      >
-        Read the docs
-      </a>
-    </div>
-
-  </div>
-</div>
-      </Portal>
-    );
+  // The tour shows only once the visitor starts it (the empty-canvas card, the
+  // sidebar link) or there is progress to resume. There is no blocking welcome
+  // screen: the first-run surface is the canvas itself.
+  if (!started && !resuming) {
+    return null;
   }
 
   /* ── Tour card / completion ── */
@@ -566,7 +439,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
       {box && !coreDone && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed z-[39] rounded-xl border-2 border-primary ring-4 ring-primary/25 transition-all duration-200 motion-safe:animate-pulse"
+          className="pointer-events-none fixed z-[39] rounded-xl border-2 border-primary ring-4 ring-primary/25 transition-[left,top,width,height] duration-200 motion-safe:animate-pulse"
           style={{
             left: box.left - 4,
             top: box.top - 4,
@@ -579,10 +452,13 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
       <div
         data-tutorial-card=""
         className={cn(
-          "fixed bottom-5 left-1/2 -translate-x-1/2 w-[calc(100vw-2rem)] sm:w-[400px] overflow-y-auto overscroll-contain rounded-2xl border border-primary/50 p-4 shadow-2xl shadow-primary/25 backdrop-blur-xl animate-[tutorial-pop-in_0.45s_cubic-bezier(0.16,1,0.3,1)]",
+          "fixed overflow-y-auto overscroll-contain rounded-2xl border border-primary/50 p-4 shadow-2xl shadow-primary/25 backdrop-blur-xl animate-[tutorial-pop-in_0.45s_cubic-bezier(0.16,1,0.3,1)]",
+          placement
+            ? ""
+            : "bottom-5 left-1/2 -translate-x-1/2 w-[calc(100vw-2rem)] sm:w-[400px]",
           // The goal browser is a list, not a step: cap it so it stays a card
           // instead of a full-height slab over the canvas.
-          activeView === "goals" || activeView === "group"
+          activeView === "goals"
             ? "max-h-[min(60dvh,520px)]"
             : "max-h-[calc(100dvh-2.5rem)]",
           darkCard ? "bg-zinc-950/95 text-zinc-100" : "bg-white/95 text-zinc-900",
@@ -592,11 +468,12 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
           // untracked dialog still paints over the card.
           zIndex: 40,
           pointerEvents: "auto",
+          ...(placement ?? {}),
           transform: offset ? `translate(${offset.x}px, ${offset.y}px)` : undefined,
         }}
         ref={ref}
       >
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between gap-2 mb-3">
           <div
             className="flex items-center gap-2 cursor-grab touch-none select-none active:cursor-grabbing"
             onPointerDown={onDragStart}
@@ -617,7 +494,7 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
               setOpen(false)
               setMinimized(true)
             }}
-            className="rounded p-1 text-current opacity-40 transition-opacity hover:opacity-100"
+            className="rounded p-2.5 min-hit text-current opacity-40 transition-opacity hover:opacity-100"
             title="Minimize"
           >
             <Minus className="h-3 w-3" />
@@ -625,7 +502,9 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
           <button
             type="button"
             onClick={handleDismiss}
-            className="rounded p-1 text-current opacity-40 transition-opacity hover:opacity-100"
+            className="rounded p-2.5 min-hit text-current opacity-40 transition-opacity hover:opacity-100"
+            aria-label="Close tutorial"
+            title="Close"
           >
             <X className="h-3 w-3" />
           </button>
@@ -721,64 +600,58 @@ export function TutorialDialog({ restartKey = 0 }: { restartKey?: number }) {
         )}
 
         {activeView === "goals" && (
-          /* ── Goal browser: group list ── */
-          <div className="space-y-3" aria-live="polite">
-            <button
-              type="button"
-              onClick={() => setView(goalsBack)}
-              className="text-2xs opacity-60 transition-opacity hover:opacity-100"
-            >
-              ← Back
-            </button>
-            <p className="text-xs font-bold">What else I can do?</p>
-            <div className="space-y-1.5">
-              {groups.map((group) => (
-                <GroupRow
-                  key={group.id}
-                  group={group}
-                  doneCount={group.items.filter((i) => goalsDone.includes(i.id)).length}
-                  onOpen={() => {
-                    setOpenGroupId(group.id);
-                    setView("group");
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {activeView === "group" && openGroup && (
-          /* ── Goal browser: one group ── */
+          /* ── Goal browser: one searchable list, groups as headings ── */
           <div className="space-y-3" aria-live="polite">
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={() => setView("goals")}
+                onClick={() => setView(goalsBack)}
                 className="text-2xs opacity-60 transition-opacity hover:opacity-100"
               >
                 ← Back
               </button>
               <a
-                href={openGroup.docsHref}
+                href="/docs"
                 target="_blank"
                 rel="noreferrer"
                 className="text-2xs opacity-60 transition-opacity hover:opacity-100"
               >
-                Read the guide
+                Docs
               </a>
             </div>
-            <p className="text-xs font-bold">{openGroup.title}</p>
-            <div className="space-y-0.5">
-              {openGroup.items.map((item) => (
-                <GoalRow
-                  key={item.id}
-                  item={item}
-                  done={goalsDone.includes(item.id)}
-                  darkCard={darkCard}
-                  onOpen={item.reveal ? () => runReveal(item.reveal!) : undefined}
-                />
-              ))}
-            </div>
+            <p className="text-xs font-bold">What else I can do?</p>
+            <input
+              type="search"
+              value={goalQuery}
+              onChange={(e) => setGoalQuery(e.target.value)}
+              placeholder="Search what you can do"
+              aria-label="Search what you can do"
+              className="w-full rounded-lg border border-current/15 bg-transparent px-2.5 py-1.5 text-xs outline-none placeholder:opacity-50 focus-visible:ring-2 focus-visible:ring-primary"
+            />
+            {visibleGroups.length === 0 ? (
+              <p className="px-1 py-2 text-2xs opacity-60">Nothing matches that. Try a shorter word.</p>
+            ) : (
+              <div className="space-y-2">
+                {visibleGroups.map((group) => (
+                  <div key={group.id}>
+                    <p className="px-1 pb-1 text-2xs font-semibold uppercase tracking-wider opacity-50">
+                      {group.title}
+                    </p>
+                    <div className="space-y-0.5">
+                      {group.items.map((item) => (
+                        <GoalRow
+                          key={item.id}
+                          item={item}
+                          done={goalsDone.includes(item.id)}
+                          darkCard={darkCard}
+                          onOpen={item.reveal ? () => runReveal(item.reveal!) : undefined}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

@@ -53,15 +53,17 @@ describe("ShortcutsDialog rendering", () => {
     expect(container.textContent).toBe("");
   });
 
-  test("renders all four shortcut groups", () => {
+  test("renders every shortcut group, Start here first", () => {
     render(<ShortcutsDialog />);
-    expect(bodyText()).toContain("General");
+    expect(bodyText()).toContain("Start here");
+    expect(bodyText()).toContain("Zoom & help");
     expect(bodyText()).toContain("Selection & Cards");
     expect(bodyText()).toContain("Clipboard & History");
     expect(bodyText()).toContain("Navigation & View");
+    expect(bodyText().indexOf("Start here")).toBeLessThan(bodyText().indexOf("Zoom & help"));
   });
 
-  test("renders expected shortcuts in General group", () => {
+  test("renders expected shortcuts in the Start here group", () => {
     render(<ShortcutsDialog />);
     expect(bodyText()).toContain("Filter cards on the canvas");
     expect(bodyText()).toContain("Fit graph to viewport");

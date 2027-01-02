@@ -213,8 +213,10 @@ test("the Layout controls edit only the pane you clicked (T-353, T-357)", async 
   await activatePane(page, leafB);
 
   // The sidebar's Layout section, the default surface: no docking needed.
-  // Layout starts folded (T-407), so open it before editing the pane's sort.
+  // Layout starts folded (T-407) and its tuning controls sit behind More
+  // options (T-429), so open both before editing the pane's sort.
   await openSidebarSection(page, "Layout");
+  await page.getByRole("button", { name: /More options/ }).first().click();
   await page.getByRole("button", { name: "Size", exact: true }).click();
 
   const after = await snapshot(page);

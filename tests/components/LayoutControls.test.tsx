@@ -57,9 +57,26 @@ beforeEach(() => {
 
 afterEach(() => cleanup());
 
+/** The tuning controls live behind the More options fold (T-429). */
+function openMore() {
+  fireEvent.click(screen.getByRole("button", { name: /More options/ }));
+}
+
 describe("LayoutControls", () => {
+  test("the tuning controls start folded behind More options", () => {
+    render(<LayoutControls />);
+    expect(screen.queryByText("Sort")).toBeNull();
+    expect(screen.queryByText("Crown Shyness")).toBeNull();
+    expect(screen.queryByText("Max Depth")).toBeNull();
+    openMore();
+    expect(screen.getByText("Sort")).toBeDefined();
+    expect(screen.getByText("Crown Shyness")).toBeDefined();
+    expect(screen.getByText("Max Depth")).toBeDefined();
+  });
+
   test("picking a sort key writes the active pane and re-flows only that pane", () => {
     render(<LayoutControls />);
+    openMore();
 
     fireEvent.click(screen.getByRole("button", { name: "Size" }));
 
@@ -74,6 +91,7 @@ describe("LayoutControls", () => {
 
   test("picking a sort direction writes the active pane, not the global", () => {
     render(<LayoutControls />);
+    openMore();
 
     fireEvent.click(screen.getByRole("button", { name: "Desc" }));
 
@@ -101,6 +119,7 @@ describe("LayoutControls", () => {
       },
     });
     render(<LayoutControls />);
+    openMore();
 
     expect(screen.getByText("2 lvl")).toBeDefined();
     expect(screen.getByText("1.5×")).toBeDefined();
@@ -109,6 +128,7 @@ describe("LayoutControls", () => {
   test("readouts fall back to the global defaults when the pane overrides nothing", () => {
     seed({ maxDisplayDepth: 3, viewSettings: {} });
     render(<LayoutControls />);
+    openMore();
 
     expect(screen.getByText("3 lvl")).toBeDefined();
     expect(screen.getByText("1.0×")).toBeDefined();

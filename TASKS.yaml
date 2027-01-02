@@ -12514,3 +12514,200 @@ tasks:
     effort: {commits: 2, files: 9, insertions: 274, deletions: 25}
   spent_min: 4
   session_count: 1
+- id: "T-425"
+  title: "Beginner-friendly UI pass: fewer surfaces, plain copy, guided learning"
+  status: "review"
+  type: "feat"
+  area: "ux"
+  tier: 1
+  estimate_min: 1440
+  estimate_basis: "cli"
+  issue: 970
+  pr: 982
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2027-01-01T20:39:55Z"
+  notes: []
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-426"
+  title: "Beginner UI 1/4: fix sidebar, tutorial and canvas a11y and interaction defects"
+  status: "review"
+  type: "fix"
+  area: "ux"
+  tier: 0
+  estimate_min: 180
+  estimate_basis: "cli"
+  issue: 971
+  pr: 978
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-425"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2027-01-01T20:40:45Z"
+  notes: []
+  sessions:
+  - start: "2027-01-01T21:14:39Z"
+    end: "2027-01-01T21:20:58Z"
+    measured: true
+    note: "P0 a11y and interaction fixes: visible focus ring on sidebar section headers, 40px hit areas on the drag grip, side toggle and tutorial card controls, accessible name on the tutorial close button, specific transition properties, balanced empty-state headings; lint/tsc/build/unit/component green"
+    proof: ["b0eab1c2"]
+    effort: {commits: 1, files: 6, insertions: 24, deletions: 18}
+  spent_min: 6
+  session_count: 1
+- id: "T-427"
+  title: "Beginner UI 2/4: one first-run surface (drop the welcome scrim and the Start here card)"
+  status: "review"
+  type: "feat"
+  area: "ux"
+  tier: 1
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 972
+  pr: 979
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-425"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2027-01-01T20:47:19Z"
+  notes: []
+  sessions:
+  - start: "2027-01-01T21:26:54Z"
+    end: "2027-01-01T21:37:15Z"
+    measured: true
+    note: "First-run consolidation: the empty-canvas card is the only first-run surface (Import a folder, Load sample, Take the tour), the tutorial welcome scrim and the sidebar Start here card are gone, the tour starts at step one, duplicate sample-button target removed; unit/component/lint/tsc/build green, docs and changelog updated"
+    proof: ["4e25e336"]
+    effort: {commits: 1, files: 12, insertions: 52, deletions: 208}
+  - start: "2027-01-01T21:52:08Z"
+    end: "2027-01-01T21:52:54Z"
+    measured: true
+    note: "e2e fix: the sidebar spec located the empty-state card through .gm-float, which the breadcrumb bar and zoom controls also carry; it now uses the unique data-tutorial hooks and the exact Take the tour name"
+    proof: ["dfa2397b", "#979"]
+    effort: {commits: 1, files: 1, insertions: 7, deletions: 6}
+  spent_min: 11
+  session_count: 2
+- id: "T-428"
+  title: "Beginner UI 2/4: one first-run surface (drop the welcome scrim and the Start here card)"
+  status: "wontfix"
+  type: "feat"
+  area: "ux"
+  tier: 1
+  estimate_min: 240
+  estimate_basis: "cli"
+  issue: 973
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2027-01-01T20:47:29Z"
+  notes: ["2027-01-01T20:48:53Z · Duplicate of T-427: the chained add command was cut off mid-way, so the 2/4 child was created twice."]
+  sessions: []
+  spent_min: 0
+  session_count: 0
+- id: "T-429"
+  title: "Beginner UI 3/4: copy and density pass (one-line info, More options fold, sidebar order)"
+  status: "review"
+  type: "feat"
+  area: "ux"
+  tier: 1
+  estimate_min: 420
+  estimate_basis: "cli"
+  issue: 974
+  pr: 980
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-425"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2027-01-01T20:49:38Z"
+  notes: []
+  sessions:
+  - start: "2027-01-01T21:57:53Z"
+    end: "2027-01-01T21:57:54Z"
+    measured: true
+    note: "Copy and density pass rebuilt on the rebased stack: Layout tuning controls under More options, one-line section info tips, sidebar order, shortcuts group split"
+    proof: ["4aad75e1"]
+    effort: {commits: 1, files: 10, insertions: 116, deletions: 65}
+  - start: "2027-01-01T22:12:16Z"
+    end: "2027-01-01T22:12:17Z"
+    measured: true
+    note: "e2e fix: panes.spec opens the Layout More options fold before clicking Sort"
+    proof: ["e05d79e5"]
+    effort: {commits: 1, files: 1, insertions: 3, deletions: 1}
+  spent_min: 0
+  session_count: 2
+- id: "T-430"
+  title: "Beginner UI 4/4: tutorial revamp (anchored coach marks and a Learn hub)"
+  status: "review"
+  type: "feat"
+  area: "ux"
+  tier: 1
+  estimate_min: 600
+  estimate_basis: "cli"
+  issue: 975
+  pr: 981
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: "T-425"
+  source: null
+  time_source: "measured"
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2027-01-01T20:50:44Z"
+  notes: []
+  sessions:
+  - start: "2027-01-01T22:01:08Z"
+    end: "2027-01-01T22:08:57Z"
+    measured: true
+    note: "Tutorial revamp: four core steps with explore and shortcuts as goals, the tour card anchors next to the spotlit control (cardPlacement in tutorialModel, bottom-centre fallback), the goal browser is one searchable list with group headings and no per-group screen, and a ? button in the top bar opens it; unit 3032, component 448, lint/tsc/build green, docs and changelog updated"
+    proof: ["ba78750a"]
+    effort: {commits: 1, files: 9, insertions: 228, deletions: 173}
+  spent_min: 8
+  session_count: 1
+- id: "T-431"
+  title: "Beginner UI 3/4: copy and density pass (one-line info, More options fold, sidebar order)"
+  status: "wontfix"
+  type: "feat"
+  area: "ux"
+  tier: 1
+  estimate_min: 420
+  estimate_basis: "cli"
+  issue: 976
+  pr: null
+  internal: false
+  milestone: null
+  blocked_by: []
+  parent: null
+  source: null
+  time_source: null
+  reporter: null
+  assignee: "qvesera"
+  created_at: "2027-01-01T20:53:54Z"
+  notes: ["2027-01-01T21:05:31Z · Duplicate of T-429: created when a buffered terminal command replayed after a shell restart."]
+  sessions: []
+  spent_min: 0
+  session_count: 0

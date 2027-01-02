@@ -16,6 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Watch digest emails now report modified files (a path re-exported in place), not just additions and removals
 - Change detection now reads the last-modified date from auto-index listings, so a file re-exported in place with an unchanged byte size counts as modified instead of no change
+- The first run is one surface: an empty canvas offers Import a folder, Load sample and Take the tour, the blocking welcome dialog and the sidebar Start here card are gone, and the tour starts at its first step instead of a greeting screen
+- The Layout section shows direction, connection style and Organize first and folds Sort, Crown Shyness and Max Depth under More options; sidebar section tips are one line each; the sidebar lists Layout and Graph Stats before Tags and Rules; the shortcuts dialog opens on the six essentials before the rest
+- The guided tour is four steps (load a sample, right-click, search, export) with the card sitting next to the spotlit control instead of the bottom of the screen, selecting a card and viewing shortcuts moved to goals, the goal browser is one searchable list with group headings instead of a screen per group, and a ? button in the top bar opens it
+
+### Fixed
+
+- Sidebar section headers show a visible keyboard focus ring again, small controls in the sidebar and the tutorial card have larger hit areas (section drag grips, the sidebar side toggle, the tutorial minimize and close buttons, the tip dismiss), and the tutorial close button has an accessible name
 
 ## [0.14.0] - 2026-12-31
 

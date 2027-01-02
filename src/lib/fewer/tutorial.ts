@@ -97,17 +97,6 @@ function basicsItems(isTouch: boolean): TutorialChecklistItem[] {
       reveal: "import",
     },
     {
-      id: "explore-nodes",
-      group: "basics",
-      label: "Explore folder & file nodes",
-      description: isTouch
-        ? "Tap any card to select it. Folders show children inside."
-        : "Click any card to select it. Folders show children inside.",
-      icon: Layers,
-      watchState: { key: "selectedNodeIds", value: null },
-      targetSelector: null,
-    },
-    {
       id: "right-click",
       group: "basics",
       label: isTouch ? "Long-press for actions" : "Right-click for actions",
@@ -131,17 +120,6 @@ function basicsItems(isTouch: boolean): TutorialChecklistItem[] {
       reveal: "search",
     },
     {
-      id: "shortcuts",
-      group: "basics",
-      label: "View keyboard shortcuts",
-      description: "Press Ctrl+I to see every shortcut in one place",
-      icon: Keyboard,
-      watchState: { key: "shortcutsOpen", value: true },
-      targetSelector: null,
-      desktopOnly: true,
-      reveal: "shortcuts",
-    },
-    {
       id: "export",
       group: "basics",
       label: "Export your graph",
@@ -158,6 +136,29 @@ function basicsItems(isTouch: boolean): TutorialChecklistItem[] {
 
 function shapeItems(isTouch: boolean): TutorialChecklistItem[] {
   return [
+    {
+      // Moved out of the core tour (T-430): selecting a card happens by itself
+      // and does not need a step of its own.
+      id: "explore-nodes",
+      group: "shape",
+      label: "Explore folder & file nodes",
+      description: isTouch
+        ? "Tap any card to select it. Folders show children inside."
+        : "Click any card to select it. Folders show children inside.",
+      icon: Layers,
+      watchState: { key: "selectedNodeIds", value: null },
+    },
+    {
+      // Also a goal now: the shortcuts need no step in the four-move tour.
+      id: "shortcuts",
+      group: "shape",
+      label: "View keyboard shortcuts",
+      description: "Press Ctrl+I to see every shortcut in one place",
+      icon: Keyboard,
+      watchState: { key: "shortcutsOpen", value: true },
+      desktopOnly: true,
+      reveal: "shortcuts",
+    },
     {
       id: "import-source",
       group: "shape",
@@ -313,7 +314,7 @@ function filterForDevice(
   return isTouch ? items.filter((item) => !item.desktopOnly) : items;
 }
 
-/** The core tour: 6 steps on desktop, 5 on touch. */
+/** The core tour: 4 steps. Everything else is a goal. */
 export function getBeginnerChecklist(isTouch = false): TutorialChecklistItem[] {
   return filterForDevice(basicsItems(isTouch), isTouch);
 }
@@ -321,10 +322,8 @@ export function getBeginnerChecklist(isTouch = false): TutorialChecklistItem[] {
 /** Stable ids of the core steps (all devices); everything else is a goal. */
 export const CORE_STEP_IDS: readonly string[] = [
   "load-sample",
-  "explore-nodes",
   "right-click",
   "search",
-  "shortcuts",
   "export",
 ];
 
@@ -350,7 +349,7 @@ export function getTutorialGroups(isTouch = false): TutorialGroup[] {
     {
       id: "basics",
       title: "Open & look around",
-      blurb: "The six core moves",
+      blurb: "The four core moves",
       docsHref: "/docs/getting-started",
       items: filterForDevice(basicsItems(isTouch), isTouch),
     },

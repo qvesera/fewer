@@ -66,11 +66,15 @@ describe("Sidebar rendering", () => {
     // Regression: sort, Crown Shyness and Max Depth used to render only in the
     // dock-area Layout panel, which needs the panel workspace (Pro). With the
     // section left in the sidebar (the default) they were unreachable.
+    // T-429: they now sit one click away, behind More options.
     renderSidebar();
+    expect(screen.getByText("Connection Style")).toBeDefined();
+    expect(screen.getByRole("button", { name: /Organize/ })).toBeDefined();
+    expect(screen.queryByText("Sort")).toBeNull();
+    act(() => screen.getByRole("button", { name: /More options/ }).click());
     expect(screen.getByText("Sort")).toBeDefined();
     expect(screen.getByText("Crown Shyness")).toBeDefined();
     expect(screen.getByText("Max Depth")).toBeDefined();
-    expect(screen.getByRole("button", { name: /Organize/ })).toBeDefined();
   });
 
   test("Tags section hidden when no nodes", () => {
@@ -185,7 +189,7 @@ describe("Sidebar flat sections (T-412)", () => {
     expect(screen.queryByRole("button", { name: "Show all" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Group panels" })).toBeNull();
     const ids = [...container.querySelectorAll("[data-section-id]")].map((el) => el.getAttribute("data-section-id"));
-    expect(ids).toEqual(["file", "directories", "layout", "tags", "rules", "analytics"]);
+    expect(ids).toEqual(["file", "layout", "directories", "analytics", "tags", "rules"]);
   });
 
   test("the Saved section carries Saved Graphs, Gallery and Recently Deleted as tabs", () => {
@@ -218,27 +222,10 @@ describe("Sidebar flat sections (T-412)", () => {
     expect(hiddenAfter.some((el) => el.textContent?.includes("Nothing here. Clearing the canvas keeps a copy here."))).toBe(true);
   });
 
-  test("the quick start card shows only on an empty canvas once the tour is dismissed", () => {
+  test("the sidebar has no first-run card: the empty canvas owns that surface", () => {
     const { container } = renderSidebar({ nodes: [], tutorialDismissed: true });
-    expect(container.querySelector("[data-quick-start]")).not.toBeNull();
-    expect(screen.getByRole("button", { name: /Import a folder/ })).toBeDefined();
-    cleanup();
-    const fresh = renderSidebar({ nodes: [], tutorialDismissed: false });
-    expect(fresh.container.querySelector("[data-quick-start]")).toBeNull();
-  });
-
-  test("the quick start Load sample button calls the handler", () => {
-    const onLoadSample = mock(() => {});
-    act(() =>
-      useGraphStore.setState({ ...initial, nodes: [], edges: [], tutorialDismissed: true, tier: "guest" }),
-    );
-    render(
-      <TooltipProvider>
-        <Sidebar onOpenDirectory={() => {}} onRequireAuth={() => {}} onLoadSample={onLoadSample} />
-      </TooltipProvider>,
-    );
-    act(() => screen.getByRole("button", { name: /Load sample/ }).click());
-    expect(onLoadSample).toHaveBeenCalledTimes(1);
+    expect(container.querySelector("[data-quick-start]")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Import a folder/ })).toBeNull();
   });
 
   test("the footer tour link asks the app to restart the tutorial", () => {

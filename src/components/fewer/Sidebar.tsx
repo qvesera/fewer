@@ -45,11 +45,9 @@ import { useReorderAnimation } from "@/hooks/use-reorder-animation";
 interface SidebarProps {
   onOpenDirectory: () => void;
   onRequireAuth: () => void;
-  /** Loads the sample graph; shown in the first-run card when provided. */
-  onLoadSample?: () => void;
 }
 
-export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: SidebarProps) {
+export function Sidebar({ onOpenDirectory, onRequireAuth }: SidebarProps) {
   const { toast } = useToast();
   const activeLeaf = useActiveLeaf();
   const { nodes, edges, hiddenIds } = useGraphData();
@@ -65,7 +63,6 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
   const savedGraphsExpandTrigger = useGraphStore((s) => s.savedGraphsExpandTrigger);
   const sidebarOrder = useGraphStore((s) => s.sidebarOrder);
   const setSidebarOrder = useGraphStore((s) => s.setSidebarOrder);
-  const tutorialDismissed = useGraphStore((s) => s.tutorialDismissed);
   const tier = useGraphStore((s) => s.tier);
 
   const startTour = () => window.dispatchEvent(new Event("fewer-restart-tutorial"));
@@ -150,11 +147,11 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
         title="Files & Import"
         icon={HardDrive}
         defaultOpen
-        info="Import a folder, an archive, a link or a GitHub repo, add a single file or folder card by hand, clear the canvas, or reopen a recent folder."
+        info="Import a folder, file, link or repo; add cards by hand; clear the canvas."
         {...dragProps("file")}
       >
         <div className="space-y-2.5 w-full min-w-0">
-          <Button className="w-full gap-2 text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 shadow-sm transition-transform active:scale-[0.98] min-w-0 h-10" onClick={onOpenDirectory}>
+          <Button className="w-full gap-2 text-sm font-semibold bg-primary text-primary-foreground hover:opacity-90 shadow-sm transition-transform active:scale-[0.96] min-w-0 h-10" onClick={onOpenDirectory}>
             <FolderOpen className="h-4 w-4 shrink-0" />
             <span className="truncate">Import</span>
           </Button>
@@ -206,7 +203,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
           title="Saved"
           icon={FolderOpen}
           forceOpen={savedGraphsExpandTrigger}
-          info="Everything you kept, in one place: your saved graphs (save, reopen, rename, share, delete), the community gallery of public graphs and themes, and the canvases you cleared on this device (Recently Deleted)."
+          info="Your saved graphs, the community gallery and cleared canvases."
           {...dragProps("directories")}
         >
           <SavedPanel onRequireAuth={onRequireAuth} focusTrigger={savedGraphsExpandTrigger} />
@@ -220,7 +217,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
       <CollapsibleSection
         title="Layout"
         icon={SlidersHorizontal}
-        info="How the tree flows and orders: vertical (top to bottom), horizontal (left to right), upward or reverse, how connections are drawn (curved, straight or angled), plus the sort order, Crown Shyness spacing and display depth. With several panes open these edit the focused pane only. Organize re-runs the layout with the spacing you have set."
+        info="How the tree flows: direction, connections, order and spacing. Organize re-runs the layout."
         {...dragProps("layout")}
       >
         <LayoutControls />
@@ -235,7 +232,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
         icon={TagIcon}
         badge={tags.length > 0 ? String(tags.length) : undefined}
         defaultOpen={false}
-        info="Tag cards to group work across folders. Click a tag to filter the canvas; add, rename, recolour or delete tags here."
+        info="Tag cards, then click a tag to filter the canvas."
         {...dragProps("tags")}
       >
         <TagsPanel />
@@ -252,7 +249,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
         badge={ruleCount > 0 ? String(ruleCount) : undefined}
         forceOpen={rulesPanelExpandTrigger}
         defaultOpen={false}
-        info="If a card matches a rule, tag it or move it into a folder. Rules are saved to your account and run on this graph when you ask."
+        info="If a card matches a rule, tag it or move it into a folder."
         {...dragProps("rules")}
       >
         <RulesPanel />
@@ -267,7 +264,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
           title="Graph Stats"
           icon={Layers}
           defaultOpen={false}
-          info="What is on the canvas right now and where the bytes are: folders and files, cards by type and tag (click one to filter the focused pane), and the disk-usage ranking with the switch that sizes folder cards by it."
+          info="What is on the canvas and where the bytes are."
           {...dragProps("analytics")}
         >
           <StatsPanel />
@@ -292,7 +289,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
           badge={String(hiddenCount)}
           forceOpen={hiddenPanelExpandTrigger}
           defaultOpen
-          info="Cards hidden from this view. Search them, reveal one at a time, or Reveal All to bring them back."
+          info="Cards hidden from this view: reveal one, or Reveal All."
           {...dragProps("hidden")}
         >
           <HiddenNodesPanel />
@@ -316,7 +313,6 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
   const renderSection = (id: AreaEditor) => (
     <div key={id} data-section-id={id}>{sections[id]}</div>
   );
-  const showQuickStart = nodes.length === 0 && tutorialDismissed;
 
   return (
     <aside
@@ -329,7 +325,7 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
       <div className="flex items-center justify-end shrink-0 pb-1">
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-foreground" onClick={() => setSidebarSide(sidebarSide === "left" ? "right" : "left")} title={`Move sidebar to ${sidebarSide === "left" ? "right" : "left"} side`}>
+            <Button variant="ghost" size="icon" className="h-8 w-8 min-hit text-muted-foreground hover:text-foreground" onClick={() => setSidebarSide(sidebarSide === "left" ? "right" : "left")} title={`Move sidebar to ${sidebarSide === "left" ? "right" : "left"} side`}>
               {sidebarSide === "left" ? <PanelRight className="h-3.5 w-3.5" /> : <PanelLeft className="h-3.5 w-3.5" />}
             </Button>
           </TooltipTrigger>
@@ -338,33 +334,8 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
       </div>
 
       <div data-sidebar-sections className="flex-1 flex flex-col gap-3 overflow-y-auto overflow-x-hidden pr-0.5 gm-scroll w-full min-w-0">
-        {showQuickStart && (
-          <div data-quick-start className="w-full min-w-0 rounded-xl border border-primary/30 bg-primary/5 p-3">
-            <p className="text-xs font-semibold text-foreground">Start here</p>
-            <p className="pt-1 text-2xs leading-relaxed text-muted-foreground">
-              Open a folder to see its tree, or try the sample first.
-            </p>
-            <div className="flex flex-col gap-1.5 pt-2.5">
-              <Button size="sm" className="w-full gap-1.5 text-xs" onClick={onOpenDirectory} data-tutorial="import">
-                <FolderOpen className="h-3.5 w-3.5" /> Import a folder
-              </Button>
-              {onLoadSample && (
-                <Button size="sm" variant="outline" className="w-full gap-1.5 text-xs" onClick={onLoadSample} data-tutorial="sample-button">
-                  <Sparkles className="h-3.5 w-3.5" /> Load sample
-                </Button>
-              )}
-              <Button size="sm" variant="ghost" className="w-full gap-1.5 text-xs text-muted-foreground" onClick={startTour}>
-                <CirclePlay className="h-3.5 w-3.5" /> Take the tour
-              </Button>
-              <Button size="sm" variant="ghost" className="w-full gap-1.5 text-xs text-muted-foreground" onClick={openGoals}>
-                <Sparkles className="h-3.5 w-3.5" /> What else I can do
-              </Button>
-            </div>
-          </div>
-        )}
         {orderedIds.map((id) => renderSection(id))}
-        {!showQuickStart && (
-          <div className="mt-1 flex flex-col items-stretch gap-0.5">
+        <div className="mt-1 flex flex-col items-stretch gap-0.5">
             <button
               type="button"
               onClick={startTour}
@@ -380,7 +351,6 @@ export function Sidebar({ onOpenDirectory, onRequireAuth, onLoadSample }: Sideba
               <Sparkles className="h-3.5 w-3.5" /> What else I can do
             </button>
           </div>
-        )}
       </div>
     </aside>
   );
