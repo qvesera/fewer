@@ -12755,14 +12755,20 @@ tasks:
   blocked_by: []
   parent: "T-432"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2027-01-02T07:16:54Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2027-01-02T07:26:26Z"
+    end: "2027-01-02T07:36:30Z"
+    measured: true
+    note: "Dialog copy and hit-area fixes: import confirm button reads Import or Choose folder (was Browse) and the folder note matches, dialogTitle is a required prop so a minimized dialog keeps its own name (Graph members and Passkey offer filled in, Auth uses the mode title), dialog drag/minimize/close got 40px hit areas, Add card and Move use the shared Input; lint/tsc/build, 3032 unit and 448 component tests green"
+    proof: ["b0c53feb"]
+    effort: {commits: 1, files: 12, insertions: 47, deletions: 44}
+  spent_min: 10
+  session_count: 1
 - id: "T-434"
   title: "Dialog pass 2/5: one dialog frame (DialogBody, concentric radii, footer, focus)"
   status: "triaged"
