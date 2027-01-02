@@ -912,8 +912,9 @@ test("export → re-import (.fwr) restores the group from the document (T-145)",
   await expect(dialog.getByText("nothing to configure here")).toBeVisible();
   await next.click();
   await expect(dialog.getByText("Cards, positions, tags, groups")).toBeVisible();
-  // Step 3's action button is "Browse" for every origin (it runs the import).
-  await dialog.getByRole("button", { name: "Browse" }).click();
+  // Step 3's action button is "Import" for every origin but folder, which
+  // opens the picker and reads "Choose folder" (T-433).
+  await dialog.getByRole("button", { name: "Import" }).click();
 
   await expect(page.locator("[data-group-id]")).toHaveCount(1, { timeout: 15000 });
   // The frame is back over real cards, not an empty husk.

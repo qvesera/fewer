@@ -212,7 +212,7 @@ export function GraphMembersDialog({
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent dialogTitle="People with access" className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-sm">
             <UserPlus className="h-4 w-4 text-primary" />

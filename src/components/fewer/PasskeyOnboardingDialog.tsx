@@ -114,7 +114,7 @@ export function PasskeyOnboardingDialog({ open, onOpenChange }: PasskeyOnboardin
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent>
+      <DialogContent dialogTitle="Passkey">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Fingerprint className="h-4 w-4 text-primary" />

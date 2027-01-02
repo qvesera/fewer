@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useGraphStore } from "@/store/graphStore";
@@ -179,18 +180,13 @@ export function AddNodeDialog({ open, onOpenChange, mode }: AddNodeDialogProps) 
             {/* Name input */}
             <div className="space-y-1.5">
               <Label htmlFor="node-name">Name</Label>
-              <input
+              <Input
                 ref={inputRef}
                 id="node-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={mode === "parent" || type === "folder" ? "e.g. new-folder" : "e.g. notes.md"}
-                className={cn(
-                  "w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors",
-                  isDuplicate && name.trim()
-                    ? "border-red-400 ring-1 ring-red-400/40"
-                    : "border-border focus:border-foreground/40"
-                )}
+                aria-invalid={isDuplicate && name.trim() ? true : undefined}
               />
               {isDuplicate && name.trim() && (
                 <div className="flex items-center gap-1.5 text-xs text-red-400 animate-[tutorial-fade-in_0.2s_ease-out]">

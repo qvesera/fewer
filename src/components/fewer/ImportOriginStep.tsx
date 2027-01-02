@@ -319,7 +319,7 @@ function FolderSource() {
       <div className="rounded-xl border border-border/40 bg-muted/25 p-4 text-xs leading-relaxed text-muted-foreground">
         <FolderOpen className="mb-1.5 h-4 w-4 text-muted-foreground/80" />
         Your device's folder picker opens when you press{" "}
-        <span className="font-medium text-foreground">Browse</span>. This
+        <span className="font-medium text-foreground">Choose folder</span>. This
         browser uses the legacy picker; everything still stays local.
         <span className="mt-1 block">
           The legacy picker only reports files, so empty folders on disk cannot
@@ -333,7 +333,7 @@ function FolderSource() {
     <div className="rounded-xl border border-border/40 bg-muted/25 p-4 text-xs leading-relaxed text-muted-foreground">
       <FolderOpen className="mb-1.5 h-4 w-4 text-muted-foreground/80" />
       Your device's folder picker opens when you press{" "}
-      <span className="font-medium text-foreground">Browse</span>. Everything
+      <span className="font-medium text-foreground">Choose folder</span>. Everything
       is processed in browser; nothing is uploaded.
     </div>
   );

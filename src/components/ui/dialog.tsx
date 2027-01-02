@@ -191,7 +191,7 @@ function DialogDragHandle({ className }: { className?: string }) {
   const onDragStart = React.useContext(DragHandleContext)
   if (!onDragStart) return null
   return (
-    <button
+      <button
       type="button"
       aria-label="Drag dialog to move it"
       title="Drag to move"
@@ -414,7 +414,7 @@ function DialogContent({
   minimizable = true,
   minimizeCloses = true,
   movable = true,
-  dialogTitle = "Dialog",
+  dialogTitle,
   dialogIcon,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
@@ -427,7 +427,9 @@ function DialogContent({
   /** When false, no drag handle. A launcher (the command palette) is not a
    *  workspace window: its corner stays free for content (T-341). */
   movable?: boolean
-  dialogTitle?: string
+  /** Label for the minimized pill and the drag handle. Required: a dialog with
+   *  no name would minimize to a pill reading "Dialog" (T-433). */
+  dialogTitle: string
   dialogIcon?: React.ReactNode
 }) {
   const { ref, offset, onDragStart } = useDialogDrag()
@@ -479,15 +481,15 @@ function DialogContent({
         <DragHandleContext.Provider value={onDragStart}>
           {children}
           {(movable || minimizable || showCloseButton) && (
-          <div className="absolute top-4 right-4 z-10 flex items-center gap-0.5">
-            {movable && <DialogDragHandle className="p-1" />}
+          <div className="absolute top-4 right-4 z-10 flex items-center gap-1">
+            {movable && <DialogDragHandle className="p-2.5 min-hit" />}
           {minimizable && (
             <button
               type="button"
               aria-label="Minimize dialog"
               title="Minimize"
               onClick={handleMinimize}
-              className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground rounded-xs p-1 opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+              className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground rounded-xs p-2.5 min-hit opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
             >
               <Minus className="size-4" />
             </button>
@@ -495,7 +497,7 @@ function DialogContent({
           {showCloseButton && (
             <DialogPrimitive.Close
               data-slot="dialog-close"
-              className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground rounded-xs p-1 opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+              className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground rounded-xs p-2.5 min-hit opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
             >
               <XIcon />
               <span className="sr-only">Close</span>
