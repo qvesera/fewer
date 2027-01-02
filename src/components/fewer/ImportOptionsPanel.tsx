@@ -14,6 +14,7 @@ import {
   Package,
   FolderX,
   FileIcon,
+  Layers,
   Link2,
 } from "lucide-react";
 import {
@@ -156,52 +157,60 @@ export function ImportOptionsPanel({
         />
       )}
 
-      {/* Max Scan Depth: a scan concept: only where Fewer enumerates a
-          filesystem. A pasted file has no scan step, so this control has
-          nothing to do and must not be shown. */}
-      {show("maxDepth") && (
-        <div className="space-y-3 rounded-xl border border-border/40 bg-muted/25 p-4 transition-colors">
+      {/* Depth: two different questions that used to be labelled almost the
+          same (T-435). "Scan depth" is how far the walk reads on disk, and it
+          is a scan concept: only where Fewer enumerates a filesystem, so a
+          pasted file never shows it. "Show depth" is how many levels the
+          canvas draws; the rest go to Hidden Cards. */}
+      <div className="space-y-4 rounded-xl border border-border/40 bg-muted/25 p-4 transition-colors">
+        <div className="flex items-center gap-2">
+          <Layers className="h-4 w-4 shrink-0 text-muted-foreground/80" />
+          <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground/80">Depth</p>
+        </div>
+        {show("maxDepth") && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs font-medium text-foreground/90">
+                Scan depth
+              </Label>
+              <span className="text-xs font-mono font-medium text-foreground/80">
+                <EditableNumber value={options.maxDepth} onCommit={(v) => update({ maxDepth: v })} labelFn={(v) => (v === 0 ? "Unlimited" : `${v} levels`)} />
+              </span>
+            </div>
+            <Slider
+              value={[options.maxDepth]}
+              onValueChange={([v]) => update({ maxDepth: v })}
+              min={0}
+              max={10}
+              step={1}
+              aria-label="Scan depth"
+            />
+            <p className="text-xs text-muted-foreground leading-normal">
+              How many folder levels to read from disk. 0 = all of them.
+            </p>
+          </div>
+        )}
+        <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground/80">
-              Max Scan Depth
+            <Label className="text-xs font-medium text-foreground/90">
+              Show depth
             </Label>
             <span className="text-xs font-mono font-medium text-foreground/80">
-              <EditableNumber value={options.maxDepth} onCommit={(v) => update({ maxDepth: v })} labelFn={(v) => (v === 0 ? "Unlimited" : `${v} levels`)} />
+              <EditableNumber value={options.displayMaxDepth} onCommit={(v) => update({ displayMaxDepth: v })} labelFn={(v) => (v === 0 ? "Unlimited" : `${v} levels`)} />
             </span>
           </div>
           <Slider
-            value={[options.maxDepth]}
-            onValueChange={([v]) => update({ maxDepth: v })}
-            min={0}
+            value={[options.displayMaxDepth]}
+            onValueChange={([v]) => update({ displayMaxDepth: v })}
+            min={1}
             max={10}
             step={1}
+            aria-label="Show depth"
           />
           <p className="text-xs text-muted-foreground leading-normal">
-            How deep to scan. 0 = no limit.
+            How many levels to draw on the canvas. Deeper cards go to Hidden Cards.
           </p>
         </div>
-      )}
-
-      {/* Display Depth */}
-      <div className="space-y-3 rounded-xl border border-border/40 bg-muted/25 p-4 transition-colors">
-        <div className="flex items-center justify-between">
-          <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground/80">
-            Max Display Depth
-          </Label>
-          <span className="text-xs font-mono font-medium text-foreground/80">
-            <EditableNumber value={options.displayMaxDepth} onCommit={(v) => update({ displayMaxDepth: v })} labelFn={(v) => (v === 0 ? "Unlimited" : `${v} levels`)} />
-          </span>
-        </div>
-        <Slider
-          value={[options.displayMaxDepth]}
-          onValueChange={([v]) => update({ displayMaxDepth: v })}
-          min={1}
-          max={10}
-          step={1}
-        />
-        <p className="text-xs text-muted-foreground leading-normal">
-          How deep to display after import. Deeper cards go to Hidden Cards.
-        </p>
       </div>
 
       {/* Show Files on Canvas: display-layer, so it is never behind the
