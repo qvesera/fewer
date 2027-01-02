@@ -12516,7 +12516,7 @@ tasks:
   session_count: 1
 - id: "T-425"
   title: "Beginner-friendly UI pass: fewer surfaces, plain copy, guided learning"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: 1
@@ -12529,17 +12529,23 @@ tasks:
   blocked_by: []
   parent: null
   source: null
-  time_source: null
+  time_source: "reconstructed"
   reporter: null
   assignee: "qvesera"
   created_at: "2027-01-01T20:39:55Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2027-01-01T21:00:00Z"
+    end: "2027-01-01T21:14:00Z"
+    measured: false
+    note: "Umbrella coordination only: decomposition into the four child rows, triage, and the review and ship cycle against the integration branch. The implementation time lives on T-426, T-427, T-429 and T-430."
+    proof: ["#982"]
+    effort: null
+  spent_min: 14
+  session_count: 1
 - id: "T-426"
   title: "Beginner UI 1/4: fix sidebar, tutorial and canvas a11y and interaction defects"
-  status: "review"
+  status: "done"
   type: "fix"
   area: "ux"
   tier: 0
@@ -12568,7 +12574,7 @@ tasks:
   session_count: 1
 - id: "T-427"
   title: "Beginner UI 2/4: one first-run surface (drop the welcome scrim and the Start here card)"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: 1
@@ -12626,7 +12632,7 @@ tasks:
   session_count: 0
 - id: "T-429"
   title: "Beginner UI 3/4: copy and density pass (one-line info, More options fold, sidebar order)"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: 1
@@ -12661,7 +12667,7 @@ tasks:
   session_count: 2
 - id: "T-430"
   title: "Beginner UI 4/4: tutorial revamp (anchored coach marks and a Learn hub)"
-  status: "review"
+  status: "done"
   type: "feat"
   area: "ux"
   tier: 1
