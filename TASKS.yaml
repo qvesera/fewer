@@ -12771,14 +12771,14 @@ tasks:
   session_count: 1
 - id: "T-434"
   title: "Dialog pass 2/5: one dialog frame (DialogBody, concentric radii, footer, focus)"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 1
   estimate_min: 420
   estimate_basis: "cli"
   issue: 986
-  pr: null
+  pr: 991
   internal: false
   milestone: null
   blocked_by: []
