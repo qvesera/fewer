@@ -9,19 +9,20 @@ import {
 
 const ids = (isTouch: boolean) => getBeginnerChecklist(isTouch).map((i) => i.id);
 
-test("keyboard-shortcut step is only shown with a keyboard", () => {
-  expect(ids(false)).toContain("shortcuts");
-  expect(ids(true)).not.toContain("shortcuts");
+test("the shortcuts goal is only offered with a keyboard", () => {
+  const desktop = getGoalGroups(false, true).flatMap((g) => g.items.map((i) => i.id));
+  const touch = getGoalGroups(true, true).flatMap((g) => g.items.map((i) => i.id));
+  expect(desktop).toContain("shortcuts");
+  expect(touch).not.toContain("shortcuts");
 });
 
-test("touch devices keep the remaining core steps", () => {
-  expect(ids(true)).toEqual([
-    "load-sample",
-    "explore-nodes",
-    "right-click",
-    "search",
-    "export",
-  ]);
+test("the core tour is four steps on every device (T-430)", () => {
+  expect(ids(true)).toEqual(["load-sample", "right-click", "search", "export"]);
+  expect(ids(false)).toEqual(["load-sample", "right-click", "search", "export"]);
+  // The two steps that moved out are goals now, not core moves.
+  const goals = getGoalGroups(false, true).flatMap((g) => g.items.map((i) => i.id));
+  expect(goals).toContain("explore-nodes");
+  expect(goals).toContain("shortcuts");
 });
 
 test("CORE_STEP_IDS is the wizard's list, on every device", () => {

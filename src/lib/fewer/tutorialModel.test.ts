@@ -1,5 +1,6 @@
 import { describe, test, expect } from "bun:test";
 import {
+  cardPlacement,
   clampBox,
   isStepComplete,
   nextStepId,
@@ -170,6 +171,37 @@ describe("splitTutorialProgress", () => {
       core: ["search"],
       goals: [],
     });
+  });
+});
+
+describe("cardPlacement", () => {
+  const viewport = { width: 1280, height: 800 };
+
+  test("no target means no placement: the caller keeps the bottom card", () => {
+    expect(cardPlacement(null, viewport)).toBeNull();
+  });
+
+  test("sits under the target when there is room for the card", () => {
+    const placement = cardPlacement({ left: 100, top: 100, width: 120, height: 40 }, viewport);
+    expect(placement).toEqual({ left: 100, top: 156, width: 400 });
+  });
+
+  test("flips above the target when the card would leave the viewport", () => {
+    const placement = cardPlacement({ left: 100, top: 700, width: 120, height: 40 }, viewport);
+    // 700 - 240 - 16 = 444, clamped inside the viewport.
+    expect(placement?.top).toBe(444);
+  });
+
+  test("never leaves the viewport sideways, and narrows on a phone", () => {
+    expect(cardPlacement({ left: 1200, top: 100, width: 40, height: 30 }, viewport)?.left).toBe(872);
+    const phone = cardPlacement({ left: 0, top: 0, width: 40, height: 30 }, { width: 360, height: 640 });
+    expect(phone?.width).toBe(344);
+    expect(phone?.left).toBe(8);
+  });
+
+  test("a target at the very top never pushes the card off screen", () => {
+    const placement = cardPlacement({ left: 0, top: 0, width: 0.5, height: 0.5 }, { width: 100, height: 100 });
+    expect(placement?.top).toBe(8);
   });
 });
 
