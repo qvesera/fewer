@@ -12842,14 +12842,20 @@ tasks:
   blocked_by: []
   parent: "T-432"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2027-01-02T07:21:23Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2027-01-02T11:22:11Z"
+    end: "2027-01-02T11:29:25Z"
+    measured: true
+    note: "Settings dialog: the tab strip wraps into a grid (every tab on screen, no hidden sideways scroll), Watched and Cloud read Watched indexes and Cloud accounts, and a Find a setting field searches an authored index across tabs, tagging each result with its tab and opening it on click while only offering visible tabs; 3036 unit and 450 component tests green, docs and changelog updated"
+    proof: ["eda03c3b"]
+    effort: {commits: 1, files: 6, insertions: 216, deletions: 49}
+  spent_min: 7
+  session_count: 1
 - id: "T-437"
   title: "Dialog pass 5/5: one sign-in path, one share dialog, small dialog copy pass"
   status: "triaged"
