@@ -3,7 +3,9 @@ title: Settings, Appearance & Notifications
 description: Configure Fewer via the Settings dialog: theme, sidebar panels, minimap, card dimensions, accessibility, notifications, and the About/Help tabs.
 ---
 
-The gear icon in the top navbar opens **Settings**, a dialog with tabs for **Account**, **About**, **Appearance**, **Accessibility**, **Watched** (Pro only), **Cloud** (signed in), **Advanced** and **Help**.
+The gear icon in the top navbar opens **Settings**, a dialog with tabs for **Account**, **About**, **Appearance**, **Accessibility**, **Watched indexes** (Pro only), **Cloud accounts** (signed in), **Advanced** and **Help**. Every tab is on screen at once, laid out in a grid, so nothing hides behind a sideways scroll.
+
+Type in **Find a setting** to search across them: results name the setting and the tab it lives on, and clicking one opens that tab. The search only offers tabs your account can open, so a signed-out visitor is never pointed at a Pro tab.
 
 ## About
 

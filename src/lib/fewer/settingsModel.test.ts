@@ -8,6 +8,7 @@ import {
   planRenewalLabel,
   profileIsDirty,
   profileNeedsSave,
+  searchSettings,
   strokeStyleOptions,
   themeModeOptions,
   UI_SCALE_OPTIONS,
@@ -397,5 +398,35 @@ describe("interface scale", () => {
     expect(normalizeUiScale("1.25")).toBeNull();
     expect(normalizeUiScale(Infinity)).toBeNull();
     expect(normalizeUiScale(NaN)).toBeNull();
+  });
+});
+
+describe("searchSettings (T-436)", () => {
+  const allTabs = ["account", "about", "appearance", "accessibility", "watched", "cloud", "advanced", "help"] as const;
+
+  it("finds a control by its name, whatever the case", () => {
+    expect(searchSettings("crown", [...allTabs])).toEqual([
+      { tab: "advanced", label: "Crown shyness", keywords: "spacing gap branch" },
+    ]);
+    expect(searchSettings("CROWN", [...allTabs]).length).toBe(1);
+  });
+
+  it("matches the words a person would use, not only the label", () => {
+    const ids = searchSettings("text size", [...allTabs]).map((e) => e.label);
+    expect(ids).toContain("Interface scale");
+    expect(searchSettings("dark", [...allTabs]).map((e) => e.label)).toContain("Theme");
+  });
+
+  it("never offers a tab the viewer cannot see", () => {
+    const guest = ["account", "about", "appearance", "accessibility"] as const;
+    expect(searchSettings("crown", [...guest])).toEqual([]);
+    expect(searchSettings("cloud", [...guest])).toEqual([]);
+    // The same query is answered for a Pro viewer.
+    expect(searchSettings("cloud", [...allTabs]).map((e) => e.label)).toContain("Cloud accounts");
+  });
+
+  it("a blank query returns nothing, so the dialog keeps its tabs", () => {
+    expect(searchSettings("", [...allTabs])).toEqual([]);
+    expect(searchSettings("   ", [...allTabs])).toEqual([]);
   });
 });
