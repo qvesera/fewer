@@ -12800,14 +12800,14 @@ tasks:
   session_count: 1
 - id: "T-435"
   title: "Dialog pass 3/5: import flow (optional options step, one Depth card, origin hint)"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 1
   estimate_min: 300
   estimate_basis: "cli"
   issue: 987
-  pr: null
+  pr: 992
   internal: false
   milestone: null
   blocked_by: []
