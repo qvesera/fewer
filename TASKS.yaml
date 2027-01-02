@@ -12813,14 +12813,20 @@ tasks:
   blocked_by: []
   parent: "T-432"
   source: null
-  time_source: null
+  time_source: "measured"
   reporter: null
   assignee: "qvesera"
   created_at: "2027-01-02T07:20:39Z"
   notes: []
-  sessions: []
-  spent_min: 0
-  session_count: 0
+  sessions:
+  - start: "2027-01-02T08:36:49Z"
+    end: "2027-01-02T08:48:38Z"
+    measured: true
+    note: "Import flow: Origin lands on the confirm and the settings are an Options detour (step 1 goes to the summary, step 2 Back returns to it), the two depth sliders became one Depth card with Scan depth and Show depth plus hints and aria labels, an origin hint line, a plain Auto profile sentence; 32 ImportFlowDialog tests, 448 component and 3032 unit tests green, e2e spec and docs updated"
+    proof: ["efc3bd8a"]
+    effort: {commits: 1, files: 8, insertions: 96, deletions: 73}
+  spent_min: 12
+  session_count: 1
 - id: "T-436"
   title: "Dialog pass 4/5: settings (visible tab strip, row search, plain tab names)"
   status: "triaged"
