@@ -903,16 +903,14 @@ test("export → re-import (.fwr) restores the group from the document (T-145)",
     mimeType: "application/json",
     buffer: Buffer.from(body),
   });
-  // A document lands whole, so step 3 reports what it restores instead of the
-  // scan/filter summary the other payloads show. Two Continues: Origin → Options
-  // → Import (step 2 replaces the filter panel with the document note).
+  // A document lands whole, so the confirm reports what it restores instead of
+  // the scan/filter summary the other payloads show. One Continue: Origin goes
+  // straight to the confirm, and Options is the detour for the settings (T-435).
   const next = dialog.getByRole("button", { name: "Continue" });
   await expect(next).toBeEnabled(); // the picked file has to finish reading first
   await next.click();
-  await expect(dialog.getByText("nothing to configure here")).toBeVisible();
-  await next.click();
   await expect(dialog.getByText("Cards, positions, tags, groups")).toBeVisible();
-  // Step 3's action button is "Import" for every origin but folder, which
+  // The confirm's action button is "Import" for every origin but folder, which
   // opens the picker and reads "Choose folder" (T-433).
   await dialog.getByRole("button", { name: "Import" }).click();
 

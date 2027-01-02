@@ -5,18 +5,22 @@ description: Import directories from disk, GitHub, or files (Fewer graph documen
 
 Fewer lets you import file trees in multiple formats, whether it is directly from your disk, a github url, or from a previously exported file.
 
-Every source goes through one **3-step import dialog**:
+Every source goes through one **import dialog**, two screens by default:
 
-1. **Origin**: pick where the tree comes from: folder, file, archive, URL, or a linked cloud account
-2. **Options**: the same configuration panel for every origin (depth, hidden files, filters, …)
-3. **Import**: a summary of what will be imported, then **Import** (labelled
-   **Choose folder** for folders, because pressing it opens your device's folder picker)
+1. **Origin**: pick where the tree comes from: folder, file, archive, URL, or a linked cloud account. Start with a folder on this device; the other sources are for a tree that comes from somewhere else.
+2. **Import**: a summary of what will be imported, then **Import** (labelled
+   **Choose folder** for folders, because pressing it opens your device's folder picker). **Options** opens the settings (depth, hidden files, filters, import profile) whenever you want them, and **Back** returns to the origin.
+
+The settings screen uses one **Depth** card for two different questions: **Scan
+depth** is how many folder levels are read from disk (folders only), and **Show
+depth** is how many levels are drawn on the canvas, with the rest going to Hidden
+Cards.
 
 Press **Enter** to move through the steps. The same dialog is reachable from
 **Import from disk**, **Import from file**, **Import from URL**, and the cloud
 sources in the sidebar.
 
-While an import runs, the step-3 panel shows a **progress bar** and the current
+While an import runs, the confirm screen shows a **progress bar** and the current
 phase: a real percentage where the total is known (reading the picked folder,
 building the graph) and an animated bar for network-bound steps (fetching a URL,
 listing a cloud folder, reading an archive). You can close the dialog while an

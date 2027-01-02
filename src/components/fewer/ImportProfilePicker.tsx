@@ -54,7 +54,7 @@ const GROUP_LABEL_CLASS = "text-2xs uppercase tracking-wider text-muted-foregrou
 /** One line describing what the active profile does, for the panel hint. */
 function profileSummary(value: string, custom: readonly CustomImportProfile[]): string {
   if (value === AUTO_PROFILE_ID) {
-    return "Detects the application at the folder root (Obsidian, Unity, Unreal, Godot, Blender, Maya, Houdini, Nuke) and applies its skips.";
+    return "Looks at the folder, works out which app it belongs to, and skips what that app regenerates.";
   }
   const saved = custom.find((p) => p.id === value);
   if (saved) {

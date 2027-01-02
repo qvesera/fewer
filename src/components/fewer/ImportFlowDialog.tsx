@@ -394,7 +394,7 @@ function isEditableTarget(el: HTMLElement): boolean {
                   </span>
                 </div>
                 <div className="flex justify-between gap-3 border-b border-border/10 pb-1.5">
-                  <span>Display depth</span>
+                  <span>Show depth</span>
                   <span className="font-mono font-medium text-foreground/80">
                     {options.displayMaxDepth === 0
                       ? "No limit"
@@ -488,7 +488,7 @@ function isEditableTarget(el: HTMLElement): boolean {
               </Button>
               <Button
                 size="default"
-                onClick={() => setStep(2)}
+                onClick={() => setStep(3)}
                 disabled={!isSourceReady(source)}
                 className="h-10 flex-1 gap-1.5 text-xs font-medium sm:flex-initial"
               >
@@ -503,7 +503,7 @@ function isEditableTarget(el: HTMLElement): boolean {
               <Button
                 variant="outline"
                 size="default"
-                onClick={() => setStep(1)}
+                onClick={() => setStep(3)}
                 className="h-10 flex-1 gap-1.5 border-border/80 text-xs font-medium text-foreground hover:bg-muted/50 sm:flex-initial"
               >
                 <ArrowLeft className="h-4 w-4" />
@@ -525,12 +525,21 @@ function isEditableTarget(el: HTMLElement): boolean {
               <Button
                 variant="outline"
                 size="default"
-                onClick={() => setStep(2)}
+                onClick={() => setStep(1)}
                 disabled={importing}
                 className="h-10 flex-1 gap-1.5 border-border/80 text-xs font-medium text-foreground hover:bg-muted/50 sm:flex-initial"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back
+              </Button>
+              <Button
+                variant="ghost"
+                size="default"
+                onClick={() => setStep(2)}
+                disabled={importing}
+                className="h-10 flex-1 gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground sm:flex-initial"
+              >
+                Options
               </Button>
               <Button
                 size="default"

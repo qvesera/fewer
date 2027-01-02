@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Layout section shows direction, connection style and Organize first and folds Sort, Crown Shyness and Max Depth under More options; sidebar section tips are one line each; the sidebar lists Layout and Graph Stats before Tags and Rules; the shortcuts dialog opens on the six essentials before the rest
 - The guided tour is four steps (load a sample, right-click, search, export) with the card sitting next to the spotlit control instead of the bottom of the screen, selecting a card and viewing shortcuts moved to goals, the goal browser is one searchable list with group headings instead of a screen per group, and a ? button in the top bar opens it
 - Every dialog shares one rounded frame, the Settings, Shortcuts and Import dialogs keep their header and footer fixed while only the middle scrolls (so no double scrollbar), and Batch rename opens with the caret already in Find
+- Importing is two screens by default: Origin goes straight to the confirm summary and the settings sit behind an Options button, the two depth sliders became one Depth card with Scan depth and Show depth (each with a plain sentence and its own name), the origin step suggests starting with a folder on this device, and the Auto import profile explains itself in one sentence
 
 ### Fixed
 

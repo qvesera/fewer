@@ -214,6 +214,10 @@ export function ImportOriginStep({
   return (
     <div className="space-y-4">
       {/* ── Origin selection ── */}
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        Start with a folder on this device. The other sources are there when the
+        tree comes from somewhere else.
+      </p>
       <div role="radiogroup" aria-label="Import source"
         className="grid grid-cols-2 gap-2" ref={gridRef} onKeyDown={handleGridKeyDown}>
         {visibleOrigins.map((o, idx) => {

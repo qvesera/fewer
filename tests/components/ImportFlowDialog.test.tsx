@@ -106,12 +106,13 @@ describe("ImportFlowDialog 3-step flow", () => {
       expect((screen.getByRole("button", { name: /Continue/ }) as HTMLButtonElement).disabled).toBe(false),
     );
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
-    // Step 2 renders the Back + Continue row; Back is the definitive step-2 marker.
+    // Step 1 goes straight to the confirm; Options is the way into the settings.
     expect(screen.getByRole("button", { name: /Back/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Continue/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Options$/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Continue/ })).toBeNull();
   });
 
-  test("Back from step 2 preserves the typed file source", async () => {
+  test("Back from the confirm preserves the typed file source", async () => {
     const interaction = userEvent.setup();
     renderDialog({ initialOrigin: "file" });
     await interaction.type(screen.getByRole("textbox"), "root {{ kept }}");
@@ -149,7 +150,6 @@ describe("ImportFlowDialog state and step-3 import", () => {
     });
     renderDialog();
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
-    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     // Step 3 renders the action button: "Choose folder" for the folder origin.
     expect(screen.getByRole("button", { name: /^(?:choose folder|import)$/i })).toBeTruthy();
     // Two "No limit" cells: scan depth + display depth summary rows.
@@ -159,7 +159,6 @@ describe("ImportFlowDialog state and step-3 import", () => {
   test("folder import success toasts and closes the dialog", async () => {
     const interaction = userEvent.setup();
     const onOpenChange = renderDialog();
-    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     // Step-3 primary button label is origin-aware ("Choose folder" for folder,
     // "Import" elsewhere), so match on either (T-433).
@@ -174,7 +173,6 @@ describe("ImportFlowDialog state and step-3 import", () => {
     runFolderImport.mockResolvedValueOnce({ ok: false, cancelled: true, title: "Import cancelled" });
     renderDialog();
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
-    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     await interaction.click(screen.getByRole("button", { name: /^(?:choose folder|import)$/i }));
     await waitFor(() => expect(runFolderImport).toHaveBeenCalled(), { timeout: 5000 });
     expect(toast).not.toHaveBeenCalled();
@@ -186,7 +184,6 @@ describe("ImportFlowDialog state and step-3 import", () => {
     const onOpenChange = renderDialog({ initialOrigin: "file" });
     runFileImport.mockResolvedValueOnce({ ok: false, title: "Import failed", error: "Bad script" });
     await interaction.type(screen.getByRole("textbox"), "root {{ child }}");
-    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     await interaction.click(screen.getByRole("button", { name: /^(?:choose folder|import)$/i }));
     await waitFor(() => expect(screen.getByText("Bad script")).toBeTruthy(), { timeout: 5000 });
@@ -209,7 +206,6 @@ describe("ImportFlowDialog state and step-3 import", () => {
     expect(chipText()).toContain("Graph File");
     expect(screen.queryByRole("button", { name: /^Auto$/ })).toBeNull();
 
-    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     expect(screen.getByText(/JSON payload/)).toBeTruthy();
     await interaction.click(screen.getByRole("button", { name: /^(?:choose folder|import)$/i }));
@@ -289,7 +285,6 @@ describe("ImportFlowDialog state and step-3 import", () => {
     ).toBe(false);
 
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
-    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     // Step 3's summary names the archive and its size as the source.
     expect(screen.getByText(`backup.zip (${formatBytes(22)})`)).toBeTruthy();
     await interaction.click(screen.getByRole("button", { name: /^(?:choose folder|import)$/i }));
@@ -312,7 +307,6 @@ describe("ImportFlowDialog state and step-3 import", () => {
         target: { files: [new File([bytes], "bundle.7z")] },
       });
     });
-    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     await interaction.click(screen.getByRole("button", { name: /^(?:choose folder|import)$/i }));
     await waitFor(() =>
@@ -342,19 +336,21 @@ describe("ImportFlowDialog state and step-3 import", () => {
   test("file import offers only the options that can act on a pasted file", () => {
     useGraphStore.setState({ tier: "free" });
     renderDialog({ initialOrigin: "file" });
-    // Give the source content so step 1 lets us advance to the options step.
+    // Give the source content so step 1 lets us advance.
     const textarea = document.querySelector("textarea") as HTMLTextAreaElement;
     fireEvent.change(textarea, { target: { value: "root {{ child }}" } });
     fireEvent.click(screen.getByRole("button", { name: /Continue/ }));
+    // The options live one click off the confirm (T-435).
+    fireEvent.click(screen.getByRole("button", { name: /^Options$/ }));
 
     const panel = within(screen.getByTestId("import-options-panel"));
     // Display-layer controls: they apply to every origin.
-    expect(panel.getByText("Max Display Depth")).toBeTruthy();
+    expect(panel.getByText("Show depth")).toBeTruthy();
     expect(panel.getByLabelText("Show Files on Canvas")).toBeTruthy();
     // The dependency filter is the one scan-ish option that applies to content.
     expect(panel.getByLabelText("Include dependency & build folders")).toBeTruthy();
     // Everything a folder walk needs has nothing to do with a pasted file.
-    expect(panel.queryByText("Max Scan Depth")).toBeNull();
+    expect(panel.queryByText("Scan depth")).toBeNull();
     expect(panel.queryByLabelText("Include Hidden Files")).toBeNull();
     expect(panel.queryByLabelText("Skip Empty Folders")).toBeNull();
     expect(panel.queryByLabelText("Look Inside Archives")).toBeNull();
@@ -366,12 +362,13 @@ describe("ImportFlowDialog state and step-3 import", () => {
     const interaction = userEvent.setup();
     useGraphStore.setState({ tier: "free" });
     renderDialog();
-    // Folder needs no content to advance, so Continue lands on the options step.
+    // Folder needs no content to advance, so Continue then Options lands on the settings.
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
+    await interaction.click(screen.getByRole("button", { name: /^Options$/ }));
 
     const panel = within(screen.getByTestId("import-options-panel"));
-    expect(panel.getByText("Max Scan Depth")).toBeTruthy();
-    expect(panel.getByText("Max Display Depth")).toBeTruthy();
+    expect(panel.getByText("Scan depth")).toBeTruthy();
+    expect(panel.getByText("Show depth")).toBeTruthy();
     expect(panel.getByLabelText("Include Hidden Files")).toBeTruthy();
     expect(panel.getByLabelText("Include dependency & build folders")).toBeTruthy();
     expect(panel.getByLabelText("Skip Empty Folders")).toBeTruthy();
@@ -392,7 +389,6 @@ describe("ImportFlowDialog state and step-3 import", () => {
     // Scope to the first switch (URL source): the hidden options panel has others.
     await fireEvent.click(screen.getAllByRole("switch")[0]);
     expect((screen.getAllByRole("switch")[0] as HTMLButtonElement).getAttribute("aria-checked")).toBe("true");
-    await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     await interaction.click(screen.getByRole("button", { name: /^(?:choose folder|import)$/i }));
     await waitFor(() => expect(importUrl).toHaveBeenCalledWith("https://example.com/list/", expect.anything()));
@@ -440,6 +436,7 @@ describe("ImportFlowDialog state and step-3 import", () => {
     const interaction = userEvent.setup();
     renderDialog();
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
+    await interaction.click(screen.getByRole("button", { name: /^Options$/ }));
 
     // Hidden while the archive switch is off: nothing would read the cap.
     expect(screen.queryByText("Archive Read Limit")).toBeNull();
@@ -449,25 +446,25 @@ describe("ImportFlowDialog state and step-3 import", () => {
     expect(screen.getByText("64 MB")).toBeTruthy();
   });
 
-  test("Enter on step 2 advances to step 3", async () => {
+  test("Enter on the options step returns to the confirm", async () => {
     const interaction = userEvent.setup();
     renderDialog();
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
-    // Step 2 renders Back + Continue; step 3 renders Back + Choose folder/Import.
+    await interaction.click(screen.getByRole("button", { name: /^Options$/ }));
+    // The options step renders Back + Continue; the confirm renders Options + Import.
     expect(screen.getByRole("button", { name: /Back/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Continue/ })).toBeTruthy();
     act(() => {
       fireEvent.keyDown(screen.getByRole("dialog"), { key: "Enter" });
     });
-    // Continue should be gone once step 3 renders.
+    // Continue should be gone once the confirm renders again.
     expect(screen.queryByRole("button", { name: /Continue/ })).toBeNull();
     expect(screen.getByRole("button", { name: /^(?:choose folder|import)$/i })).toBeTruthy();
   });
 });
 
-/** Step 1 → 2 → 3, leaving the dialog on the summary with the import button. */
+/** Step 1 → the confirm, leaving the dialog on the summary with the import button. */
 async function gotoStep3(interaction: ReturnType<typeof userEvent.setup>) {
-  await interaction.click(screen.getByRole("button", { name: /Continue/ }));
   await interaction.click(screen.getByRole("button", { name: /Continue/ }));
 }
 
@@ -646,6 +643,7 @@ describe("ImportFlowDialog import profile (T-419)", () => {
     const interaction = userEvent.setup();
     renderDialog();
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
+    await interaction.click(screen.getByRole("button", { name: /^Options$/ }));
     await pickProfile(interaction, "Unity");
     await interaction.click(screen.getByRole("button", { name: /Continue/ }));
     const row = screen.getByText("Profile").closest("div")!;
