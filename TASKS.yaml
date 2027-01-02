@@ -12742,14 +12742,14 @@ tasks:
   session_count: 0
 - id: "T-433"
   title: "Dialog pass 1/5: fix the import confirm label, dialog pill titles and dialog hit areas"
-  status: "triaged"
+  status: "review"
   type: "fix"
   area: "ux"
   tier: 0
   estimate_min: 180
   estimate_basis: "cli"
   issue: 985
-  pr: null
+  pr: 990
   internal: false
   milestone: null
   blocked_by: []
