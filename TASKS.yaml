@@ -12516,14 +12516,14 @@ tasks:
   session_count: 1
 - id: "T-425"
   title: "Beginner-friendly UI pass: fewer surfaces, plain copy, guided learning"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 1
   estimate_min: 1440
   estimate_basis: "cli"
   issue: 970
-  pr: null
+  pr: 982
   internal: false
   milestone: null
   blocked_by: []
@@ -12539,7 +12539,7 @@ tasks:
   session_count: 0
 - id: "T-426"
   title: "Beginner UI 1/4: fix sidebar, tutorial and canvas a11y and interaction defects"
-  status: "triaged"
+  status: "review"
   type: "fix"
   area: "ux"
   tier: 0
