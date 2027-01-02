@@ -106,16 +106,40 @@ describe("Settings dialog interactions", () => {
     mobile = true;
     const mounted = render(<SettingsDialog />);
     expect(screen.queryByRole("tab", { name: "Advanced" })).toBeNull();
-    expect(screen.queryByRole("tab", { name: "Cloud" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Cloud accounts" })).toBeNull();
     signedIn = true;
     useGraphStore.setState({ tier: "free" });
     mounted.rerender(<SettingsDialog />);
-    expect(screen.getByRole("tab", { name: "Cloud" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Cloud accounts" })).toBeTruthy();
     // Watch digests are Pro-only, so the tab is not offered on Free.
-    expect(screen.queryByRole("tab", { name: "Watched" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Watched indexes" })).toBeNull();
     useGraphStore.setState({ tier: "pro" });
     mounted.rerender(<SettingsDialog />);
-    expect(screen.getByRole("tab", { name: "Watched" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Watched indexes" })).toBeTruthy();
+  });
+
+  test("finding a setting by name jumps to its tab (T-436)", async () => {
+    const interaction = userEvent.setup();
+    render(<SettingsDialog />);
+    await interaction.type(screen.getByLabelText("Find a setting"), "crown");
+    // One matching row, named and tagged with the tab it lives on.
+    expect(screen.getByText("Crown shyness")).toBeTruthy();
+    expect(screen.getByText("1 setting")).toBeTruthy();
+    // The tab panel steps aside while the results are on screen.
+    expect(screen.queryByRole("tab", { name: "Appearance" })).toBeTruthy();
+    await interaction.click(screen.getByRole("button", { name: /Crown shyness/ }));
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: "Advanced" }).getAttribute("aria-selected")).toBe("true"),
+    );
+    // The query clears with the jump, so the tab's own rows are back.
+    expect((screen.getByLabelText("Find a setting") as HTMLInputElement).value).toBe("");
+  });
+
+  test("a search with no match says so instead of showing an empty list", async () => {
+    const interaction = userEvent.setup();
+    render(<SettingsDialog />);
+    await interaction.type(screen.getByLabelText("Find a setting"), "zzzz");
+    expect(screen.getByText("No setting matches that.")).toBeTruthy();
   });
 
   test("theme buttons persist through real store actions", async () => {

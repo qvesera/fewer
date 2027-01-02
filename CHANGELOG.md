@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The guided tour is four steps (load a sample, right-click, search, export) with the card sitting next to the spotlit control instead of the bottom of the screen, selecting a card and viewing shortcuts moved to goals, the goal browser is one searchable list with group headings instead of a screen per group, and a ? button in the top bar opens it
 - Every dialog shares one rounded frame, the Settings, Shortcuts and Import dialogs keep their header and footer fixed while only the middle scrolls (so no double scrollbar), and Batch rename opens with the caret already in Find
 - Importing is two screens by default: Origin goes straight to the confirm summary and the settings sit behind an Options button, the two depth sliders became one Depth card with Scan depth and Show depth (each with a plain sentence and its own name), the origin step suggests starting with a folder on this device, and the Auto import profile explains itself in one sentence
+- Settings tabs wrap into a grid so every tab is on screen instead of scrolling sideways behind a hidden scrollbar, Watched and Cloud are named Watched indexes and Cloud accounts, and a Find a setting field searches across the dialog, names the tab each result lives on and opens it (only tabs your account can open are offered)
 
 ### Fixed
 

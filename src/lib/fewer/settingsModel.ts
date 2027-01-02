@@ -275,6 +275,91 @@ export function visibleTabs(opts: {
   return tabs;
 }
 
+/**
+ * What a settings search can find (T-436). The Settings dialog renders its
+ * controls in bespoke rows, so the index is authored rather than scraped: one
+ * entry per control a person would look for, with the tab it lives on and the
+ * words they might use for it. `searchSettings` filters it, so a search never
+ * offers a tab the viewer cannot see.
+ */
+export interface SettingsSearchEntry {
+  tab: SettingsTabId;
+  label: string;
+  /** Extra words the matcher accepts ("dark" for Theme, "font" for Interface scale). */
+  keywords?: string;
+}
+
+export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
+  // Account
+  { tab: "account", label: "Profile name and username", keywords: "name display username" },
+  { tab: "account", label: "Change email", keywords: "address login" },
+  { tab: "account", label: "Change password", keywords: "credentials" },
+  { tab: "account", label: "Plan and billing", keywords: "subscription upgrade pro invoice" },
+  { tab: "account", label: "Delete account", keywords: "remove close danger" },
+
+  // Appearance
+  { tab: "appearance", label: "Theme", keywords: "light dark custom colours colors palette" },
+  { tab: "appearance", label: "Connection style", keywords: "edges curved straight angled lines" },
+  { tab: "appearance", label: "Corner radius", keywords: "edge corners round" },
+  { tab: "appearance", label: "Line thickness", keywords: "edge width weight" },
+  { tab: "appearance", label: "Connection pattern", keywords: "solid dashed dotted stroke" },
+  { tab: "appearance", label: "Connection motion", keywords: "animate edges moving" },
+  { tab: "appearance", label: "Animate selected connections only", keywords: "motion selection path" },
+  { tab: "appearance", label: "Sibling sort", keywords: "order by sort name size type tag ascending descending" },
+  { tab: "appearance", label: "Minimap", keywords: "mini map overview position size" },
+
+  // Accessibility
+  { tab: "accessibility", label: "Interface scale", keywords: "text size font zoom bigger" },
+  { tab: "accessibility", label: "High contrast", keywords: "vision borders legibility" },
+  { tab: "accessibility", label: "Solid surfaces", keywords: "blur transparency glass" },
+  { tab: "accessibility", label: "Colour-blind-safe tag palette", keywords: "color vision tags" },
+  { tab: "accessibility", label: "Show tag initials", keywords: "tags letters" },
+  { tab: "accessibility", label: "Reduce motion", keywords: "animation prefers reduced" },
+  { tab: "accessibility", label: "Larger hit targets", keywords: "buttons touch size" },
+  { tab: "accessibility", label: "Stronger focus ring", keywords: "keyboard outline focus" },
+
+  // Watched (Pro)
+  { tab: "watched", label: "Watched indexes", keywords: "watch digest email changes" },
+
+  // Cloud
+  { tab: "cloud", label: "Cloud accounts", keywords: "link google drive onedrive github connect" },
+
+  // Advanced
+  { tab: "advanced", label: "Layout policy", keywords: "auto layout reflow" },
+  { tab: "advanced", label: "Max depth", keywords: "levels hide deeper" },
+  { tab: "advanced", label: "Auto-hide limit", keywords: "items per folder hidden cards" },
+  { tab: "advanced", label: "Crown shyness", keywords: "spacing gap branch" },
+  { tab: "advanced", label: "Card size", keywords: "node width height" },
+  { tab: "advanced", label: "Scroll to zoom", keywords: "wheel zoom gesture" },
+  { tab: "advanced", label: "Size cards by disk usage", keywords: "bytes size disk" },
+
+  // Help
+  { tab: "help", label: "Restart the tutorial", keywords: "tour onboarding walkthrough" },
+  { tab: "help", label: "What else I can do", keywords: "goals features list" },
+  { tab: "help", label: "Keyboard shortcuts", keywords: "keys bindings" },
+  { tab: "help", label: "Documentation", keywords: "docs guide" },
+  { tab: "help", label: "Report a bug", keywords: "issue feedback problem" },
+  { tab: "help", label: "Export settings", keywords: "backup download json" },
+];
+
+/**
+ * Matching entries for a query, limited to the tabs this viewer can see. An
+ * empty or blank query returns nothing: the dialog shows its tabs then, not a
+ * list of every setting.
+ */
+export function searchSettings(
+  query: string,
+  visible: readonly SettingsTabId[],
+): SettingsSearchEntry[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return [];
+  return SETTINGS_SEARCH_INDEX.filter(
+    (entry) =>
+      visible.includes(entry.tab) &&
+      `${entry.label} ${entry.keywords ?? ""}`.toLowerCase().includes(needle),
+  );
+}
+
 export type EdgeStrokeOption = { value: "solid" | "dashed" | "dotted"; label: string };
 
 /** Stroke-pattern choices for edge styling. "Solid" only makes sense when at

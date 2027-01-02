@@ -23,6 +23,7 @@ import { PasskeyPanel } from "./PasskeyPanel";
 import {
   Accessibility,
   Contrast,
+  Search,
   Sun,
   Moon,
   Palette,
@@ -129,6 +130,7 @@ import {
   runProfileSave,
   strokeStyleOptions,
   themeModeOptions,
+  searchSettings,
   UI_SCALE_OPTIONS,
   uiScaleFromValue,
   uiScaleValue,
@@ -148,8 +150,8 @@ const TAB_META: Record<SettingsTabId, { label: string; Icon: LucideIcon }> = {
   about: { label: "About", Icon: Info },
   appearance: { label: "Appearance", Icon: Palette },
   accessibility: { label: "Accessibility", Icon: Accessibility },
-  watched: { label: "Watched", Icon: BellRing },
-  cloud: { label: "Cloud", Icon: Cloud },
+  watched: { label: "Watched indexes", Icon: BellRing },
+  cloud: { label: "Cloud accounts", Icon: Cloud },
   advanced: { label: "Advanced", Icon: Settings },
   help: { label: "Help", Icon: BookOpen },
 };
@@ -1981,7 +1983,7 @@ export function SettingsDialog() {
   const setSettingsOpen = useGraphStore((s) => s.setSettingsOpen);
   const tier = useGraphStore((s) => s.tier);
   const [tab, setTab] = useState("appearance");
-  const listRef = useRef<HTMLDivElement>(null);
+  const [query, setQuery] = useState("");
   const advancedModeEnabled = useGraphStore((s) => s.advancedModeEnabled);
   const isMobile = useIsMobile();
   // The Advanced tab is empty for non-Pro mobile users: Layout Policy +
@@ -2000,14 +2002,10 @@ export function SettingsDialog() {
     return () => window.removeEventListener("fewer-open-settings-account", onOpenAccount);
   }, []);
 
-  // Keep the active tab visible: scroll it toward the center of the list so
-  // selecting a tab near either end reveals its hidden neighbours.
-  // Runs after commit so data-state is already updated.
-  useEffect(() => {
-    listRef.current
-      ?.querySelector('[data-state="active"]')
-      ?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-  }, [tab]);
+  // Search across the settings a person would look for, limited to the tabs
+  // this viewer can see (T-436). An empty query leaves the normal tabs alone.
+  const results = useMemo(() => searchSettings(query, tabs), [query, tabs]);
+  const searching = query.trim().length > 0;
 
   return (
     <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
@@ -2021,47 +2019,47 @@ export function SettingsDialog() {
           alongside the labels (T-238). */}
       <DialogContent dialogTitle="Settings" dialogIcon={<Settings className="h-3.5 w-3.5" />} className="max-w-[calc(100%-2rem)] sm:max-w-xl h-[36.875rem] max-h-[85vh] overflow-hidden flex flex-col gap-0 p-0 rounded-2xl border-border/60 bg-background/95 backdrop-blur-xl shadow-2xl">
         <DialogHeader className="shrink-0 p-6 pb-4 border-b border-border/40">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary">
               <Settings className="h-4 w-4" />
             </div>
-            <div>
+            <div className="min-w-0 flex-1">
                <DialogTitle className="text-base font-semibold tracking-tight text-balance">Settings</DialogTitle>
                <DialogDescription className="text-xs text-muted-foreground/80 mt-0.5 text-pretty">
                 Manage visual themes, graph metrics, and application preferences
               </DialogDescription>
+            </div>
+            {/* Find a setting by name instead of guessing a tab (T-436). One
+                field: it sits beside the title and wraps under it on a phone. */}
+            <div className="relative order-last w-full shrink-0 sm:order-none sm:w-48">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/70" />
+              <Input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Find a setting"
+                aria-label="Find a setting"
+                className="h-9 w-full pl-8 text-xs sm:h-8"
+              />
             </div>
           </div>
         </DialogHeader>
 
         <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
           <div className="px-6 pt-3 pb-2 border-b border-border/30 bg-muted/10">
-            {/* Wheel over the strip scrolls it HORIZONTALLY: the strip is wider
-                than the dialog by design (it matches Import's width), so vertical
-                wheel over it would otherwise do nothing. React's onWheel is enough
-: the content scroller below is a SIBLING of the strip, so there is
-                no scrollable vertical ancestor to cancel (no preventDefault needed,
-                and React's wheel listener is passive anyway). scroll-smooth glides
-                each wheel step instead of jumping; the scrollbar itself is hidden, 
-                wheel plus the tab-switch scrollIntoView already reach every tab. */}
-            <TabsList
-              ref={listRef}
-              className="w-full justify-start h-9 bg-transparent p-0 gap-1 overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              onWheel={(e) => {
-                const el = e.currentTarget;
-                if (el.scrollWidth > el.clientWidth) el.scrollLeft += e.deltaY + e.deltaX;
-              }}
-            >
+            {/* Every tab is on screen: the strip wraps into a grid instead of
+                scrolling sideways behind a hidden scrollbar (T-436). */}
+            <TabsList className="grid w-full h-auto grid-cols-2 sm:grid-cols-3 gap-1 bg-transparent p-0">
               {tabs.map((id) => {
                 const { label, Icon } = TAB_META[id];
                 return (
                   <TabsTrigger
                     key={id}
                     value={id}
-                    className="gap-1.5 rounded-lg px-3 text-xs shrink-0 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground"
+                    className="h-9 justify-start gap-1.5 rounded-lg px-3 text-xs shrink-0 data-[state=active]:bg-background data-[state=active]:shadow-sm data-[state=active]:text-foreground"
                   >
-                    <Icon className="h-3.5 w-3.5" />
-                    {label}
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{label}</span>
                   </TabsTrigger>
                 );
               })}
@@ -2069,18 +2067,44 @@ export function SettingsDialog() {
           </div>
 
           <DialogBody>
-            {tabs.map((id) => (
-              <TabsContent key={id} value={id} className="m-0">
-                {id === "account" && <AccountTab />}
-                {id === "about" && <AboutTab />}
-                {id === "appearance" && <AppearanceTab />}
-                {id === "accessibility" && <AccessibilityTab />}
-                {id === "watched" && <WatchedIndexesPanel />}
-                {id === "cloud" && <CloudTab />}
-                {id === "advanced" && <AdvancedTab />}
-                {id === "help" && <HelpTab />}
-              </TabsContent>
-            ))}
+            {searching ? (
+              <div className="space-y-1" aria-live="polite">
+                <p className="px-1 pb-1 text-2xs text-muted-foreground">
+                  {results.length === 0
+                    ? "No setting matches that."
+                    : `${results.length} setting${results.length === 1 ? "" : "s"}`}
+                </p>
+                {results.map((entry) => (
+                  <button
+                    key={`${entry.tab}:${entry.label}`}
+                    type="button"
+                    onClick={() => {
+                      setTab(entry.tab);
+                      setQuery("");
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+                    <span className="shrink-0 text-2xs text-muted-foreground">
+                      {TAB_META[entry.tab].label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              tabs.map((id) => (
+                <TabsContent key={id} value={id} className="m-0">
+                  {id === "account" && <AccountTab />}
+                  {id === "about" && <AboutTab />}
+                  {id === "appearance" && <AppearanceTab />}
+                  {id === "accessibility" && <AccessibilityTab />}
+                  {id === "watched" && <WatchedIndexesPanel />}
+                  {id === "cloud" && <CloudTab />}
+                  {id === "advanced" && <AdvancedTab />}
+                  {id === "help" && <HelpTab />}
+                </TabsContent>
+              ))
+            )}
           </DialogBody>
         </Tabs>
       </DialogContent>
