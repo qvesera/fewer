@@ -12829,14 +12829,14 @@ tasks:
   session_count: 1
 - id: "T-436"
   title: "Dialog pass 4/5: settings (visible tab strip, row search, plain tab names)"
-  status: "triaged"
+  status: "review"
   type: "feat"
   area: "ux"
   tier: 1
   estimate_min: 480
   estimate_basis: "cli"
   issue: 988
-  pr: null
+  pr: 993
   internal: false
   milestone: null
   blocked_by: []
